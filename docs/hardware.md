@@ -1,0 +1,5 @@
+# Host snapshot · 2026-12-17
+
+HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, 24 GB shared (23.3 GiB visible, 9.7 GiB free at inspection), Windows 11 26300.10253. Radeon 840M 32.0.22068.0, NPU Compute Accelerator 32.0.203.329, VitisAI Windows workload 1.8.80.0. FastFlowLM 1.0.13 lists installed Qwen3 IT 4B, Qwen3.5 0.8/4/9B and Gemma 4 12B directories. LM Studio has Qwen3 4B Instruct 2507 Q4_K_M and Vulkan engines. Git 2.55, Node 24, .NET desktop runtimes 8 and 10 without SDK. Windows Application Control blocked an unsigned Framework csc test. Leave enforcement intact. Use official embedded CPython and Qt wheels locally.
+
+PowerToys Keyboard Manager running. default.json disables Win+C and LWin+LShift+F23, maps VK 183 to Win+Alt+Space (confirmed Command Palette Hotkey). Wispr running, cached splitKeybinds include LCtrl+LWin PTT, LShift+LWin+F23 lens and internal 4098 toggle. These are configuration observations only. Avoid Ctrl+Shift (input language conflicts). Keep bindings intact and use a temporary hold key. Hardware make/break still needs measurement.

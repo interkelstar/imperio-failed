@@ -1,0 +1,5 @@
+.local/
+bin/
+__pycache__/
+*.wav
+*.log
