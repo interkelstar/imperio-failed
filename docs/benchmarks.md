@@ -135,3 +135,7 @@ For reproduction close the tray application, use the repository root and leave t
 .local\py\python.exe -X utf8 src\speed_check.py 2 --prime --no-early
 .local\py\python.exe -X utf8 src\speed_check.py 5 --prime --matrix
 ```
+
+### Cross-application replays
+
+See [transfer measurements](transfer.md) for paired Windows dialog, WPF and WinForms results. The previous Qt timing alone does not predict performance on new controls.

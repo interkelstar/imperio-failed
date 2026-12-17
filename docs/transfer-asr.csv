@@ -1,0 +1,33 @@
+model,id,language,phrase,hypothesis,ms,errors,words
+asr,0,en,Open playback and enable shuffle,Open Playback and Enable Shuffle.,105,0,5
+asr,1,ru,Открой календарь и включи номера недель,Открой календарь и включена мера не дел.,151,4,6
+asr,2,en,Turn on underline,Turn on Underline.,97,0,3
+asr,3,ru,Покажи историю,Покажи историю.,100,0,2
+asr,4,en,Show the map and turn on traffic,Show the map and turn on traffic.,104,0,7
+asr,5,ru,Открой субтитры и включи крупный текст,Открой субтитры и включекрупный текст.,138,2,6
+asr,6,en,Switch to the tab for writing notes,Switch to the tab for writing notes.,111,0,7
+asr,7,ru,Включи зачёркивание,Включи зачеркивания.,111,1,2
+asr,8,en,Open the custom color editor,Open the custom color editor.,105,0,5
+asr,9,ru,Открой карту и включи спутниковый вид,Открой карту и включес путниковый вид.,118,2,6
+asr,10,en,Show the library,show the library,93,0,3
+asr,11,en,Open calendar and turn on holidays,Open calendar and turn on holidays.,95,0,6
+asr,12,ru,Покажи библиотеку,Покажи библиотеку.,112,0,2
+asr,13,ru,Открой редактор цветов,"Открои редактор, святов.",125,2,3
+asr,14,en,Open captions and enable high contrast,Open captions and enable high contrast.,108,0,6
+asr,15,ru,Перейди на вкладку заметок,Перейди на вкладку заметок.,114,0,4
+small,0,en,Open playback and enable shuffle,Open playback and enable shuffle.,278,0,5
+small,1,ru,Открой календарь и включи номера недель,Открой календарь и включи номера «Недел».,369,1,6
+small,2,en,Turn on underline,Turn on underline.,304,0,3
+small,3,ru,Покажи историю,Покажи историю.,344,0,2
+small,4,en,Show the map and turn on traffic,Show the map and turn on traffic.,331,0,7
+small,5,ru,Открой субтитры и включи крупный текст,Открой субтитры и включи крупный текст.,379,0,6
+small,6,en,Switch to the tab for writing notes,Switch to the tab for writing notes.,302,0,7
+small,7,ru,Включи зачёркивание,Включи зачеркивание.,299,0,2
+small,8,en,Open the custom color editor,Open the custom color editor.,278,0,5
+small,9,ru,Открой карту и включи спутниковый вид,Открой карту и включи спутниковый вид.,359,0,6
+small,10,en,Show the library,Show the library.,263,0,3
+small,11,en,Open calendar and turn on holidays,Open calendar and turn on holidays.,295,0,6
+small,12,ru,Покажи библиотеку,Покажи библиотеку.,314,0,2
+small,13,ru,Открой редактор цветов,Открой редактор. Святов.,315,1,3
+small,14,en,Open captions and enable high contrast,Open captions and enable high contrast.,298,0,6
+small,15,ru,Перейди на вкладку заметок,Перейди на вкладку заметок.,313,0,4

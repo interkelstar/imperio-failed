@@ -5,3 +5,7 @@
 3. **Multimodal fallback.** With explicit capture permission, route ambiguous UIA requests to a cropped visual proposal. Compare Deixis and Sico-GUI on absent targets, DPI, localization and dynamic screens. Verify against the current tree. Never turn a raw model coordinate into an unchecked click. Test visual answers on held-out images and numeric comparisons.
 4. **Responsiveness.** Compare warm reuse with process eviction. Measure key-down, ready, first partial, speech offset, provisional plan, first verified useful action, cancellation, power and private memory at p50 and p95. Goals remain 100 ms overlay, 300 ms first text and 500 ms after speech for simple actions. Profile encoding separately. Revisit AMD model/runtime compatibility in an isolated process without driver changes.
 5. **Speech and keyboard.** Evaluate real bilingual speech with consent and compare Whisper revisions against streaming alternatives. Include corrections in a fresh session. Test physical F8, Copilot make/break, sleep and audio shutdown with the owner. Preserve existing mappings. Distribution follows proof of safe generality.
+
+## Next transfer checks
+
+Investigate focus loss after approval without relaxing cancellation. Measure time to regain model readiness after interruptions. Separate microphone release from acoustic offset. Repeat with independent voices and previously unseen UI families. Require successful end state, no extra actions and a 500 ms first change on the same trials. Report cases that regress even if the overall success count is unchanged.

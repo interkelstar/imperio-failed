@@ -16,15 +16,17 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 
 Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare Whisper and Qwen before holding F8. Wait for Ready. This runs a fixed local prompt with the microphone off and no UI capture. Otherwise the first command starts the models. Successful commands keep them available for 90 seconds of inactivity. Choose **Unload AI models**, Pause or Exit to free them earlier. Vosk remains available while paused.
 
-**Review navigation while speaking** is enabled by default. It applies to compound requests starting with Open or Show in English or their supported Russian equivalents. Read the control name carefully. Click **Approve navigation now** only if you know the target is safe. If uncertain, press Esc. No automatic clicks in real windows. A later correction can stop the remaining sequence but cannot undo the initial navigation. Turn off this tray option to wait for final recognition before approving.
+**Review navigation while speaking** is enabled by default. It can propose navigation after a conjunction or a brief pause in explicit Open, Show, Switch to, Открой or Покажи requests. A pause can happen mid-sentence. Read the control name carefully. Click **Approve navigation now** only if you know the target is safe. If uncertain, press Esc. No automatic clicks in real windows. A later correction can stop the remaining sequence but cannot undo the initial navigation. Turn off this tray option to wait for final recognition before approving.
 
 Warm standby trades memory for response time. On this machine the FLM process used about 4.3 GiB of working set. A loopback-only server remains open during standby. Esc during active inference can discard that server. A later request may need to reload it. Every generic UI action still requires confirmation.
 
 For an isolated benchmark with the tray app closed, run `.local\py\python.exe -X utf8 src\speed_check.py 3 --prime`. Omit --prime to include a cold first request. The script replays a fixed synthetic clip and auto-approves only inside its own disposable window. Do not interact during a run. See docs/benchmarks.md for timing definitions.
 
+For a cross-application check, run `.local\py\python.exe -X utf8 src\transfer_check.py` with Imperio closed. It creates temporary WPF and WinForms windows and opens standard Windows font and color dialogs in disposable processes. Avoid interacting with them during the test. See [transfer measurements](docs/transfer.md).
+
 ## Modes and limits
 
-- **AI control** uses open-vocabulary Vosk partials, local Whisper revision, UI Automation and FastFlowLM Qwen3.5 4B. Only explicitly approved, named, supported controls can be operated. A missing first match can offer a local screenshot preview. One approval per effect. Up to four operations. Human approval time is additional.
+- **AI control** uses open-vocabulary Vosk partials, local Whisper revision, UI Automation and FastFlowLM Qwen3.5 4B. An optional local multilingual MiniLM model ranks visible labels before a slower Qwen lookup. Only explicitly approved, named, supported controls can be operated. A missing first match can offer a local screenshot preview. One approval per effect. Up to four operations. Human approval time is additional.
 - **Ask about window image** captures the active window locally. **Locate visually** uses Deixis on CPU. Both can misread images. Neither performs coordinate clicks.
 - **Quick commands** keeps earlier deterministic actions, early Downloads opening and the PDF correction regression. **Transcript only** overrides other modes and disables actions. No clipboard writes.
 - Russian is default. English and experimental Polish use separate speech models. Try the tray key test without microphone before hardware testing. General-mode re-press starts a fresh instruction with no prior dialogue history.
@@ -37,3 +39,7 @@ This checkout already has local dependencies. On a clean x64 Windows checkout ru
 Normal inference uses local files, a private loopback port and no external API. Exit before removing generated .local and bin directories. The pre-existing FastFlowLM installation and model store are separate. To diagnose startup use `.local\py\python.exe -X utf8 src\imperio.py`.
 
 [Vision](docs/product-vision.md) · [Architecture](docs/architecture.md) · [Hardware](docs/hardware.md) · [Research](docs/research.md) · [Benchmarks](docs/benchmarks.md) · [Roadmap](docs/roadmap.md)
+
+### Optional speech revision
+
+Setup-Agent.ps1 installs the pinned [multilingual label encoder](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). Add `-FollowUpSpeech` to install [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) for disputed Russian follow-ups. Both assets are already installed on the development machine. Without Small the existing recognition path remains available. The first Small decode loads additional weights after navigation. Unload AI models releases them.
