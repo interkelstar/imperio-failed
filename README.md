@@ -12,6 +12,14 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 
 **Hands-free synthetic test** with Imperio closed, run `.local\py\python.exe -X utf8 src\live_check.py`. It replays Russian speech through the controller, automatically approves only inside its own separate test process and checks the result. Do not interact with the fixture during the run. No microphone required.
 
+## Faster repeated commands
+
+Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare Whisper and Qwen before holding F8. Wait for Ready. This runs a fixed local prompt with the microphone off and no UI capture. Otherwise the first command starts the models. Successful commands keep them available for 90 seconds of inactivity. Choose **Unload AI models**, Pause or Exit to free them earlier. Vosk remains available while paused.
+
+Warm standby trades memory for response time. On this machine the FLM process used about 4.3 GiB of working set. A loopback-only server remains open during standby. Esc during active inference can discard that server. A later request may need to reload it. Every generic UI action still requires confirmation.
+
+For an isolated benchmark with the tray app closed, run `.local\py\python.exe -X utf8 src\speed_check.py 3 --prime`. Omit --prime to include a cold first request. The script replays a fixed synthetic clip and auto-approves only inside its own disposable window. Do not interact during a run. See docs/benchmarks.md for timing definitions.
+
 ## Modes and limits
 
 - **AI control** uses open-vocabulary Vosk partials, local Whisper revision, UI Automation and FastFlowLM Qwen3.5 4B. Only explicitly approved, named, supported controls can be operated. A missing first match can offer a local screenshot preview. One approval per effect. Up to four operations. Human approval time is additional.
