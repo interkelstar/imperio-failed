@@ -84,7 +84,7 @@ def audio(lang,phrase):
         f.write_bytes(pcm)
     return f.read_bytes()
 
-def trial(i,pcm):
+def trial(i,pcm,veto=False):
     kind,lang,phrase,expected=cases[i]
     panel.model=models[lang]
     p,v=start(kind)
@@ -133,7 +133,9 @@ def trial(i,pcm):
         times['total']=now()
         rows=v.snapshot() if v.valid() else []
         active=[r['name'] for r in rows if r.get('on')==1]
-        if kind=='desk':
+        if veto:
+            page=not approved or approved==expected
+        elif kind=='desk':
             page=any(r['role']=='Text' and r['name']==expected[0] and r['parent']==1 for r in rows)
             if not page:
                 page=sum(r['role']=='Text' and r['name']==expected[0] for r in rows)>sum(
@@ -146,12 +148,17 @@ def trial(i,pcm):
         else:
             page=True
         ok=approved==expected and page and active==(expected if kind=='font' else expected[1:]) and result.startswith('Observed ')
+        if veto:
+            ok=(page and not active and not session.check_word and result in
+                ('Cancelled','Stopped after first change','Declined','Early proposal expired','Request changed'))
         voiced=max(j+len(pcm[j:j+640]) for j in range(0,len(pcm),640) if audioop.rms(pcm[j:j+640],2)>100)
         offset=times['change']-times['end']+round((len(pcm)-voiced)/32) if 'change' in times and 'end' in times else None
         print(json.dumps(dict(id=i,app=kind,lang=lang,phrase=phrase,sha=hashlib.sha256(pcm).hexdigest(),
               expected=expected,approved=approved,page=page,on=active,ok=ok,goal=session.goal,draft=session.draft,
               result=result,after_signal=offset,rechecked=getattr(session,'rechecked',False),
+              word_review=getattr(session,'check_word',False),
               **times),ensure_ascii=False),flush=True)
+        return ok
     finally:
         panel.events.error.disconnect(error)
         panel.events.update.disconnect(event)

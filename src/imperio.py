@@ -309,7 +309,9 @@ class Panel(QWidget):
             painter.end()
             self.preview_image.setPixmap(pix)
             self.preview_image.show()
-        if gate and hasattr(gate,'clause'):
+        if gate and session.check_word and not status.endswith('Image preview'):
+            self.confirm.setText('Possible negation · confirm only if intended')
+        elif gate and hasattr(gate,'clause'):
             self.confirm.setText('Approve navigation now  ·  Esc to cancel')
         elif gate:
             self.confirm.setText('Use window image locally' if status.endswith('Image preview') else 'Approve this control  ·  Esc to cancel')

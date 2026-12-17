@@ -68,7 +68,7 @@ def drive(session,hwnd):
             prepared=None
             previous=''
             since=time.monotonic()
-            while not session.finished.wait(.04):
+            while not session.finished.wait(.02):
                 if not alive():
                     return
                 draft=session.draft
@@ -76,18 +76,19 @@ def drive(session,hwnd):
                     previous=draft
                     since=time.monotonic()
                 clause=extract(draft)
-                boundary=navigation_clause(draft,labels) or session.quiet>=3
+                boundary=navigation_clause(draft,labels) or session.quiet>=2
                 if (session.mode=='agent' and session.early_review and clause and not session.speculated
                         and boundary and not session.stop.is_set() and time.monotonic()-since>=.04):
                     session.speculated=True
-                    initial=view.snapshot()
+                    # Reuse the press snapshot for lookup. run() requires an
+                    # identical fresh tree before review and after approval.
                     # Independently corroborate the clause on a longer audio prefix
                     # while the NPU grounds the current control.
                     corroborated=threading.Event()
                     def cross_check(expected=clause):
                         # Later words can disambiguate a verb. Bound CPU work and
                         # yield to the final pass as soon as capture ends.
-                        for delay in (0 if session.quiet>=3 else .20,.22,.22,.22,.22):
+                        for delay in (0 if session.quiet>=2 else .20,.22,.22,.22,.22):
                             if (session.stop.wait(delay) or not alive()
                                     or extract(session.draft)!=expected):
                                 return
@@ -109,8 +110,10 @@ def drive(session,hwnd):
                     def complete(wait):
                         if not wait:
                             return current()
+                        # A partial veto must freeze further work. Let the
+                        # utterance finish so a split word can be resolved.
                         while not session.finished.wait(.025):
-                            if not current():
+                            if not alive():
                                 return ''
                         return session.goal if current() else ''
                     def review(row):
@@ -147,7 +150,7 @@ def drive(session,hwnd):
                 if (session.mode=='agent' and draft and not session.speculated
                         and not session.stop.is_set() and (stable or session.quiet>=3)
                         and not (session.early_review and (clause or draft.split()[0] in
-                                 ('open','show','открой','покажи','switch','enable','disable','turn','включи','выключи')))):
+                                 ('open','show','открой','покажи','switch','enable','disable','turn','включи','выключи','перейди','перейдите')))):
                     session.speculated=True
                     initial=view.snapshot()
                     candidate=first_step(engine,draft,initial)

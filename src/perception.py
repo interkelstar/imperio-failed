@@ -25,6 +25,7 @@ class View:
         # One provider round trip per node. Read names separately so password
         # fields and offscreen controls never contribute text to this cache.
         for key in ('ControlType','IsPassword','IsOffscreen','IsEnabled','BoundingRectangle',
+                    'SelectionItemIsSelected','ToggleToggleState',
                     *('Is'+p+'PatternAvailable' for p in patterns)):
             self.cache.AddProperty(getattr(U,'UIA_'+key+'PropertyId'))
 
@@ -56,9 +57,9 @@ class View:
                     state=dict(id=idx,parent=parent,role=role,name=name,box=box,
                                enabled=bool(el.CachedIsEnabled),ops=ops)
                     if 'Toggle' in ops:
-                        state['on']=int(get_pattern(el,'Toggle').CurrentToggleState)
+                        state['on']=int(el.GetCachedPropertyValue(U.UIA_ToggleToggleStatePropertyId))
                     if 'SelectionItem' in ops:
-                        state['selected']=bool(get_pattern(el,'SelectionItem').CurrentIsSelected)
+                        state['selected']=bool(el.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId))
                     rows.append(state)
                     self.refs[idx]=el
                     parent=idx

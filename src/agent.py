@@ -58,6 +58,11 @@ def quick_target(engine,goal,rows):
     if not match:
         return
     verb,target=match.groups()
+    tab=False
+    if verb in ('switch to','перейди на'):
+        tab=target.startswith(('вкладку ','tab '))
+        if tab and not target.startswith('tab for '):
+            target=target.split(' ',1)[1]
     if len(target)<2 or set(target.split()) & {'and','и','or','или','except','кроме','без','without'}:
         return
     options=list(controls(rows))
@@ -65,7 +70,7 @@ def quick_target(engine,goal,rows):
         return
     state={'turn on':1,'enable':1,'включи':1,'turn off':0,'disable':0,'выключи':0}.get(verb)
     if state is None:
-        eligible=[r for r in options if reviewable(r)]
+        eligible=[r for r in options if reviewable(r) and (not tab or r['role']=='TabItem')]
     else:
         eligible=[r for r in options if r['role']=='CheckBox' and r.get('on')==1-state]
     if not eligible:
@@ -77,7 +82,15 @@ def quick_target(engine,goal,rows):
     if target in names or not getattr(engine,'ranker',None) or any(c.isdigit() for c in target):
         return
     try:
-        vectors=engine.ranker.encode([target]+[r['name'] for r in options])
+        if state is not None and re.fullmatch('[а-яё ]+',target):
+            translated=engine.ranker.translate(target)
+            if translated and names.count(translated)==1:
+                row=options[names.index(translated)]
+                if row in eligible:
+                    return row
+        # Compare words rather than decoration such as menu accelerators.
+        labels=[re.sub(r'[^\w ]+',' ',r['name']).strip() for r in options]
+        vectors=engine.ranker.encode([target]+labels)
     except Exception:
         return  # An optional model failure leaves normal inference available.
     scores=vectors[1:]@vectors[0]
@@ -85,7 +98,12 @@ def quick_target(engine,goal,rows):
     explicit=(' '+names[best]+' ' in ' '+target+' ' and len(names[best])>=4
               and sum(' '+n+' ' in ' '+target+' ' for n in names)==1
               and options[best]['role']=='TabItem')
-    threshold,margin=(.58,.22) if explicit else (.82,.16)
+    def stems(text):
+        return {word.removesuffix('s') for word in text.casefold().split() if len(word)>=4}
+    shared=[len(stems(target)&stems(label)) for label in labels]
+    phrase=(shared[best]>=2 and sum(n>=2 for n in shared)==1 and state is None
+            and options[best]['role']=='Button')
+    threshold,margin=(.58,.22) if explicit else (.66,.24) if phrase else (.82,.16)
     if scores[best]<threshold or (len(scores)>1 and scores[best]-sorted(scores)[-2]<margin):
         return
     if options[best] in eligible and names.count(names[best])==1:
@@ -104,7 +122,8 @@ def equivalent(a,b):
 def withdrawn(text):
     return bool(set(re.findall(r'\w+',text.casefold())) & {
         'нет','не','отмена','отмени','стоп','вместо','подожди','стой','погоди',
-        'no','not','cancel','stop','instead','wait','actually','never','don'})
+        'отбой','отменить','прекрати','никогда','нельзя','без','откажись',
+        'no','not','cancel','stop','instead','wait','actually','never','don','without','abort'})
 
 
 def navigation_clause(text,labels=(),standalone=False):
@@ -114,6 +133,9 @@ def navigation_clause(text,labels=(),standalone=False):
         return ''
     if words[0] in ('открой','покажи'):
         join='и'
+    elif words[:2] in (['перейди','на'],['перейдите','на']):
+        words[0]='перейди'
+        join='и'
     elif words[0] in ('open','show') or words[:2]==['switch','to']:
         join='and'
     else:
@@ -122,7 +144,7 @@ def navigation_clause(text,labels=(),standalone=False):
         words=words[:words.index(join)]
     elif not standalone:
         return ''
-    if not 2<=len(words)<=7 or words==['switch','to']:
+    if not 2<=len(words)<=7 or words[-1] in ('a','an','the','for','to','на','вкладку'):
         return ''
     # Only join a split spelling if a unique one-word control exists.
     if words[0] in ('open','show') and len(words)>2 and all(w.isalpha() for w in words[1:]):

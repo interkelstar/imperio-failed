@@ -23,6 +23,7 @@ class Session:
         self.speculated = False
         self.navigation_approved = Event()
         self.rechecked = False
+        self.check_word = False
         self.finished = Event()
         self.engine = self.marker = self.grounder = None
         self.failed = False
@@ -119,7 +120,7 @@ class Session:
                         from residency import pool
                         revision=pool.speech()
                         streaming_final=text
-                        text=revision.decode(pcm,self.model.lang)
+                        base=text=revision.decode(pcm,self.model.lang)
                         if (self.mode=='agent' and not self.cancel.is_set()
                                 and self.speculated and self.draft==streaming_final and text):
                             from agent import equivalent
@@ -128,7 +129,7 @@ class Session:
                                 greedy=revision.decode(pcm,self.model.lang,beam=1)
                                 if equivalent(greedy,streaming_final):
                                     text=greedy
-                        if (self.navigation_approved.is_set() and self.model.lang=='ru' and len(pcm)<=224000
+                        if (self.mode=='agent' and self.model.lang=='ru' and len(pcm)<=224000
                                 and not self.cancel.is_set()):
                             from reconcile import SMALL,reconcile
                             if (SMALL/'model.bin').is_file():
@@ -136,9 +137,19 @@ class Session:
                                     self.rechecked=True
                                     return pool.speech(followup=True).decode(pcm,'ru')
                                 try:
-                                    text=reconcile(text,streaming_final,extra)
+                                    from reconcile import split_noun
+                                    # Greedy may have copied the stream. Require the independent beam pass.
+                                    resolved=split_noun(base,streaming_final,extra)
+                                    if resolved:
+                                        self.check_word=True
+                                        text=resolved
+                                    elif self.navigation_approved.is_set():
+                                        text=reconcile(text,streaming_final,extra)
                                 except Exception:
                                     pass  # Keep the original full pass if the optional model fails.
+                        if self.mode=='agent':
+                            from reconcile import preserve_veto
+                            text,self.check_word=preserve_veto(base,streaming_final,text,self.check_word)
                     self.signals.words.emit(self,text,True)
                     return
                 if self.mode:

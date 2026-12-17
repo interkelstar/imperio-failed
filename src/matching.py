@@ -7,6 +7,16 @@ class Ranker:
         import onnxruntime as ort
         from tokenizers import Tokenizer
         root=Path(__file__).resolve().parents[1]/'.local'/'labels'
+        self.translation=None
+        folder=root.parent/'translate-ru_en-1_9'
+        if (folder/'model/model.bin').is_file():
+            try:
+                import ctranslate2
+                import sentencepiece
+                self.pieces=sentencepiece.SentencePieceProcessor(model_file=str(folder/'sentencepiece.model'))
+                self.translation=ctranslate2.Translator(str(folder/'model'),compute_type='int8',intra_threads=3)
+            except Exception:
+                self.translation=None
         self.tokens=Tokenizer.from_file(str(root/'tokenizer.json'))
         self.tokens.enable_padding(pad_id=self.tokens.token_to_id('<pad>'),pad_token='<pad>')
         self.tokens.enable_truncation(max_length=64)
@@ -14,6 +24,12 @@ class Ranker:
         options.intra_op_num_threads=3
         self.model=ort.InferenceSession(str(root/'onnx/model_quint8_avx2.onnx'),options,
                                        providers=['CPUExecutionProvider'])
+
+    def translate(self,text):
+        if self.translation is None:
+            return ''
+        result=self.translation.translate_batch([self.pieces.encode(text,out_type=str)],beam_size=1,max_decoding_length=16)
+        return self.pieces.decode(result[0].hypotheses[0]).strip().casefold()
 
     def encode(self,texts):
         items=self.tokens.encode_batch(texts)
