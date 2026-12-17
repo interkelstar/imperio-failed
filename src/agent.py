@@ -27,6 +27,10 @@ def plan(engine,goal,rows,history):
 
 
 def first_step(engine,goal,rows):
+    return quick_target(engine,goal,rows) or infer_target(engine,goal,rows)
+
+
+def infer_target(engine,goal,rows):
     """Propose a visible target and defer grounding later operations until after UI changes."""
     candidates=list(controls(rows))[:45]
     if not candidates:
@@ -44,6 +48,50 @@ def first_step(engine,goal,rows):
     return None
 
 
+def quick_target(engine,goal,rows):
+    """Match only explicit navigation and state requests. No application vocabulary."""
+    text=goal.casefold().strip().rstrip('.')
+    if withdrawn(text):
+        return
+    text=navigation_clause(text) or text
+    match=re.fullmatch(r'(open|show|открой|покажи|switch to|перейди на|enable|disable|turn on|turn off|включи|выключи) (?:the )?([\w ]+)',text)
+    if not match:
+        return
+    verb,target=match.groups()
+    if len(target)<2 or set(target.split()) & {'and','и','or','или','except','кроме','без','without'}:
+        return
+    options=list(controls(rows))
+    if not options or len(options)>45:
+        return
+    state={'turn on':1,'enable':1,'включи':1,'turn off':0,'disable':0,'выключи':0}.get(verb)
+    if state is None:
+        eligible=[r for r in options if reviewable(r)]
+    else:
+        eligible=[r for r in options if r['role']=='CheckBox' and r.get('on')==1-state]
+    if not eligible:
+        return
+    names=[r['name'].casefold() for r in options]
+    if names.count(target)==1:
+        row=options[names.index(target)]
+        return row if row in eligible else None
+    if target in names or not getattr(engine,'ranker',None) or any(c.isdigit() for c in target):
+        return
+    try:
+        vectors=engine.ranker.encode([target]+[r['name'] for r in options])
+    except Exception:
+        return  # An optional model failure leaves normal inference available.
+    scores=vectors[1:]@vectors[0]
+    best=int(scores.argmax())
+    explicit=(' '+names[best]+' ' in ' '+target+' ' and len(names[best])>=4
+              and sum(' '+n+' ' in ' '+target+' ' for n in names)==1
+              and options[best]['role']=='TabItem')
+    threshold,margin=(.58,.22) if explicit else (.82,.16)
+    if scores[best]<threshold or (len(scores)>1 and scores[best]-sorted(scores)[-2]<margin):
+        return
+    if options[best] in eligible and names.count(names[best])==1:
+        return options[best]
+
+
 def operations(engine,goal):
     return engine.ask("Translate this user's request to English and split it into atomic UI operations. One operation per line. Output only actions explicitly requested. Do not invent extra steps. No numbering or explanations. Request: "+goal,limit=60).strip().splitlines()
 
@@ -59,20 +107,29 @@ def withdrawn(text):
         'no','not','cancel','stop','instead','wait','actually','never','don'})
 
 
-def navigation_clause(text):
-    """Only explicit compound navigation requests qualify for early review."""
+def navigation_clause(text,labels=(),standalone=False):
+    """Compare explicit navigation clauses, including split visible compounds."""
     words=re.findall(r'\w+',text.casefold())
     if not words or withdrawn(text):
         return ''
     if words[0] in ('открой','покажи'):
         join='и'
-    elif words[0] in ('open','show'):
+    elif words[0] in ('open','show') or words[:2]==['switch','to']:
         join='and'
     else:
         return ''
-    if join not in words or not 2<=words.index(join)<=7:
+    if join in words:
+        words=words[:words.index(join)]
+    elif not standalone:
         return ''
-    return ' '.join(words[:words.index(join)])
+    if not 2<=len(words)<=7 or words==['switch','to']:
+        return ''
+    # Only join a split spelling if a unique one-word control exists.
+    if words[0] in ('open','show') and len(words)>2 and all(w.isalpha() for w in words[1:]):
+        joined=''.join(words[1:])
+        if [n for n in labels if n.replace(' ','')==joined]==[joined]:
+            return words[0]+' '+joined
+    return ' '.join(words)
 
 
 def reviewable(row):
@@ -93,8 +150,10 @@ def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=Non
         candidate=prepared[2]
     if complete and (not reviewable(candidate) or not complete(False)):
         return 'Early proposal expired'
-    if not candidate:
-        candidate=first_step(engine,goal,initial)
+    candidate=candidate or quick_target(engine,goal,initial)
+    inferred=candidate is None
+    if inferred:
+        candidate=infer_target(engine,goal,initial)
     if not alive():
         return 'Cancelled'
     todo=[goal] if candidate else operations(engine,goal)
@@ -106,7 +165,7 @@ def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=Non
         if candidate and not history:
             before=initial
             proposal=candidate
-            if view.snapshot()!=before:
+            if inferred and view.snapshot()!=before:
                 return 'Interface changed'
         else:
             before=view.snapshot()

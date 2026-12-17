@@ -9,7 +9,7 @@ class Pool:
         self.guard=threading.Lock()
         self.serial=threading.Lock()
         self.asr_lock=threading.Lock()
-        self.engine=self.revision=self.timer=None
+        self.engine=self.revision=self.followup=self.timer=None
         self.epoch=0
         self.users=0
 
@@ -42,20 +42,23 @@ class Pool:
             if self.timer:
                 self.timer.cancel()
             old=self.engine
-            self.engine=self.timer=self.revision=None
+            self.engine=self.timer=self.revision=self.followup=None
         if old:
             old.close()
 
-    def speech(self):
+    def speech(self,followup=False):
+        slot='followup' if followup else 'revision'
         with self.busy() as epoch, self.asr_lock:
-            if self.revision is None:
+            instance=getattr(self,slot)
+            if instance is None:
                 from open_speech import Revision
-                instance=Revision()
+                from reconcile import SMALL
+                instance=Revision(SMALL if followup else None)
                 with self.guard:
                     if epoch!=self.epoch:
                         raise InterruptedError()
-                    self.revision=instance
-            return self.revision
+                    setattr(self,slot,instance)
+            return instance
 
     @contextmanager
     def lease(self,session=None):
@@ -71,6 +74,11 @@ class Pool:
                             raise InterruptedError()
                         self.engine=starting
                 engine=Engine(session=session,on_start=register)
+                try:
+                    from matching import Ranker
+                    engine.ranker=Ranker()
+                except Exception:
+                    engine.ranker=None  # The language model can still ground controls.
             if session:
                 session.engine=engine
             try:

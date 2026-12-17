@@ -20,6 +20,12 @@ class View:
         self.pid=win32process.GetWindowThreadProcessId(hwnd)[1]
         self.api=client.CreateObject(U.CUIAutomation,interface=U.IUIAutomation)
         self.walk=self.api.ControlViewWalker
+        self.cache=self.api.CreateCacheRequest()
+        # One provider round trip per node. Read names separately so password
+        # fields and offscreen controls never contribute text to this cache.
+        for key in ('ControlType','IsPassword','IsOffscreen','IsEnabled','BoundingRectangle',
+                    *('Is'+p+'PatternAvailable' for p in patterns)):
+            self.cache.AddProperty(getattr(U,'UIA_'+key+'PropertyId'))
 
     def valid(self):
         return (win32gui.GetForegroundWindow()==self.hwnd and
@@ -35,20 +41,20 @@ class View:
         def visit(el,depth,parent):
             nonlocal seen
             seen+=1
-            if el.CurrentIsPassword:
+            if el.CachedIsPassword:
                 self.private=True
                 return
-            role=roles.get(el.CurrentControlType,'Control')
-            if not el.CurrentIsOffscreen:
+            role=roles.get(el.CachedControlType,'Control')
+            if not el.CachedIsOffscreen:
                 name=(el.CurrentName or '').strip()[:100]
-                rect=el.CurrentBoundingRectangle
+                rect=el.CachedBoundingRectangle
                 box=[rect.left,rect.top,rect.right,rect.bottom]
-                ops=[p for p in patterns if el.GetCurrentPropertyValue(
+                ops=[p for p in patterns if el.GetCachedPropertyValue(
                     getattr(U,'UIA_Is'+p+'PatternAvailablePropertyId'))]
                 if name or ops:
                     idx=len(rows)+1
                     state=dict(id=idx,parent=parent,role=role,name=name,box=box,
-                               enabled=bool(el.CurrentIsEnabled),ops=ops)
+                               enabled=bool(el.CachedIsEnabled),ops=ops)
                     if 'Toggle' in ops:
                         state['on']=int(get_pattern(el,'Toggle').CurrentToggleState)
                     if 'SelectionItem' in ops:
@@ -59,11 +65,18 @@ class View:
             if depth>=14:
                 self.private=True
                 return
-            child=self.walk.GetFirstChildElement(el)
+            child=self.walk.GetFirstChildElementBuildCache(el,self.cache)
+            count=0
             while child and seen<140:
+                # Reserve room for siblings of large lists. An incomplete
+                # traversal must never authorize image capture.
+                if role in ('List','Tree','DataGrid') and count>=16:
+                    self.private=True
+                    break
                 visit(child,depth+1,parent)
-                child=self.walk.GetNextSiblingElement(child)
-        visit(self.api.ElementFromHandle(self.hwnd),0,0)
+                count+=1
+                child=self.walk.GetNextSiblingElementBuildCache(child,self.cache)
+        visit(self.api.ElementFromHandleBuildCache(self.hwnd,self.cache),0,0)
         if seen>=140:
             self.private=True
         return rows

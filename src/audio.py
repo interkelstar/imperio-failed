@@ -21,6 +21,8 @@ class Session:
         self.observed = 0
         self.early_review = False
         self.speculated = False
+        self.navigated = Event()
+        self.rechecked = False
         self.finished = Event()
         self.engine = self.marker = self.grounder = None
         self.failed = False
@@ -125,6 +127,17 @@ class Session:
                                 greedy=revision.decode(pcm,self.model.lang,beam=1)
                                 if equivalent(greedy,streaming_final):
                                     text=greedy
+                        if (self.navigated.is_set() and self.model.lang=='ru' and len(pcm)<=224000
+                                and not self.cancel.is_set()):
+                            from reconcile import SMALL,reconcile
+                            if (SMALL/'model.bin').is_file():
+                                def extra():
+                                    self.rechecked=True
+                                    return pool.speech(followup=True).decode(pcm,'ru')
+                                try:
+                                    text=reconcile(text,streaming_final,extra)
+                                except Exception:
+                                    pass  # Keep the original full pass if the optional model fails.
                     self.signals.words.emit(self,text,True)
                     return
                 if self.mode:

@@ -1,4 +1,4 @@
-param([switch]$Lab)
+param([switch]$Lab,[switch]$FollowUpSpeech)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
@@ -16,6 +16,7 @@ try {
             $name=$entry.rfilename
             if ($name -notmatch $names) {continue}
             $file="$dest/$name"
+            New-Item -ItemType Directory -Force (Split-Path -Parent $file) | Out-Null
             if (!(Test-Path $file) -or (Get-Item $file).Length -ne $entry.size) {
                 curl.exe --retry 2 -fsSL "https://huggingface.co/$repo/resolve/$revision/$name" -o $file
                 if ($LASTEXITCODE) {throw "Download failed for $name"}
@@ -27,6 +28,10 @@ try {
     & $py -m pip --isolated install --disable-pip-version-check --target .local/aux --upgrade --only-binary=:all: --no-deps @wheels
     if ($LASTEXITCODE) {throw 'Failed to install agent dependencies'}
     Get-ImperioWeights 'Systran/faster-whisper-base' ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 asr '^(config.json|model.bin|tokenizer.json|vocabulary.txt)$'
+    Get-ImperioWeights 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2' e8f8c211226b894fcb81acc59f3b34ba3efd5f42 labels '^(tokenizer\.json|onnx/model_quint8_avx2\.onnx)$'
+    if ($FollowUpSpeech) {
+        Get-ImperioWeights 'Systran/faster-whisper-small' 536b0662742c02347bc0e980a01041f333bce120 small '^(config.json|model.bin|tokenizer.json|vocabulary.txt)$'
+    }
     if ($Lab) {
         & $py -m pip --isolated install --disable-pip-version-check --target .local/lab --upgrade --only-binary=:all: torch==2.16.0 torchvision==0.29.2 transformers==5.5.0 onnxruntime-genai==0.20.0
         if ($LASTEXITCODE) {throw 'Vision lab installation failed'}

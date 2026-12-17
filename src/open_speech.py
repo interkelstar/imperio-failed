@@ -2,7 +2,7 @@
 from speech import ROOT
 
 class Revision:
-    def __init__(self):
+    def __init__(self,path=None):
         import threading
         from faster_whisper import WhisperModel
         self.window=window=threading.local()
@@ -15,7 +15,7 @@ class Revision:
                     features=features[..., :frames].copy()
                 return super().encode(features)
 
-        self.model=ShortUtteranceModel(str(ROOT/'.local/asr'),device='cpu',compute_type='int8',
+        self.model=ShortUtteranceModel(str(path or ROOT/'.local/asr'),device='cpu',compute_type='int8',
                                 cpu_threads=5,local_files_only=True)
 
     def decode(self,pcm,lang,beam=2,short=True):

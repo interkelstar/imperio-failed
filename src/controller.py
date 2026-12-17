@@ -17,7 +17,7 @@ def drive(session,hwnd):
     try:
         view=View(hwnd)
         def alive():
-            return not session.cancel.is_set() and view.valid()
+            return not session.cancel.is_set() and not session.failed and view.valid()
         if not alive():
             return
         initial=view.snapshot()
@@ -62,6 +62,9 @@ def drive(session,hwnd):
                     if gate.wait(.05):
                         return alive()
                 return False
+            labels=tuple(r['name'].casefold() for r in initial if r['role'] in ('Button','TabItem'))
+            def extract(text):
+                return navigation_clause(text,labels,standalone=True)
             prepared=None
             previous=''
             since=time.monotonic()
@@ -72,9 +75,10 @@ def drive(session,hwnd):
                 if draft!=previous:
                     previous=draft
                     since=time.monotonic()
-                clause=navigation_clause(draft)
+                clause=extract(draft)
+                boundary=navigation_clause(draft,labels) or session.quiet>=3
                 if (session.mode=='agent' and session.early_review and clause and not session.speculated
-                        and not session.stop.is_set() and time.monotonic()-since>=.06):
+                        and boundary and not session.stop.is_set() and time.monotonic()-since>=.04):
                     session.speculated=True
                     initial=view.snapshot()
                     # Independently corroborate the clause on a longer audio prefix
@@ -83,9 +87,9 @@ def drive(session,hwnd):
                     def cross_check(expected=clause):
                         # Later words can disambiguate a verb. Bound CPU work and
                         # yield to the final pass as soon as capture ends.
-                        for delay in (.65,.22,.22,.22):
+                        for delay in (0 if session.quiet>=3 else .20,.22,.22,.22,.22):
                             if (session.stop.wait(delay) or not alive()
-                                    or navigation_clause(session.draft)!=expected):
+                                    or extract(session.draft)!=expected):
                                 return
                             pcm=session.prefix_audio
                             if pcm is None or session.cancel.is_set():
@@ -94,17 +98,18 @@ def drive(session,hwnd):
                                 heard=pool.speech().decode(bytes(pcm),session.model.lang)
                             except Exception:
                                 return  # Final ASR remains mandatory.
-                            if navigation_clause(heard)==expected:
+                            if extract(heard)==expected:
                                 corroborated.set()
                                 return
                     threading.Thread(target=cross_check,daemon=True).start()
                     candidate=first_step(engine,clause,initial)
                     def current():
                         text=session.goal if session.finished.is_set() else session.draft
-                        return alive() and navigation_clause(text)==clause
+                        return alive() and extract(text)==clause
                     def complete(wait):
                         if not wait:
                             return current()
+                        session.navigated.set()
                         while not session.finished.wait(.025):
                             if not current():
                                 return ''
@@ -114,6 +119,7 @@ def drive(session,hwnd):
                             return approve(row)
                         gate=threading.Event()
                         gate.clause=clause
+                        gate.labels=labels
                         report('Early review  /  '+row['role'],row['name'],gate)
                         deadline=time.monotonic()+15
                         while current() and time.monotonic()<deadline:
@@ -127,14 +133,17 @@ def drive(session,hwnd):
                             if not current():
                                 break
                     if (reviewable(candidate) and (corroborated.is_set() or session.finished.is_set())
-                            and current() and view.snapshot()==initial):
+                            and current()):
                         outcome=run(view,engine,clause,alive,review,report,
                             prepared=(clause,initial,candidate),complete=complete)
                         if alive():
                             report('Result',outcome)
                         return
                 stable=time.monotonic()-since>=.38
-                if session.mode=='agent' and draft and not session.speculated and (stable or session.quiet>=3):
+                if (session.mode=='agent' and draft and not session.speculated
+                        and not session.stop.is_set() and (stable or session.quiet>=3)
+                        and not (session.early_review and (clause or draft.split()[0] in
+                                 ('open','show','открой','покажи','switch','enable','disable','turn','включи','выключи')))):
                     session.speculated=True
                     initial=view.snapshot()
                     candidate=first_step(engine,draft,initial)

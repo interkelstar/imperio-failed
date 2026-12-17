@@ -357,7 +357,7 @@ class Panel(QWidget):
             session.draft=text if len(text.split())>=2 else ''
         if getattr(self.gate,'clause',None):
             from agent import navigation_clause
-            if navigation_clause(text)!=self.gate.clause:
+            if navigation_clause(text,self.gate.labels,standalone=True)!=self.gate.clause:
                 self.gate=None
                 self.confirm.hide()
             elif text:
