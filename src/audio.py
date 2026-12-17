@@ -23,19 +23,29 @@ class Session:
         self.finished = Event()
         self.engine = self.marker = self.grounder = None
         self.failed = False
-        self.level = 0
+        self.level = self.quiet = 0
 
     def start(self):
         Thread(target=self.capture, daemon=True).start()
         Thread(target=self.decode, daemon=True).start()
+        if self.mode:
+            Thread(target=self.prepare_speech,daemon=True).start()
+
+    def prepare_speech(self):
+        from residency import pool
+        try:
+            if not self.cancel.is_set():
+                pool.speech()
+        except Exception:
+            pass  # Decode retries synchronously and reports errors.
 
     def abort(self):
         self.cancel.set()
+        self.stop.set()
         self.finished.set()
         for proc in (self.grounder,getattr(self.engine,'proc',None)):
             if proc and proc.poll() is None:
                 proc.terminate()
-        self.stop.set()
 
     def callback(self, data, count, timing, status):
         if self.stop.is_set():
@@ -99,13 +109,24 @@ class Session:
                         raise RuntimeError()
                     text=decoder.feed(None)
                     if self.mode and not self.cancel.is_set():
-                        from open_speech import Revision
-                        text=Revision().decode(pcm,self.model.lang)
+                        from residency import pool
+                        revision=pool.speech()
+                        streaming_final=text
+                        text=revision.decode(pcm,self.model.lang)
+                        if (self.mode=='agent' and not self.cancel.is_set()
+                                and self.speculated and self.draft==streaming_final and text):
+                            from agent import equivalent
+                            if not equivalent(text,streaming_final):
+                                # A different full-clip decode must independently corroborate Vosk.
+                                greedy=revision.decode(pcm,self.model.lang,beam=1)
+                                if equivalent(greedy,streaming_final):
+                                    text=greedy
                     self.signals.words.emit(self,text,True)
                     return
                 if self.mode:
                     pcm.extend(frame)
                 self.level = audioop.rms(frame,2)
+                self.quiet = self.quiet+1 if self.level<100 else 0
                 self.signals.words.emit(self,decoder.feed(frame),False)
         except Exception:
             self.abort()

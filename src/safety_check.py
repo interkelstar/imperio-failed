@@ -17,6 +17,15 @@ try:
         v.act(other)
         time.sleep(.2)
         return True
+    rows=v.snapshot()
+    stale=next(r for r in rows if r['name']=='Archive')
+    for phrase,context in [('Different request',rows),('Test',rows[:-1])]:
+        seen=[]
+        def decline(row):
+            seen.append(row['name'])
+            return False
+        assert run(v,Stub(),'Test',v.valid,decline,print,prepared=(phrase,context,stale))=='Declined'
+        assert seen==['Preferences']
     assert run(v,Stub(),'Test',v.valid,change,print)=='Changed before action'
     assert not any('Toggle' in r['ops'] for r in v.snapshot())
     assert run(v,Stub(),'Test',v.valid,lambda _:False,print)=='Declined'

@@ -11,6 +11,7 @@ from PySide6.QtGui import QCursor, QIcon, QPixmap, QColor, QPainter, QFont
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
                                QVBoxLayout, QSystemTrayIcon, QMenu)
 from audio import Model, Session
+from residency import pool
 from raw import Input, user
 from commands import parse
 import actions
@@ -22,6 +23,7 @@ def display_text(text):
     return re.sub(r'\b(?:блютуз|bluetooth)\b','Bluetooth',text)
 
 class Events(QObject):
+    warmed = Signal(bool)
     update = Signal(object,str,str,object)
     ready = Signal(object)
     words = Signal(object,str,bool)
@@ -122,6 +124,10 @@ class Panel(QWidget):
         self.free = self.menu.addAction('Transcript only · free vocabulary')
         self.free.setCheckable(True)
         self.free.toggled.connect(self.clear)
+        self.warm_action=self.menu.addAction('Warm up AI · 90 s standby')
+        self.warm_action.triggered.connect(self.prime)
+        self.events.warmed.connect(self.primed)
+        self.menu.addAction('Unload AI models',self.unload)
         pause = self.menu.addAction('Pause')
         pause.setCheckable(True)
         pause.toggled.connect(self.pause)
@@ -129,7 +135,7 @@ class Panel(QWidget):
         self.menu.addAction('Exit',app.quit)
         self.tray = QSystemTrayIcon(icon(),self)
         self.tray.setContextMenu(self.menu)
-        app.aboutToQuit.connect(self.clear)
+        app.aboutToQuit.connect(self.unload)
         if not testing:
             self.raw = Input(int(self.winId()),self.key)
             app.installNativeEventFilter(self.raw)
@@ -143,9 +149,33 @@ class Panel(QWidget):
         self.render('Input test  /  microphone off','Hold F8 or Copilot, then release',
                     'Observes only F8 and F23 for 15 seconds. Esc ends the test.',15000)
 
+    def prime(self):
+        if self.paused or self.session:
+            return
+        self.warm_action.setEnabled(False)
+        self.render('Preparing local AI','Microphone off',delay=2500)
+        def worker():
+            try:
+                pool.prime()
+                ok=True
+            except Exception:
+                ok=False
+            self.events.warmed.emit(ok)
+        Thread(target=worker,daemon=True).start()
+
+    def primed(self,ok):
+        self.warm_action.setEnabled(not self.paused)
+        if not self.paused and not self.session and not self.probing:
+            self.render('Local AI','Ready · hold F8' if ok and pool.engine else 'Warm-up stopped',delay=2200)
+
+    def unload(self):
+        self.clear()
+        pool.release()
+
     def pause(self,on):
         self.paused = on
-        self.clear()
+        self.warm_action.setEnabled(not on)
+        self.unload()
         self.tray.setToolTip('Imperio · paused' if on else 'Imperio · hold F8')
 
     def load(self,lang):
@@ -315,6 +345,8 @@ class Panel(QWidget):
             return
         self.final = final
         self.transcript = display_text(text)
+        if session.mode and not final:
+            session.draft=text if len(text.split())>=2 else ''
         if not final and not text:
             bars = min(12,session.level//150)
             self.detail.setText('▮'*bars+'·'*(12-bars)+'     Esc cancels')
@@ -328,8 +360,6 @@ class Panel(QWidget):
                 session.finished.set()
                 self.render('Local AI  /  '+session.mode,text,'Esc cancels')
             else:
-                if len(text.split())>=3:
-                    session.draft=text
                 self.render('Listening',text,str(session.observed)+' UI elements  ·  Esc cancels')
             return
         if self.session.free:
