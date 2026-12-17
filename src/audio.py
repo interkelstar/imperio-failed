@@ -21,7 +21,7 @@ class Session:
         self.observed = 0
         self.early_review = False
         self.speculated = False
-        self.navigated = Event()
+        self.navigation_approved = Event()
         self.rechecked = False
         self.finished = Event()
         self.engine = self.marker = self.grounder = None
@@ -48,9 +48,10 @@ class Session:
         self.stop.set()
         self.prefix_audio=None
         self.finished.set()
-        for proc in (self.grounder,getattr(self.engine,'proc',None)):
-            if proc and proc.poll() is None:
-                proc.terminate()
+        # The session owns the one-shot visual worker. The shared FLM
+        # process belongs to the pool, even while a request is running.
+        if self.grounder and self.grounder.poll() is None:
+            self.grounder.terminate()
 
     def callback(self, data, count, timing, status):
         if self.stop.is_set():
@@ -127,7 +128,7 @@ class Session:
                                 greedy=revision.decode(pcm,self.model.lang,beam=1)
                                 if equivalent(greedy,streaming_final):
                                     text=greedy
-                        if (self.navigated.is_set() and self.model.lang=='ru' and len(pcm)<=224000
+                        if (self.navigation_approved.is_set() and self.model.lang=='ru' and len(pcm)<=224000
                                 and not self.cancel.is_set()):
                             from reconcile import SMALL,reconcile
                             if (SMALL/'model.bin').is_file():

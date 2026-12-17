@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
 from audio import Model, Session
 from residency import pool
 from raw import Input, user
+from focus import matches, owner
 from commands import parse
 import actions
 
@@ -269,6 +270,7 @@ class Panel(QWidget):
         self.clear()
         self.context = context
         self.focus = user.GetForegroundWindow()
+        self.focus_pid = owner(self.focus)
         mode = self.modes.checkedAction().data()
         ai = mode!='classic' and not self.free.isChecked()
         self.session = Session(self.events,self.model,fixture,ai or self.free.isChecked())
@@ -321,6 +323,8 @@ class Panel(QWidget):
 
     def same_focus(self):
         current = user.GetForegroundWindow()
+        if self.session and self.session.mode:
+            return matches(self.focus,self.focus_pid,current)
         if self.focus == current:
             return True
         if self.early and time.monotonic() < self.transition_until:
@@ -448,7 +452,7 @@ class Panel(QWidget):
 
     def open_pdf(self):
         if self.gate is not None:
-            if self.focus==user.GetForegroundWindow():
+            if self.session and self.same_focus():
                 self.gate.set()
                 self.gate=None
                 self.render('Verifying',self.transcript)

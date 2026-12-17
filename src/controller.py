@@ -53,7 +53,7 @@ def drive(session,hwnd):
             if not alive() or not session.goal:
                 return
             return locate(session.goal)
-        with pool.lease(session) as engine:
+        with pool.planner(session) as engine:
             def approve(row):
                 gate=threading.Event()
                 report('Review  /  '+row['role'],row['name'],gate)
@@ -109,7 +109,6 @@ def drive(session,hwnd):
                     def complete(wait):
                         if not wait:
                             return current()
-                        session.navigated.set()
                         while not session.finished.wait(.025):
                             if not current():
                                 return ''
@@ -124,7 +123,12 @@ def drive(session,hwnd):
                         deadline=time.monotonic()+15
                         while current() and time.monotonic()<deadline:
                             if gate.wait(.015):
-                                return current()
+                                if not current():
+                                    return False
+                                # Speech revision may overlap a slow UIA call. This
+                                # flag never authorizes any subsequent operation.
+                                session.navigation_approved.set()
+                                return True
                         return False
                     # If the prefix is unclear, wait for the full recording. Keep
                     # the proposed control only for the same confirmed first clause.

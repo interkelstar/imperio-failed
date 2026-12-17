@@ -9,6 +9,8 @@ class Pool:
         self.guard=threading.Lock()
         self.serial=threading.Lock()
         self.asr_lock=threading.Lock()
+        self.rank_lock=threading.Lock()
+        self.ranker=None
         self.engine=self.revision=self.followup=self.timer=None
         self.epoch=0
         self.users=0
@@ -42,7 +44,7 @@ class Pool:
             if self.timer:
                 self.timer.cancel()
             old=self.engine
-            self.engine=self.timer=self.revision=self.followup=None
+            self.engine=self.timer=self.revision=self.followup=self.ranker=None
         if old:
             old.close()
 
@@ -61,9 +63,10 @@ class Pool:
             return instance
 
     @contextmanager
-    def lease(self,session=None):
+    def lease(self,session=None,expected=None):
         with self.busy() as epoch, self.serial:
-            if epoch!=self.epoch or (session and session.cancel.is_set()):
+            if (epoch!=self.epoch or (expected is not None and epoch!=expected)
+                    or (session and session.cancel.is_set())):
                 raise InterruptedError()
             engine=self.engine
             if not engine or engine.proc.poll() is not None:
@@ -73,12 +76,10 @@ class Pool:
                         if epoch!=self.epoch:
                             raise InterruptedError()
                         self.engine=starting
-                engine=Engine(session=session,on_start=register)
-                try:
-                    from matching import Ranker
-                    engine.ranker=Ranker()
-                except Exception:
-                    engine.ranker=None  # The language model can still ground controls.
+                engine=Engine(on_start=register)
+            # Startup can outlive a button press or an explicit unload.
+            if epoch!=self.epoch or (session and session.cancel.is_set()):
+                raise InterruptedError()
             if session:
                 session.engine=engine
             try:
@@ -87,10 +88,58 @@ class Pool:
                 if session:
                     session.engine=None
 
+    def labels(self,epoch):
+        with self.rank_lock:
+            if self.ranker is None:
+                try:
+                    from matching import Ranker
+                    ranker=Ranker()
+                except Exception:
+                    ranker=False
+                with self.guard:
+                    if epoch!=self.epoch:
+                        raise InterruptedError()
+                    self.ranker=ranker
+            return self.ranker
+
+    @contextmanager
+    def planner(self,session):
+        # UIA, speech and label ranking can run while FLM finishes a cancelled
+        # request. Only actual inference needs the serial model lease.
+        with self.busy() as epoch:
+            if self.engine is None or self.engine.proc.poll() is not None:
+                def start():
+                    try:
+                        with self.lease(expected=epoch):
+                            pass
+                    except Exception:
+                        pass  # A real request retries and reports startup errors.
+                threading.Thread(target=start,daemon=True).start()
+            yield Planner(self,session,epoch)
+
     def prime(self):
         with self.lease() as engine:
+            self.labels(self.epoch)
             self.speech()
             engine.ask('Reply OK',limit=3)
+
+class Planner:
+    def __init__(self,pool,session,epoch):
+        self.pool=pool
+        self.session=session
+        self.epoch=epoch
+        self.ranker=pool.labels(epoch)
+
+    def ask(self,*args,**kwargs):
+        with self.pool.lease(self.session,expected=self.epoch) as engine:
+            result=engine.ask(*args,**kwargs)
+            if self.session.cancel.is_set() or self.epoch!=self.pool.epoch:
+                raise InterruptedError()
+            return result
+
+    def close(self):
+        with self.pool.lease(self.session,expected=self.epoch) as engine:
+            engine.close()
 
 pool=Pool()
 atexit.register(pool.release)

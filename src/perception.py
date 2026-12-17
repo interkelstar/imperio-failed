@@ -1,5 +1,6 @@
 """Window-scoped UIA snapshots. Use a worker COM apartment per agent."""
 import ctypes as c
+from focus import foreground
 import io
 import comtypes.client as client
 import pywin32_bootstrap
@@ -28,8 +29,7 @@ class View:
             self.cache.AddProperty(getattr(U,'UIA_'+key+'PropertyId'))
 
     def valid(self):
-        return (win32gui.GetForegroundWindow()==self.hwnd and
-                win32process.GetWindowThreadProcessId(self.hwnd)[1]==self.pid)
+        return foreground(self.hwnd,self.pid)
 
     def snapshot(self):
         if not self.valid():
