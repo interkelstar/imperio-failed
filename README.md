@@ -1,37 +1,29 @@
 # Imperio
 
-A local Windows 11 push-to-talk prototype. Hold **F8**, wait for **Listening**, speak, then release. **Esc** cancels. Release closes the audio stream and permits the decoder to finish queued audio. Hold F8 again to replace the current request. The tray icon is a mint waveform.
+A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening**, speak naturally and release. **Esc** cancels. A fresh press replaces pending work. The mint waveform in the tray opens the mode and language menu on right-click. F8 and Esc also reach the active application. Copilot and existing key mappings are unchanged.
 
-## Start here
+## Try it on this machine
 
-On this checkout double-click **Run.cmd**. No administrator rights, internet, LM Studio, NPU server or WSL needed. Start only one instance. If the console-free launcher fails, run `.local\py\python.exe -X utf8 src\imperio.py` from the repository in PowerShell.
+1. Double-click **Run.cmd**. The first menu mode, **AI · control active window**, is the default.
+2. In a separate PowerShell window at the repository root, run `.local\py\python.exe src\lab_window.py`. Leave the Atlas Workshop window active. This disposable app rearranges buttons and checkboxes on each launch.
+3. Hold F8 and say “Открой настройки и включи звуковые эффекты”. Release and wait for a proposal. Review **each** label. Approve Preferences and then Sound effects only if correct. Check the actual checkbox. Press Esc on any mismatch. The AI can choose incorrectly.
+4. Choose **AI · locate visually** for a red pointing marker without clicking. Try “Find the Preferences button” in English mode. For **AI · ask about window image**, open the inert bitmap fixture with `.local\py\python.exe src\vision_check.py --window --price` and ask which offer costs least.
+5. Exit from the tray. No startup registration. Use a neutral foreground window. Avoid confidential content and real consequential tasks. Windows and launched programs have their own history policies.
 
-For a new x64 checkout use `.\Setup.ps1` once with internet, or `.\Setup.ps1 -Tests` for the synthetic voice suite. Close Imperio before setup. Packages live under .local and bin. Setup verifies archive hashes and uses pip with binary wheels. See [research](docs/research.md) for sources. No signing certificates or security exceptions needed here. If application control blocks a dependency, stop and check its publisher.
+**Hands-free synthetic test** with Imperio closed, run `.local\py\python.exe -X utf8 src\live_check.py`. It replays Russian speech through the controller, automatically approves only inside its own separate test process and checks the result. Do not interact with the fixture during the run. No microphone required.
 
-## Try it
+## Modes and limits
 
-1. Choose a neutral foreground window. F8 and Esc still reach that application. On HP hardware try Fn+F8 if the function row sends a media command. The tray menu **Test F8 / F23 without mic** reports observed down and up events without listening. Other applications can still react.
-2. Hold F8 and say “Открой загрузки и покажи последний пэ дэ эф, нет, второй”. Pause slightly after the folder. Explorer can open before you finish. The overlay sorts by last modification descending, ties by name. Explorer retains its own view preferences.
-3. Release. Check the exact selected filename. Click the mint button to open via Windows, or press Esc. You have 12 seconds. While the preview is pending you can hold F8 again and say “Нет, второй”. A changed selection aborts opening.
-4. For a synthetic demonstration without your microphone or real Downloads, run `.local\py\python.exe -X utf8 src\demo.py` from PowerShell. It opens a temporary folder, selects a placeholder, cancels and closes that folder. Wait for PASS without interacting.
+- **AI control** uses open-vocabulary Vosk partials, local Whisper revision, UI Automation and FastFlowLM Qwen3.5 4B. Only explicitly approved, named, supported controls can be operated. A missing first match can offer a local screenshot preview. One approval per effect. Up to four operations. Human approval time is additional.
+- **Ask about window image** captures the active window locally. **Locate visually** uses Deixis on CPU. Both can misread images. Neither performs coordinate clicks.
+- **Quick commands** keeps earlier deterministic actions, early Downloads opening and the PDF correction regression. **Transcript only** overrides other modes and disables actions. No clipboard writes.
+- Russian is default. English and experimental Polish use separate speech models. Try the tray key test without microphone before hardware testing. General-mode re-press starts a fresh instruction with no prior dialogue history.
+- F8 starts a session, release closes capture, the model can finish afterward. Physical input, Esc and focus changes invalidate pending work. Already dispatched actions may persist. No screen polling or recording while idle.
 
-| Say in Russian | English |
-| --- | --- |
-| Открой настройки блютуз | Open Bluetooth settings |
-| Открой калькулятор | Open calculator |
-| Открой блокнот | Open notepad |
-| Открой проводник | Open explorer |
-| Открой документы | Open documents |
-| Открой рабочий стол | Open desktop |
-| Разверни окно / Верни окно / Сверни окно | Maximize / restore / minimize window |
-| Покажи последний пэ дэ эф | Show the latest PDF |
+## Setup and removal
 
-Right-click the icon for language, free transcription without actions, early Downloads opening, pause or exit. Russian is the default. English uses a separate model. Polish is experimental. The command grammar can mishear out-of-domain speech. Avoid sensitive foreground windows. The free transcription mode has no clipboard or typing side effects. Bluetooth opens settings only.
+This checkout already has local dependencies. On a clean x64 Windows checkout run `.\Setup.ps1 -Tests` and then `.\Setup-Agent.ps1 -Lab` in PowerShell. The latter downloads large research models. Omit -Lab to skip CPU visual grounding and AMD/Sico experiments. The agent expects the existing Lemonade FastFlowLM NPU installation and qwen3.5:4b weights at the paths used in src/local_ai.py. Check the model with FLM list before going offline. A different hardware installation needs a compatible engine. Combined clean installation has not been validated on another host.
 
-## Privacy and removal
+Normal inference uses local files, a private loopback port and no external API. Exit before removing generated .local and bin directories. The pre-existing FastFlowLM installation and model store are separate. To diagnose startup use `.local\py\python.exe -X utf8 src\imperio.py`.
 
-No screen capture, audio files, persistent transcripts, cloud inference, startup entry, key remaps or app telemetry. Window handles and local folder metadata are used during requests. The launcher leaves Copilot, Wispr and Calculator mappings alone. Windows and launched apps have their own history and network policies. Confirm PDFs only if you trust their origin. Esc cannot undo an action Windows has already accepted.
-
-Exit from the tray. To remove the runtime delete this checkout's generated .local and bin directories after exit. Keep the Git repository for source and documents. No installed system service.
-
-[Vision](docs/product-vision.md) · [Architecture](docs/architecture.md) · [Hardware](docs/hardware.md) · [Benchmarks](docs/benchmarks.md) · [Roadmap](docs/roadmap.md)
+[Vision](docs/product-vision.md) · [Architecture](docs/architecture.md) · [Hardware](docs/hardware.md) · [Research](docs/research.md) · [Benchmarks](docs/benchmarks.md) · [Roadmap](docs/roadmap.md)
