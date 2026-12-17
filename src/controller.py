@@ -24,12 +24,7 @@ def drive(session,hwnd):
             return
         initial=view.snapshot()
         session.observed=len(initial)
-        if session.mode=='locate':
-            while not session.finished.wait(.1):
-                if not alive():
-                    return
-            if not alive() or not session.goal:
-                return
+        def locate(target):
             before=view.snapshot()
             png=view.image()
             proc=subprocess.Popen([sys.executable,'-X','utf8','src/ground.py'],
@@ -37,7 +32,7 @@ def drive(session,hwnd):
                 creationflags=subprocess.CREATE_NO_WINDOW)
             session.grounder=proc
             try:
-                payload=session.goal.replace('\n',' ').encode()+b'\n'+png
+                payload=target.replace('\n',' ').encode()+b'\n'+png
                 output,_=proc.communicate(payload,timeout=90)
                 point=json.loads(output)
                 if alive() and view.snapshot()==before and view.image()==png:
@@ -53,6 +48,13 @@ def drive(session,hwnd):
                     proc.kill()
                 session.grounder=None
             return
+        if session.mode=='locate':
+            while not session.finished.wait(.1):
+                if not alive():
+                    return
+            if not alive() or not session.goal:
+                return
+            return locate(session.goal)
         with lock:
             if not alive():
                 return
@@ -83,11 +85,17 @@ def drive(session,hwnd):
                         if gate.wait(.05):
                             return alive()
                     return False
+                def fallback(target):
+                    if alive() and approve(dict(role='Image preview',name='Use a local window image to locate: '+target)):
+                        engine.close()
+                        locate(target)
+                        return None
+                    return 'Visual preview declined'
                 if session.mode=='vision':
                     outcome=describe(view,engine,session.goal,alive)
                 else:
-                    outcome=run(view,engine,session.goal,alive,approve,report)
-                if alive():
+                    outcome=run(view,engine,session.goal,alive,approve,report,fallback=fallback)
+                if alive() and outcome is not None:
                     report('Result',outcome)
             finally:
                 engine.close()

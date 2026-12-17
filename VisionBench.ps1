@@ -1,4 +1,4 @@
-param([string]$Model = 'qwen3.5:0.8b')
+param([string]$Model = 'qwen3.5:4b')
 $job=Start-Job -ScriptBlock {param($cwd,$model) Set-Location $cwd; .local/py/python.exe -X utf8 -u src/vision_check.py $model} -ArgumentList "$PWD",$Model
 $stats=while ($job.State -eq 'Running') {
     $procs=Get-Process flm -ErrorAction Ignore

@@ -272,7 +272,7 @@ class Panel(QWidget):
             self.preview_image.setPixmap(pix)
             self.preview_image.show()
         if gate:
-            self.confirm.setText('Approve this control  ·  Esc to cancel')
+            self.confirm.setText('Use window image locally' if status.endswith('Image preview') else 'Approve this control  ·  Esc to cancel')
         self.render(status,detail or self.transcript,self.transcript if gate else '',
                     15000 if gate or status=='Result' else 0)
 

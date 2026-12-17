@@ -25,7 +25,7 @@ def plan(engine,goal,rows,history):
         return matches[0]
 
 
-def run(view,engine,goal,alive,approve,report,steps=4):
+def run(view,engine,goal,alive,approve,report,steps=4,fallback=None):
     if not alive():
         return 'Cancelled'
     history=[]
@@ -40,6 +40,8 @@ def run(view,engine,goal,alive,approve,report,steps=4):
         if not alive() or not view.valid():
             return 'Cancelled'
         if proposal is None:
+            if fallback and not history:
+                return fallback(goal)
             return 'Stopped after '+str(len(history))+' verified changes'
         row=proposal
         if row['name'] in history:
