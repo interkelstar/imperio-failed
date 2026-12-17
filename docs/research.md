@@ -13,3 +13,9 @@
 [AMD Qwen3 VL](https://huggingface.co/amd/Qwen3-VL-4B-Instruct_rai_1.9.0_npu) targets Ryzen AI via Quark and ONNX Runtime GenAI, card lists Apache base and MIT terms. Check encoder placement and CPU partitions per execution trace, including unsupported operators. Windows ML can manage providers but acquisition must finish during setup. Lemonade simplifies local model hosting at a process and memory cost. Bound KV context and benchmark contention with ASR. [Sico-GUI](https://huggingface.co/microsoft/Sico-GUI-4B) MIT GUI model needs Windows DPI and localization tests. No screenshot or model response may authorize execution.
 
 C# WPF is attractive for UIA and tray, WinUI adds deployment work. Rust or C++ could reduce residency at higher COM and lifetime complexity. Given toolchain and trust checks, prototype with embedded Python, Qt and native inference. Revisit signed native host after measuring.
+
+## Local dependency provenance
+
+- [Embedded Python 3.12.10](https://www.python.org/downloads/release/python-31210/), [PySide6 Essentials](https://pypi.org/project/PySide6-Essentials/6.8.3/), [sounddevice](https://pypi.org/project/sounddevice/0.5.2/) and [pywin32](https://pypi.org/project/pywin32/310/). Review Qt LGPL/commercial distribution obligations before packaging.
+- [Vosk native library 0.3.38](https://www.nuget.org/packages/Vosk/0.3.38) and the three small models above. The setup modifies only each private extracted model config to use smaller chunks.
+- Optional offline tests use [Piper](https://pypi.org/project/piper-tts/1.3.0/), [Irina medium](https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/irina/medium) and [eSpeak NG loader](https://pypi.org/project/espeakng-loader/). Keep GPL tools and voice artifacts test-only and verify each voice license before any redistribution. Repository is local. No dependencies or weights are checked in.
