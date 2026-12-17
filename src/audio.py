@@ -2,6 +2,7 @@
 from queue import Queue, Empty, Full
 from threading import Event, Thread
 import time
+import audioop
 import sounddevice as sd
 from speech import Model, Decoder
 
@@ -16,6 +17,7 @@ class Session:
         self.fixture = fixture
         self.free = free
         self.failed = False
+        self.level = 0
 
     def start(self):
         Thread(target=self.capture, daemon=True).start()
@@ -42,6 +44,7 @@ class Session:
             if self.stop.is_set():
                 return
             if self.fixture is not None:
+                self.signals.ready.emit(self)
                 start = time.monotonic()
                 for i in range(0,len(self.fixture),1280):
                     if self.stop.wait(start+(i+1280)/32000-time.monotonic()):
@@ -49,11 +52,18 @@ class Session:
                     self.frames.put_nowait(self.fixture[i:i+1280])
                 self.stop.set()
             else:
-                stream = sd.RawInputStream(samplerate=16000,channels=1,dtype='int16',
-                                           blocksize=640, callback=self.callback)
+                options = dict(samplerate=16000,channels=1,dtype='int16',
+                               blocksize=640, callback=self.callback)
+                try:
+                    api = next(a for a in sd.query_hostapis() if a['name']=='Windows WASAPI')
+                    stream = sd.RawInputStream(device=api['default_input_device'],
+                        extra_settings=sd.WasapiSettings(auto_convert=True),latency='low',**options)
+                except (StopIteration,sd.PortAudioError,ValueError):
+                    stream = sd.RawInputStream(**options)
                 try:
                     if not self.stop.is_set():
                         stream.start()
+                        self.signals.ready.emit(self)
                         if not self.stop.wait(30):
                             self.abort()
                             self.signals.error.emit(self,'Time limit reached')
@@ -78,6 +88,7 @@ class Session:
                         raise RuntimeError()
                     self.signals.words.emit(self,decoder.feed(None),True)
                     return
+                self.level = audioop.rms(frame,2)
                 self.signals.words.emit(self,decoder.feed(frame),False)
         except Exception:
             self.abort()

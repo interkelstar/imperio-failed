@@ -3,6 +3,7 @@ import ctypes as c
 from pathlib import Path
 import os
 import stat
+import unicodedata
 import uuid
 import subprocess
 
@@ -25,6 +26,8 @@ def downloads():
 def files(folder, pdf=False):
     items = []
     for path in folder.iterdir():
+        if any(unicodedata.category(ch) in ('Cf','Cc') for ch in path.name):
+            continue
         if pdf and path.suffix.casefold() != '.pdf':
             continue
         try:

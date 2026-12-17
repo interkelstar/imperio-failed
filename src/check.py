@@ -35,6 +35,12 @@ def test():
         f.write_bytes(b'%PDF')
         actions.os.utime(f,(1000+i,1000+i))
     assert [r[2].name for r in actions.files(folder,True)]==['newest.pdf','older.pdf']
+    panel.probe()
+    for key in (119,134):
+        panel.key(key,True)
+        panel.key(key,False)
+        assert not panel.session and 'up' in panel.text.text()
+    panel.clear()
     start=now()
     panel.model=Model('ru')
     print('model ms',round(now()-start))
@@ -62,6 +68,8 @@ def test():
     wait(lambda:panel.transcript)
     print('partial ms',round(now()-start))
     wait(lambda:panel.preview)
+    launch.assert_called_once_with('downloads')
+    launch.reset_mock()
     print('preview ms',round(now()-start),'of',len(pcm)//32)
     assert not panel.final
     wait(lambda:panel.final)
@@ -96,6 +104,10 @@ def test():
     panel.begin(bytes(16000))
     wait(lambda:panel.final)
     assert launch.call_count==1
+    panel.free.setChecked(True)
+    panel.begin(speak('открой калькулятор'))
+    wait(lambda:panel.final)
+    assert 'Transcript only' in panel.status.text() and launch.call_count==1
     print('PASS')
 
 if __name__=='__main__':

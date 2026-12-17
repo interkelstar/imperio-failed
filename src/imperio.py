@@ -1,7 +1,9 @@
 """Imperio desktop entry point."""
 import ctypes as c
 import os
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import sys
+import re
 import time
 from threading import Thread
 from PySide6.QtCore import Qt, QObject, QTimer, Signal
@@ -15,7 +17,12 @@ import actions
 
 F8 = 0x77
 
+def display_text(text):
+    text = re.sub(r'\b(?:пэ дэ эф|пи ди эф|пдф|pdf)\b','PDF',text)
+    return re.sub(r'\b(?:блютуз|bluetooth)\b','Bluetooth',text)
+
 class Events(QObject):
+    ready = Signal(object)
     words = Signal(object,str,bool)
     error = Signal(object,str)
     loaded = Signal(object,str)
@@ -72,12 +79,15 @@ class Panel(QWidget):
         self.model = self.session = self.pending = self.verification = None
         self.context_until = 0
         self.paused = self.held = False
+        self.probing = False
+        self.probe_key = None
         self.events = Events()
         self.events.words.connect(self.words)
         self.events.loaded.connect(self.loaded)
         self.events.error.connect(self.error)
         self.events.listing.connect(self.listing)
         self.events.verified.connect(self.verified)
+        self.events.ready.connect(self.ready)
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self.clear)
@@ -89,12 +99,16 @@ class Panel(QWidget):
         for lang,title in [('ru','Русский'),('en','English'),('pl','Polski · beta')]:
             self.menu.addAction(title,lambda checked=False,l=lang:self.load(l))
         self.menu.addSeparator()
+        self.early_option = self.menu.addAction('Open Downloads while speaking')
+        self.early_option.setCheckable(True)
+        self.early_option.setChecked(True)
         self.free = self.menu.addAction('Transcript only · free vocabulary')
         self.free.setCheckable(True)
         self.free.toggled.connect(self.clear)
         pause = self.menu.addAction('Pause')
         pause.setCheckable(True)
         pause.toggled.connect(self.pause)
+        self.menu.addAction('Test F8 / F23 without mic',self.probe)
         self.menu.addAction('Exit',app.quit)
         self.tray = QSystemTrayIcon(icon(),self)
         self.tray.setContextMenu(self.menu)
@@ -104,6 +118,13 @@ class Panel(QWidget):
             app.installNativeEventFilter(self.raw)
             self.tray.show()
             self.load('ru')
+
+    def probe(self):
+        self.clear()
+        self.probing = True
+        self.probe_key = None
+        self.render('Input test  /  microphone off','Hold F8 or Copilot, then release',
+                    'Observes only F8 and F23 for 15 seconds. Esc ends the test.',15000)
 
     def pause(self,on):
         self.paused = on
@@ -150,6 +171,7 @@ class Panel(QWidget):
         if self.session:
             self.session.abort()
         self.session = self.pending = self.verification = self.request = None
+        self.early = self.probing = False
         self.context_until = 0
         self.timeout.stop()
         self.watch.stop()
@@ -159,6 +181,22 @@ class Panel(QWidget):
         self.transcript = self.preview = ''
 
     def key(self,key,down):
+        if self.probing:
+            if key == F8:
+                self.held = down
+            if key == 27 and down:
+                self.clear()
+            elif key in (F8,134):
+                label = 'F8' if key==F8 else 'F23'
+                if down and self.probe_key is None:
+                    self.probe_key = key
+                    self.probe_time = time.monotonic()
+                    self.render('Input test  /  microphone off',label+'  ↓  down',delay=15000)
+                elif not down and self.probe_key == key:
+                    held = round(1000*(time.monotonic()-self.probe_time))
+                    self.probe_key = None
+                    self.render('Input test  /  microphone off',label+'  ↑  up   ·   '+str(held)+' ms',delay=4500)
+            return
         if key == F8:
             if down != self.held:
                 self.held = down
@@ -183,14 +221,32 @@ class Panel(QWidget):
         self.final = False
         self.stable = 0
         self.request = None
-        self.render('Listening  ·  '+self.model.lang.upper(),'…','Transcript only' if self.free.isChecked() else 'Esc cancels')
+        self.render('Starting microphone','…','Esc cancels')
         self.watch.start()
         self.session.start()
+
+    def ready(self,session):
+        if self.session is session and not self.final and not self.transcript:
+            self.render('Listening  ·  '+self.model.lang.upper(),'…',
+                        'Transcript only' if session.free else 'Esc cancels')
+
+    def same_focus(self):
+        current = user.GetForegroundWindow()
+        if self.focus == current:
+            return True
+        if self.early and time.monotonic() < self.transition_until:
+            name = c.create_unicode_buffer(80)
+            user.GetClassNameW(c.c_void_p(current),name,80)
+            if name.value == 'CabinetWClass':
+                self.focus = current
+                self.transition_until = 0
+                return True
+        return False
 
     def check(self):
         if not self.session:
             return
-        if self.focus != user.GetForegroundWindow():
+        if not self.same_focus():
             self.clear()
         elif not self.testing and self.held and not user.GetAsyncKeyState(F8)&32768:
             self.key(F8,False)
@@ -203,15 +259,20 @@ class Panel(QWidget):
     def words(self,session,text,final):
         if session is not self.session or session.cancel.is_set() or self.final:
             return
-        if self.focus != user.GetForegroundWindow():
+        if not self.same_focus():
             self.clear()
             return
         self.final = final
-        self.transcript = text
+        self.transcript = display_text(text)
+        if not final and not text:
+            bars = min(12,session.level//150)
+            self.detail.setText('▮'*bars+'·'*(12-bars)+'     Esc cancels')
+            return
         if self.session.free:
-            self.render('Transcript only',text,delay=6000 if final else 0)
+            self.render('Transcript only',self.transcript,delay=6000 if final else 0)
             return
         intent = parse(text,self.context)
+        text = self.transcript
         if intent != self.intent:
             self.stable = 0
             self.preview = ''
@@ -221,7 +282,9 @@ class Panel(QWidget):
         if intent in ('downloads','pdf1','pdf2'):
             self.context_until = time.monotonic()+12
         if final:
-            if not intent:
+            if self.early and intent=='downloads':
+                self.render('Downloads  /  Modified ↓',text,self.preview,3000)
+            elif not intent or (self.early and not intent.startswith('pdf')):
                 self.render('No matching command',text or 'No speech detected',delay=2600)
             elif intent.startswith('pdf'):
                 self.scan(intent)
@@ -229,6 +292,14 @@ class Panel(QWidget):
                 self.launch(intent)
         elif self.stable == 3 and intent in ('downloads','pdf1','pdf2'):
             self.scan(intent)
+            if (not self.early and self.early_option.isChecked() and
+                    text.startswith(('открой загрузки','open downloads','otwórz pobrane'))):
+                self.early = True
+                self.transition_until = time.monotonic()+2
+                try:
+                    actions.dispatch('downloads')
+                except OSError:
+                    self.early = False
         elif text and text != self.text.text():
             self.render('Listening',text,self.preview or 'Esc cancels')
 
