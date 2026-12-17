@@ -1,0 +1,321 @@
+"""Imperio desktop entry point."""
+import ctypes as c
+import os
+import sys
+import time
+from threading import Thread
+from PySide6.QtCore import Qt, QObject, QTimer, Signal
+from PySide6.QtGui import QCursor, QIcon, QPixmap, QColor, QPainter, QFont
+from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
+                               QVBoxLayout, QSystemTrayIcon, QMenu)
+from audio import Model, Session
+from raw import Input, user
+from commands import parse
+import actions
+
+F8 = 0x77
+
+class Events(QObject):
+    words = Signal(object,str,bool)
+    error = Signal(object,str)
+    loaded = Signal(object,str)
+    listing = Signal(object,str,object)
+    verified = Signal(object,str,bool)
+
+def icon():
+    p = QPixmap(64,64)
+    p.fill(Qt.transparent)
+    brush = QPainter(p)
+    brush.setRenderHint(QPainter.Antialiasing)
+    brush.setPen(Qt.NoPen)
+    brush.setBrush(QColor('#153434'))
+    brush.drawRoundedRect(1,1,62,62,19,19)
+    brush.setBrush(QColor('#76f2c5'))
+    for i,h in enumerate([14,30,44,24,12]):
+        brush.drawRoundedRect(10+i*10,32-h//2,5,h,2,2)
+    brush.end()
+    return QIcon(p)
+
+class Panel(QWidget):
+    def __init__(self, app, testing=False):
+        super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setFixedWidth(490)
+        self.setFont(QFont('Segoe UI',11))
+        self.setStyleSheet("""
+            QWidget#card {background:#13202a; border:1px solid #3b5057; border-radius:17px}
+            QLabel {color:#f5f8ff; padding:2px}
+            QLabel#status {color:#82ebca; font-weight:600; font-size:13px}
+            QLabel#detail {color:#c3d1db; font-size:14px}
+            QPushButton {border:none; border-radius:8px; padding:9px; color:#06231c; background:#83ebc7}
+            QPushButton:hover {background:#bef9e5}
+        """)
+        card = QWidget()
+        card.setObjectName('card')
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0,0,0,0)
+        layout.addWidget(card)
+        inner = QVBoxLayout(card)
+        inner.setContentsMargins(18,14,18,14)
+        self.status,self.text,self.detail = QLabel(),QLabel(),QLabel()
+        self.status.setObjectName('status')
+        self.detail.setObjectName('detail')
+        self.confirm = QPushButton('Open selected PDF')
+        self.confirm.clicked.connect(self.open_pdf)
+        for label in (self.status,self.text,self.detail):
+            label.setTextFormat(Qt.PlainText)
+            label.setWordWrap(True)
+            inner.addWidget(label)
+        inner.addWidget(self.confirm)
+        self.testing = testing
+        self.model = self.session = self.pending = self.verification = None
+        self.context_until = 0
+        self.paused = self.held = False
+        self.events = Events()
+        self.events.words.connect(self.words)
+        self.events.loaded.connect(self.loaded)
+        self.events.error.connect(self.error)
+        self.events.listing.connect(self.listing)
+        self.events.verified.connect(self.verified)
+        self.timeout = QTimer(self)
+        self.timeout.setSingleShot(True)
+        self.timeout.timeout.connect(self.clear)
+        self.watch = QTimer(self)
+        self.watch.setInterval(50)
+        self.watch.timeout.connect(self.check)
+        self.menu = QMenu()
+        self.menu.addAction('Imperio   ·   Hold F8').setEnabled(False)
+        for lang,title in [('ru','Русский'),('en','English'),('pl','Polski · beta')]:
+            self.menu.addAction(title,lambda checked=False,l=lang:self.load(l))
+        self.menu.addSeparator()
+        self.free = self.menu.addAction('Transcript only · free vocabulary')
+        self.free.setCheckable(True)
+        self.free.toggled.connect(self.clear)
+        pause = self.menu.addAction('Pause')
+        pause.setCheckable(True)
+        pause.toggled.connect(self.pause)
+        self.menu.addAction('Exit',app.quit)
+        self.tray = QSystemTrayIcon(icon(),self)
+        self.tray.setContextMenu(self.menu)
+        app.aboutToQuit.connect(self.clear)
+        if not testing:
+            self.raw = Input(int(self.winId()),self.key)
+            app.installNativeEventFilter(self.raw)
+            self.tray.show()
+            self.load('ru')
+
+    def pause(self,on):
+        self.paused = on
+        self.clear()
+        self.tray.setToolTip('Imperio · paused' if on else 'Imperio · hold F8')
+
+    def load(self,lang):
+        self.clear()
+        self.model = None
+        self.lang = lang
+        self.render('Loading '+lang.upper(),'Local speech model')
+        def worker():
+            try:
+                m = Model(lang)
+            except Exception:
+                m = None
+            self.events.loaded.emit(m,lang)
+        Thread(target=worker,daemon=True).start()
+
+    def loaded(self,m,lang):
+        if self.lang != lang:
+            return
+        self.model = m
+        self.tray.setToolTip('Imperio · '+lang.upper()+' · F8')
+        self.render('Ready  /  '+lang.upper() if m else 'Model error',
+                    'Hold F8 to speak   ·   Esc to cancel' if m else 'Run Setup.ps1',delay=2500)
+
+    def render(self,status,text,detail='',delay=0):
+        self.timeout.stop()
+        self.status.setText('I M P E R I O     /     '+status)
+        self.text.setText(text[-180:] or '…')
+        self.detail.setText(detail)
+        self.detail.setVisible(bool(detail))
+        self.confirm.setVisible(self.pending is not None)
+        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+        rect = screen.availableGeometry()
+        self.adjustSize()
+        self.move(rect.center().x()-self.width()//2,rect.bottom()-self.height()-36)
+        self.show()
+        if delay:
+            self.timeout.start(delay)
+
+    def clear(self):
+        if self.session:
+            self.session.abort()
+        self.session = self.pending = self.verification = self.request = None
+        self.context_until = 0
+        self.timeout.stop()
+        self.watch.stop()
+        self.hide()
+        self.text.clear()
+        self.detail.clear()
+        self.transcript = self.preview = ''
+
+    def key(self,key,down):
+        if key == F8:
+            if down != self.held:
+                self.held = down
+                if down and not self.paused and self.model:
+                    self.begin()
+                elif not down and self.session:
+                    self.session.stop.set()
+            return
+        if not down or not (self.session or self.verification):
+            return
+        if not key and self.pending and self.confirm.rect().contains(self.confirm.mapFromGlobal(QCursor.pos())):
+            return
+        self.clear()
+
+    def begin(self,fixture=None):
+        context = time.monotonic() < self.context_until
+        self.clear()
+        self.context = context
+        self.focus = user.GetForegroundWindow()
+        self.session = Session(self.events,self.model,fixture,self.free.isChecked())
+        self.intent = self.preview = self.transcript = ''
+        self.final = False
+        self.stable = 0
+        self.request = None
+        self.render('Listening  ·  '+self.model.lang.upper(),'…','Transcript only' if self.free.isChecked() else 'Esc cancels')
+        self.watch.start()
+        self.session.start()
+
+    def check(self):
+        if not self.session:
+            return
+        if self.focus != user.GetForegroundWindow():
+            self.clear()
+        elif not self.testing and self.held and not user.GetAsyncKeyState(F8)&32768:
+            self.key(F8,False)
+
+    def error(self,session,message):
+        if session is self.session:
+            self.clear()
+            self.render('Stopped',message,delay=3200)
+
+    def words(self,session,text,final):
+        if session is not self.session or session.cancel.is_set() or self.final:
+            return
+        if self.focus != user.GetForegroundWindow():
+            self.clear()
+            return
+        self.final = final
+        self.transcript = text
+        if self.session.free:
+            self.render('Transcript only',text,delay=6000 if final else 0)
+            return
+        intent = parse(text,self.context)
+        if intent != self.intent:
+            self.stable = 0
+            self.preview = ''
+            self.request = None
+            self.intent = intent
+        self.stable += 1
+        if intent in ('downloads','pdf1','pdf2'):
+            self.context_until = time.monotonic()+12
+        if final:
+            if not intent:
+                self.render('No matching command',text or 'No speech detected',delay=2600)
+            elif intent.startswith('pdf'):
+                self.scan(intent)
+            else:
+                self.launch(intent)
+        elif self.stable == 3 and intent in ('downloads','pdf1','pdf2'):
+            self.scan(intent)
+        elif text and text != self.text.text():
+            self.render('Listening',text,self.preview or 'Esc cancels')
+
+    def scan(self,intent):
+        token = self.request = object()
+        self.render('Sorting Downloads',self.transcript,'Newest first')
+        def worker():
+            try:
+                rows = actions.files(actions.downloads(),intent.startswith('pdf'))[:3]
+            except OSError:
+                rows = None
+            self.events.listing.emit(token,intent,rows)
+        Thread(target=worker,daemon=True).start()
+
+    def listing(self,token,intent,rows):
+        if self.session is None or token is not self.request or intent != self.intent:
+            return
+        if rows is None:
+            self.error(self.session,'Downloads unavailable')
+            return
+        index = 1 if intent=='pdf2' else 0
+        self.preview = '\n'.join(('▶  ' if i==index else '    ')+str(i+1)+'   '+row[2].name[:48]
+                                 for i,row in enumerate(rows)) or 'No files'
+        if self.final and intent.startswith('pdf'):
+            if len(rows)<=index:
+                self.render('PDF not found',self.transcript,delay=2800)
+                return
+            self.pending = (index,rows[index])
+            self.confirm.setText('Open PDF #'+str(index+1)+'   ·   click to confirm')
+            self.render('Downloads  /  PDF  ·  F8 to correct',rows[index][2].name,self.preview,12000)
+        elif not self.final:
+            self.render('Downloads  /  Modified ↓',self.transcript,self.preview)
+
+    def open_pdf(self):
+        if not self.pending or not self.session or self.focus != user.GetForegroundWindow():
+            self.clear()
+            return
+        index,row = self.pending
+        self.pending = None
+        try:
+            if actions.files(actions.downloads(),True)[index] != row:
+                raise OSError()
+            if self.focus != user.GetForegroundWindow():
+                raise OSError()
+            os.startfile(row[2])
+            self.clear()
+        except (OSError,IndexError):
+            self.error(self.session,'Selection changed or cannot open')
+
+    def launch(self,intent):
+        try:
+            hwnd = self.focus
+            window = intent in actions.WINDOW_ACTIONS
+            if window:
+                actions.change_window(hwnd,intent)
+                path = None
+            else:
+                path = actions.dispatch(intent)
+            self.clear()
+            self.render('Sent to Windows',intent,delay=1600)
+            if window or path:
+                token = self.verification = object()
+                def verify():
+                    try:
+                        for _ in range(10):
+                            time.sleep(.12)
+                            if self.verification is not token:
+                                return
+                            if actions.window_matches(hwnd,intent) if window else actions.folder_visible(path):
+                                self.events.verified.emit(token,intent,True)
+                                return
+                    except Exception:
+                        pass
+                    self.events.verified.emit(token,intent,False)
+                Thread(target=verify,daemon=True).start()
+        except OSError:
+            self.error(self.session,'Launch failed')
+
+    def verified(self,token,intent,ok):
+        if self.verification is token:
+            self.render('Verified' if ok else 'Could not verify',intent,delay=1400)
+
+if __name__ == '__main__':
+    mutex = c.windll.kernel32.CreateMutexW(None,False,'Local\\ImperioVoice_1')
+    if not mutex or c.windll.kernel32.GetLastError()==183:
+        sys.exit()
+    app = QApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    panel = Panel(app)
+    sys.exit(app.exec())
