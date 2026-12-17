@@ -3,17 +3,34 @@ from speech import ROOT
 
 class Revision:
     def __init__(self):
+        import threading
         from faster_whisper import WhisperModel
-        self.model=WhisperModel(str(ROOT/'.local/asr'),device='cpu',compute_type='int8',
+        self.window=window=threading.local()
+
+        class ShortUtteranceModel(WhisperModel):
+            def encode(self,features):
+                # CTranslate2 accepts shorter encoder sequences. Never remove real audio.
+                frames=getattr(window,'frames',None)
+                if frames:
+                    features=features[..., :frames].copy()
+                return super().encode(features)
+
+        self.model=ShortUtteranceModel(str(ROOT/'.local/asr'),device='cpu',compute_type='int8',
                                 cpu_threads=5,local_files_only=True)
 
-    def decode(self,pcm,lang,beam=2):
+    def decode(self,pcm,lang,beam=2,short=True):
         import numpy as np
         samples=np.frombuffer(pcm,dtype=np.int16).astype('float32')/32768
         if not len(samples) or np.max(np.abs(samples))<.01:
             return ''
-        segments,_=self.model.transcribe(samples,language=lang,beam_size=beam,condition_on_previous_text=False)
-        return ' '.join(s.text.strip() for s in segments)
+        self.window.frames=None
+        if short and lang in ('ru','en') and len(samples)<=7*16000:
+            self.window.frames=600 if len(samples)<=5*16000 else 800
+        try:
+            segments,_=self.model.transcribe(samples,language=lang,beam_size=beam,condition_on_previous_text=False)
+            return ' '.join(s.text.strip() for s in segments)
+        finally:
+            self.window.frames=None
 
 if __name__=='__main__':
     import time,audioop

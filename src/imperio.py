@@ -118,6 +118,9 @@ class Panel(QWidget):
             item.setChecked(tag==('classic' if testing else 'agent'))
             item.triggered.connect(self.clear)
         self.menu.addSeparator()
+        self.early_review=self.menu.addAction('Review navigation while speaking')
+        self.early_review.setCheckable(True)
+        self.early_review.setChecked(True)
         self.early_option = self.menu.addAction('Open Downloads while speaking')
         self.early_option.setCheckable(True)
         self.early_option.setChecked(True)
@@ -271,6 +274,7 @@ class Panel(QWidget):
         self.session = Session(self.events,self.model,fixture,ai or self.free.isChecked())
         if ai:
             self.session.mode=mode
+            self.session.early_review=self.early_review.isChecked()
         self.intent = self.preview = self.transcript = ''
         self.final = False
         self.stable = 0
@@ -288,6 +292,8 @@ class Panel(QWidget):
     def update_agent(self,session,status,detail,gate):
         if session is not self.session or session.cancel.is_set():
             return
+        if status=='Result' and not session.finished.is_set():
+            session.abort()
         self.gate=gate
         if session.marker:
             data,(x,y)=session.marker
@@ -301,7 +307,9 @@ class Panel(QWidget):
             painter.end()
             self.preview_image.setPixmap(pix)
             self.preview_image.show()
-        if gate:
+        if gate and hasattr(gate,'clause'):
+            self.confirm.setText('Approve navigation now  ·  Esc to cancel')
+        elif gate:
             self.confirm.setText('Use window image locally' if status.endswith('Image preview') else 'Approve this control  ·  Esc to cancel')
         self.render(status,detail or self.transcript,self.transcript if gate else '',
                     15000 if gate or status=='Result' else 0)
@@ -347,6 +355,17 @@ class Panel(QWidget):
         self.transcript = display_text(text)
         if session.mode and not final:
             session.draft=text if len(text.split())>=2 else ''
+        if getattr(self.gate,'clause',None):
+            from agent import navigation_clause
+            if navigation_clause(text)!=self.gate.clause:
+                self.gate=None
+                self.confirm.hide()
+            elif text:
+                if final:
+                    session.goal=text
+                    session.finished.set()
+                self.detail.setText(self.transcript)
+                return
         if not final and not text:
             bars = min(12,session.level//150)
             self.detail.setText('▮'*bars+'·'*(12-bars)+'     Esc cancels')

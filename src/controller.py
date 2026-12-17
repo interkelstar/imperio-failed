@@ -5,7 +5,7 @@ import json
 import sys
 import time
 import comtypes
-from agent import run,describe
+from agent import run,describe,navigation_clause,reviewable,first_step
 from residency import pool
 from perception import View
 
@@ -54,6 +54,14 @@ def drive(session,hwnd):
                 return
             return locate(session.goal)
         with pool.lease(session) as engine:
+            def approve(row):
+                gate=threading.Event()
+                report('Review  /  '+row['role'],row['name'],gate)
+                deadline=time.monotonic()+15
+                while alive() and time.monotonic()<deadline:
+                    if gate.wait(.05):
+                        return alive()
+                return False
             prepared=None
             previous=''
             since=time.monotonic()
@@ -64,9 +72,69 @@ def drive(session,hwnd):
                 if draft!=previous:
                     previous=draft
                     since=time.monotonic()
+                clause=navigation_clause(draft)
+                if (session.mode=='agent' and session.early_review and clause and not session.speculated
+                        and not session.stop.is_set() and time.monotonic()-since>=.06):
+                    session.speculated=True
+                    initial=view.snapshot()
+                    # Independently corroborate the clause on a longer audio prefix
+                    # while the NPU grounds the current control.
+                    corroborated=threading.Event()
+                    def cross_check(expected=clause):
+                        # Later words can disambiguate a verb. Bound CPU work and
+                        # yield to the final pass as soon as capture ends.
+                        for delay in (.65,.22,.22,.22):
+                            if (session.stop.wait(delay) or not alive()
+                                    or navigation_clause(session.draft)!=expected):
+                                return
+                            pcm=session.prefix_audio
+                            if pcm is None or session.cancel.is_set():
+                                return
+                            try:
+                                heard=pool.speech().decode(bytes(pcm),session.model.lang)
+                            except Exception:
+                                return  # Final ASR remains mandatory.
+                            if navigation_clause(heard)==expected:
+                                corroborated.set()
+                                return
+                    threading.Thread(target=cross_check,daemon=True).start()
+                    candidate=first_step(engine,clause,initial)
+                    def current():
+                        text=session.goal if session.finished.is_set() else session.draft
+                        return alive() and navigation_clause(text)==clause
+                    def complete(wait):
+                        if not wait:
+                            return current()
+                        while not session.finished.wait(.025):
+                            if not current():
+                                return ''
+                        return session.goal if current() else ''
+                    def review(row):
+                        if row is not candidate:
+                            return approve(row)
+                        gate=threading.Event()
+                        gate.clause=clause
+                        report('Early review  /  '+row['role'],row['name'],gate)
+                        deadline=time.monotonic()+15
+                        while current() and time.monotonic()<deadline:
+                            if gate.wait(.015):
+                                return current()
+                        return False
+                    # If the prefix is unclear, wait for the full recording. Keep
+                    # the proposed control only for the same confirmed first clause.
+                    if reviewable(candidate):
+                        while not session.finished.is_set() and not corroborated.wait(.015):
+                            if not current():
+                                break
+                    if (reviewable(candidate) and (corroborated.is_set() or session.finished.is_set())
+                            and current() and view.snapshot()==initial):
+                        outcome=run(view,engine,clause,alive,review,report,
+                            prepared=(clause,initial,candidate),complete=complete)
+                        if alive():
+                            report('Result',outcome)
+                        return
                 stable=time.monotonic()-since>=.38
                 if session.mode=='agent' and draft and not session.speculated and (stable or session.quiet>=3):
-                    from agent import first_step
                     session.speculated=True
                     initial=view.snapshot()
                     candidate=first_step(engine,draft,initial)
@@ -75,14 +143,6 @@ def drive(session,hwnd):
                         report('Tentative target',candidate['name'])
             if not alive() or not session.goal:
                 return
-            def approve(row):
-                gate=threading.Event()
-                report('Review  /  '+row['role'],row['name'],gate)
-                deadline=time.monotonic()+15
-                while alive() and time.monotonic()<deadline:
-                    if gate.wait(.05):
-                        return alive()
-                return False
             def fallback(target):
                 if alive() and approve(dict(role='Image preview',name='Use a local window image to locate: '+target)):
                     engine.close()

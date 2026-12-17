@@ -19,11 +19,13 @@ class Session:
         self.mode = ''
         self.draft = self.goal = ''
         self.observed = 0
+        self.early_review = False
         self.speculated = False
         self.finished = Event()
         self.engine = self.marker = self.grounder = None
         self.failed = False
         self.level = self.quiet = 0
+        self.prefix_audio=None
 
     def start(self):
         Thread(target=self.capture, daemon=True).start()
@@ -42,6 +44,7 @@ class Session:
     def abort(self):
         self.cancel.set()
         self.stop.set()
+        self.prefix_audio=None
         self.finished.set()
         for proc in (self.grounder,getattr(self.engine,'proc',None)):
             if proc and proc.poll() is None:
@@ -107,6 +110,7 @@ class Session:
                         continue
                     if self.failed:
                         raise RuntimeError()
+                    self.prefix_audio=None
                     text=decoder.feed(None)
                     if self.mode and not self.cancel.is_set():
                         from residency import pool
@@ -125,6 +129,8 @@ class Session:
                     return
                 if self.mode:
                     pcm.extend(frame)
+                    if self.early_review and self.mode=='agent':
+                        self.prefix_audio=pcm if len(pcm)<=160000 else None
                 self.level = audioop.rms(frame,2)
                 self.quiet = self.quiet+1 if self.level<100 else 0
                 self.signals.words.emit(self,decoder.feed(frame),False)

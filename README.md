@@ -6,7 +6,7 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 
 1. Double-click **Run.cmd**. The first menu mode, **AI · control active window**, is the default.
 2. In a separate PowerShell window at the repository root, run `.local\py\python.exe src\lab_window.py`. Leave the Atlas Workshop window active. This disposable app rearranges buttons and checkboxes on each launch.
-3. Hold F8 and say “Открой настройки и включи звуковые эффекты”. Release and wait for a proposal. Review **each** label. Approve Preferences and then Sound effects only if correct. Check the actual checkbox. Press Esc on any mismatch. The AI can choose incorrectly.
+3. Hold F8 and say “Открой настройки и включи звуковые эффекты”. Watch for a navigation proposal while speaking. You can approve that step while holding F8 or wait until release. Review **each** label. Approve Preferences and then Sound effects only if correct. Check the actual checkbox. Press Esc on any mismatch. The AI can choose incorrectly.
 4. Choose **AI · locate visually** for a red pointing marker without clicking. Try “Find the Preferences button” in English mode. For **AI · ask about window image**, open the inert bitmap fixture with `.local\py\python.exe src\vision_check.py --window --price` and ask which offer costs least.
 5. Exit from the tray. No startup registration. Use a neutral foreground window. Avoid confidential content and real consequential tasks. Windows and launched programs have their own history policies.
 
@@ -15,6 +15,8 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 ## Faster repeated commands
 
 Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare Whisper and Qwen before holding F8. Wait for Ready. This runs a fixed local prompt with the microphone off and no UI capture. Otherwise the first command starts the models. Successful commands keep them available for 90 seconds of inactivity. Choose **Unload AI models**, Pause or Exit to free them earlier. Vosk remains available while paused.
+
+**Review navigation while speaking** is enabled by default. It applies to compound requests starting with Open or Show in English or their supported Russian equivalents. Read the control name carefully. Click **Approve navigation now** only if you know the target is safe. If uncertain, press Esc. No automatic clicks in real windows. A later correction can stop the remaining sequence but cannot undo the initial navigation. Turn off this tray option to wait for final recognition before approving.
 
 Warm standby trades memory for response time. On this machine the FLM process used about 4.3 GiB of working set. A loopback-only server remains open during standby. Esc during active inference can discard that server. A later request may need to reload it. Every generic UI action still requires confirmation.
 

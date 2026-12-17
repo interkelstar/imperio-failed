@@ -1,7 +1,16 @@
 """Check stale-state rejection and cancellation on a disposable external UI."""
 import subprocess,sys,time
 from perception import View
-from agent import run
+from agent import run, navigation_clause, reviewable
+
+assert navigation_clause('Открой папку и покажи файлы')=='открой папку'
+assert navigation_clause('Open the panel and inspect the first row')=='open the panel'
+for phrase in ('Open preferences', 'Show X and stop', 'Open X and actually cancel',
+               'Открой папку и нет, отмена', 'Отправь документ и покажи статус'):
+    assert not navigation_clause(phrase)
+assert not reviewable({'role':'CheckBox','ops':['Toggle']})
+assert not reviewable({'role':'Button','ops':['Invoke','Toggle']})
+assert reviewable({'role':'TabItem','ops':['SelectionItem'],'selected':False})
 
 class Stub:
     def ask(self,prompt,limit):
@@ -19,6 +28,14 @@ try:
         return True
     rows=v.snapshot()
     stale=next(r for r in rows if r['name']=='Archive')
+    current=[True]
+    def retract(row):
+        current[0]=False
+        return True
+    assert run(v,Stub(),'Open archive',v.valid,retract,print,
+               prepared=('Open archive',rows,stale),complete=lambda wait: current[0])=='Request changed'
+    assert rows==v.snapshot()
+    assert run(v,Stub(),'No, cancel',v.valid,lambda _:True,print)=='Cancelled'
     for phrase,context in [('Different request',rows),('Test',rows[:-1])]:
         seen=[]
         def decline(row):

@@ -1,5 +1,6 @@
 """Observe, propose one grounded step, revalidate, execute and observe again."""
 import json
+import re
 import time
 
 def controls(rows):
@@ -52,14 +53,46 @@ def equivalent(a,b):
     return a.strip().rstrip('.').casefold()==b.strip().rstrip('.').casefold()
 
 
-def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=None):
-    if not alive():
+def withdrawn(text):
+    return bool(set(re.findall(r'\w+',text.casefold())) & {
+        'нет','не','отмена','отмени','стоп','вместо','подожди','стой','погоди',
+        'no','not','cancel','stop','instead','wait','actually','never','don'})
+
+
+def navigation_clause(text):
+    """Only explicit compound navigation requests qualify for early review."""
+    words=re.findall(r'\w+',text.casefold())
+    if not words or withdrawn(text):
+        return ''
+    if words[0] in ('открой','покажи'):
+        join='и'
+    elif words[0] in ('open','show'):
+        join='and'
+    else:
+        return ''
+    if join not in words or not 2<=words.index(join)<=7:
+        return ''
+    return ' '.join(words[:words.index(join)])
+
+
+def reviewable(row):
+    # A role cannot guarantee safety. Require specific confirmation for every action.
+    return bool(row and ((row['role']=='Button' and 'Invoke' in row['ops']
+                          and 'Toggle' not in row['ops'] and 'SelectionItem' not in row['ops'])
+                         or (row['role']=='TabItem' and 'SelectionItem' in row['ops']
+                             and 'Toggle' not in row['ops'] and not row.get('selected'))))
+
+
+def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=None,complete=None):
+    if not alive() or withdrawn(goal):
         return 'Cancelled'
     history=[]
     initial=view.snapshot()
     candidate=None
     if prepared and equivalent(prepared[0],goal) and prepared[1]==initial:
         candidate=prepared[2]
+    if complete and (not reviewable(candidate) or not complete(False)):
+        return 'Early proposal expired'
     if not candidate:
         candidate=first_step(engine,goal,initial)
     if not alive():
@@ -91,6 +124,8 @@ def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=Non
             return 'Declined'
         if not alive() or before!=view.snapshot() or not alive():
             return 'Changed before action'
+        if complete and not history and not complete(False):
+            return 'Request changed'
         view.act(row)
         for attempt in range(17):
             time.sleep(.01 if attempt<2 else .08)
@@ -107,6 +142,12 @@ def run(view,engine,goal,alive,approve,report,steps=4,fallback=None,prepared=Non
         report('Observed change: '+row['name'])
         if candidate and len(history)==1 and alive():
             # Never take subsequent instructions from the screen-conditioned model.
+            if complete:
+                goal=complete(True)
+                if not goal or not alive():
+                    return 'Stopped after first change'
+                if view.snapshot()!=after:
+                    return 'Interface changed after navigation'
             remaining=operations(engine,goal)
             if not 1<=len(remaining)<=steps:
                 return 'Plan exceeds budget'
