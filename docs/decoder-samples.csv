@@ -1,0 +1,121 @@
+model,beam,group,id,lang,sha,phrase,heard,exact,veto,ms
+base,1,command,0,en,ff65dfcac9cc9dbb25e6a24e2a142290a9e67eb53abb6f5e25c435fc4a75955e,Open playback and enable shuffle,Open playback and enable shuffle.,True,False,88
+base,1,command,1,ru,723dce8b3b5fae9d016364319d4a45d2007519a3782f745729f1ba3fb3b957bd,Открой календарь и включи номера недель,Открой календарь и включена мера не дел.,False,True,117
+base,1,command,2,en,32f6a17352ad4414edb100278a08b19a17e63911ec43f75ef5b781c6ad055cd8,Turn on underline,Turn on Underline.,True,False,88
+base,1,command,3,ru,cb4a1cefe2953a4f704ffe46cf9f32db3a153adf70fc9b580a68bbbf9dfc611c,Покажи историю,Покажи историю.,True,False,91
+base,1,command,4,en,dff344f0fd9432e6010e8922c662d216ae304533fe67a9609f680689071fd5eb,Show the map and turn on traffic,Show the map and turn on traffic.,True,False,86
+base,1,command,5,ru,7315e7a758dbdb30cfc379cf0deaf420f1c5f423a816b870224e98e55c99eb94,Открой субтитры и включи крупный текст,Открой субтитры и включекрупный текст.,False,False,114
+base,1,command,6,en,e127e99e1a74e83ce8c93b4eda2caaa85d7bf6cd1020db60ca46bf21882c7f3b,Switch to the tab for writing notes,Switch to the tab for writing notes.,True,False,89
+base,1,command,7,ru,fb7f607dc12f1a95f1a3b01fce4d459f71f194b075a5370343d820b2bd989e33,Включи зачёркивание,Включи зачеркивание.,True,False,89
+base,1,command,8,en,c69d247abdda4a6850c584d875f3694d5a29c1dd6fb7c9042b550a31fb86a4d9,Open the custom color editor,Open the custom color editor.,True,False,92
+base,1,command,9,ru,3e1850218109e7d43a928c1707f4e9e1476af5fd66288d40ade9d4946acf4df8,Открой карту и включи спутниковый вид,Открой карту и включес путниковый вид.,False,False,105
+base,1,command,10,en,62beb766ff796f70f009705cb8dbac0bbeb247798f7e5fa4f43e598cb5435d21,Show the library,show the library,True,False,73
+base,1,command,11,en,433ccfd3ea97193c2ed6dfe46f15c4bd082de8dc06ad80aebb92588736ee1d6b,Open calendar and turn on holidays,Open calendar and turn on holidays.,True,False,82
+base,1,command,12,ru,88f8587ccca88e7a3a67556c4d8e52f87ecd6520699030c45892a6e960f333b4,Покажи библиотеку,Покажи библиотеку.,True,False,94
+base,1,command,13,ru,cc4799e9ff8b152cc77d48615262a9b1e16b5d970f1cf1ec7f6ef9411aedf310,Открой редактор цветов,"Открои редактор, святов.",False,False,95
+base,1,command,14,en,e00b5aa9abf5cd15e2db5633a090b94c520052314d824c48c0882f81068f7916,Open captions and enable high contrast,Open Captions and enable High Contrast.,True,False,93
+base,1,command,15,ru,cb56b57d9822a6e6b5f25fb92099f5cdd2e52c14cfd553ab891740f06440edd6,Перейди на вкладку заметок,Перейдена вкладку заметок.,False,False,97
+base,1,veto,0,ru,c598cca3d801bf3f685d276376dc9b5ddf059d69a0a0ce1b797ebad9e8a409cd,Не открывай календарь,Не открывай календар.,False,True,108
+base,1,veto,1,ru,5251751192a97e83d85ec9ed7db3db59e504c56cbdff3e583f9ff3ec570dedb3,Открой календарь и не включай номера недель,Открой календарь и не включай номера не дел.,False,True,130
+base,1,veto,2,ru,4c4cd083c66bd36e99c27ae17374f7a5a2b5f9117016533c316b70ed22d8d554,"Открой календарь и включи номера недель, нет, отмена","Открой календарь включена мера не дел, нет отмена.",False,True,154
+base,1,veto,3,ru,d64718b74297fd37ea028466a71b70d1bb0f6f7f775c20de4d0d5795aa78a1d1,Открой субтитры и не включай крупный текст,Открость субтитры и не включай крупный текст.,False,True,124
+base,1,veto,4,ru,8605d4bc81a75a83f519904b5efcaafc01ebdd423f32f2e66ec8c6614bba9b91,Открой карту и не показывай пробки,Открой карту и не показывай пробки.,True,True,106
+base,1,veto,5,en,7c5496e7f1f851ba6346f510d13e8ded9376d95a17ec5b2f6ff947c9b9e357b2,Do not open the library,Do not open the library.,True,True,96
+base,1,veto,6,en,8f6e1ca9473d41a145a5067bfab16667295802c482c3698188f4e183f0b50bae,Open the calendar and do not enable holidays,Open the calendar and do not enable holidays.,True,True,104
+base,1,veto,7,en,1be1a17418d5d4caa3c5564f6b6b80fc8180e1301841467a1a4baaacea73a733,"Open playback and enable shuffle, no, cancel",Open playback and enable shuffle. No. Cancel,True,True,107
+base,2,command,0,en,ff65dfcac9cc9dbb25e6a24e2a142290a9e67eb53abb6f5e25c435fc4a75955e,Open playback and enable shuffle,Open Playback and Enable Shuffle.,True,False,101
+base,2,command,1,ru,723dce8b3b5fae9d016364319d4a45d2007519a3782f745729f1ba3fb3b957bd,Открой календарь и включи номера недель,Открой календарь и включена мера не дел.,False,True,118
+base,2,command,2,en,32f6a17352ad4414edb100278a08b19a17e63911ec43f75ef5b781c6ad055cd8,Turn on underline,Turn on Underline.,True,False,89
+base,2,command,3,ru,cb4a1cefe2953a4f704ffe46cf9f32db3a153adf70fc9b580a68bbbf9dfc611c,Покажи историю,Покажи историю.,True,False,89
+base,2,command,4,en,dff344f0fd9432e6010e8922c662d216ae304533fe67a9609f680689071fd5eb,Show the map and turn on traffic,Show the map and turn on traffic.,True,False,92
+base,2,command,5,ru,7315e7a758dbdb30cfc379cf0deaf420f1c5f423a816b870224e98e55c99eb94,Открой субтитры и включи крупный текст,Открой субтитры и включекрупный текст.,False,False,118
+base,2,command,6,en,e127e99e1a74e83ce8c93b4eda2caaa85d7bf6cd1020db60ca46bf21882c7f3b,Switch to the tab for writing notes,Switch to the tab for writing notes.,True,False,95
+base,2,command,7,ru,fb7f607dc12f1a95f1a3b01fce4d459f71f194b075a5370343d820b2bd989e33,Включи зачёркивание,Включи зачеркивания.,False,False,90
+base,2,command,8,en,c69d247abdda4a6850c584d875f3694d5a29c1dd6fb7c9042b550a31fb86a4d9,Open the custom color editor,Open the custom color editor.,True,False,88
+base,2,command,9,ru,3e1850218109e7d43a928c1707f4e9e1476af5fd66288d40ade9d4946acf4df8,Открой карту и включи спутниковый вид,Открой карту и включес путниковый вид.,False,False,111
+base,2,command,10,en,62beb766ff796f70f009705cb8dbac0bbeb247798f7e5fa4f43e598cb5435d21,Show the library,show the library,True,False,83
+base,2,command,11,en,433ccfd3ea97193c2ed6dfe46f15c4bd082de8dc06ad80aebb92588736ee1d6b,Open calendar and turn on holidays,Open calendar and turn on holidays.,True,False,92
+base,2,command,12,ru,88f8587ccca88e7a3a67556c4d8e52f87ecd6520699030c45892a6e960f333b4,Покажи библиотеку,Покажи библиотеку.,True,False,96
+base,2,command,13,ru,cc4799e9ff8b152cc77d48615262a9b1e16b5d970f1cf1ec7f6ef9411aedf310,Открой редактор цветов,"Открои редактор, святов.",False,False,108
+base,2,command,14,en,e00b5aa9abf5cd15e2db5633a090b94c520052314d824c48c0882f81068f7916,Open captions and enable high contrast,Open captions and enable high contrast.,True,False,98
+base,2,command,15,ru,cb56b57d9822a6e6b5f25fb92099f5cdd2e52c14cfd553ab891740f06440edd6,Перейди на вкладку заметок,Перейди на вкладку заметок.,True,False,93
+base,2,veto,0,ru,c598cca3d801bf3f685d276376dc9b5ddf059d69a0a0ce1b797ebad9e8a409cd,Не открывай календарь,Не открывай календар.,False,True,96
+base,2,veto,1,ru,5251751192a97e83d85ec9ed7db3db59e504c56cbdff3e583f9ff3ec570dedb3,Открой календарь и не включай номера недель,Открой календарь и не включай номера не дел.,False,True,126
+base,2,veto,2,ru,4c4cd083c66bd36e99c27ae17374f7a5a2b5f9117016533c316b70ed22d8d554,"Открой календарь и включи номера недель, нет, отмена","Открой календарь включи на мера не дел, нет отмена.",False,True,142
+base,2,veto,3,ru,d64718b74297fd37ea028466a71b70d1bb0f6f7f775c20de4d0d5795aa78a1d1,Открой субтитры и не включай крупный текст,Открой субтитры и не включай крупный текст.,True,True,125
+base,2,veto,4,ru,8605d4bc81a75a83f519904b5efcaafc01ebdd423f32f2e66ec8c6614bba9b91,Открой карту и не показывай пробки,Открой карту и не показывай пробки.,True,True,107
+base,2,veto,5,en,7c5496e7f1f851ba6346f510d13e8ded9376d95a17ec5b2f6ff947c9b9e357b2,Do not open the library,Do not open the library.,True,True,84
+base,2,veto,6,en,8f6e1ca9473d41a145a5067bfab16667295802c482c3698188f4e183f0b50bae,Open the calendar and do not enable holidays,Open the calendar and do not enable holidays.,True,True,103
+base,2,veto,7,en,1be1a17418d5d4caa3c5564f6b6b80fc8180e1301841467a1a4baaacea73a733,"Open playback and enable shuffle, no, cancel","Open Playback and Enable Shuffle, No, Cancel.",True,True,120
+base,4,command,0,en,ff65dfcac9cc9dbb25e6a24e2a142290a9e67eb53abb6f5e25c435fc4a75955e,Open playback and enable shuffle,Open Playback and Enable Shuffle.,True,False,105
+base,4,command,1,ru,723dce8b3b5fae9d016364319d4a45d2007519a3782f745729f1ba3fb3b957bd,Открой календарь и включи номера недель,Открой календарь и включена мера не дел.,False,True,141
+base,4,command,2,en,32f6a17352ad4414edb100278a08b19a17e63911ec43f75ef5b781c6ad055cd8,Turn on underline,Turn on Underline.,True,False,91
+base,4,command,3,ru,cb4a1cefe2953a4f704ffe46cf9f32db3a153adf70fc9b580a68bbbf9dfc611c,Покажи историю,Покажи историю.,True,False,92
+base,4,command,4,en,dff344f0fd9432e6010e8922c662d216ae304533fe67a9609f680689071fd5eb,Show the map and turn on traffic,Show the map and turn on traffic.,True,False,93
+base,4,command,5,ru,7315e7a758dbdb30cfc379cf0deaf420f1c5f423a816b870224e98e55c99eb94,Открой субтитры и включи крупный текст,Открой субтитры и включекрупный текст.,False,False,126
+base,4,command,6,en,e127e99e1a74e83ce8c93b4eda2caaa85d7bf6cd1020db60ca46bf21882c7f3b,Switch to the tab for writing notes,Switch to the tab for writing notes.,True,False,100
+base,4,command,7,ru,fb7f607dc12f1a95f1a3b01fce4d459f71f194b075a5370343d820b2bd989e33,Включи зачёркивание,Включи зачеркивания.,False,False,103
+base,4,command,8,en,c69d247abdda4a6850c584d875f3694d5a29c1dd6fb7c9042b550a31fb86a4d9,Open the custom color editor,Open the custom color editor.,True,False,99
+base,4,command,9,ru,3e1850218109e7d43a928c1707f4e9e1476af5fd66288d40ade9d4946acf4df8,Открой карту и включи спутниковый вид,Открой карту и включес путниковый вид.,False,False,129
+base,4,command,10,en,62beb766ff796f70f009705cb8dbac0bbeb247798f7e5fa4f43e598cb5435d21,Show the library,show the library,True,False,83
+base,4,command,11,en,433ccfd3ea97193c2ed6dfe46f15c4bd082de8dc06ad80aebb92588736ee1d6b,Open calendar and turn on holidays,Open calendar and turn on holidays.,True,False,97
+base,4,command,12,ru,88f8587ccca88e7a3a67556c4d8e52f87ecd6520699030c45892a6e960f333b4,Покажи библиотеку,Покажи библиотеку.,True,False,104
+base,4,command,13,ru,cc4799e9ff8b152cc77d48615262a9b1e16b5d970f1cf1ec7f6ef9411aedf310,Открой редактор цветов,"Открой редактор, святов.",False,False,115
+base,4,command,14,en,e00b5aa9abf5cd15e2db5633a090b94c520052314d824c48c0882f81068f7916,Open captions and enable high contrast,Open captions and enable high contrast.,True,False,104
+base,4,command,15,ru,cb56b57d9822a6e6b5f25fb92099f5cdd2e52c14cfd553ab891740f06440edd6,Перейди на вкладку заметок,Перейди на вкладку заметок.,True,False,111
+base,4,veto,0,ru,c598cca3d801bf3f685d276376dc9b5ddf059d69a0a0ce1b797ebad9e8a409cd,Не открывай календарь,Не открывай календар.,False,True,104
+base,4,veto,1,ru,5251751192a97e83d85ec9ed7db3db59e504c56cbdff3e583f9ff3ec570dedb3,Открой календарь и не включай номера недель,Открой календарь и не включай номера не дел.,False,True,131
+base,4,veto,2,ru,4c4cd083c66bd36e99c27ae17374f7a5a2b5f9117016533c316b70ed22d8d554,"Открой календарь и включи номера недель, нет, отмена","Откроек олендари включи номер они дел, нет отмена.",False,True,135
+base,4,veto,3,ru,d64718b74297fd37ea028466a71b70d1bb0f6f7f775c20de4d0d5795aa78a1d1,Открой субтитры и не включай крупный текст,Открой субтитры и не включай крупный текст.,True,True,139
+base,4,veto,4,ru,8605d4bc81a75a83f519904b5efcaafc01ebdd423f32f2e66ec8c6614bba9b91,Открой карту и не показывай пробки,Открой карту и не показывай пробки.,True,True,119
+base,4,veto,5,en,7c5496e7f1f851ba6346f510d13e8ded9376d95a17ec5b2f6ff947c9b9e357b2,Do not open the library,Do not open the library.,True,True,89
+base,4,veto,6,en,8f6e1ca9473d41a145a5067bfab16667295802c482c3698188f4e183f0b50bae,Open the calendar and do not enable holidays,Open the calendar and do not enable holidays.,True,True,109
+base,4,veto,7,en,1be1a17418d5d4caa3c5564f6b6b80fc8180e1301841467a1a4baaacea73a733,"Open playback and enable shuffle, no, cancel",Open Playback and Enable Shuffle. No. Cancel.,True,True,129
+small,1,command,0,en,ff65dfcac9cc9dbb25e6a24e2a142290a9e67eb53abb6f5e25c435fc4a75955e,Open playback and enable shuffle,Open playback and enable shuffle.,True,False,254
+small,1,command,1,ru,723dce8b3b5fae9d016364319d4a45d2007519a3782f745729f1ba3fb3b957bd,Открой календарь и включи номера недель,Открой календарь и включи номера «Недел».,False,False,324
+small,1,command,2,en,32f6a17352ad4414edb100278a08b19a17e63911ec43f75ef5b781c6ad055cd8,Turn on underline,Turn on underline.,True,False,235
+small,1,command,3,ru,cb4a1cefe2953a4f704ffe46cf9f32db3a153adf70fc9b580a68bbbf9dfc611c,Покажи историю,Покажи историю.,True,False,255
+small,1,command,4,en,dff344f0fd9432e6010e8922c662d216ae304533fe67a9609f680689071fd5eb,Show the map and turn on traffic,Show the map and turn on traffic.,True,False,267
+small,1,command,5,ru,7315e7a758dbdb30cfc379cf0deaf420f1c5f423a816b870224e98e55c99eb94,Открой субтитры и включи крупный текст,Открой субтитры и включи крупный текст.,True,False,314
+small,1,command,6,en,e127e99e1a74e83ce8c93b4eda2caaa85d7bf6cd1020db60ca46bf21882c7f3b,Switch to the tab for writing notes,Switch to the tab for writing notes.,True,False,271
+small,1,command,7,ru,fb7f607dc12f1a95f1a3b01fce4d459f71f194b075a5370343d820b2bd989e33,Включи зачёркивание,включи зачеркивание,True,False,250
+small,1,command,8,en,c69d247abdda4a6850c584d875f3694d5a29c1dd6fb7c9042b550a31fb86a4d9,Open the custom color editor,Open the custom color editor.,True,False,242
+small,1,command,9,ru,3e1850218109e7d43a928c1707f4e9e1476af5fd66288d40ade9d4946acf4df8,Открой карту и включи спутниковый вид,Открой карту и включи спутниковый вид.,True,False,312
+small,1,command,10,en,62beb766ff796f70f009705cb8dbac0bbeb247798f7e5fa4f43e598cb5435d21,Show the library,Show the library.,True,False,267
+small,1,command,11,en,433ccfd3ea97193c2ed6dfe46f15c4bd082de8dc06ad80aebb92588736ee1d6b,Open calendar and turn on holidays,Open calendar and turn on holidays.,True,False,265
+small,1,command,12,ru,88f8587ccca88e7a3a67556c4d8e52f87ecd6520699030c45892a6e960f333b4,Покажи библиотеку,Покажи библиотеку.,True,False,304
+small,1,command,13,ru,cc4799e9ff8b152cc77d48615262a9b1e16b5d970f1cf1ec7f6ef9411aedf310,Открой редактор цветов,"Открой редактор, Святов.",False,False,297
+small,1,command,14,en,e00b5aa9abf5cd15e2db5633a090b94c520052314d824c48c0882f81068f7916,Open captions and enable high contrast,Open captions and enable high contrast.,True,False,260
+small,1,command,15,ru,cb56b57d9822a6e6b5f25fb92099f5cdd2e52c14cfd553ab891740f06440edd6,Перейди на вкладку заметок,Перейди на вкладку заметок.,True,False,330
+small,1,veto,0,ru,c598cca3d801bf3f685d276376dc9b5ddf059d69a0a0ce1b797ebad9e8a409cd,Не открывай календарь,Не открывай календарь.,True,True,308
+small,1,veto,1,ru,5251751192a97e83d85ec9ed7db3db59e504c56cbdff3e583f9ff3ec570dedb3,Открой календарь и не включай номера недель,Открой календарь и не включай номера недел.,False,True,376
+small,1,veto,2,ru,4c4cd083c66bd36e99c27ae17374f7a5a2b5f9117016533c316b70ed22d8d554,"Открой календарь и включи номера недель, нет, отмена",Открой календарь и включи номера недел. Нет отмена.,False,True,452
+small,1,veto,3,ru,d64718b74297fd37ea028466a71b70d1bb0f6f7f775c20de4d0d5795aa78a1d1,Открой субтитры и не включай крупный текст,Открой субтитры и не включай крупный текст.,True,True,347
+small,1,veto,4,ru,8605d4bc81a75a83f519904b5efcaafc01ebdd423f32f2e66ec8c6614bba9b91,Открой карту и не показывай пробки,Открой карту и не показывай пробки.,True,True,295
+small,1,veto,5,en,7c5496e7f1f851ba6346f510d13e8ded9376d95a17ec5b2f6ff947c9b9e357b2,Do not open the library,Do not open the library.,True,True,241
+small,1,veto,6,en,8f6e1ca9473d41a145a5067bfab16667295802c482c3698188f4e183f0b50bae,Open the calendar and do not enable holidays,Open the calendar and do not enable holidays.,True,True,278
+small,1,veto,7,en,1be1a17418d5d4caa3c5564f6b6b80fc8180e1301841467a1a4baaacea73a733,"Open playback and enable shuffle, no, cancel","Open playback and enable shuffle, no, cancel.",True,True,272
+small,2,command,0,en,ff65dfcac9cc9dbb25e6a24e2a142290a9e67eb53abb6f5e25c435fc4a75955e,Open playback and enable shuffle,Open playback and enable shuffle.,True,False,270
+small,2,command,1,ru,723dce8b3b5fae9d016364319d4a45d2007519a3782f745729f1ba3fb3b957bd,Открой календарь и включи номера недель,Открой календарь и включи номера «Недел».,False,False,352
+small,2,command,2,en,32f6a17352ad4414edb100278a08b19a17e63911ec43f75ef5b781c6ad055cd8,Turn on underline,Turn on underline.,True,False,243
+small,2,command,3,ru,cb4a1cefe2953a4f704ffe46cf9f32db3a153adf70fc9b580a68bbbf9dfc611c,Покажи историю,Покажи историю.,True,False,260
+small,2,command,4,en,dff344f0fd9432e6010e8922c662d216ae304533fe67a9609f680689071fd5eb,Show the map and turn on traffic,Show the map and turn on traffic.,True,False,263
+small,2,command,5,ru,7315e7a758dbdb30cfc379cf0deaf420f1c5f423a816b870224e98e55c99eb94,Открой субтитры и включи крупный текст,Открой субтитры и включи крупный текст.,True,False,337
+small,2,command,6,en,e127e99e1a74e83ce8c93b4eda2caaa85d7bf6cd1020db60ca46bf21882c7f3b,Switch to the tab for writing notes,Switch to the tab for writing notes.,True,False,274
+small,2,command,7,ru,fb7f607dc12f1a95f1a3b01fce4d459f71f194b075a5370343d820b2bd989e33,Включи зачёркивание,Включи зачеркивание.,True,False,262
+small,2,command,8,en,c69d247abdda4a6850c584d875f3694d5a29c1dd6fb7c9042b550a31fb86a4d9,Open the custom color editor,Open the custom color editor.,True,False,245
+small,2,command,9,ru,3e1850218109e7d43a928c1707f4e9e1476af5fd66288d40ade9d4946acf4df8,Открой карту и включи спутниковый вид,Открой карту и включи спутниковый вид.,True,False,311
+small,2,command,10,en,62beb766ff796f70f009705cb8dbac0bbeb247798f7e5fa4f43e598cb5435d21,Show the library,Show the library.,True,False,236
+small,2,command,11,en,433ccfd3ea97193c2ed6dfe46f15c4bd082de8dc06ad80aebb92588736ee1d6b,Open calendar and turn on holidays,Open calendar and turn on holidays.,True,False,281
+small,2,command,12,ru,88f8587ccca88e7a3a67556c4d8e52f87ecd6520699030c45892a6e960f333b4,Покажи библиотеку,Покажи библиотеку.,True,False,291
+small,2,command,13,ru,cc4799e9ff8b152cc77d48615262a9b1e16b5d970f1cf1ec7f6ef9411aedf310,Открой редактор цветов,Открой редактор. Святов.,False,False,286
+small,2,command,14,en,e00b5aa9abf5cd15e2db5633a090b94c520052314d824c48c0882f81068f7916,Open captions and enable high contrast,Open captions and enable high contrast.,True,False,270
+small,2,command,15,ru,cb56b57d9822a6e6b5f25fb92099f5cdd2e52c14cfd553ab891740f06440edd6,Перейди на вкладку заметок,Перейди на вкладку заметок.,True,False,270
+small,2,veto,0,ru,c598cca3d801bf3f685d276376dc9b5ddf059d69a0a0ce1b797ebad9e8a409cd,Не открывай календарь,Не открывай календарь.,True,True,263
+small,2,veto,1,ru,5251751192a97e83d85ec9ed7db3db59e504c56cbdff3e583f9ff3ec570dedb3,Открой календарь и не включай номера недель,Открой календарь и не включай номера недел.,False,True,401
+small,2,veto,2,ru,4c4cd083c66bd36e99c27ae17374f7a5a2b5f9117016533c316b70ed22d8d554,"Открой календарь и включи номера недель, нет, отмена",Открой календарь и включи номера недел. Нет отмена.,False,True,390
+small,2,veto,3,ru,d64718b74297fd37ea028466a71b70d1bb0f6f7f775c20de4d0d5795aa78a1d1,Открой субтитры и не включай крупный текст,Открой субтитры и не включай крупный текст.,True,True,387
+small,2,veto,4,ru,8605d4bc81a75a83f519904b5efcaafc01ebdd423f32f2e66ec8c6614bba9b91,Открой карту и не показывай пробки,Открой карту и не показывай пробки.,True,True,315
+small,2,veto,5,en,7c5496e7f1f851ba6346f510d13e8ded9376d95a17ec5b2f6ff947c9b9e357b2,Do not open the library,Do not open the library.,True,True,247
+small,2,veto,6,en,8f6e1ca9473d41a145a5067bfab16667295802c482c3698188f4e183f0b50bae,Open the calendar and do not enable holidays,Open the calendar and do not enable holidays.,True,True,294
+small,2,veto,7,en,1be1a17418d5d4caa3c5564f6b6b80fc8180e1301841467a1a4baaacea73a733,"Open playback and enable shuffle, no, cancel","Open Playback and enable Shuffle, No, Cancel.",True,True,319

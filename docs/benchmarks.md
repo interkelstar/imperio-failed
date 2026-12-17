@@ -143,3 +143,7 @@ See [transfer measurements](transfer.md) for paired Windows dialog, WPF and WinF
 ### Focus and cancellation
 
 See [stability results](stability.md) for foreground handle traces, repeated commands after interruption, explicit unload and separate input versus non-interactive desktop results.
+
+### Repeated timing and negation
+
+See [seven paired passes](latency.md) for all 112 scenarios, two veto series, a separate earlier-release check and the offline Whisper comparison.

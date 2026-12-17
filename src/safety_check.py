@@ -26,6 +26,22 @@ assert not quick_target(None,'Show tools',[dict(item,selected=True)])
 flag=dict(item,role='CheckBox',ops=['Toggle'],name='Audio',on=1)
 assert not quick_target(None,'Enable audio',[flag])
 assert quick_target(None,'Disable audio',[flag]) is flag
+assert navigation_clause('Перейдите на вкладку окна и покажите список')=='перейди на вкладку окна'
+for partial in ('Switch to the', 'Open a', 'Перейди на вкладку'):
+    assert not navigation_clause(partial,standalone=True)
+assert quick_target(None,'Switch to tab Tools',[item]) is item
+assert not quick_target(None,'Switch to tab Tools',[dict(item,role='Button',ops=['Invoke'])])
+
+class Translated:
+    class ranker:
+        @staticmethod
+        def translate(target):
+            return 'audio'
+
+assert quick_target(Translated,'Выключи звук',[flag]) is flag
+assert not quick_target(Translated,'Выключи звук',[flag,dict(flag,id=2)])
+assert not quick_target(Translated,'Включи звук',[flag])
+assert not quick_target(Translated,'Выключи звук отбой',[flag])
 
 assert navigation_clause('Открой папку и покажи файлы')=='открой папку'
 assert navigation_clause('Open the panel and inspect the first row')=='open the panel'

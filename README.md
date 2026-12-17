@@ -42,4 +42,6 @@ Normal inference uses local files, a private loopback port and no external API. 
 
 ### Optional speech revision
 
-Setup-Agent.ps1 installs the pinned [multilingual label encoder](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). Add `-FollowUpSpeech` to install [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) for disputed Russian follow-ups. Both assets are already installed on the development machine. Without Small the existing recognition path remains available. The first Small decode loads additional weights after navigation. Unload AI models releases them.
+Setup-Agent.ps1 installs the pinned [multilingual label encoder](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) and the [Argos Russian to English model](https://argos-net.com/v1/translate-ru_en-1_9.argosmodel) for checkbox labels. Add `-FollowUpSpeech` to install [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) and pymorphy3 for disputed Russian words. Small loads on first use. Unload AI models releases it.
+
+If **Possible negation** appears, read the proposed control carefully. Press Esc and repeat if the action is wrong. A late cancellation can leave previously approved navigation in place. See [repeated timing and negation checks](docs/latency.md).
