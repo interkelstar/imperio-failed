@@ -91,3 +91,47 @@ A different 3320 ms rendering produced a recognition disagreement. The previous 
 Tray prewarm took 7422 ms on one run with no microphone or window capture. Host working set was 220 MiB before, 352 MiB while warm plus 4402 MiB for FLM and 260 MiB after eviction. The two processes together consumed 0.125 CPU seconds over a ten-second polling test. This is not a battery or device-power measurement. src/warm_check.py shortens the production 90-second timer to 12 seconds and observed eviction at 12.5 seconds.
 
 Run src/speed_check.py 5 with the embedded interpreter. The first request starts cold and four reuse the same process. Use --prime for explicit warm-up or --hard for the second cached recording. The baseline uses --baseline with a local copy of src at 194cc0a in .local/baseline and its speech.py root adjusted for the extra directory depth. The PCM clips stay outside Git. New Piper renders can differ. The exact primary clip SHA-256 was 3a4a83f6757e6f9d9f6fe72808886f856d379494dff4fb33ca4d001ae4a4a5c5. The difficult clip SHA-256 was 97e8c555d01214c015f9121af69351cddd8b4bd0bbfb0187ed6300fa5d84cb6e.
+
+## Speech overlap and the 500 ms target
+
+### Paired CPU recognition
+
+[Raw transcripts and times](asr-samples.csv) cover 18 Russian Piper and five English SAPI utterances. The first four IDs are renditions of the same Russian settings and sound effects request. Each pair uses the same PCM with Whisper base int8, five CPU threads and beam size two, full window first. Model construction, capture, Vosk, optional greedy retry and planning are excluded. The short encoder window removes only padding and retains at least a second of it. There is no change to the real audio, language or beam width.
+
+| Encoder | Median decode | Exact utterances | Word errors / 138 words |
+| --- | ---: | ---: | ---: |
+| Fixed 30 s | 520 ms | 12/23 | 22 (15.9%) |
+| 6 s through 5 s of speech, 8 s through 7 s | 132 ms | 16/23 | 12 (8.7%) |
+
+Count Unicode word tokens after case folding and mapping ё to е. Word errors are summed per-utterance Levenshtein distances. All previously exact phrases remained exact. Seven still had errors, including the Bluetooth example. These synthetic clips informed window selection. This is a tuning set with repeated phrases, fixed test order and no microphone noise. It cannot establish accuracy parity on new speakers. Polish and clips over seven seconds retain the original window.
+
+### Timed UI runs
+
+[Per-run timings](navigation-samples.csv) use the randomized external Qt window, local Qwen3.5 4B through FLM, and real-time PCM replay. The clock starts at simulated press. The first change is the UIA observation after invoking Preferences. The harness independently checks the page label and exact final toggle. It approves only in its own foreground process. The delay column adds simulated reaction time to each approval. Real clicks can take longer. The last signal estimate uses the end of the last 20 ms PCM block with 16-bit RMS above 100. Subtract trailing quiet time from capture completion to estimate speech end. The main clip has 376 ms of trailing quiet. Frame scheduling and polling add uncertainty. Negative offsets mean early execution. No physical F8 or microphone timing is included.
+
+| Main clip, warm models | Successful tasks | First verified change vs capture end | First verified change vs last signal |
+| --- | ---: | ---: | ---: |
+| 3cb85ec | 4/4 | +1238 ms | +1614 ms |
+| Short encoder and early review off | 2/2 | +1003 ms | +1379 ms |
+| 5c8510e with early review | 5/5 | −205 ms | +171 ms |
+
+Median values. Warm-up took 7015 ms before the final series. The five first changes were 271, 208, 171, 103 and 84 ms after estimated signal end. Median time from simulated press to first partial was 553 ms, review 3444 ms, verified navigation 3619 ms. Completing both actions took a median 3451 ms after capture. The 500 ms target applies to the first useful action after speech. The streaming text still misses the 300 ms goal.
+
+The longer recording adds a polite ending, reaching 5108 ms. With the original long encoder, Whisper changed the opening verb from an imperative to first person. One run stopped after navigation and one waited for the full text and completed. With the 8 s window both recognizers agreed on the final clause and four of four completed, but median first change was still 922 ms after signal end. Prefix probes showed that later audio could resolve the disagreement. The final implementation allows two more checks during capture, up to four total, with the same exact clause requirement. Intermediate runs are labeled extended-original and extended-8s in the CSV.
+
+The final matrix passed all 13 task checks. Ten of twelve positive trials met 500 ms after estimated signal end. These repeated clips do not estimate a general success rate.
+
+- Extended phrase, three trials. Verified navigation preceded estimated speech end by 949, 964 and 948 ms. All three selected the requested toggle only after final recognition.
+- Main clip with 300 ms simulated approval delay. The first changes took 409 and 437 ms after estimated signal end.
+- Difficult rendering and night theme. Both succeeded but took 665 and 2212 ms respectively. The theme draft used a different word ending for settings. The exact clause check prevented reuse.
+- Appended spoken cancellation. Navigation had already occurred. No toggle was approved or changed. The capture marker reflects interruption, so the signal offset is omitted. Separate stale approval, physical cancellation simulation, classic mode regression and three semantic UI tests passed.
+
+For reproduction close the tray application, use the repository root and leave the test windows in the foreground. With the installed offline assets the following commands generate missing default, difficult, extended and alternate clips, then run the matrix. Two extra historical renderings (clip0 and clip1) are optional local files. Piper synthesis and the installed SAPI voice can vary. Each benchmark process primes separately.
+
+```powershell
+.local\py\python.exe -X utf8 src\speed_check.py 1 --prime --hard
+.local\py\python.exe -X utf8 src\speed_check.py 1 --prime --long
+.local\py\python.exe -X utf8 src\asr_speed.py
+.local\py\python.exe -X utf8 src\speed_check.py 2 --prime --no-early
+.local\py\python.exe -X utf8 src\speed_check.py 5 --prime --matrix
+```
