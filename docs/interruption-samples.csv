@@ -1,0 +1,12 @@
+run,mode,lease_request,lease_ready,reused,tree,end,final,offer,change,total,ok,after_signal,cancel_ms,focus,error
+before,control,74,74,True,74,1921,2144,2499,2578,3809,True,1452,,,
+before,pause,34,34,True,35,1901,2048,1447,1537,2081,False,,2.49,True,Local agent: RuntimeError
+before,review,32,41,True,33,,,,,1248,False,,1.59,True,Local agent: RuntimeError
+before,pause,36,7802,False,39,1893,2056,7837,7915,9100,True,6817,1.68,,
+after,control,2119,2119,True,76,1918,2089,1489,1570,3296,True,447,,,
+after,pause,2071,2071,True,48,1894,2047,1459,1545,3230,True,446,1.01,,
+after,review,2455,2455,True,36,1898,2054,2377,2461,3605,True,1358,1.1,,
+after,pause,2086,2086,True,36,1897,2061,1433,1516,3245,True,414,0.97,,
+after,inference,2080,2080,True,68,1890,2049,1440,1517,3233,True,422,1.66,,
+after,replace,2064,2064,True,32,1891,2039,1433,1514,3227,True,418,,,
+after,cold,2071,6351,False,892,1892,2048,1809,1884,7604,True,787,,,

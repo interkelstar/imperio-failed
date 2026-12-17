@@ -18,11 +18,11 @@ Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare W
 
 **Review navigation while speaking** is enabled by default. It can propose navigation after a conjunction or a brief pause in explicit Open, Show, Switch to, Открой or Покажи requests. A pause can happen mid-sentence. Read the control name carefully. Click **Approve navigation now** only if you know the target is safe. If uncertain, press Esc. No automatic clicks in real windows. A later correction can stop the remaining sequence but cannot undo the initial navigation. Turn off this tray option to wait for final recognition before approving.
 
-Warm standby trades memory for response time. On this machine the FLM process used about 4.3 GiB of working set. A loopback-only server remains open during standby. Esc during active inference can discard that server. A later request may need to reload it. Every generic UI action still requires confirmation.
+Warm standby trades memory for response time. On this machine the FLM process used about 4.3 GiB of working set. A loopback-only server remains open during standby. Esc and a new press invalidate the current request while keeping the shared model warm. A running local inference can finish in the background. Its cancelled result is discarded. Pause, Unload and Exit still shut down the server. Every generic UI action still requires confirmation.
 
 For an isolated benchmark with the tray app closed, run `.local\py\python.exe -X utf8 src\speed_check.py 3 --prime`. Omit --prime to include a cold first request. The script replays a fixed synthetic clip and auto-approves only inside its own disposable window. Do not interact during a run. See docs/benchmarks.md for timing definitions.
 
-For a cross-application check, run `.local\py\python.exe -X utf8 src\transfer_check.py` with Imperio closed. It creates temporary WPF and WinForms windows and opens standard Windows font and color dialogs in disposable processes. Avoid interacting with them during the test. See [transfer measurements](docs/transfer.md).
+For a cross-application check, run `.local\py\python.exe -X utf8 src\transfer_check.py` with Imperio closed. It creates temporary WPF and WinForms windows and opens standard Windows font and color dialogs in disposable processes. Avoid interacting with them during the test. See [transfer measurements](docs/transfer.md) and [focus and interruption tests](docs/stability.md).
 
 ## Modes and limits
 
@@ -30,7 +30,7 @@ For a cross-application check, run `.local\py\python.exe -X utf8 src\transfer_ch
 - **Ask about window image** captures the active window locally. **Locate visually** uses Deixis on CPU. Both can misread images. Neither performs coordinate clicks.
 - **Quick commands** keeps earlier deterministic actions, early Downloads opening and the PDF correction regression. **Transcript only** overrides other modes and disables actions. No clipboard writes.
 - Russian is default. English and experimental Polish use separate speech models. Try the tray key test without microphone before hardware testing. General-mode re-press starts a fresh instruction with no prior dialogue history.
-- F8 starts a session, release closes capture, the model can finish afterward. Physical input, Esc and focus changes invalidate pending work. Already dispatched actions may persist. No screen polling or recording while idle.
+- F8 starts a session, release closes capture, the model can finish afterward. Physical input, Esc and changes of foreground root or process invalidate pending work. A control activated inside its own window can retain focus. Already dispatched actions may persist. No screen polling or recording while idle.
 
 ## Setup and removal
 

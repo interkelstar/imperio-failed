@@ -139,3 +139,7 @@ For reproduction close the tray application, use the repository root and leave t
 ### Cross-application replays
 
 See [transfer measurements](transfer.md) for paired Windows dialog, WPF and WinForms results. The previous Qt timing alone does not predict performance on new controls.
+
+### Focus and cancellation
+
+See [stability results](stability.md) for foreground handle traces, repeated commands after interruption, explicit unload and separate input versus non-interactive desktop results.
