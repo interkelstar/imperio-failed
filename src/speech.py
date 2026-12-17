@@ -55,4 +55,3 @@ class Decoder:
     def __del__(self):
         if getattr(self,'ptr',None):
             destroy(self.ptr)
-

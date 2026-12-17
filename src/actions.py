@@ -87,4 +87,3 @@ def folder_visible(path):
         return False
     finally:
         pythoncom.CoUninitialize()
-

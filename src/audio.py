@@ -16,6 +16,12 @@ class Session:
         self.frames = Queue(100)
         self.fixture = fixture
         self.free = free
+        self.mode = ''
+        self.draft = self.goal = ''
+        self.observed = 0
+        self.speculated = False
+        self.finished = Event()
+        self.engine = self.marker = self.grounder = None
         self.failed = False
         self.level = 0
 
@@ -25,6 +31,10 @@ class Session:
 
     def abort(self):
         self.cancel.set()
+        self.finished.set()
+        for proc in (self.grounder,getattr(self.engine,'proc',None)):
+            if proc and proc.poll() is None:
+                proc.terminate()
         self.stop.set()
 
     def callback(self, data, count, timing, status):
@@ -78,6 +88,7 @@ class Session:
     def decode(self):
         try:
             decoder = Decoder(self.model,self.free)
+            pcm=bytearray()
             while not self.cancel.is_set():
                 try:
                     frame = self.frames.get(timeout=.02)
@@ -86,8 +97,14 @@ class Session:
                         continue
                     if self.failed:
                         raise RuntimeError()
-                    self.signals.words.emit(self,decoder.feed(None),True)
+                    text=decoder.feed(None)
+                    if self.mode and not self.cancel.is_set():
+                        from open_speech import Revision
+                        text=Revision().decode(pcm,self.model.lang)
+                    self.signals.words.emit(self,text,True)
                     return
+                if self.mode:
+                    pcm.extend(frame)
                 self.level = audioop.rms(frame,2)
                 self.signals.words.emit(self,decoder.feed(frame),False)
         except Exception:

@@ -17,7 +17,7 @@ try {
     New-Item -ItemType Directory -Force .local,bin | Out-Null
     Get-VerifiedFile https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip .local/py.zip 4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3
     Expand-Local .local/py.zip .local/py
-    @('python312.zip','.','..\..\src','win32','win32\lib','pywin32_system32') | Set-Content -Encoding ascii .local/py/python312._pth
+    @('python312.zip','.','..\..\src','win32','win32\lib','pywin32_system32','..\aux','Pythonwin') | Set-Content -Encoding ascii .local/py/python312._pth
     if (!(Test-Path .local/pip.zip)) {
         $p = Invoke-RestMethod https://pypi.org/pypi/pip/25.1.1/json
         $url = ($p.urls | Where-Object filename -like '*.whl').url

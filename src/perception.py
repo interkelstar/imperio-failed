@@ -1,0 +1,105 @@
+"""Window-scoped UIA snapshots. Use a worker COM apartment per agent."""
+import ctypes as c
+import io
+import comtypes.client as client
+import pywin32_bootstrap
+import win32gui, win32ui, win32process
+from PIL import Image
+
+U = client.GetModule('UIAutomationCore.dll')
+roles = {getattr(U,n):n[4:-13] for n in dir(U) if n.startswith('UIA_') and n.endswith('ControlTypeId')}
+patterns = ('Toggle','SelectionItem','Invoke','ExpandCollapse','Value','Scroll','RangeValue')
+
+def get_pattern(element,name):
+    base = element.GetCurrentPattern(getattr(U,'UIA_'+name+'PatternId'))
+    return base.QueryInterface(getattr(U,'IUIAutomation'+name+'Pattern'))
+
+class View:
+    def __init__(self,hwnd):
+        self.hwnd=hwnd
+        self.pid=win32process.GetWindowThreadProcessId(hwnd)[1]
+        self.api=client.CreateObject(U.CUIAutomation,interface=U.IUIAutomation)
+        self.walk=self.api.ControlViewWalker
+
+    def valid(self):
+        return (win32gui.GetForegroundWindow()==self.hwnd and
+                win32process.GetWindowThreadProcessId(self.hwnd)[1]==self.pid)
+
+    def snapshot(self):
+        if not self.valid():
+            raise RuntimeError('Focus changed')
+        self.refs={}
+        rows=[]
+        self.private=False
+        seen=0
+        def visit(el,depth,parent):
+            nonlocal seen
+            seen+=1
+            if el.CurrentIsPassword:
+                self.private=True
+                return
+            role=roles.get(el.CurrentControlType,'Control')
+            if not el.CurrentIsOffscreen:
+                name=(el.CurrentName or '').strip()[:100]
+                rect=el.CurrentBoundingRectangle
+                box=[rect.left,rect.top,rect.right,rect.bottom]
+                ops=[p for p in patterns if el.GetCurrentPropertyValue(
+                    getattr(U,'UIA_Is'+p+'PatternAvailablePropertyId'))]
+                if name or ops:
+                    idx=len(rows)+1
+                    state=dict(id=idx,parent=parent,role=role,name=name,box=box,
+                               enabled=bool(el.CurrentIsEnabled),ops=ops)
+                    if 'Toggle' in ops:
+                        state['on']=int(get_pattern(el,'Toggle').CurrentToggleState)
+                    if 'SelectionItem' in ops:
+                        state['selected']=bool(get_pattern(el,'SelectionItem').CurrentIsSelected)
+                    rows.append(state)
+                    self.refs[idx]=el
+                    parent=idx
+            if depth>=14:
+                self.private=True
+                return
+            child=self.walk.GetFirstChildElement(el)
+            while child and seen<140:
+                visit(child,depth+1,parent)
+                child=self.walk.GetNextSiblingElement(child)
+        visit(self.api.ElementFromHandle(self.hwnd),0,0)
+        if seen>=140:
+            self.private=True
+        return rows
+
+    def act(self,row):
+        op=next((x for x in ('Toggle','SelectionItem','Invoke') if x in row['ops']),None)
+        if not op or not row['enabled'] or not row['name']:
+            raise ValueError('Unsupported action')
+        obj=get_pattern(self.refs[row['id']],op)
+        if not self.valid():
+            raise RuntimeError('Focus changed')
+        getattr(obj,'Select' if op=='SelectionItem' else op)()
+
+    def image(self):
+        if self.private or not self.valid():
+            raise ValueError('Capture unavailable')
+        x,y,r,b=win32gui.GetWindowRect(self.hwnd)
+        w,h=r-x,b-y
+        if not 0<w*h<=16000000:
+            raise ValueError('Invalid window bounds')
+        dc=win32gui.GetWindowDC(self.hwnd)
+        source=win32ui.CreateDCFromHandle(dc)
+        target=source.CreateCompatibleDC()
+        bitmap=win32ui.CreateBitmap()
+        try:
+            bitmap.CreateCompatibleBitmap(source,w,h)
+            target.SelectObject(bitmap)
+            if not c.windll.user32.PrintWindow(c.c_void_p(self.hwnd),c.c_void_p(target.GetSafeHdc()),2):
+                raise ValueError('Capture failed')
+            img=Image.frombuffer('RGB',(w,h),bitmap.GetBitmapBits(True),'raw','BGRX',0,1)
+            img.thumbnail((960,720))
+            buf=io.BytesIO()
+            img.save(buf,format='PNG')
+            return buf.getvalue()
+        finally:
+            target.DeleteDC()
+            source.DeleteDC()
+            win32gui.ReleaseDC(self.hwnd,dc)
+            win32gui.DeleteObject(bitmap.GetHandle())

@@ -45,5 +45,3 @@ def parse(text, context=False):
             return ''
         return 'pdf2' if corrected else 'pdf1'
     return targets[0] if len(targets)==1 else ''
-
-

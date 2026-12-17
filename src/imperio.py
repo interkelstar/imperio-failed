@@ -22,6 +22,7 @@ def display_text(text):
     return re.sub(r'\b(?:блютуз|bluetooth)\b','Bluetooth',text)
 
 class Events(QObject):
+    update = Signal(object,str,str,object)
     ready = Signal(object)
     words = Signal(object,str,bool)
     error = Signal(object,str)
@@ -74,6 +75,9 @@ class Panel(QWidget):
             label.setTextFormat(Qt.PlainText)
             label.setWordWrap(True)
             inner.addWidget(label)
+        self.preview_image=QLabel()
+        self.preview_image.hide()
+        inner.addWidget(self.preview_image)
         inner.addWidget(self.confirm)
         self.testing = testing
         self.model = self.session = self.pending = self.verification = None
@@ -88,6 +92,8 @@ class Panel(QWidget):
         self.events.listing.connect(self.listing)
         self.events.verified.connect(self.verified)
         self.events.ready.connect(self.ready)
+        self.events.update.connect(self.update_agent)
+        self.gate=None
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self.clear)
@@ -98,6 +104,17 @@ class Panel(QWidget):
         self.menu.addAction('Imperio   ·   Hold F8').setEnabled(False)
         for lang,title in [('ru','Русский'),('en','English'),('pl','Polski · beta')]:
             self.menu.addAction(title,lambda checked=False,l=lang:self.load(l))
+        self.menu.addSeparator()
+        from PySide6.QtGui import QActionGroup
+        self.modes=QActionGroup(self.menu)
+        for tag,title in [('agent','AI · control active window'),('vision','AI · ask about window image'),
+                          ('locate','AI · locate visually (preview only)'),('classic','Quick commands')]:
+            item=self.menu.addAction(title)
+            item.setData(tag)
+            item.setCheckable(True)
+            self.modes.addAction(item)
+            item.setChecked(tag==('classic' if testing else 'agent'))
+            item.triggered.connect(self.clear)
         self.menu.addSeparator()
         self.early_option = self.menu.addAction('Open Downloads while speaking')
         self.early_option.setCheckable(True)
@@ -155,10 +172,10 @@ class Panel(QWidget):
     def render(self,status,text,detail='',delay=0):
         self.timeout.stop()
         self.status.setText('I M P E R I O     /     '+status)
-        self.text.setText(text[-180:] or '…')
+        self.text.setText((text[:600] if status=='Result' else text[-180:]) or '…')
         self.detail.setText(detail)
         self.detail.setVisible(bool(detail))
-        self.confirm.setVisible(self.pending is not None)
+        self.confirm.setVisible(self.pending is not None or self.gate is not None)
         screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
         rect = screen.availableGeometry()
         self.adjustSize()
@@ -170,12 +187,15 @@ class Panel(QWidget):
     def clear(self):
         if self.session:
             self.session.abort()
+        self.gate = None
         self.session = self.pending = self.verification = self.request = None
         self.early = self.probing = False
         self.context_until = 0
         self.timeout.stop()
         self.watch.stop()
         self.hide()
+        self.preview_image.hide()
+        self.preview_image.clear()
         self.text.clear()
         self.detail.clear()
         self.transcript = self.preview = ''
@@ -207,7 +227,7 @@ class Panel(QWidget):
             return
         if not down or not (self.session or self.verification):
             return
-        if not key and self.pending and self.confirm.rect().contains(self.confirm.mapFromGlobal(QCursor.pos())):
+        if not key and (self.pending or self.gate) and self.confirm.rect().contains(self.confirm.mapFromGlobal(QCursor.pos())):
             return
         self.clear()
 
@@ -216,7 +236,11 @@ class Panel(QWidget):
         self.clear()
         self.context = context
         self.focus = user.GetForegroundWindow()
-        self.session = Session(self.events,self.model,fixture,self.free.isChecked())
+        mode = self.modes.checkedAction().data()
+        ai = mode!='classic' and not self.free.isChecked()
+        self.session = Session(self.events,self.model,fixture,ai or self.free.isChecked())
+        if ai:
+            self.session.mode=mode
         self.intent = self.preview = self.transcript = ''
         self.final = False
         self.stable = 0
@@ -224,11 +248,38 @@ class Panel(QWidget):
         self.render('Starting microphone','…','Esc cancels')
         self.watch.start()
         self.session.start()
+        if ai:
+            try:
+                from controller import drive
+                Thread(target=drive,args=(self.session,self.focus),daemon=True).start()
+            except ImportError:
+                self.error(self.session,'Run Setup-Agent.ps1 first')
+
+    def update_agent(self,session,status,detail,gate):
+        if session is not self.session or session.cancel.is_set():
+            return
+        self.gate=gate
+        if session.marker:
+            data,(x,y)=session.marker
+            pix=QPixmap()
+            pix.loadFromData(data)
+            pix=pix.scaled(430,290,Qt.KeepAspectRatio,Qt.SmoothTransformation)
+            painter=QPainter(pix)
+            from PySide6.QtGui import QPen
+            painter.setPen(QPen(QColor('#ef3850'),3))
+            painter.drawEllipse(round(x*pix.width()/1000)-10,round(y*pix.height()/1000)-10,20,20)
+            painter.end()
+            self.preview_image.setPixmap(pix)
+            self.preview_image.show()
+        if gate:
+            self.confirm.setText('Approve this control  ·  Esc to cancel')
+        self.render(status,detail or self.transcript,self.transcript if gate else '',
+                    15000 if gate or status=='Result' else 0)
 
     def ready(self,session):
         if self.session is session and not self.final and not self.transcript:
             self.render('Listening  ·  '+self.model.lang.upper(),'…',
-                        'Transcript only' if session.free else 'Esc cancels')
+                        session.mode or ('Transcript only' if session.free else 'Esc cancels'))
 
     def same_focus(self):
         current = user.GetForegroundWindow()
@@ -267,6 +318,19 @@ class Panel(QWidget):
         if not final and not text:
             bars = min(12,session.level//150)
             self.detail.setText('▮'*bars+'·'*(12-bars)+'     Esc cancels')
+            return
+        if session.mode:
+            if final:
+                if not text:
+                    self.error(session,'No speech detected')
+                    return
+                session.goal=text
+                session.finished.set()
+                self.render('Local AI  /  '+session.mode,text,'Esc cancels')
+            else:
+                if len(text.split())>=3:
+                    session.draft=text
+                self.render('Listening',text,str(session.observed)+' UI elements  ·  Esc cancels')
             return
         if self.session.free:
             self.render('Transcript only',self.transcript,delay=6000 if final else 0)
@@ -334,6 +398,14 @@ class Panel(QWidget):
             self.render('Downloads  /  Modified ↓',self.transcript,self.preview)
 
     def open_pdf(self):
+        if self.gate is not None:
+            if self.focus==user.GetForegroundWindow():
+                self.gate.set()
+                self.gate=None
+                self.render('Verifying',self.transcript)
+            else:
+                self.clear()
+            return
         if not self.pending or not self.session or self.focus != user.GetForegroundWindow():
             self.clear()
             return
