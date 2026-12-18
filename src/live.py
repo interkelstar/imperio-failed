@@ -42,6 +42,17 @@ def intent(text):
         after=verb+after
     return after,True
 
+def revision_request(s):
+    """Compound self-corrections are advisory only. Vetoes remain terminal."""
+    def split(text):
+        parts=re.split(r'\b(?:хотя нет(?: лучше)?|нет я имел в виду|no actually|actually|instead)\b',norm(text))
+        if not 2<=len(parts)<=4 or any(not p.strip() or withdrawn(p) for p in parts):
+            return
+        return parts[-1].strip()
+    revised=split(s.goal)
+    return (revised and len(revised.split())>=2 and not s.check_word
+            and revised==split(s.stream_final)==split(s.beam_final))
+
 def clauses(text,partial):
     # A connector can arrive several ASR revisions before the next verb.
     if partial:
@@ -195,9 +206,31 @@ class Prefix:
         threading.Thread(target=verify,args=(bytes(pcm),),daemon=True).start()
         return False
 
+from semantic import Speculation,execute
+
 def live(s,v,engine,report):
+    s.completed=[]
+    s.expires=time.monotonic()+130
+    s.bridge=None
+    for _ in range(5):
+        s.active_view=v
+        planner=Speculation(s,engine)
+        try:
+            result=cycle(s,v,engine,report,planner)
+        finally:
+            planner.closed=True
+            s.bridge=None
+        if not isinstance(result,View):
+            return result
+        v=result
+    return 'Window transition budget reached'
+
+def cycle(s,v,engine,report,planner):
     with Watch(s,v,getattr(s,'visual_watch',False)) as w:
+        if s.completed:
+            return execute(s,w,v,engine,report,planner,s.goal,s.completed)
         history=[]
+        replacement=None
         effects=0
         previous=None
         verifier=Prefix(s)
@@ -221,6 +254,9 @@ def live(s,v,engine,report):
                 since=time.monotonic()
                 s.mark('correction' if corrected else 'intent',revision=revision,final=final)
             if not goal:
+                if final and revision_request(s):
+                    s.mark('semantic_correction')
+                    return execute(s,w,v,engine,report,planner,raw,s.completed)
                 if final:
                     return 'Cancelled or ambiguous instruction'
                 continue
@@ -232,21 +268,24 @@ def live(s,v,engine,report):
                     return 'Window unavailable'
                 continue
             parts=clauses(goal,not final)
+            if not final and not corrected and len(goal.split())>=3 and time.monotonic()-since>.20:
+                if not target(parts[0]) or not any(norm(r['name'])==target(parts[0]) for r in rows):
+                    planner.request(raw,version,rows,s.completed,partial=True)
             if corrected:
-                if len(parts)!=1:
-                    if final:
-                        return 'Please specify a single replacement'
+                if not final:
                     continue
-                done=0
-                if history and history[-1]==target(parts[0]):
-                    done=1
+                if replacement!=goal:
+                    replacement=goal
+                    done=int(bool(history and target(parts[0]) and history[-1]==target(parts[0])))
             elif history and [target(x) for x in parts[:done]]!=history[:done]:
                 if final:
                     return 'Request changed · check selected tab'
                 continue
-            if done>=len(parts) or len(history)>=4:
+            if len(history)>=24:
+                return 'Action budget reached'
+            if done>=len(parts):
                 if final:
-                    return 'Verified '+str(effects)+' changes'
+                    return 'Correction verified' if corrected else 'Verified '+str(effects)+' changes'
                 continue
             clause=parts[done]
             name=target(clause)
@@ -266,7 +305,7 @@ def live(s,v,engine,report):
                         and (s.goal==raw if final else not s.stop.is_set() and s.draft==raw))
             if not valid():
                 continue
-            if final and time.monotonic()>deadline+8:
+            if final and time.monotonic()>s.expires:
                 return 'Window did not settle'
             fresh=w.snapshot()
             if fresh!=rows or not valid():
@@ -286,6 +325,13 @@ def live(s,v,engine,report):
                 if not final and (not effect or effect.kind!='tab' or effect.review):
                     continue
                 if not effect:
+                    # An unsupported modifier can still be interpreted with
+                    # explicit review. Never broaden typing into another effect.
+                    if len(parts)==1 and not corrected and len(clause.split())>=3:
+                        if clause.startswith(('scroll ','прокрути ','листай ','пролистай ')):
+                            return execute(s,w,v,engine,report,planner,raw,s.completed,allowed={'UP','DOWN'})
+                        if clause.startswith(('select ','выдели ','выбери ')):
+                            return execute(s,w,v,engine,report,planner,raw,s.completed,allowed={'SELECT'})
                     if time.monotonic()<deadline:
                         time.sleep(.09)
                         continue
@@ -317,9 +363,8 @@ def live(s,v,engine,report):
                     effects+=1
                     report('Observed change: '+effect.kind,effect.label)
                 history.append(name)
+                s.completed.append(clause)
                 done+=1
-                if corrected:
-                    return 'Correction verified'
                 continue
             match=native(v,rows,name)
             if final and (s.check_word or any(not intent(t)[0] for t in (s.stream_final,s.beam_final))
@@ -329,8 +374,6 @@ def live(s,v,engine,report):
             if match:
                 row,h=match
                 if row.get('selected'):
-                    if corrected:
-                        return 'Requested tab already selected'
                     history.append(name)
                     done+=1
                     continue
@@ -353,8 +396,7 @@ def live(s,v,engine,report):
                 effects+=1
                 s.mark('verified',step=done,version=w.state[0])
                 report('Observed change: '+row['name'],row['name'])
-                if corrected:
-                    return 'Correction verified'
+                s.completed.append(clause)
                 continue
             if not final:
                 time.sleep(.07)
@@ -366,44 +408,14 @@ def live(s,v,engine,report):
             if name and time.monotonic()<deadline and not any(norm(r['name'])==name for r in controls(rows)):
                 time.sleep(.08)
                 continue
-            remaining=' and '.join(parts[done:])
-            s.mark('lookup_start',version=version)
-            candidate=first_step(engine,remaining,rows)
-            s.mark('lookup_end',version=version)
-            if not valid() or w.snapshot()!=rows:
-                s.mark('stale_plan',version=version)
-                if time.monotonic()>deadline+5:
-                    return 'Window changed repeatedly'
-                continue
-            if not candidate:
-                return 'No unique control'
-            def approve(item):
+            initial=None
+            if name and len(parts)==1 and sum(norm(r['name'])==name for r in controls(rows))==1:
+                candidate=first_step(engine,clause,rows)
                 if not valid():
-                    return False
-                gate=threading.Event()
-                report('Review / '+item['role'],item['name'],gate)
-                stop=time.monotonic()+15
-                while valid() and time.monotonic()<stop:
-                    if gate.wait(.03):
-                        return valid()
-                return False
-            # One reviewed effect in this path. Never promote inferred rows.
-            if not approve(candidate):
-                return 'Review expired'
-            if not valid() or w.snapshot()!=rows or not valid():
-                return 'Changed before action'
-            s.mark('reviewed_dispatch',version=version)
-            v.act(candidate)
-            for _ in range(16):
-                if not w.alive():
-                    return
-                time.sleep(.06)
-                changed=w.snapshot()
-                if changed!=rows:
-                    if 'on' in candidate and not any(r['name']==candidate['name'] and r.get('on')==1-candidate['on'] for r in changed):
-                        return 'Toggle unverified'
-                    s.mark('reviewed_change')
-                    return 'Observed interface change · check result'
-            return 'No visible change'
+                    s.mark('stale_plan',version=version)
+                    return 'Changed before action'
+                if candidate and candidate['role']=='Button' and norm(candidate['name'])==name:
+                    initial=('OPEN',candidate,version)
+            return execute(s,w,v,engine,report,planner,raw,s.completed,initial)
         if not s.cancel.is_set():
             return 'Observation stopped'

@@ -25,3 +25,28 @@ def matches(hwnd,pid,current):
 
 def foreground(hwnd,pid):
     return matches(hwnd,pid,user.GetForegroundWindow())
+
+import time
+
+def arm(s,v):
+    import win32gui
+    existing=set()
+    win32gui.EnumWindows(lambda h,_:existing.add(h),None)
+    s.bridge_started=time.time()
+    s.bridge=(v.hwnd,v.pid,existing,time.monotonic()+2)
+
+def transition(s,h):
+    bridge=getattr(s,'bridge',None)
+    if not bridge or not h or s.cancel.is_set():
+        return False
+    parent,pid,existing,deadline=bridge
+    if time.monotonic()>deadline or h in existing or owner(parent)!=pid:
+        return False
+    import win32gui,psutil
+    try:
+        if win32gui.GetWindow(h,4)==parent and owner(h)==pid:
+            return True
+        child=psutil.Process(owner(h))
+        return child.ppid()==pid and child.create_time()>=s.bridge_started and child.pid!=pid
+    except (OSError,psutil.Error,win32gui.error):
+        return False

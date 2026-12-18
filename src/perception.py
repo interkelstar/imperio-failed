@@ -63,7 +63,7 @@ class View:
                         state['selected']=bool(el.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId))
                     if 'Scroll' in ops and el.GetCachedPropertyValue(U.UIA_ScrollVerticallyScrollablePropertyId):
                         state['scroll']=round(float(el.GetCachedPropertyValue(U.UIA_ScrollVerticalScrollPercentPropertyId)),3)
-                    if ops and role in ('Document','List','DataGrid','TabItem','ListItem','Edit','Button'):
+                    if ops:
                         state['runtime']=tuple(el.GetCachedPropertyValue(U.UIA_RuntimeIdPropertyId) or ())
                     rows.append(state)
                     self.refs[idx]=el

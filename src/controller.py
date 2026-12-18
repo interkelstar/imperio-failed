@@ -31,7 +31,7 @@ def drive(session,hwnd):
                         answer(session,view,engine,report)
                     else:
                         result=live(session,view,engine,report)
-                        if result and alive():
+                        if result and not session.cancel.is_set() and getattr(session,'active_view',view).valid():
                             report('Result',result)
             return
         initial=view.snapshot()

@@ -14,7 +14,7 @@ from surface import Home,Ribbon,paint_panel
 from audio import Model, Session
 from residency import pool
 from raw import Input, user
-from focus import matches, owner
+from focus import matches, owner, transition
 from commands import parse
 import actions
 
@@ -122,7 +122,7 @@ class Panel(QWidget):
         self.modes=QActionGroup(self.menu)
         for tag,title in [('agent','AI · control active window'),('vision','AI · ask about window image'),
                           ('locate','AI · locate visually (preview only)'),('classic','Quick commands'),
-                          ('live','Live · navigation and scrolling'),
+                          ('live','Live · local assistant'),
                           ('rai','Ask about window · AMD Gemma (NPU + CPU)'),
                           ('qwen-vl','Ask about window · AMD Qwen3-VL (CPU)')]:
             item=self.menu.addAction(title)
@@ -252,6 +252,9 @@ class Panel(QWidget):
         state={'Listening':'Слушаю','Result':'Результат','Starting microphone':'Включаю микрофон',
                'Stopped':'Остановлено','Verifying':'Проверяю','Review / select':'Подтвердите выделение',
                'Review / write':'Подтвердите ввод','Review / tab':'Переключить вкладку?',
+               'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
+               'Review / ON':'Включить?','Review / OFF':'Выключить?','Review / SELECT':'Выбрать?',
+               'Review / UP':'Прокрутить вверх?','Review / DOWN':'Прокрутить вниз?',
                'Review / scroll':'Подтвердите прокрутку'}.get(status,status)
         if status.startswith('Listening  ·'):
             state='Слушаю  ·  '+status.split('·')[-1].strip()
@@ -260,7 +263,10 @@ class Panel(QWidget):
         if status.startswith('Observed change:'):
             state='Действие выполнено'
         if status=='Result':
-            text={'No safe unique target':'Не удалось однозначно определить элемент',
+            text={'Image unavailable for protected or incomplete window':'Снимок недоступен для этого окна',
+                  'Image changed repeatedly':'Изображение меняется. Повторите вопрос.',
+                  'Local planning interrupted':'Планирование прервано',
+                  'No safe unique target':'Не удалось однозначно определить элемент',
                   'Selection unverified':'Не удалось проверить выбор',
                   'Correction verified':'Исправление принято',
                   'Review expired':'Подтверждение устарело',
@@ -341,6 +347,13 @@ class Panel(QWidget):
 
     def begin(self,fixture=None):
         context = time.monotonic() < self.context_until
+        old=self.session
+        prior=''
+        prior_scope=None
+        if (old and old.mode=='live' and not getattr(old,'bridge',None)
+                and self.same_focus() and not old.cancel.is_set()):
+            prior_scope=getattr(old,'scope',(self.focus,self.focus_pid))
+            prior=(old.goal or old.draft)[:400]+' '+str(getattr(old,'completed',[])[-6:])
         self.clear()
         self.context = context
         self.focus = user.GetForegroundWindow()
@@ -349,6 +362,7 @@ class Panel(QWidget):
         ai = mode!='classic' and not self.free.isChecked()
         self.session = Session(self.events,self.model,fixture,ai or self.free.isChecked())
         if ai:
+            self.session.prior=prior if mode=='live' and prior_scope==(self.focus,self.focus_pid) else ''
             self.session.mode=mode
             self.session.early_review=self.early_review.isChecked()
             self.session.visual_watch=self.visual.isChecked()
@@ -402,7 +416,8 @@ class Panel(QWidget):
     def same_focus(self):
         current = user.GetForegroundWindow()
         if self.session and self.session.mode:
-            return matches(self.focus,self.focus_pid,current)
+            scope=getattr(self.session,'scope',(self.focus,self.focus_pid))
+            return matches(*scope,current) or transition(self.session,current)
         if self.focus == current:
             return True
         if self.early and time.monotonic() < self.transition_until:

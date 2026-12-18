@@ -287,7 +287,7 @@ class Home(QWidget):
         for title,code in [('Русский','ru'),('English','en'),('Polski · beta','pl')]:
             self.lang.addItem(title,code)
         self.mode=Choice()
-        names={'agent':'С подтверждением','live':'Live · навигация','vision':'Вопрос по экрану','locate':'Найти на экране',
+        names={'agent':'С подтверждением','live':'Live · ассистент','vision':'Вопрос по экрану','locate':'Найти на экране',
                'classic':'Быстрые команды','rai':'Экран · AMD Gemma','qwen-vl':'Экран · AMD Qwen3-VL'}
         for action in panel.modes.actions():
             self.mode.addItem(names[action.data()],action.data())
@@ -327,7 +327,7 @@ class Home(QWidget):
         self.switches=[]
         for key,title,note,action in [
             ('early','Навигация во время речи','Live может выбрать вкладку до окончания команды.',panel.early_review),
-            ('visual','Отслеживать изображение в Live','Анализ изменений активного окна только во время запроса.',panel.visual),
+            ('visual','Отслеживать изображение в Live','Для ответа по экрану Live может сам запросить локальный снимок.',panel.visual),
             ('plain','Только расшифровка','Приостанавливает все действия с интерфейсом.',panel.free),
             ('top','Показывать оверлей сверху','По умолчанию оверлей находится у нижнего края экрана.',panel.top)]:
             control=Switch()
@@ -396,7 +396,7 @@ class Home(QWidget):
         needs_ai=current in ('live','agent','vision') and not p.free.isChecked()
         paused=p.paused
         self.info.setText('Действия отключены. Работает только расшифровка.' if p.free.isChecked() else {
-            'live':'Навигация и прокрутка без кликов. Ввод текста требует подтверждения.',
+            'live':'Действия и вопросы по экрану. Снимки обрабатываются локально. Проверяйте предложения.',
             'agent':'Проверяйте каждое действие перед выполнением.',
             'classic':'Управление окнами и папкой загрузок.',
             'locate':'Показывает найденную точку без нажатия.',
