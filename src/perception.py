@@ -25,7 +25,8 @@ class View:
         # One provider round trip per node. Read names separately so password
         # fields and offscreen controls never contribute text to this cache.
         for key in ('ControlType','IsPassword','IsOffscreen','IsEnabled','BoundingRectangle',
-                    'SelectionItemIsSelected','ToggleToggleState',
+                    'SelectionItemIsSelected','ToggleToggleState','ScrollVerticalScrollPercent',
+                    'ScrollVerticallyScrollable','RuntimeId',
                     *('Is'+p+'PatternAvailable' for p in patterns)):
             self.cache.AddProperty(getattr(U,'UIA_'+key+'PropertyId'))
 
@@ -60,6 +61,10 @@ class View:
                         state['on']=int(el.GetCachedPropertyValue(U.UIA_ToggleToggleStatePropertyId))
                     if 'SelectionItem' in ops:
                         state['selected']=bool(el.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId))
+                    if 'Scroll' in ops and el.GetCachedPropertyValue(U.UIA_ScrollVerticallyScrollablePropertyId):
+                        state['scroll']=round(float(el.GetCachedPropertyValue(U.UIA_ScrollVerticalScrollPercentPropertyId)),3)
+                    if ops and role in ('Document','List','DataGrid','TabItem','ListItem','Edit','Button'):
+                        state['runtime']=tuple(el.GetCachedPropertyValue(U.UIA_RuntimeIdPropertyId) or ())
                     rows.append(state)
                     self.refs[idx]=el
                     parent=idx

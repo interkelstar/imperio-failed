@@ -1,0 +1,1905 @@
+[
+  {
+    "app": "browser",
+    "phrase": "Switch to tab travel",
+    "stream": "switch to tab travel",
+    "beam": "Switch to tab travel.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "tab"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 16,
+        "event": "capture_start"
+      },
+      {
+        "ms": 61,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 200,
+        "event": "ui",
+        "version": 1,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 404,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 622,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 794,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 801,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 913,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": false
+      },
+      {
+        "ms": 1139,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1168,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1187,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1281,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1288,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1405,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1495,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1521,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1584,
+        "event": "prefix_start",
+        "revision": 5
+      },
+      {
+        "ms": 1600,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1610,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1717,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1738,
+        "event": "prefix_end",
+        "revision": 5
+      },
+      {
+        "ms": 1840,
+        "event": "prefix_start",
+        "revision": 6
+      },
+      {
+        "ms": 1930,
+        "event": "prefix_end",
+        "revision": 6
+      },
+      {
+        "ms": 1942,
+        "event": "plan",
+        "revision": 6,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 2024,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2194,
+        "event": "capture_end"
+      },
+      {
+        "ms": 2243,
+        "event": "revision_start"
+      },
+      {
+        "ms": 2343,
+        "event": "revision_end"
+      },
+      {
+        "ms": 2362,
+        "event": "intent",
+        "revision": 7,
+        "final": true
+      },
+      {
+        "ms": 2362,
+        "event": "plan",
+        "revision": 7,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 2376,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2450,
+        "event": "dispatch",
+        "operation": "tab"
+      },
+      {
+        "ms": 2588,
+        "event": "verified",
+        "operation": "tab"
+      },
+      {
+        "ms": 2706,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "Switch to tab garden",
+    "stream": "switch to tab garden",
+    "beam": "Switch to tab garden.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "tab"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 1,
+        "event": "capture_start"
+      },
+      {
+        "ms": 33,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 143,
+        "event": "ui",
+        "version": 1,
+        "count": 35,
+        "pixels": true
+      },
+      {
+        "ms": 354,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 574,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 781,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 798,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 823,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1102,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1145,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1155,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1420,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1460,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1485,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1537,
+        "event": "prefix_start",
+        "revision": 4
+      },
+      {
+        "ms": 1621,
+        "event": "prefix_end",
+        "revision": 4
+      },
+      {
+        "ms": 1638,
+        "event": "plan",
+        "revision": 4,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1872,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2169,
+        "event": "capture_end"
+      },
+      {
+        "ms": 2233,
+        "event": "revision_start"
+      },
+      {
+        "ms": 2320,
+        "event": "revision_end"
+      },
+      {
+        "ms": 2328,
+        "event": "intent",
+        "revision": 5,
+        "final": true
+      },
+      {
+        "ms": 2328,
+        "event": "plan",
+        "revision": 5,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 2357,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2503,
+        "event": "dispatch",
+        "operation": "tab"
+      },
+      {
+        "ms": 2643,
+        "event": "verified",
+        "operation": "tab"
+      },
+      {
+        "ms": 2756,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "Type blue into filter",
+    "stream": "type blew into filter",
+    "beam": "Type blue into filter.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "write"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 36,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 157,
+        "event": "ui",
+        "version": 1,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 365,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 592,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 845,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 915,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 926,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1129,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1141,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1154,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1463,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1475,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1490,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1884,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2132,
+        "event": "capture_end"
+      },
+      {
+        "ms": 2171,
+        "event": "revision_start"
+      },
+      {
+        "ms": 2283,
+        "event": "revision_end"
+      },
+      {
+        "ms": 2309,
+        "event": "intent",
+        "revision": 5,
+        "final": true
+      },
+      {
+        "ms": 2309,
+        "event": "plan",
+        "revision": 5,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 2399,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2541,
+        "event": "dispatch",
+        "operation": "write"
+      },
+      {
+        "ms": 2713,
+        "event": "verified",
+        "operation": "write"
+      },
+      {
+        "ms": 2806,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 2891,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "Scroll down",
+    "stream": "scroll down",
+    "beam": "Scroll down.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 36,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 158,
+        "event": "ui",
+        "version": 1,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 355,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 570,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 783,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 785,
+        "event": "ui",
+        "version": 3,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 796,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 980,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1199,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1446,
+        "event": "ui",
+        "version": 4,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 1629,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 1690,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1739,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1829,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1841,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1841,
+        "event": "plan",
+        "revision": 3,
+        "version": 4,
+        "step": 0
+      },
+      {
+        "ms": 1873,
+        "event": "ui",
+        "version": 5,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 1958,
+        "event": "plan",
+        "revision": 3,
+        "version": 5,
+        "step": 0
+      },
+      {
+        "ms": 2066,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 2105,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2286,
+        "event": "ui",
+        "version": 6,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 2501,
+        "event": "unchanged",
+        "version": 6
+      },
+      {
+        "ms": 2727,
+        "event": "ui",
+        "version": 7,
+        "count": 45,
+        "pixels": false
+      },
+      {
+        "ms": 2749,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2868,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "Scroll up",
+    "stream": "scroll up",
+    "beam": "Scroll up.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 35,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 127,
+        "event": "ui",
+        "version": 1,
+        "count": 36,
+        "pixels": true
+      },
+      {
+        "ms": 336,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 547,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 781,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 894,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 897,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1065,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1381,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1561,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1604,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1697,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1712,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1712,
+        "event": "plan",
+        "revision": 3,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1817,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1851,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 1968,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2087,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "explorer",
+    "phrase": "Select music",
+    "stream": "select music",
+    "beam": "Select music.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "select"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 39,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 277,
+        "event": "ui",
+        "version": 1,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 581,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 902,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1166,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1183,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1234,
+        "event": "prefix_start",
+        "revision": 2
+      },
+      {
+        "ms": 1255,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1313,
+        "event": "prefix_end",
+        "revision": 2
+      },
+      {
+        "ms": 1336,
+        "event": "plan",
+        "revision": 2,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1803,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1814,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1892,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1970,
+        "event": "revision_end"
+      },
+      {
+        "ms": 2081,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 2081,
+        "event": "plan",
+        "revision": 3,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 2276,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2709,
+        "event": "dispatch",
+        "operation": "select"
+      },
+      {
+        "ms": 2948,
+        "event": "ui",
+        "version": 2,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 3160,
+        "event": "verified",
+        "operation": "select"
+      },
+      {
+        "ms": 3394,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3628,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "explorer",
+    "phrase": "Scroll down",
+    "stream": "scroll down",
+    "beam": "Scroll down.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 39,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 241,
+        "event": "ui",
+        "version": 1,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 548,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 792,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 803,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 858,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1198,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1570,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1693,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1744,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1828,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1845,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1845,
+        "event": "plan",
+        "revision": 3,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 2032,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2277,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2524,
+        "event": "ui",
+        "version": 2,
+        "count": 105,
+        "pixels": false
+      },
+      {
+        "ms": 2783,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 3014,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3237,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "explorer",
+    "phrase": "Scroll up",
+    "stream": "scroll up",
+    "beam": "Scroll up.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 36,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 236,
+        "event": "ui",
+        "version": 1,
+        "count": 105,
+        "pixels": false
+      },
+      {
+        "ms": 518,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 842,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 898,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 902,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1181,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1559,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1564,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1608,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1682,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1690,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1690,
+        "event": "plan",
+        "revision": 3,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1906,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2143,
+        "event": "ui",
+        "version": 2,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 2397,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2672,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2933,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "sequence",
+    "phrase": "Switch to tab travel and then scroll down",
+    "stream": "switch to tab travel and then scroll down",
+    "beam": "Switch to tab travel and then scroll down.",
+    "result": [
+      "Verified 2 changes"
+    ],
+    "actions": [
+      "tab",
+      "scroll"
+    ],
+    "scripted": false,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 34,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 133,
+        "event": "ui",
+        "version": 1,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 331,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 546,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 785,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 794,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 815,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1109,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": false
+      },
+      {
+        "ms": 1154,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1176,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1218,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1227,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1310,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1397,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1405,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1505,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1507,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1525,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1752,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1761,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 1778,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1813,
+        "event": "prefix_start",
+        "revision": 7
+      },
+      {
+        "ms": 1861,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1864,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 1909,
+        "event": "prefix_end",
+        "revision": 7
+      },
+      {
+        "ms": 1915,
+        "event": "plan",
+        "revision": 8,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 2005,
+        "event": "dispatch",
+        "operation": "tab"
+      },
+      {
+        "ms": 2143,
+        "event": "ui",
+        "version": 3,
+        "count": 16,
+        "pixels": true
+      },
+      {
+        "ms": 2165,
+        "event": "verified",
+        "operation": "tab"
+      },
+      {
+        "ms": 2189,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2191,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2324,
+        "event": "ui",
+        "version": 4,
+        "count": 35,
+        "pixels": false
+      },
+      {
+        "ms": 2332,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2343,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 2524,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 2740,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 2974,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 3241,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 3260,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3319,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3420,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3439,
+        "event": "intent",
+        "revision": 11,
+        "final": true
+      },
+      {
+        "ms": 3439,
+        "event": "plan",
+        "revision": 11,
+        "version": 4,
+        "step": 1
+      },
+      {
+        "ms": 3565,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 3595,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 3744,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 3858,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u043d\u0438\u0437",
+    "stream": "\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u043d\u0438\u0437",
+    "beam": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438\u0432 \u043d\u0438\u0437.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 37,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 145,
+        "event": "ui",
+        "version": 1,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 333,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 549,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 796,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1093,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": false
+      },
+      {
+        "ms": 1145,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1154,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1156,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1216,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1270,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1279,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1360,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1362,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1362,
+        "event": "plan",
+        "revision": 3,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 1498,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 1539,
+        "event": "alternate_review"
+      },
+      {
+        "ms": 1620,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 1795,
+        "event": "ui",
+        "version": 3,
+        "count": 36,
+        "pixels": true
+      },
+      {
+        "ms": 1822,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 1929,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "browser",
+    "phrase": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445",
+    "stream": "\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445",
+    "beam": "\u041f\u0440\u043e\u043a\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 34,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 130,
+        "event": "ui",
+        "version": 1,
+        "count": 36,
+        "pixels": true
+      },
+      {
+        "ms": 331,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 557,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 778,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1065,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1249,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1305,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1405,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1409,
+        "event": "intent",
+        "revision": 2,
+        "final": true
+      },
+      {
+        "ms": 1409,
+        "event": "plan",
+        "revision": 2,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1463,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1519,
+        "event": "alternate_review"
+      },
+      {
+        "ms": 1637,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 1796,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 1883,
+        "event": "ui",
+        "version": 2,
+        "count": 38,
+        "pixels": true
+      },
+      {
+        "ms": 1970,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "explorer",
+    "phrase": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u043d\u0438\u0437",
+    "stream": "\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u043d\u0438\u0437",
+    "beam": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438\u0432 \u043d\u0438\u0437.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 37,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 242,
+        "event": "ui",
+        "version": 1,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 535,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 855,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1139,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1151,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1158,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1203,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1205,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1258,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1349,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1361,
+        "event": "intent",
+        "revision": 3,
+        "final": true
+      },
+      {
+        "ms": 1361,
+        "event": "plan",
+        "revision": 3,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1575,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1790,
+        "event": "alternate_review"
+      },
+      {
+        "ms": 2004,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2216,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2495,
+        "event": "ui",
+        "version": 2,
+        "count": 105,
+        "pixels": false
+      },
+      {
+        "ms": 2714,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2940,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3166,
+        "event": "cancel"
+      }
+    ]
+  },
+  {
+    "app": "explorer",
+    "phrase": "\u041f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445",
+    "stream": "\u043f\u0440\u043e\u043a\u0440\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445",
+    "beam": "\u041f\u0440\u043e\u043a\u0443\u0442\u0438 \u0432\u0432\u0435\u0440\u0445.",
+    "result": [
+      "Verified 1 changes"
+    ],
+    "actions": [
+      "scroll"
+    ],
+    "scripted": true,
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 40,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 234,
+        "event": "ui",
+        "version": 1,
+        "count": 105,
+        "pixels": false
+      },
+      {
+        "ms": 516,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 834,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1197,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1262,
+        "event": "capture_end"
+      },
+      {
+        "ms": 1315,
+        "event": "revision_start"
+      },
+      {
+        "ms": 1417,
+        "event": "revision_end"
+      },
+      {
+        "ms": 1440,
+        "event": "intent",
+        "revision": 2,
+        "final": true
+      },
+      {
+        "ms": 1440,
+        "event": "plan",
+        "revision": 2,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1592,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1814,
+        "event": "alternate_review"
+      },
+      {
+        "ms": 2013,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2248,
+        "event": "dispatch",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2493,
+        "event": "ui",
+        "version": 2,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 2713,
+        "event": "verified",
+        "operation": "scroll"
+      },
+      {
+        "ms": 2953,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3197,
+        "event": "cancel"
+      }
+    ]
+  }
+]

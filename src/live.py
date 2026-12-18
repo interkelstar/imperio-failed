@@ -8,13 +8,14 @@ from PIL import Image
 from perception import View, win32gui, win32process
 from agent import withdrawn, controls, first_step
 from residency import pool
+from effects import resolve,perform
 
 def norm(s):
     return ' '.join(re.findall(r"\w+",s.casefold().replace('ё','е')))
 
 NAV=r'(?:open|show|select|switch to|открой|покажи|перейди(?:те)? на) '
 REV=r'\b(?:actually|instead|no|нет|лучше|вместо этого)\b'
-JOIN=r' (?:and then|then|and|и затем|затем|потом|и) (?='+NAV+r')'
+JOIN=r' (?:and then|then|and|и затем|затем|потом|и) (?='+NAV+r'|scroll |прокрути |выдели |выбери )'
 
 def intent(text):
     """Only allow a single, explicit positive replacement. Never strip a prohibition."""
@@ -117,6 +118,7 @@ class Watch:
                     version+=1
                     self.state=(version,rows,signature)
                     self.s.observed=len(rows)
+                    self.s.has_pixels=signature is not None
                     self.s.mark('ui',version=version,count=len(rows),pixels=signature!=pixels)
                     interval=.055
                 else:
@@ -194,7 +196,7 @@ class Prefix:
         return False
 
 def live(s,v,engine,report):
-    with Watch(s,v) as w:
+    with Watch(s,v,getattr(s,'visual_watch',False)) as w:
         history=[]
         effects=0
         previous=None
@@ -244,7 +246,7 @@ def live(s,v,engine,report):
                 continue
             if done>=len(parts) or len(history)>=4:
                 if final:
-                    return 'Verified '+str(effects)+' tab changes'
+                    return 'Verified '+str(effects)+' changes'
                 continue
             clause=parts[done]
             name=target(clause)
@@ -268,6 +270,56 @@ def live(s,v,engine,report):
                 return 'Window did not settle'
             fresh=w.snapshot()
             if fresh!=rows or not valid():
+                continue
+            effect=resolve(clause,rows,v.private)
+            # Preserve a grounded streaming proposal when the full decoder
+            # lost the operation. Neither source can approve this on its own.
+            if final and effect is None and not corrected and len(parts)==1 and not done and not s.check_word:
+                alternate,replacement=intent(s.stream_final)
+                if (alternate and not replacement and alternate!=goal and len(clauses(alternate,False))==1
+                        and not re.search(REV,alternate)):
+                    candidate=resolve(alternate,rows,v.private)
+                    if candidate and candidate.kind in ('tab','scroll','select'):
+                        clause,effect=alternate,candidate
+                        s.mark('alternate_review')
+            if effect is not None:
+                if not final and (not effect or effect.kind!='tab' or effect.review):
+                    continue
+                if not effect:
+                    if time.monotonic()<deadline:
+                        time.sleep(.09)
+                        continue
+                    return 'No safe unique target'
+                if not final and len(parts)==done+1:
+                    continue
+                agreed=clause==parts[done] and not s.check_word and all(
+                    clauses(intent(t)[0],False)[:done+1]==parts[:done+1]
+                    for t in (s.stream_final,s.beam_final))
+                if final and (effect.review or not agreed):
+                    gate=threading.Event()
+                    report('Review / '+effect.kind,effect.label,gate)
+                    until=time.monotonic()+15
+                    while valid() and time.monotonic()<until:
+                        if gate.wait(.03):
+                            break
+                    if not gate.is_set() or not valid():
+                        return 'Review expired'
+                    if w.snapshot()!=rows or resolve(clause,rows,v.private)!=effect or not valid():
+                        return 'Changed before action'
+                # The ungated path still owns the fresh COM references above.
+                # Only a review can suspend it between resolution and dispatch.
+                if not valid():
+                    continue
+                status=perform(v,w,effect,valid,s.mark)
+                if status not in ('ok','already selected','already at edge'):
+                    return 'Stopped · '+status
+                if status=='ok':
+                    effects+=1
+                    report('Observed change: '+effect.kind,effect.label)
+                history.append(name)
+                done+=1
+                if corrected:
+                    return 'Correction verified'
                 continue
             match=native(v,rows,name)
             if final and (s.check_word or any(not intent(t)[0] for t in (s.stream_final,s.beam_final))
