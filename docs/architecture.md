@@ -2,7 +2,7 @@
 
 ## Alpha integration
 
-See [Alpha](alpha.md) for user controls, caveats and measurements. preferences.py owns configuration and installed profiles. product.py coordinates activation, staging, rollback and explicit speech checks. activation.py consumes raw key events. health.py separates volatile details from allowlisted exports. surface.py presents state. imperio.py owns session lifetime and Qt dispatch. The speech test has no action controller.
+See [streaming execution](streaming.md) for current authority and [Alpha](alpha.md) for earlier measurements. preferences.py owns configuration and installed profiles. product.py coordinates activation, staging, rollback and explicit speech checks. activation.py consumes raw key events. health.py separates volatile details from allowlisted exports. surface.py presents state. imperio.py owns session lifetime and Qt dispatch. The speech test has no action controller.
 
 Live keeps UIA and recognition concurrent by default. A speculative result is bound to the transcript, observation and completed steps. The worker must revalidate before a reviewed operation. A system launch can report dispatch without proving completion. UIA location answers and transient visual answers grant no action authority. The isolated SDK can replace the vision worker only. Historical sections below describe individual subsystems.
 

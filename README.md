@@ -1,8 +1,8 @@
 # Imperio 0.1 Alpha
 
-Offline Windows voice assistant for the configured HP OmniBook X Flip. Open **Imperio.lnk** or **Run.cmd**. Wait for readiness. Check the keyboard and microphone separately in Settings. Focus a safe window, hold F8, speak and release. Esc cancels pending work. Review each suggested action. Closing the dashboard leaves a tray icon. Open the shortcut again to restore the window.
+Offline Windows voice assistant for the configured HP OmniBook X Flip. Open **Imperio.lnk** or **Run.cmd**. Wait for readiness. Check the keyboard and microphone separately in Settings. Focus a safe window, hold F8, speak and release. Esc cancels pending work. Esc cannot undo actions already delivered. Closing the dashboard leaves a tray icon. Open the shortcut again to restore the window.
 
-Live now routes system requests, UI Automation, local planning and visual questions. Balanced permits only narrowly verified tab and scroll paths automatically. F8 can also reach the focused app. Keep Copilot unchanged until physically verified. Historical modes are available for diagnosis only.
+Live now routes system requests, UI Automation, local planning and visual questions. See [streaming execution](docs/streaming.md) for the two policies. Guarded mode automates corroborated navigation. Direct mode can invoke buttons or change controls during a hold without confirmation. F8 can also reach the focused app. Keep Copilot unchanged until physically verified. Historical modes are available for diagnosis only.
 
 Start with the [18-minute hands-on check](docs/hands-on.md) and [Alpha screenshots, controls and measurements](docs/alpha.md). Try-Live.cmd and Try-Vision.cmd open disposable local examples.
 

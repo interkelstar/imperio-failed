@@ -1,6 +1,6 @@
 # First 18 minutes with Imperio
 
-Use the local shortcut. Leave the existing keyboard mappings in place. Use a disposable window with no private information. Stop with Esc if the wrong target appears. An already applied change stays applied.
+Use the local shortcut. For the review exercises choose guarded mode first. See [current direct-mode behavior](streaming.md). Leave the existing keyboard mappings in place. Use a disposable window with no private information. Stop with Esc if the wrong target appears. An already applied change stays applied.
 
 | Minutes | Hands-on check | Expected result |
 | --- | --- | --- |
@@ -9,6 +9,6 @@ Use the local shortcut. Leave the existing keyboard mappings in place. Use a dis
 | 6–9 | Return home. Open Try-Live.cmd and focus Atlas Workshop. Hold F8, say “Мне хотелось бы зайти в настройки и включить звуковые эффекты”, release. Review each proposed step. In a fresh fixture say “Зайди в параметры и включи звук, хотя нет, лучше включи сетку”. | Check Preferences and Sound effects on the first run. On the second check that sound stays off and only grid is enabled. Reject incorrect proposals. |
 | 9–12 | In a fresh fixture ask for sound. At review press F8 again and ask “Лучше включи сетку”. Repeat with Esc during review. | Earlier pending proposals cannot run. Esc clears context. Verify no additional action. |
 | 12–15 | Open Try-Vision.cmd and ask “Какой вариант здесь самый дешёвый и сколько он стоит?” | Check Meadow, $18 against the image. Note any misread price. |
-| 15–18 | Choose review every action, apply, enable single-request diagnostics and focus a non-sensitive local document in a browser. Ask “Прокрути немного вниз”. Check the review and resulting scroll. Inspect the sanitized copy if desired. Disable diagnostics and restore Balanced. | Verify correct scope, no extra actions, no private text in the report. An unsupported surface can stop safely. |
+| 15–18 | Choose guarded operation, apply, enable single-request diagnostics and focus a non-sensitive local document in a browser. Ask “Прокрути немного вниз”. Check the resulting scroll. Corroborated scroll commands need no confirmation. Inspect the sanitized copy if desired. Disable diagnostics and restore Balanced. | Verify correct scope, no extra actions, no private text in the report. An unsupported surface can stop safely. |
 
 If something fails, record the step, expected result and actual result. Use synthetic names when reproducing. Do not share private text or screenshots. See [measurements and limitations](alpha.md).
