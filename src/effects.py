@@ -45,10 +45,38 @@ class Effect:
             return '↓' if self.value=='1' else '↑'
         return self.row['name']
 
+def create_tab(clause):
+    # Creation is distinct from selecting an existing tab. Never auto-invoke.
+    return bool(re.fullmatch(
+        r'(?:(?:please )?(?:open|create|add) (?:a )?new tab|'
+        r'(?:открой(?:те)?|создай(?:те)?|добавь(?:те)?) (?:пожалуйста )?нов(?:ую|ый|ое) вкладк[уа])(?: пожалуйста)?',
+        clause))
+
+def tab_peers(rows,parent):
+    return [r for r in rows if r['parent']==parent and r['role']=='TabItem']
+
+def added_tab(before,after):
+    old={r.get('runtime') for r in before}
+    new={r.get('runtime') for r in after}
+    selected=single(r for r in after if r.get('selected'))
+    return bool(selected and len(old)==len(before) and len(new)==len(after)==len(old)+1
+                and old<new and None not in new and () not in new and selected.get('runtime') in new-old)
+
 def resolve(clause,rows,private=False):
     """False means recognized but unsafe or unavailable. Never fall through to inference."""
     if withdrawn(clause):
         return False
+    if create_tab(clause):
+        button=single(r for r in rows if r['role']=='Button' and r['enabled']
+                      and words(r['name']) in ('new tab','новая вкладка')
+                      and 'Invoke' in r['ops'] and r.get('runtime') and not in_document(r,rows))
+        if not button:
+            return False
+        peers=tab_peers(rows,button['parent'])
+        if (not peers or not single(r for r in peers if r.get('selected'))
+                or any(not r.get('runtime') or 'SelectionItem' not in r['ops'] for r in peers)):
+            return False
+        return Effect('create_tab',button,review=True)
     if clause in SCROLL:
         candidates=[r for r in rows if r['enabled'] and r.get('scroll',-1)>=0
                     and r['role'] in ('Document','DataGrid','List') and r.get('runtime')]
@@ -104,7 +132,10 @@ def perform(view,watch,effect,valid,mark):
     if (tuple(el.GetRuntimeId())!=row['runtime'] or el.CurrentIsPassword or not el.CurrentIsEnabled
             or el.CurrentIsOffscreen or (el.CurrentName or '').strip()[:100]!=row['name']):
         return 'stale'
-    if kind=='write':
+    if kind=='create_tab':
+        before=tab_peers(watch.state[1],row['parent'])
+        action=get_pattern(el,'Invoke').Invoke
+    elif kind=='write':
         pattern=get_pattern(el,'Value')
         if pattern.CurrentIsReadOnly or pattern.CurrentValue:
             return 'not empty or read only'
@@ -136,7 +167,10 @@ def perform(view,watch,effect,valid,mark):
         current=single(r for r in after if r.get('runtime')==row['runtime'] and r['role']==row['role'])
         if not current:
             continue
-        if kind=='scroll':
+        if kind=='create_tab':
+            if not added_tab(before,tab_peers(after,current['parent'])):
+                continue
+        elif kind=='scroll':
             if 'scroll' not in current or (current['scroll']-start)*direction<=.01:
                 continue
         elif kind=='write':

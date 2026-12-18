@@ -8,7 +8,7 @@ from PIL import Image
 from perception import View, win32gui, win32process
 from agent import withdrawn, controls, first_step
 from residency import pool
-from effects import resolve,perform
+from effects import resolve,perform,create_tab
 
 def norm(s):
     return ' '.join(re.findall(r"\w+",s.casefold().replace('ё','е')))
@@ -299,7 +299,7 @@ def cycle(s,v,engine,report,planner):
                     return 'Window unavailable'
                 continue
             parts=clauses(goal,not final)
-            if not final and not corrected and len(goal.split())>=3 and time.monotonic()-since>.20:
+            if not final and not corrected and not create_tab(goal) and len(goal.split())>=3 and time.monotonic()-since>.20:
                 if not target(parts[0]) or not any(norm(r['name'])==target(parts[0]) for r in rows):
                     planner.request(raw,version,rows,s.completed,partial=True)
             if corrected:
@@ -363,6 +363,8 @@ def cycle(s,v,engine,report,planner):
                             return execute(s,w,v,engine,report,planner,raw,s.completed,allowed={'UP','DOWN'})
                         if clause.startswith(('select ','выдели ','выбери ')):
                             return execute(s,w,v,engine,report,planner,raw,s.completed,allowed={'SELECT'})
+                    if create_tab(clause):
+                        return 'Не вижу однозначной кнопки создания вкладки в активном окне'
                     if time.monotonic()<deadline:
                         time.sleep(.09)
                         continue
@@ -390,6 +392,8 @@ def cycle(s,v,engine,report,planner):
                 status=perform(v,w,effect,valid,s.mark)
                 if status not in ('ok','already selected','already at edge'):
                     return 'Stopped · '+status
+                if effect.kind=='create_tab' and len(parts)==1:
+                    return 'Новая вкладка открыта и выбрана'
                 if status=='ok':
                     effects+=1
                     report('Observed change: '+effect.kind,effect.label)
@@ -443,10 +447,8 @@ def cycle(s,v,engine,report,planner):
             if corrected:
                 # Non-native replacements may be offered only after a fresh review.
                 report('Correction · review required',clause)
-            # Allow loading controls to arrive before asking for a proposal.
-            if name and time.monotonic()<deadline and not any(norm(r['name'])==name for r in controls(rows)):
-                time.sleep(.08)
-                continue
+            # A user can name a translated or inflected control. Plan now
+            # against the observed version instead of waiting for a literal.
             initial=None
             if name and len(parts)==1 and sum(norm(r['name'])==name for r in controls(rows))==1:
                 candidate=first_step(engine,clause,rows)

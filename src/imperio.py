@@ -86,6 +86,7 @@ class Panel(Product,QWidget):
         header.addWidget(self.wave)
         inner.addLayout(header)
         self.confirm = QPushButton('Open selected PDF')
+        self.confirm.setFocusPolicy(Qt.NoFocus)
         self.confirm.clicked.connect(self.open_pdf)
         for label in (self.status,self.text,self.detail):
             label.setTextFormat(Qt.PlainText)
@@ -115,7 +116,7 @@ class Panel(Product,QWidget):
         self.gate=None
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
-        self.timeout.timeout.connect(self.clear)
+        self.timeout.timeout.connect(self.expire_overlay)
         self.watch = QTimer(self)
         self.watch.setInterval(50)
         self.watch.timeout.connect(self.check)
@@ -172,6 +173,13 @@ class Panel(Product,QWidget):
             self.load(self.prefs.lang)
             if self.prefs.warm and not self.free.isChecked() and self.modes.checkedAction().data() in ('live','agent','vision'):
                 QTimer.singleShot(100,self.prime)
+
+    def nativeEvent(self,kind,message):
+        # Keep the source foreground while delivering the mouse press to Qt.
+        from ctypes.wintypes import MSG
+        if MSG.from_address(int(message)).message==0x21:  # WM_MOUSEACTIVATE
+            return True,3  # MA_NOACTIVATE
+        return super().nativeEvent(kind,message)
 
     def paintEvent(self,event):
         paint_panel(self)
@@ -254,7 +262,7 @@ class Panel(Product,QWidget):
         state={'Listening':'Слушаю','Result':'Результат','Starting microphone':'Включаю микрофон',
                'Stopped':'Остановлено','Verifying':'Проверяю','Review / select':'Подтвердите выделение',
                'Review / write':'Подтвердите ввод','Review / tab':'Переключить вкладку?',
-               'Review / system':'Выполнить в Windows?', 'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
+               'Review / create_tab':'Открыть новую вкладку?', 'Review / system':'Выполнить в Windows?', 'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
                'Review / ON':'Включить?','Review / OFF':'Выключить?','Review / SELECT':'Выбрать?',
                'Review / UP':'Прокрутить вверх?','Review / DOWN':'Прокрутить вниз?',
                'Review / scroll':'Подтвердите прокрутку'}.get(status,status)
@@ -312,8 +320,18 @@ class Panel(Product,QWidget):
         self.compact=status.startswith('Listening')
         if not self.isVisible():
             self.show()
+            import win32gui
+            hwnd=int(self.winId())
+            flags=win32gui.GetWindowLong(hwnd,-20)
+            win32gui.SetWindowLong(hwnd,-20,flags|0x08000000)  # WS_EX_NOACTIVATE
         if delay:
             self.timeout.start(delay)
+
+    def expire_overlay(self):
+        reviewing=self.gate is not None
+        self.clear('expired')
+        if reviewing:
+            self.render('Stopped','Подтверждение устарело. Повторите команду.',delay=3000)
 
     def clear(self,reason=''):
         if self.session and self.session.mode=='test' and self.home:
@@ -452,13 +470,20 @@ class Panel(Product,QWidget):
 
     def live_hint(self):
         channel='Интерфейс + кадр' if getattr(self.session,'has_pixels',False) else 'Интерфейс'
-        return f'{channel} · {self.session.observed}    {self.prefs.shortcut} · Стоп    Esc · Отмена'
+        if self.session.stop.is_set():
+            return 'Уточняю распознавание…    Esc · Отмена'
+        key=self.prefs.shortcut
+        finish=f'Нажмите {key} снова' if self.prefs.toggle else f'Отпустите {key}'
+        return f'{finish}, чтобы завершить речь   ·   {channel} {self.session.observed}'
 
     def check(self):
         if not self.session:
             return
         if not self.same_focus():
+            reviewing=self.gate is not None
             self.clear('focus')
+            if reviewing:
+                self.render('Stopped','Фокус перешёл в другое окно. Команда остановлена.',delay=3000)
         elif self.session.mode=='live' and self.stage.startswith('Listening') and self.session.observed:
             self.detail.setText(self.live_hint())
 
@@ -587,7 +612,8 @@ class Panel(Product,QWidget):
                 self.gate=None
                 self.render('Verifying',self.transcript)
             else:
-                self.clear()
+                self.clear('focus')
+                self.render('Stopped','Окно изменилось. Повторите команду.',delay=3000)
             return
         if not self.pending or not self.session or self.focus != user.GetForegroundWindow():
             self.clear()

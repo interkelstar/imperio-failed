@@ -12,6 +12,17 @@ a=node(2,'TabItem','Ocean',selected=True,ops=['SelectionItem'],box=[0,0,180,60])
 b=node(3,'TabItem','Lake',selected=False,ops=['SelectionItem'],box=[200,0,380,60])
 field=node(4,'Edit','Color',1,ops=['Value'])
 rows=[doc,a,b,field]
+from effects import added_tab
+create=node(7,'Button','New Tab',ops=['Invoke'])
+assert resolve('open a new tab',rows+[create]).review
+assert resolve('открой новую вкладку',rows+[create]).review
+assert not resolve('не открывай новую вкладку',rows+[create])
+assert not resolve('open a new tab',rows+[create,dict(create,id=8)])
+assert not resolve('open a new tab',rows+[dict(create,parent=1)])
+assert not resolve('open a new tab',[create])
+assert not added_tab([a,b],[a,b])
+assert not added_tab([a,b],[a,b,dict(b,runtime=(6,))])
+assert added_tab([a,b],[dict(a,selected=False),b,dict(a,runtime=(6,))])
 tab='switch to tab lake'
 assert not resolve(tab,rows).review
 assert not resolve('перейди на вкладку lake',rows).review

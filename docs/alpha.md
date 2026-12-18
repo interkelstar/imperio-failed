@@ -52,3 +52,13 @@ Run the scripts separately with the tray app closed. Use the local embedded Pyth
 .local\py\python.exe -X utf8 src/surface_check.py
 .local\py\python.exe -X utf8 src/journey_check.py lab revise image follow
 ```
+
+## First hands-on follow-up
+
+Reproduced the reported failure in a disposable Chrome window. The synthetic request “Открой новую вкладку” reached review 5223 ms after capture ended. The exact-name wait cost about three seconds. Vosk and Whisper used different adjective endings and the available control was in English. A Win32 mouse press caused a foreground mismatch and cancellation. A Qt programmatic button click had missed this failure.
+
+The overlay now uses WS_EX_NOACTIVATE and handles WM_MOUSEACTIVATE. Actual focus changes still cancel. The generic planner no longer waits for a literal label before reasoning. A separate reviewed tab creation operation requires a unique Invoke button outside document content, a sibling strip with one selected tab and a fresh snapshot. Completion requires the old tab identities plus exactly one new selected identity. This does not grant early creation, infer screen permissions or issue shortcuts. Incomplete trees, other languages, a missing strip or a changing page can still prevent review.
+
+Run src/browser_review_check.py with the tray app closed. It uses synthesized speech and a Windows mouse event on the fixture overlay. Leave the mouse alone during the test. The final pass measured 639 ms from capture end to review on first use and 375, 318, 302 ms warmed. From mouse down to verified tab creation the values were 562, 351, 310, 321 ms respectively. All four selected one new tab and kept Chrome focused. Esc left two original tabs. An earlier four-run set passed as well. A separate --extended run with an explicit browser name used general planning and took 1944 ms to review and 363 ms from press to verification. These are scripted approvals in fresh profiles, not owner microphone or daily profile measurements.
+
+src/alpha_speech_check.py compares 12 synthetic Russian commands. With beam size 2, Base matched 7 normalized strings with 113.5 ms median decode and Small matched 9 with 304.5 ms median. Small missed the correction in one test. A general desktop prompt reduced Base matches to 4. No default decoder or prompt change was made.
