@@ -9,7 +9,8 @@ from threading import Thread
 from PySide6.QtCore import Qt, QObject, QTimer, Signal
 from PySide6.QtGui import QCursor, QIcon, QPixmap, QColor, QPainter, QFont
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
-                               QVBoxLayout, QSystemTrayIcon, QMenu)
+                               QVBoxLayout, QSystemTrayIcon, QMenu,QHBoxLayout)
+from surface import Home,Ribbon,paint_panel
 from audio import Model, Session
 from residency import pool
 from raw import Input, user
@@ -52,32 +53,41 @@ class Panel(QWidget):
         super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedWidth(490)
+        self.setFixedWidth(492)
+        self.warming=self.warm_failed=self.load_failed=False
+        self.stage=self.message=''
+        self.home=None
         self.setFont(QFont('Segoe UI',11))
         self.setStyleSheet("""
-            QWidget#card {background:#13202a; border:1px solid #3b5057; border-radius:17px}
-            QLabel {color:#f5f8ff; padding:2px}
-            QLabel#status {color:#82ebca; font-weight:600; font-size:13px}
-            QLabel#detail {color:#c3d1db; font-size:14px}
+            QLabel {color:#f5f8ff; background:transparent;font-size:18px;font-weight:550}
+            QLabel#status {color:#89efd2; font-weight:600; font-size:13px}
+            QLabel#detail {color:#b4c3d7; font-size:13px;font-weight:400}
             QPushButton {border:none; border-radius:8px; padding:9px; color:#06231c; background:#83ebc7}
             QPushButton:hover {background:#bef9e5}
         """)
         card = QWidget()
         card.setObjectName('card')
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0,0,0,0)
+        layout.setContentsMargins(14,11,14,17)
         layout.addWidget(card)
         inner = QVBoxLayout(card)
-        inner.setContentsMargins(18,14,18,14)
+        inner.setContentsMargins(19,9,19,15)
+        inner.setSpacing(5)
         self.status,self.text,self.detail = QLabel(),QLabel(),QLabel()
         self.status.setObjectName('status')
         self.detail.setObjectName('detail')
+        header=QHBoxLayout()
+        self.wave=Ribbon(self)
+        header.addWidget(self.status,1)
+        header.addWidget(self.wave)
+        inner.addLayout(header)
         self.confirm = QPushButton('Open selected PDF')
         self.confirm.clicked.connect(self.open_pdf)
         for label in (self.status,self.text,self.detail):
             label.setTextFormat(Qt.PlainText)
             label.setWordWrap(True)
-            inner.addWidget(label)
+            if label is not self.status:
+                inner.addWidget(label)
         self.preview_image=QLabel()
         self.preview_image.hide()
         inner.addWidget(self.preview_image)
@@ -104,7 +114,7 @@ class Panel(QWidget):
         self.watch.setInterval(50)
         self.watch.timeout.connect(self.check)
         self.menu = QMenu()
-        self.menu.addAction('Imperio   ·   Hold F8').setEnabled(False)
+        self.menu.addAction('Открыть Imperio',self.reveal)
         for lang,title in [('ru','Русский'),('en','English'),('pl','Polski · beta')]:
             self.menu.addAction(title,lambda checked=False,l=lang:self.load(l))
         self.menu.addSeparator()
@@ -112,7 +122,7 @@ class Panel(QWidget):
         self.modes=QActionGroup(self.menu)
         for tag,title in [('agent','AI · control active window'),('vision','AI · ask about window image'),
                           ('locate','AI · locate visually (preview only)'),('classic','Quick commands'),
-                          ('live','Live · allow native tab navigation'),
+                          ('live','Live · navigation and scrolling'),
                           ('rai','Ask about window · AMD Gemma (NPU + CPU)'),
                           ('qwen-vl','Ask about window · AMD Qwen3-VL (CPU)')]:
             item=self.menu.addAction(title)
@@ -131,11 +141,15 @@ class Panel(QWidget):
         self.free = self.menu.addAction('Transcript only · free vocabulary')
         self.free.setCheckable(True)
         self.free.toggled.connect(self.clear)
+        self.visual=self.menu.addAction('Live · monitor window pixels locally')
+        self.visual.setCheckable(True)
+        self.top=self.menu.addAction('Show overlay at top')
+        self.top.setCheckable(True)
         self.warm_action=self.menu.addAction('Warm up AI · 90 s standby')
         self.warm_action.triggered.connect(self.prime)
         self.events.warmed.connect(self.primed)
         self.menu.addAction('Unload AI models',self.unload)
-        pause = self.menu.addAction('Pause')
+        self.pause_action=pause = self.menu.addAction('Pause')
         pause.setCheckable(True)
         pause.toggled.connect(self.pause)
         self.menu.addAction('Test F8 / F23 without mic',self.probe)
@@ -146,8 +160,20 @@ class Panel(QWidget):
         if not testing:
             self.raw = Input(int(self.winId()),self.key)
             app.installNativeEventFilter(self.raw)
+            self.home=Home(self)
+            self.tray.activated.connect(lambda reason:self.reveal() if reason==QSystemTrayIcon.Trigger else None)
             self.tray.show()
-            self.load('ru')
+            self.home.show()
+            self.load(self.home.lang.currentData())
+            if self.home.startup.isChecked() and not self.free.isChecked() and self.modes.checkedAction().data() in ('live','agent','vision'):
+                QTimer.singleShot(100,self.prime)
+
+    def paintEvent(self,event):
+        paint_panel(self)
+
+    def reveal(self):
+        if self.home:
+            self.home.reveal()
 
     def probe(self):
         self.clear()
@@ -157,10 +183,13 @@ class Panel(QWidget):
                     'Observes only F8 and F23 for 15 seconds. Esc ends the test.',15000)
 
     def prime(self):
-        if self.paused or self.session:
+        if self.paused or self.session or self.warming:
             return
+        self.warming=True
+        self.warm_failed=False
         self.warm_action.setEnabled(False)
-        self.render('Preparing local AI','Microphone off',delay=2500)
+        if not self.home or not self.home.isVisible():
+            self.render('Прогрев ИИ','Микрофон выключен',delay=2500)
         def worker():
             try:
                 pool.prime()
@@ -171,8 +200,12 @@ class Panel(QWidget):
         Thread(target=worker,daemon=True).start()
 
     def primed(self,ok):
+        self.warming=False
+        self.warm_failed=not ok and not self.paused
         self.warm_action.setEnabled(not self.paused)
-        if not self.paused and not self.session and not self.probing:
+        if self.home:
+            self.home.sync()
+        if not self.paused and not self.session and not self.probing and not (self.home and self.home.isVisible()):
             self.render('Local AI','Ready · hold F8' if ok and pool.engine else 'Warm-up stopped',delay=2200)
 
     def unload(self):
@@ -189,7 +222,9 @@ class Panel(QWidget):
         self.clear()
         self.model = None
         self.lang = lang
-        self.render('Loading '+lang.upper(),'Local speech model')
+        self.load_failed=False
+        if not self.home or not self.home.isVisible():
+            self.render('Loading '+lang.upper(),'Local speech model')
         def worker():
             try:
                 m = Model(lang)
@@ -202,26 +237,62 @@ class Panel(QWidget):
         if self.lang != lang:
             return
         self.model = m
+        self.load_failed=not bool(m)
         self.tray.setToolTip('Imperio · '+lang.upper()+' · F8')
+        if self.home:
+            self.home.sync()
+            if self.home.isVisible():
+                return
         self.render('Ready  /  '+lang.upper() if m else 'Model error',
                     'Hold F8 to speak   ·   Esc to cancel' if m else 'Run Setup.ps1',delay=2500)
 
     def render(self,status,text,detail='',delay=0):
+        self.stage,self.message=status,text
         self.timeout.stop()
-        self.status.setText('I M P E R I O     /     '+status)
+        state={'Listening':'Слушаю','Result':'Результат','Starting microphone':'Включаю микрофон',
+               'Stopped':'Остановлено','Verifying':'Проверяю','Review / select':'Подтвердите выделение',
+               'Review / write':'Подтвердите ввод','Review / tab':'Переключить вкладку?',
+               'Review / scroll':'Подтвердите прокрутку'}.get(status,status)
+        if status.startswith('Listening  ·'):
+            state='Слушаю  ·  '+status.split('·')[-1].strip()
+        if status.startswith('Local AI  /'):
+            state='Обрабатываю'
+        if status.startswith('Observed change:'):
+            state='Действие выполнено'
+        if status=='Result':
+            text={'No safe unique target':'Не удалось однозначно определить элемент',
+                  'Selection unverified':'Не удалось проверить выбор',
+                  'Correction verified':'Исправление принято',
+                  'Review expired':'Подтверждение устарело',
+                  'Cancelled or ambiguous instruction':'Команда отменена или неоднозначна',
+                  'Changed before action':'Окно изменилось. Действие отменено.',
+                  'Correction unclear · please repeat':'Повторите уточнение',
+                  'No unique control':'Не удалось однозначно определить элемент'}.get(text,text)
+            if re.fullmatch(r'Verified \d+ changes',text):
+                text='Выполнено действий  ·  '+text.split()[1]
+        if status.startswith('Listening') and text:
+            text=self.text.fontMetrics().elidedText(text,Qt.ElideLeft,self.width()-69)
+            detail='F8  ·  Отпустите для завершения         Esc  ·  Отмена'
+        self.status.setText('Imperio   /   '+state)
         self.text.setText((text[:600] if status=='Result' else text[-180:]) or '…')
+        if status.startswith('Listening') and self.session and self.session.mode=='live' and self.session.observed:
+            detail=self.live_hint()
         self.detail.setText(detail)
         self.detail.setVisible(bool(detail))
         self.confirm.setVisible(self.pending is not None or self.gate is not None)
         screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
         rect = screen.availableGeometry()
-        self.adjustSize()
-        self.move(rect.center().x()-self.width()//2,rect.bottom()-self.height()-36)
-        self.show()
+        if not (status.startswith('Listening') and self.isVisible() and getattr(self,'compact',False)):
+            self.adjustSize()
+            self.move(rect.center().x()-self.width()//2,rect.top()+22 if self.top.isChecked() else rect.bottom()-self.height()-22)
+        self.compact=status.startswith('Listening')
+        if not self.isVisible():
+            self.show()
         if delay:
             self.timeout.start(delay)
 
     def clear(self):
+        self.stage=self.message=''
         if self.session:
             self.session.abort()
         self.gate = None
@@ -280,6 +351,7 @@ class Panel(QWidget):
         if ai:
             self.session.mode=mode
             self.session.early_review=self.early_review.isChecked()
+            self.session.visual_watch=self.visual.isChecked()
         self.intent = self.preview = self.transcript = ''
         self.final = False
         self.stable = 0
@@ -318,7 +390,7 @@ class Panel(QWidget):
         elif gate and hasattr(gate,'clause'):
             self.confirm.setText('Approve navigation now  ·  Esc to cancel')
         elif gate:
-            self.confirm.setText('Use window image locally' if status.endswith('Image preview') else 'Approve this control  ·  Esc to cancel')
+            self.confirm.setText('Использовать снимок окна' if status.endswith('Image preview') else 'Подтвердить  ·  Esc для отмены')
         self.render(status,detail or self.transcript,self.transcript if gate else '',
                     15000 if gate or status=='Result' else 0)
 
@@ -342,6 +414,10 @@ class Panel(QWidget):
                 return True
         return False
 
+    def live_hint(self):
+        channel='Интерфейс + кадр' if getattr(self.session,'has_pixels',False) else 'Интерфейс'
+        return f'{channel}  ·  {self.session.observed} эл.       F8  ·  Завершить     Esc  ·  Отмена'
+
     def check(self):
         if not self.session:
             return
@@ -349,6 +425,8 @@ class Panel(QWidget):
             self.clear()
         elif not self.testing and self.held and not user.GetAsyncKeyState(F8)&32768:
             self.key(F8,False)
+        elif self.session.mode=='live' and self.stage.startswith('Listening') and self.session.observed:
+            self.detail.setText(self.live_hint())
 
     def error(self,session,message):
         if session is self.session:
@@ -380,8 +458,7 @@ class Panel(QWidget):
                 self.detail.setText(self.transcript)
                 return
         if not final and not text:
-            bars = min(12,session.level//150)
-            self.detail.setText('▮'*bars+'·'*(12-bars)+'     Esc cancels')
+            self.detail.setText('Отпустите F8 для завершения  ·  Esc для отмены')
             return
         if session.mode:
             if final:
@@ -392,7 +469,7 @@ class Panel(QWidget):
                 session.finished.set()
                 self.render('Local AI  /  '+session.mode,text,'Esc cancels')
             else:
-                self.render('Listening',text,str(session.observed)+' UI elements  ·  Esc cancels')
+                self.render('Listening',text,'F8  ·  Отпустите для завершения         Esc  ·  Отмена')
             return
         if self.session.free:
             self.render('Transcript only',self.transcript,delay=6000 if final else 0)
@@ -517,10 +594,18 @@ class Panel(QWidget):
             self.render('Verified' if ok else 'Could not verify',intent,delay=1400)
 
 if __name__ == '__main__':
-    mutex = c.windll.kernel32.CreateMutexW(None,False,'Local\\ImperioVoice_1')
-    if not mutex or c.windll.kernel32.GetLastError()==183:
+    import pywin32_bootstrap
+    import win32event,win32api
+    signal=win32event.CreateEvent(None,False,False,r'Local\Imperio_Show')
+    mutex=win32event.CreateMutex(None,False,r'Local\ImperioVoice_1')
+    if win32api.GetLastError()==183:
+        win32event.SetEvent(signal)
         sys.exit()
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
     panel = Panel(app)
+    def reopen():
+        if win32event.WaitForSingleObject(signal,0)==0:
+            panel.reveal()
+    panel.home.timer.timeout.connect(reopen)
     sys.exit(app.exec())

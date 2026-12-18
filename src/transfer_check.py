@@ -126,8 +126,8 @@ def trial(i,pcm,veto=False):
                     break
                 approved.append(label)
                 panel.confirm.click()
-            if 'Result' in panel.status.text():
-                result=panel.text.text()
+            if 'Result' in panel.stage:
+                result=panel.message
                 break
             time.sleep(.004)
         times['total']=now()

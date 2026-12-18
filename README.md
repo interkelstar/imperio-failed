@@ -2,9 +2,15 @@
 
 A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening**, speak naturally and release. **Esc** cancels. A fresh press replaces pending work. The mint waveform in the tray opens the mode and language menu on right-click. F8 and Esc also reach the active application. Copilot and existing key mappings are unchanged.
 
+## Desktop app
+
+Open **Imperio.lnk** in this folder or double-click **Run.cmd**. The Russian dashboard shows real speech, local model and microphone state. Closing the window keeps the tray running. Left-click the icon or launch again to reopen. Right-click for Exit. The optional shortcut can be regenerated with `.\Create-Shortcut.ps1` after setup.
+
+Choose **Live · навигация** for tab switching, scrolling, reviewed list selection and reviewed field entry. Use trusted windows only. Try “Прокрути вниз” in a long list, or “Switch to tab travel and then scroll down” in English with an existing Travel tab. Check any proposed operation before approving. Screen pixel monitoring in Live is optional. [Desktop guide, evidence and limits](docs/desktop.md).
+
 ## Try it on this machine
 
-**New experimental mode.** Run `Run.cmd`, choose **Live · allow native tab navigation** in the tray, select Russian and choose **Warm up AI**. Open a separate PowerShell at the repository root and run `powershell.exe -NoProfile -STA -File .\src\LiveWindow.ps1 -Russian`. Keep that window focused. Hold F8 and say “Открой календарь и затем открой архив, хотя нет, лучше открой журнал”. Release F8 and watch the selected page. No click is needed for an exact corroborated native tab. Use Esc to stop. Return to **AI · control active window** for the original approval policy. Try only trusted windows. The application can run its own code on tab changes.
+**New experimental mode.** Run `Run.cmd`, choose **Live · navigation and scrolling** in the tray, select Russian and choose **Warm up AI**. Open a separate PowerShell at the repository root and run `powershell.exe -NoProfile -STA -File .\src\LiveWindow.ps1 -Russian`. Keep that window focused. Hold F8 and say “Открой календарь и затем открой архив, хотя нет, лучше открой журнал”. Release F8 and watch the selected page. No click is needed for an exact corroborated native tab. Use Esc to stop. Return to **AI · control active window** for the original approval policy. Try only trusted windows. The application can run its own code on tab changes.
 
 [Live demonstration and limitations](docs/live.md) · [Interactive timeline](docs/live-timeline.html) · [AMD experiments](docs/rai.md). The following walkthrough uses the original default mode.
 
@@ -18,7 +24,7 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 
 ## Faster repeated commands
 
-Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare Whisper and Qwen before holding F8. Wait for Ready. This runs a fixed local prompt with the microphone off and no UI capture. Otherwise the first command starts the models. Successful commands keep them available for 90 seconds of inactivity. Choose **Unload AI models**, Pause or Exit to free them earlier. Vosk remains available while paused.
+Right-click the tray icon and choose **Warm up AI · 90 s standby** to prepare Whisper and Qwen before holding F8. Wait for Ready. This runs a fixed local prompt with the microphone off and no UI capture. Otherwise the first command starts the models. Startup warm-up is enabled by default for the main AI modes. Standby defaults to 90 seconds and can be extended in Settings. Choose **Unload AI models**, Pause or Exit to free them earlier. Vosk remains available while paused.
 
 **Review navigation while speaking** is enabled by default. It can propose navigation after a conjunction or a brief pause in explicit Open, Show, Switch to, Открой or Покажи requests. A pause can happen mid-sentence. Read the control name carefully. Click **Approve navigation now** only if you know the target is safe. If uncertain, press Esc. No automatic clicks in real windows. A later correction can stop the remaining sequence but cannot undo the initial navigation. Turn off this tray option to wait for final recognition before approving.
 

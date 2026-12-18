@@ -107,7 +107,7 @@ def test():
     panel.free.setChecked(True)
     panel.begin(speak('открой калькулятор'))
     wait(lambda:panel.final)
-    assert 'Transcript only' in panel.status.text() and launch.call_count==1
+    assert 'Transcript only' in panel.stage and launch.call_count==1
     print('PASS')
 
 if __name__=='__main__':

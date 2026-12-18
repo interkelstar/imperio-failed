@@ -64,7 +64,7 @@ def trial(pcm,expected,delay=0,mode='normal'):
                 break
             for key,condition in [('tree',s.observed),('partial',panel.transcript),('end',s.done.is_set()),
                                   ('final',s.finished.is_set()),('offer',panel.gate),
-                                  ('verified','Observed change:' in panel.status.text())]:
+                                  ('verified','Observed change:' in panel.stage)]:
                 if condition:
                     times.setdefault(key,ms)
             if observed and not first_state:
@@ -78,7 +78,7 @@ def trial(pcm,expected,delay=0,mode='normal'):
                     raise RuntimeError('Fixture lost')
                 approved.append(panel.text.text())
                 panel.confirm.click()
-            if 'Result' in panel.status.text():
+            if 'Result' in panel.stage:
                 break
             time.sleep(.004)
         toggled=[r['name'] for r in view.snapshot() if r.get('on')==1]

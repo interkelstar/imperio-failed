@@ -69,18 +69,18 @@ def trial(mode):
                     print(json.dumps(times),flush=True)
                     return
                 for field,ready in [('tree',s.observed),('end',s.done.is_set()),('final',s.finished.is_set()),
-                                    ('offer',panel.gate),('change','Observed change:' in panel.status.text())]:
+                                    ('offer',panel.gate),('change','Observed change:' in panel.stage)]:
                     if ready:
                         times.setdefault(field,ms())
                 if panel.gate:
                     assert p.poll() is None and v.valid() and not clicks and panel.text.text()=='Library'
                     clicks.append('Library')
                     panel.confirm.click()
-                if 'Result' in panel.status.text():
+                if 'Result' in panel.stage:
                     break
                 time.sleep(.003)
             times.update(total=ms(),draft=s.draft,goal=s.goal,speculated=s.speculated)
-            times['ok']=bool(clicks and 'change' in times and 'Result' in panel.status.text()
+            times['ok']=bool(clicks and 'change' in times and 'Result' in panel.stage
                              and panel.text.text().startswith('Observed 1 ') and any(
                 r['role']=='Text' and r['name']=='Library' and r['parent']==1 for r in v.snapshot()))
             if 'change' in times:

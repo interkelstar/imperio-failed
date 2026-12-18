@@ -28,10 +28,10 @@ try:
     while time.perf_counter()-t<80:
         app.processEvents()
         if panel.gate:
-            assert fallback and view.valid() and view.pid==p.pid and 'Image preview' in panel.status.text()
+            assert fallback and view.valid() and view.pid==p.pid and 'Image preview' in panel.stage
             print('Approved image preview only')
             panel.confirm.click()
-        if not panel.session or 'Result' in panel.status.text():
+        if not panel.session or 'Result' in panel.stage:
             break
         time.sleep(.02)
     print(panel.status.text(),panel.text.text())

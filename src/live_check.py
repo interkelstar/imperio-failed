@@ -35,7 +35,7 @@ try:
             assert p.poll() is None and view.valid() and view.pid==p.pid
             approved.append(panel.text.text())
             panel.confirm.click()
-        if 'Result' in panel.status.text():
+        if 'Result' in panel.stage:
             break
         time.sleep(.01)
     print(approved)

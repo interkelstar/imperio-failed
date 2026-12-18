@@ -2,9 +2,11 @@
 
 [Trace viewer](live-timeline.html) · [Event data](live-events.csv) · [Outcomes and transcripts](live-results.json) · [Prior-art review](realtime-research.md) · [AMD](rai.md)
 
+This report describes the original native-tab experiment. See [desktop extensions](desktop.md) for the current browser, scrolling and approval policy.
+
 ## Try it locally
 
-1. Open Run.cmd. Right-click the tray icon. Choose Russian, **Live · allow native tab navigation**, and **Warm up AI**. Wait for Ready. Leave **Review navigation while speaking** checked.
+1. Open Run.cmd. Right-click the tray icon. Choose Russian, **Live · navigation and scrolling**, and **Warm up AI**. Wait for Ready. Leave **Review navigation while speaking** checked.
 2. Start a disposable window from the repository root in PowerShell.
 
 ```powershell
@@ -21,7 +23,7 @@ Live is opt-in. The target stays bound to its HWND and process. A worker samples
 
 Vosk revisions update intent. A separate bounded Whisper preview verifies a complete navigation prefix, with one request in flight and no historical audio queue for previews. A later clause can reuse identical spoken evidence. A subsequent action needs a connector before early execution. Final text uses the regular beam pass and an independent streaming result. The listener remains active while steps execute. A late cancellation stops future work and leaves completed navigation in place. A single positive replacement after a correction marker can redirect the plan. Both final passes must agree on the replacement. Ambiguous ellipsis, multiple replacements or explicit prohibitions stop planning. The model never grants authority. A menu selection, screenshot or page string cannot start an action.
 
-Automatic effects are restricted to selection of an exact normalized unique tab with a supported selection pattern, matching native child class and PID, active root, complete enabled peer group, one known current selection, and matching Win32 tab count and index. Fresh UIA state, speech revision and focus are checked before dispatch. The same native control and its selected state must be observable afterward. This reduces risk but an application can attach side effects to a real tab. Only use Live with trusted applications. Non-native or inferred proposals need explicit confirmation. Live handles up to four tab steps or a reviewed final effect. The default agent can handle longer reviewed plans within its existing four-step limit. Scrolling, automatic menus, cross-window execution and automatic coordinate clicks are outside this policy.
+In the original benchmark, automatic effects were restricted to selection of an exact normalized unique tab with a supported selection pattern, matching native child class and PID, active root, complete enabled peer group, one known current selection, and matching Win32 tab count and index. Fresh UIA state, speech revision and focus are checked before dispatch. The same native control and its selected state must be observable afterward. This reduces risk but an application can attach side effects to a real tab. Only use Live with trusted applications. Non-native or inferred proposals need explicit confirmation. Live handles up to four tab steps or a reviewed final effect. The default agent can handle longer reviewed plans within its existing four-step limit. Scrolling, automatic menus, cross-window execution and automatic coordinate clicks are outside this policy.
 
 In picture modes, a 32 × 18 luminance grid detects visual changes even when accessibility labels do not change. The full window is captured locally with PrintWindow. Grid sampling does not reduce capture cost. Fresh tree and byte equality plus generation are required before showing the answer. A stale response can retry once. These modes answer after speech, without continuously sending video to a neural network.
 
