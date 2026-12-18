@@ -4,7 +4,7 @@
 
 ## Try it safely
 
-Open Run.cmd, select Russian and Live · ассистент, wait for the local models, then open Try-Live.cmd. The helper opens a disposable Atlas Workshop. Hold F8 in that window. Ask “Мне хотелось бы зайти в настройки и включить звуковые эффекты”. Approve Preferences and Sound effects only if intended. Verify the final check mark. Try “Зайди в параметры и включи звук, хотя нет, лучше включи сетку” in a fresh window. Check that sound stays off.
+Open Run.cmd, use the default Russian assistant, wait for the local models, then open Try-Live.cmd. The helper opens a disposable Atlas Workshop. Hold F8 in that window. Ask “Мне хотелось бы зайти в настройки и включить звуковые эффекты”. Approve Preferences and Sound effects only if intended. Verify the final check mark. Try “Зайди в параметры и включи звук, хотя нет, лучше включи сетку” in a fresh window. Check that sound stays off.
 
 Try-Vision.cmd opens a local bitmap with prices. Ask “Какой вариант здесь самый дешёвый и сколько он стоит?” The static example should yield Meadow at $18. The automated test replaces the picture with different prices. During a task, press F8 again to redirect it. Esc first starts a clean interaction. Release ends capture only. A replacement discards pending effects. It cannot undo delivered ones.
 

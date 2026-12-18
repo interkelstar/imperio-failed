@@ -1,10 +1,16 @@
 # Local Computer Use runtime
 
+## Alpha integration
+
+See [Alpha](alpha.md) for user controls, caveats and measurements. preferences.py owns configuration and installed profiles. product.py coordinates activation, staging, rollback and explicit speech checks. activation.py consumes raw key events. health.py separates volatile details from allowlisted exports. surface.py presents state. imperio.py owns session lifetime and Qt dispatch. The speech test has no action controller.
+
+Live keeps UIA and recognition concurrent by default. A speculative result is bound to the transcript, observation and completed steps. The worker must revalidate before a reviewed operation. A system launch can report dispatch without proving completion. UIA location answers and transient visual answers grant no action authority. The isolated SDK can replace the vision worker only. Historical sections below describe individual subsystems.
+
 ## Live session path
 
 [Unified Live](journeys.md) adds a session-scoped asynchronous model proposal, a reviewed execution loop, automatic visual routing for information requests and gated handoff to owned or directly spawned windows. The continuous pixel setting applies to general observation. Visual questions can independently initiate local capture. Structured operations have individual postconditions. A fresh press may pass the previous request and six completed steps while the original session is still active and focused.
 
-The opt-in Live mode uses src/live.py. The original approved controller below remains the default. See [design evidence](realtime-research.md), [live trace](live.md) and [SDK isolation](rai.md). Audio capture, incremental recognition, one bounded prefix decoder, UIA observation, Qt input and action dispatch proceed on separate workers. A single latest snapshot replaces stale state. UIA walks are serialized within this mode to avoid interleaving provider traversals. Each COM apartment owns its own element references. Only ordinary data crosses the boundary.
+The default assistant uses src/live.py. The original approved controller below remains available in Diagnostics. See [design evidence](realtime-research.md), [live trace](live.md) and [SDK isolation](rai.md). Audio capture, incremental recognition, one bounded prefix decoder, UIA observation, Qt input and action dispatch proceed on separate workers. A single latest snapshot replaces stale state. UIA walks are serialized within this mode to avoid interleaving provider traversals. Each COM apartment owns its own element references. Only ordinary data crosses the boundary.
 
 The session token, transcript revision, interpreted clause and UI epoch bind the plan. A corroborated speech prefix can survive appended clauses. Each dispatch needs fresh foreground, tree and control checks. See [desktop effects](desktop.md) for the extended Live policy. Native tabs retain independent Win32 checks. Document-external tab strips and scroll containers use typed UIA operations with explicit postconditions. A reviewed text or list action is bound to the displayed label and runtime identity. Model proposals still require fresh explicit review. Vision modes sample a small luminance grid during active interaction and recheck the full image and tree. A stale answer may retry once. Live can opt into active-window luminance sampling. The default control mode uses the accessibility tree. No background microphone, screen capture or cross-session memory.
 

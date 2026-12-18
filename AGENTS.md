@@ -4,7 +4,9 @@ Discuss work in Russian. Write repository files, code and commits in English. Us
 
 ## Product direction
 
-Current milestone, 18 December 2026. Unify free-form local planning, active-window understanding and verified execution in Live. Preserve the existing approval-first agent, FastFlowLM backend, optional AMD experiments, continuous observation, visual invalidation, streaming speech, interruption and deterministic regressions. The 500 ms threshold is diagnostic. Prioritize task completion on unfamiliar interfaces, novel phrasing and natural steering. Read docs/journeys.md and docs/desktop.md alongside earlier evidence. Do not retain user traces.
+Current milestone, 18 December 2026. Imperio 0.1 Alpha uses Live by default. Keep one ordinary assistant with a Russian dashboard and tray. Use immutable validated preferences for all user choices. Retain the approval-first controller and historical experiments under diagnostics. Read docs/alpha.md and docs/hands-on.md alongside docs/journeys.md and docs/desktop.md. Older default-mode claims are historical. The 500 ms threshold is diagnostic. Prioritize task completion on unfamiliar interfaces, novel phrasing and natural steering.
+
+Use synthetic speech for autonomous tests. Leave physical microphone, keyboard and headset trials to the owner. Never retain user traces. Diagnostics must be opt-in, transient and allowlist-only on export. Keep the key and audio probes isolated from actions. Require explicit review for system commands in Live. Preserve Esc, keyboard mappings, power interruption handling and the physical Copilot probe. Keep FLM update checks disabled for the child process. Recheck network behavior after runtime changes.
 
 ## Live execution policy
 
@@ -20,7 +22,7 @@ Build an original offline AI Computer Use agent for Windows. The objective is to
 1. Observe the active window through UI Automation. Maintain roles, names, bounds, states, available patterns and changes. Prefer structured operations over clicks.
 2. Use free speech and local model inference to understand, plan, act and verify. Keep deterministic fast paths as optional optimizations. Downloads and PDF selection are regression fixtures only. Do not build a library of task-specific handlers or prioritize packaging before generality.
 3. Ground unfamiliar controls and answer questions locally from transient window images. Keep visual coordinates advisory until reliable verification and action policy exist. Measure actual NPU use and separate image encoding, prefill, TTFT, execution, memory, power and accuracy. Compare CPU and GPU honestly.
-4. Preserve streaming transcription, live overlay, safe early work, corrections and interruption. Target Copilot down for microphone start and up for capture stop only. Preserve Wispr Flow, calculator and Copilot mappings until a replacement is physically proven. F8 is the temporary key. Prioritize physical input. Esc and new presses invalidate pending work. Revalidate transcript, focus, selected control and state immediately before execution. Verify the effect after each action. Never claim undo.
+4. Preserve streaming transcription, live overlay, safe early work, corrections and interruption. Target Copilot down for microphone start and up for capture stop only. Preserve Wispr Flow, calculator and Copilot mappings until a replacement is physically proven. F8 is the configurable temporary default. Prioritize physical input. Esc and new presses invalidate pending work. Revalidate transcript, focus, selected control and state immediately before execution. Verify the effect after each action. Never claim undo.
 5. Develop and test autonomously. Official dependencies and models may be downloaded. Build, run and benchmark locally. Use randomized inert windows and safe synthetic data. Reject test-only branches in runtime planners. Test negative cases, stale approvals and unintended extra actions. Document failures alongside successes.
 
 ## Boundaries
