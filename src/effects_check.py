@@ -81,4 +81,3 @@ for mode in ('approve','change','cancel','veto'):
         assert gates==([] if mode=='veto' else ['↓'])
         assert dispatch.call_count==int(mode=='approve')
 print('PASS alternate proposal review, veto and invalidation')
-

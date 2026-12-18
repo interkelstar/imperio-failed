@@ -40,4 +40,3 @@ finally:
     panel.unload()
     panel.tray.hide()
     settings.clear()
-
