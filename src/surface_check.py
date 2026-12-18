@@ -11,6 +11,7 @@ settings=QSettings('.local/design.ini',QSettings.IniFormat)
 settings.clear()
 panel.model=object()
 panel.lang='ru'
+next(a for a in panel.modes.actions() if a.data()=='live').setChecked(True)
 home=panel.home=Home(panel,settings)
 home.show()
 def capture(w,name):
@@ -20,10 +21,23 @@ capture(home,'dashboard')
 for i,name in ((1,'options'),(2,'guide')):
     home.group.button(i).click()
     capture(home,name)
+for j,name in enumerate(('keys','audio','models','behavior')):
+    home.go(1,j)
+    capture(home,name)
+def apply():
+    import time
+    home.commit()
+    until=time.monotonic()+3
+    while panel.changing and time.monotonic()<until:
+        app.processEvents()
+        time.sleep(.01)
+    assert not panel.changing,home.note_label.text()
 home.switches[-1].click()
-assert panel.top.isChecked()
-panel.top.setChecked(False)
-assert not home.switches[-1].isChecked()
+apply()
+assert panel.top.isChecked(),home.note_label.text()
+home.switches[-1].click()
+apply()
+assert not panel.top.isChecked()
 home.pause.click()
 assert panel.paused and not panel.warm_action.isEnabled()
 home.pause.click()

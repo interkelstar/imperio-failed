@@ -174,6 +174,8 @@ def drive(session,hwnd):
             if not alive() or not session.goal:
                 return
             def fallback(target):
+                if not getattr(session,'images_allowed',True):
+                    return 'Снимки отключены в настройках'
                 if alive() and approve(dict(role='Image preview',name='Use a local window image to locate: '+target)):
                     engine.close()
                     locate(target)

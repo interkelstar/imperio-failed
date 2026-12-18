@@ -10,6 +10,24 @@ VOCAB = {
 VOCAB['ru'] += ' сверни разверни верни окно на весь экран'
 VOCAB['en'] += ' minimize maximize restore window this'
 
+WINDOW_WORDS=('restore','maximize','minimize')
+
+def system_target(text):
+    # Only complete, literal, local intents can reach the system review.
+    if len(text.split())>3 or len(text.split())<2:
+        return
+    action=parse(text)
+    names={'calculator':'Калькулятор','notepad':'Блокнот','explorer':'Проводник',
+           'downloads':'Загрузки','documents':'Документы','desktop':'Рабочий стол',
+           'bluetooth':'Параметры Bluetooth','settings':'Параметры Windows',
+           'minimize':'Свернуть окно','maximize':'Развернуть окно','restore':'Восстановить окно'}
+    if len(text.split())==3 and not (action in WINDOW_WORDS or action=='settings' or text.startswith(('open the ','открой папку ','открой рабочий ','открой настройки '))):
+        return
+    if action=='settings' and not any(w in text.split() for w in ('windows','виндовс')):
+        return
+    if action in names and not set(text.split()) & {'and','и','or','или'}:
+        return action,names[action]
+
 def parse(text, context=False):
     s = ' ' + text.lower().strip() + ' '
     def has(pattern):

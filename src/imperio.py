@@ -18,13 +18,17 @@ from focus import matches, owner, transition
 from commands import parse
 import actions
 
-F8 = 0x77
+from product import Product
+from preferences import F8
+from dataclasses import replace
 
 def display_text(text):
     text = re.sub(r'\b(?:пэ дэ эф|пи ди эф|пдф|pdf)\b','PDF',text)
     return re.sub(r'\b(?:блютуз|bluetooth)\b','Bluetooth',text)
 
 class Events(QObject):
+    applied=Signal(object,object,str,bool)
+    system=Signal(object,str)
     warmed = Signal(bool)
     update = Signal(object,str,str,object)
     ready = Signal(object)
@@ -48,7 +52,7 @@ def icon():
     brush.end()
     return QIcon(p)
 
-class Panel(QWidget):
+class Panel(Product,QWidget):
     def __init__(self, app, testing=False):
         super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
@@ -99,6 +103,8 @@ class Panel(QWidget):
         self.probing = False
         self.probe_key = None
         self.events = Events()
+        self.setup_product()
+        self.events.system.connect(self.run_system)
         self.events.words.connect(self.words)
         self.events.loaded.connect(self.loaded)
         self.events.error.connect(self.error)
@@ -115,57 +121,56 @@ class Panel(QWidget):
         self.watch.timeout.connect(self.check)
         self.menu = QMenu()
         self.menu.addAction('Открыть Imperio',self.reveal)
-        for lang,title in [('ru','Русский'),('en','English'),('pl','Polski · beta')]:
-            self.menu.addAction(title,lambda checked=False,l=lang:self.load(l))
+        self.menu.setStyleSheet('QMenu{background:#151d29;color:#eff4ff;padding:7px;border:1px solid #334056;font:14px "Segoe UI"} QMenu::item{padding:9px 22px;border-radius:6px} QMenu::item:selected{background:#284052} QMenu::item:disabled{color:#8095a8}')
+        self.menu.addAction('Настройки',lambda:self.home.go(1))
+        self.menu.addAction('Диагностика',lambda:self.home.go(2))
         self.menu.addSeparator()
+        self.internal=QMenu(self)
         from PySide6.QtGui import QActionGroup
         self.modes=QActionGroup(self.menu)
-        for tag,title in [('agent','AI · control active window'),('vision','AI · ask about window image'),
-                          ('locate','AI · locate visually (preview only)'),('classic','Quick commands'),
-                          ('live','Live · local assistant'),
-                          ('rai','Ask about window · AMD Gemma (NPU + CPU)'),
-                          ('qwen-vl','Ask about window · AMD Qwen3-VL (CPU)')]:
-            item=self.menu.addAction(title)
+        for tag,title in [('agent','Агент с проверкой'),('vision','Анализ снимка'),
+                          ('locate','Указатель без клика'),('classic','Быстрые команды'),
+                          ('live','Ассистент'),('rai','AMD · Gemma'),('qwen-vl','AMD · Qwen3-VL')]:
+            item=self.internal.addAction(title)
             item.setData(tag)
             item.setCheckable(True)
             self.modes.addAction(item)
-            item.setChecked(tag==('classic' if testing else 'agent'))
+            item.setChecked(tag==('classic' if testing else 'live'))
             item.triggered.connect(self.clear)
         self.menu.addSeparator()
-        self.early_review=self.menu.addAction('Review navigation while speaking')
+        self.early_review=self.internal.addAction('Навигация')
         self.early_review.setCheckable(True)
         self.early_review.setChecked(True)
-        self.early_option = self.menu.addAction('Open Downloads while speaking')
+        self.early_option = self.internal.addAction('Загрузки')
         self.early_option.setCheckable(True)
         self.early_option.setChecked(True)
-        self.free = self.menu.addAction('Transcript only · free vocabulary')
+        self.free = self.internal.addAction('Только текст')
         self.free.setCheckable(True)
         self.free.toggled.connect(self.clear)
-        self.visual=self.menu.addAction('Live · monitor window pixels locally')
+        self.visual=self.internal.addAction('Кадры')
         self.visual.setCheckable(True)
-        self.top=self.menu.addAction('Show overlay at top')
+        self.top=self.internal.addAction('Сверху')
         self.top.setCheckable(True)
-        self.warm_action=self.menu.addAction('Warm up AI · 90 s standby')
+        self.warm_action=self.menu.addAction('Прогреть ИИ')
         self.warm_action.triggered.connect(self.prime)
         self.events.warmed.connect(self.primed)
-        self.menu.addAction('Unload AI models',self.unload)
-        self.pause_action=pause = self.menu.addAction('Pause')
+        self.menu.addAction('Выгрузить ИИ',self.unload)
+        self.pause_action=pause = self.menu.addAction('Пауза')
         pause.setCheckable(True)
         pause.toggled.connect(self.pause)
-        self.menu.addAction('Test F8 / F23 without mic',self.probe)
-        self.menu.addAction('Exit',app.quit)
+        self.menu.addAction('Выход',app.quit)
         self.tray = QSystemTrayIcon(icon(),self)
         self.tray.setContextMenu(self.menu)
         app.aboutToQuit.connect(self.unload)
         if not testing:
-            self.raw = Input(int(self.winId()),self.key)
+            self.raw = Input(int(self.winId()),self.key,self.reset_input,lambda:self.device_timer.start(1400))
             app.installNativeEventFilter(self.raw)
             self.home=Home(self)
             self.tray.activated.connect(lambda reason:self.reveal() if reason==QSystemTrayIcon.Trigger else None)
             self.tray.show()
             self.home.show()
-            self.load(self.home.lang.currentData())
-            if self.home.startup.isChecked() and not self.free.isChecked() and self.modes.checkedAction().data() in ('live','agent','vision'):
+            self.load(self.prefs.lang)
+            if self.prefs.warm and not self.free.isChecked() and self.modes.checkedAction().data() in ('live','agent','vision'):
                 QTimer.singleShot(100,self.prime)
 
     def paintEvent(self,event):
@@ -175,15 +180,8 @@ class Panel(QWidget):
         if self.home:
             self.home.reveal()
 
-    def probe(self):
-        self.clear()
-        self.probing = True
-        self.probe_key = None
-        self.render('Input test  /  microphone off','Hold F8 or Copilot, then release',
-                    'Observes only F8 and F23 for 15 seconds. Esc ends the test.',15000)
-
     def prime(self):
-        if self.paused or self.session or self.warming:
+        if self.paused or self.session or self.warming or self.changing:
             return
         self.warming=True
         self.warm_failed=False
@@ -206,7 +204,7 @@ class Panel(QWidget):
         if self.home:
             self.home.sync()
         if not self.paused and not self.session and not self.probing and not (self.home and self.home.isVisible()):
-            self.render('Local AI','Ready · hold F8' if ok and pool.engine else 'Warm-up stopped',delay=2200)
+            self.render('Локальный ИИ','Готов · '+self.prefs.shortcut if ok and pool.engine else 'Прогрев остановлен',delay=2200)
 
     def unload(self):
         self.clear()
@@ -214,9 +212,13 @@ class Panel(QWidget):
 
     def pause(self,on):
         self.paused = on
+        self.pause_action.setText('Продолжить' if on else 'Пауза')
+        if not self.bind(replace(self.prefs,reserve=False) if on else self.prefs) and self.home:
+            self.home.note('Клавиша занята. Включено обычное наблюдение.')
+        self.keyboard.reset()
         self.warm_action.setEnabled(not on)
         self.unload()
-        self.tray.setToolTip('Imperio · paused' if on else 'Imperio · hold F8')
+        self.tray.setToolTip('Imperio · Пауза' if on else 'Imperio · '+self.prefs.shortcut)
 
     def load(self,lang):
         self.clear()
@@ -224,7 +226,7 @@ class Panel(QWidget):
         self.lang = lang
         self.load_failed=False
         if not self.home or not self.home.isVisible():
-            self.render('Loading '+lang.upper(),'Local speech model')
+            self.render('Загрузка '+lang.upper(),'Распознавание речи')
         def worker():
             try:
                 m = Model(lang)
@@ -238,13 +240,13 @@ class Panel(QWidget):
             return
         self.model = m
         self.load_failed=not bool(m)
-        self.tray.setToolTip('Imperio · '+lang.upper()+' · F8')
+        self.tray.setToolTip('Imperio · '+lang.upper()+' · '+self.prefs.shortcut)
         if self.home:
             self.home.sync()
             if self.home.isVisible():
                 return
-        self.render('Ready  /  '+lang.upper() if m else 'Model error',
-                    'Hold F8 to speak   ·   Esc to cancel' if m else 'Run Setup.ps1',delay=2500)
+        self.render('Готов  /  '+lang.upper() if m else 'Ошибка распознавания',
+                    self.hint() if m else 'Проверьте речевую модель',delay=2500)
 
     def render(self,status,text,detail='',delay=0):
         self.stage,self.message=status,text
@@ -252,7 +254,7 @@ class Panel(QWidget):
         state={'Listening':'Слушаю','Result':'Результат','Starting microphone':'Включаю микрофон',
                'Stopped':'Остановлено','Verifying':'Проверяю','Review / select':'Подтвердите выделение',
                'Review / write':'Подтвердите ввод','Review / tab':'Переключить вкладку?',
-               'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
+               'Review / system':'Выполнить в Windows?', 'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
                'Review / ON':'Включить?','Review / OFF':'Выключить?','Review / SELECT':'Выбрать?',
                'Review / UP':'Прокрутить вверх?','Review / DOWN':'Прокрутить вниз?',
                'Review / scroll':'Подтвердите прокрутку'}.get(status,status)
@@ -262,8 +264,24 @@ class Panel(QWidget):
             state='Обрабатываю'
         if status.startswith('Observed change:'):
             state='Действие выполнено'
+        if status.startswith('Review  /'):
+            state='Проверьте элемент'
+        if status.startswith('Early review'):
+            state='Подтвердите переход'
+        if status=='Correction · review required':
+            state='Проверьте уточнение'
+        if status=='Transcript only':
+            state='Расшифровка'
         if status=='Result':
-            text={'Image unavailable for protected or incomplete window':'Снимок недоступен для этого окна',
+            text={'No visible change':'Изменения не обнаружены','Window unavailable':'Окно недоступно',
+                  'Window did not settle':'Интерфейс продолжает меняться','Action budget reached':'Достигнут лимит действий',
+                  'Request changed · check selected tab':'Команда изменилась. Проверьте вкладку.',
+                  'Observation stopped':'Наблюдение остановлено','Focus changed':'Смена окна',
+                  'Scroll unverified':'Прокрутку не удалось проверить',
+                  'Window transition budget reached':'Достигнут лимит переходов',
+                  'Stopped · stale':'Окно изменилось','Stopped · unverified':'Изменение не подтверждено',
+                  'Stopped · not empty or read only':'Поле занято или доступно только для чтения',
+                  'Image unavailable for protected or incomplete window':'Снимок недоступен для этого окна',
                   'Image changed repeatedly':'Изображение меняется. Повторите вопрос.',
                   'Local planning interrupted':'Планирование прервано',
                   'No safe unique target':'Не удалось однозначно определить элемент',
@@ -278,7 +296,7 @@ class Panel(QWidget):
                 text='Выполнено действий  ·  '+text.split()[1]
         if status.startswith('Listening') and text:
             text=self.text.fontMetrics().elidedText(text,Qt.ElideLeft,self.width()-69)
-            detail='F8  ·  Отпустите для завершения         Esc  ·  Отмена'
+            detail=self.hint()
         self.status.setText('Imperio   /   '+state)
         self.text.setText((text[:600] if status=='Result' else text[-180:]) or '…')
         if status.startswith('Listening') and self.session and self.session.mode=='live' and self.session.observed:
@@ -297,7 +315,17 @@ class Panel(QWidget):
         if delay:
             self.timeout.start(delay)
 
-    def clear(self):
+    def clear(self,reason=''):
+        if self.session and self.session.mode=='test' and self.home:
+            self.home.listen.setText('Проверить микрофон')
+            if reason!='finished':
+                self.home.test_result.setText('Проверка остановлена')
+        if reason and self.session and self.stage!='Result':
+            self.diag.update(self,reason)
+        if self.keyboard.probe and self.keyboard.sample:
+            self.ignore_until_up=self.keyboard.sample[0]
+        self.keyboard.probe=''
+        self.keyboard.sample=None
         self.stage=self.message=''
         if self.session:
             self.session.abort()
@@ -314,43 +342,12 @@ class Panel(QWidget):
         self.detail.clear()
         self.transcript = self.preview = ''
 
-    def key(self,key,down):
-        if self.probing:
-            if key == F8:
-                self.held = down
-            if key == 27 and down:
-                self.clear()
-            elif key in (F8,134):
-                label = 'F8' if key==F8 else 'F23'
-                if down and self.probe_key is None:
-                    self.probe_key = key
-                    self.probe_time = time.monotonic()
-                    self.render('Input test  /  microphone off',label+'  ↓  down',delay=15000)
-                elif not down and self.probe_key == key:
-                    held = round(1000*(time.monotonic()-self.probe_time))
-                    self.probe_key = None
-                    self.render('Input test  /  microphone off',label+'  ↑  up   ·   '+str(held)+' ms',delay=4500)
-            return
-        if key == F8:
-            if down != self.held:
-                self.held = down
-                if down and not self.paused and self.model:
-                    self.begin()
-                elif not down and self.session:
-                    self.session.stop.set()
-            return
-        if not down or not (self.session or self.verification):
-            return
-        if not key and (self.pending or self.gate) and self.confirm.rect().contains(self.confirm.mapFromGlobal(QCursor.pos())):
-            return
-        self.clear()
-
     def begin(self,fixture=None):
         context = time.monotonic() < self.context_until
         old=self.session
         prior=''
         prior_scope=None
-        if (old and old.mode=='live' and not getattr(old,'bridge',None)
+        if (self.prefs.follow and old and old.mode=='live' and not getattr(old,'bridge',None)
                 and self.same_focus() and not old.cancel.is_set()):
             prior_scope=getattr(old,'scope',(self.focus,self.focus_pid))
             prior=(old.goal or old.draft)[:400]+' '+str(getattr(old,'completed',[])[-6:])
@@ -359,9 +356,28 @@ class Panel(QWidget):
         self.focus = user.GetForegroundWindow()
         self.focus_pid = owner(self.focus)
         mode = self.modes.checkedAction().data()
+        if not self.prefs.images and mode in ('vision','locate','rai','qwen-vl') and not self.free.isChecked():
+            self.render('Остановлено','Локальные снимки отключены',delay=2500)
+            return
         ai = mode!='classic' and not self.free.isChecked()
         self.session = Session(self.events,self.model,fixture,ai or self.free.isChecked())
+        self.session.device=self.prefs.mic
+        self.session.diagnostic=self.diag.enabled
+        if self.diag.enabled:
+            self.diag.report=self.diag.detail=''
+            self.diag.level=0
+            try:
+                import psutil
+                self.diag.scope=psutil.Process(self.focus_pid).name()
+            except Exception:
+                self.diag.scope='Активное окно'
         if ai:
+            self.session.observe_early=self.prefs.continuous
+            self.session.review_all=self.prefs.policy=='review'
+            self.session.images_allowed=self.prefs.images
+            self.session.task_timeout=self.prefs.timeout
+            self.session.vision_backend=self.prefs.vision
+            self.session.system_commands=True
             self.session.prior=prior if mode=='live' and prior_scope==(self.focus,self.focus_pid) else ''
             self.session.mode=mode
             self.session.early_review=self.early_review.isChecked()
@@ -370,7 +386,7 @@ class Panel(QWidget):
         self.final = False
         self.stable = 0
         self.request = None
-        self.render('Starting microphone','…','Esc cancels')
+        self.render('Starting microphone','…','Esc для отмены')
         self.watch.start()
         self.session.mark('capture_start')
         self.session.start()
@@ -400,18 +416,23 @@ class Panel(QWidget):
             self.preview_image.setPixmap(pix)
             self.preview_image.show()
         if gate and session.check_word and not status.endswith('Image preview'):
-            self.confirm.setText('Possible negation · confirm only if intended')
+            self.confirm.setText('Возможно отрицание · проверьте команду')
         elif gate and hasattr(gate,'clause'):
-            self.confirm.setText('Approve navigation now  ·  Esc to cancel')
+            self.confirm.setText('Разрешить переход · Esc для отмены')
         elif gate:
             self.confirm.setText('Использовать снимок окна' if status.endswith('Image preview') else 'Подтвердить  ·  Esc для отмены')
         self.render(status,detail or self.transcript,self.transcript if gate else '',
                     15000 if gate or status=='Result' else 0)
 
+        self.diag.update(self,'review' if gate else 'finished' if status=='Result' else '')
+
     def ready(self,session):
+        if self.session is session and session.mode=='test':
+            self.home.test_result.setText('Слушаю · команды отключены')
+            return
         if self.session is session and not self.final and not self.transcript:
             self.render('Listening  ·  '+self.model.lang.upper(),'…',
-                        session.mode or ('Transcript only' if session.free else 'Esc cancels'))
+                        session.mode or ('Transcript only' if session.free else 'Esc для отмены'))
 
     def same_focus(self):
         current = user.GetForegroundWindow()
@@ -431,30 +452,35 @@ class Panel(QWidget):
 
     def live_hint(self):
         channel='Интерфейс + кадр' if getattr(self.session,'has_pixels',False) else 'Интерфейс'
-        return f'{channel}  ·  {self.session.observed} эл.       F8  ·  Завершить     Esc  ·  Отмена'
+        return f'{channel} · {self.session.observed}    {self.prefs.shortcut} · Стоп    Esc · Отмена'
 
     def check(self):
         if not self.session:
             return
         if not self.same_focus():
-            self.clear()
-        elif not self.testing and self.held and not user.GetAsyncKeyState(F8)&32768:
-            self.key(F8,False)
+            self.clear('focus')
         elif self.session.mode=='live' and self.stage.startswith('Listening') and self.session.observed:
             self.detail.setText(self.live_hint())
 
     def error(self,session,message):
         if session is self.session:
-            self.clear()
-            self.render('Stopped',message,delay=3200)
+            self.clear('error')
+            note='Лимит записи 30 секунд' if 'limit' in message else 'Проверьте микрофон и речевые модели' if 'Audio' in message else 'Локальная модель недоступна'
+            if session.mode=='test':
+                self.home.test_result.setText(note)
+            else:
+                self.render('Stopped',note,delay=3200)
 
     def words(self,session,text,final):
         if session is not self.session or session.cancel.is_set() or self.final:
             return
         if not self.same_focus():
-            self.clear()
+            self.clear('focus')
             return
         self.final = final
+        if session.mode=='test':
+            self.test_text(session,text,final)
+            return
         self.transcript = display_text(text)
         if session.mode and not final:
             if (text if len(text.split())>=2 else '')!=session.draft:
@@ -473,7 +499,7 @@ class Panel(QWidget):
                 self.detail.setText(self.transcript)
                 return
         if not final and not text:
-            self.detail.setText('Отпустите F8 для завершения  ·  Esc для отмены')
+            self.detail.setText(self.hint())
             return
         if session.mode:
             if final:
@@ -482,9 +508,9 @@ class Panel(QWidget):
                     return
                 session.goal=text
                 session.finished.set()
-                self.render('Local AI  /  '+session.mode,text,'Esc cancels')
+                self.render('Local AI  /  '+session.mode,text,'Esc для отмены')
             else:
-                self.render('Listening',text,'F8  ·  Отпустите для завершения         Esc  ·  Отмена')
+                self.render('Listening',text,self.hint())
             return
         if self.session.free:
             self.render('Transcript only',self.transcript,delay=6000 if final else 0)
@@ -519,7 +545,7 @@ class Panel(QWidget):
                 except OSError:
                     self.early = False
         elif text and text != self.text.text():
-            self.render('Listening',text,self.preview or 'Esc cancels')
+            self.render('Listening',text,self.preview or 'Esc для отмены')
 
     def scan(self,intent):
         token = self.request = object()
@@ -547,13 +573,16 @@ class Panel(QWidget):
                 return
             self.pending = (index,rows[index])
             self.confirm.setText('Open PDF #'+str(index+1)+'   ·   click to confirm')
-            self.render('Downloads  /  PDF  ·  F8 to correct',rows[index][2].name,self.preview,12000)
+            self.render('Загрузки · PDF · '+self.prefs.shortcut,rows[index][2].name,self.preview,12000)
         elif not self.final:
             self.render('Downloads  /  Modified ↓',self.transcript,self.preview)
 
     def open_pdf(self):
         if self.gate is not None:
             if self.session and self.same_focus():
+                if self.session.cancel.is_set() or time.monotonic()>=getattr(self.session,'expires',float('inf')):
+                    self.clear('timeout')
+                    return
                 self.gate.set()
                 self.gate=None
                 self.render('Verifying',self.transcript)
@@ -575,6 +604,13 @@ class Panel(QWidget):
         except (OSError,IndexError):
             self.error(self.session,'Selection changed or cannot open')
 
+    def run_system(self,session,action):
+        if (self.session is session and self.same_focus() and not session.cancel.is_set()
+                and time.monotonic()<session.expires):
+            session.mark('dispatch',operation='system')
+            self.diag.update(self,'finished')
+            self.launch(action)
+
     def launch(self,intent):
         try:
             hwnd = self.focus
@@ -585,7 +621,7 @@ class Panel(QWidget):
             else:
                 path = actions.dispatch(intent)
             self.clear()
-            self.render('Sent to Windows',intent,delay=1600)
+            self.render('Запрос передан Windows','Проверьте результат',delay=1600)
             if window or path:
                 token = self.verification = object()
                 def verify():
@@ -606,7 +642,7 @@ class Panel(QWidget):
 
     def verified(self,token,intent,ok):
         if self.verification is token:
-            self.render('Verified' if ok else 'Could not verify',intent,delay=1400)
+            self.render('Проверено' if ok else 'Не удалось проверить','Операция Windows',delay=1400)
 
 if __name__ == '__main__':
     import pywin32_bootstrap

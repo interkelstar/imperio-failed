@@ -228,45 +228,79 @@ class Choice(QComboBox):
         p.drawLine(QPointF(x,y+2),QPointF(x+4,y-2))
         p.end()
 
+from PySide6.QtWidgets import QScrollArea,QProgressBar
+from preferences import (Prefs,read,save,key_name,F8,COPILOT,planners,vision_models,finals,
+                         languages,LABELS,VISION,ASR)
+from dataclasses import replace
+from health import memory
+from audio import inputs
+
 class Home(QWidget):
     def __init__(self,panel,settings=None):
         super().__init__()
         self.panel=panel
         self.settings=settings or QSettings(str(Path(__file__).resolve().parents[1]/'.local/preferences.ini'),QSettings.IniFormat)
-        self.setWindowTitle('Imperio')
+        p,warning=read(self.settings)
+        panel.paused=bool(warning)
+        if panel.paused:
+            panel.pause_action.setChecked(True)
+        elif not panel.bind(p):
+            p=replace(p,reserve=False)
+            warning='Сочетание занято. Клавиша также поступает в активное приложение.'
+        panel.adopt(p)
+        pool.configure(p)
+        if not warning:
+            try:
+                save(self.settings,p)
+            except Exception:
+                warning='Не удалось сохранить параметры'
+        self.setWindowTitle('Imperio 0.1 Alpha')
         self.setWindowIcon(panel.tray.icon())
         self.setObjectName('shell')
-        self.setStyleSheet(CSS)
-        self.setMinimumSize(820,606)
-        self.resize(894,636)
+        self.setStyleSheet(CSS+"""
+        QScrollArea {border:0}
+        QScrollBar:vertical {background:#151d29;width:8px}
+        QScrollBar::handle:vertical {background:#344359;border-radius:4px;min-height:35px}
+        QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+        QProgressBar {background:#263449;border:none;border-radius:4px}
+        QProgressBar::chunk {background:#7cf2d1;border-radius:4px}
+        QLabel#metric {font-size:26px;font-weight:650;color:#ecf5ff}
+        QLabel#version {font-size:11px;color:#90b3d6;background:#1a293b;border-radius:6px;padding:4px 8px;font-weight:600}
+        QPushButton#tab {padding:6px 12px;border:0;background:transparent;color:#9eb0ca}
+        QPushButton#tab:checked {background:#254143;color:#91ffe0}
+        QPushButton#tab:hover {background:#243446}
+        """)
+        area=QApplication.primaryScreen().availableGeometry()
+        self.setMinimumSize(min(area.width()-16,810),min(area.height()-45,570))
+        self.resize(min(900,area.width()-16),min(664,area.height()-45))
         ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(int(self.winId())),20,
                                                    ctypes.byref(ctypes.c_int(1)),4)
-        outer=box(self,True,26,18)
+        outer=box(self,True,23,15)
         header=box()
         logo=label('')
         logo.setPixmap(panel.tray.icon().pixmap(38,38))
         header.addWidget(logo)
         header.addWidget(label('Imperio','brand'))
+        header.addWidget(label('0.1   ALPHA','version'))
         header.addStretch()
         self.pages=QStackedWidget()
         self.group=QButtonGroup(self)
-        for i,name in enumerate(('Главная','Настройки','Как пользоваться')):
-            b=button(name,lambda _,j=i:self.pages.setCurrentIndex(j),'nav')
+        for i,name in enumerate(('Главная','Настройки','Диагностика')):
+            b=button(name,lambda _,j=i:self.go(j),'nav')
             b.setCheckable(True)
             self.group.addButton(b,i)
             header.addWidget(b)
-        self.group.button(0).setChecked(True)
         outer.addLayout(header)
         outer.addWidget(self.pages,1)
         main=QWidget()
         self.pages.addWidget(main)
-        body=box(main,True,0,16)
+        body=box(main,True,0,15)
         self.banner=Banner()
         body.addWidget(self.banner)
-        hero=box(self.banner,True,25,5)
-        self.tag=label('●  ЛОКАЛЬНЫЙ РЕЖИМ','accent')
+        hero=box(self.banner,True,24,5)
+        self.tag=label('●  ЛОКАЛЬНЫЙ АССИСТЕНТ','accent')
         self.head=label('Запускаем Imperio','headline')
-        self.sub=label('Загружаем распознавание речи','muted')
+        self.sub=label('Распознавание речи','muted')
         hero.addWidget(self.tag)
         hero.addWidget(self.head)
         hero.addWidget(self.sub)
@@ -278,165 +312,344 @@ class Home(QWidget):
         actions.addWidget(self.pause)
         actions.addStretch()
         hero.addLayout(actions)
-        cards=box(None,False,0,16)
+        cards=box(None,False,0,15)
         body.addLayout(cards,1)
-        inputs,il=card()
-        cards.addWidget(inputs,5)
-        il.addWidget(label('Управление','title'))
-        self.lang=Choice()
-        for title,code in [('Русский','ru'),('English','en'),('Polski · beta','pl')]:
-            self.lang.addItem(title,code)
-        self.mode=Choice()
-        names={'agent':'С подтверждением','live':'Live · ассистент','vision':'Вопрос по экрану','locate':'Найти на экране',
-               'classic':'Быстрые команды','rai':'Экран · AMD Gemma','qwen-vl':'Экран · AMD Qwen3-VL'}
-        for action in panel.modes.actions():
-            self.mode.addItem(names[action.data()],action.data())
-        row(il,'Язык',self.lang)
-        row(il,'Режим',self.mode)
-        self.info=label('','muted')
-        self.info.setWordWrap(True)
-        self.info.setMinimumHeight(40)
-        il.addWidget(self.info)
-        models,ml=card()
-        cards.addWidget(models,4)
-        ml.addWidget(label('Состояние системы','title'))
+        mic,ml=card()
+        cards.addWidget(mic,5)
+        ml.addWidget(label('Голосовой ввод','title'))
+        self.hot=label('','metric')
+        self.hotnote=label('','muted')
+        self.mic=label('','value')
+        self.device=label('','muted')
+        ml.addWidget(self.hot)
+        ml.addWidget(self.hotnote)
+        row(ml,'Микрофон',self.mic)
+        ml.addWidget(self.device)
+        ml.addStretch()
+        ml.addWidget(button('Проверить микрофон',lambda:self.go(1,1)))
+        models,il=card()
+        cards.addWidget(models,6)
+        il.addWidget(label('Локальные модели','title'))
         self.speech=label('','value')
         self.engine=label('','value')
-        self.mic=label('','muted')
-        row(ml,'Распознавание',self.speech)
-        row(ml,'Локальный ИИ',self.engine)
-        row(ml,'Микрофон',self.mic)
-        self.unload=button('Выгрузить модели ИИ',panel.unload)
-        ml.addWidget(self.unload)
+        self.model=label('','muted')
+        self.compute=label('FastFlowLM  ·  запрос NPU, ASR на CPU','muted')
+        self.compute.setToolTip('FLM сообщает о блокировке NPU. Размещение отдельных операций не измеряется.')
+        row(il,'Распознавание',self.speech)
+        row(il,'Планирование',self.engine)
+        il.addWidget(self.model)
+        il.addWidget(self.compute)
+        il.addStretch()
+        self.unload=button('Выгрузить ИИ',panel.unload)
+        il.addWidget(self.unload)
+        self.warning=label(warning,'muted')
+        self.warning.setVisible(bool(warning))
+        body.addWidget(self.warning)
         footer=box()
-        for key,text in [('F8','Удерживайте, чтобы говорить'),('Esc','Остановить')]:
-            footer.addWidget(label(key,'key'))
-            footer.addWidget(label(text,'muted'))
-            footer.addSpacing(12)
+        self.keytag=label('','key')
+        footer.addWidget(self.keytag)
+        self.keyhelp=label('Говорить','muted')
+        footer.addWidget(self.keyhelp)
+        footer.addSpacing(15)
+        footer.addWidget(label('Esc','key'))
+        footer.addWidget(label('Остановить','muted'))
         footer.addStretch()
         footer.addWidget(button('Свернуть в трей',self.hide,'nav'))
         outer.addLayout(footer)
         options,ol=card()
         self.pages.addWidget(options)
-        ol.addWidget(label('Настройки','headline'))
-        self.startup=Switch()
-        self.startup.setChecked(self.settings.value('warm',True,type=bool))
-        self.startup.toggled.connect(lambda on:self.settings.setValue('warm',on))
-        self.startup.setAccessibleName('Прогревать ИИ при запуске')
-        row(ol,'Прогревать ИИ при запуске',self.startup,'Запускает Whisper и Qwen локально, без микрофона.')
-        self.switches=[]
-        for key,title,note,action in [
-            ('early','Навигация во время речи','Live может выбрать вкладку до окончания команды.',panel.early_review),
-            ('visual','Отслеживать изображение в Live','Для ответа по экрану Live может сам запросить локальный снимок.',panel.visual),
-            ('plain','Только расшифровка','Приостанавливает все действия с интерфейсом.',panel.free),
-            ('top','Показывать оверлей сверху','По умолчанию оверлей находится у нижнего края экрана.',panel.top)]:
+        self.sections=QStackedWidget()
+        self.nav=QButtonGroup(self)
+        strip=box()
+        ol.addLayout(strip)
+        for i,name in enumerate(('Клавиши','Микрофон и речь','Модели ИИ','Поведение')):
+            b=button(name,lambda _,j=i:self.go(1,j),'tab')
+            b.setCheckable(True)
+            self.nav.addButton(b,i)
+            strip.addWidget(b)
+        strip.addStretch()
+        ol.addWidget(self.sections,1)
+        self.note_label=label('','muted')
+        ol.addWidget(self.note_label)
+        savebar=box()
+        self.defaults=button('Рекомендуемые',lambda:self.populate(Prefs()))
+        savebar.addWidget(self.defaults)
+        savebar.addStretch()
+        savebar.addWidget(button('Отменить правки',lambda:self.populate(panel.prefs),'nav'))
+        self.apply=button('Применить',self.commit,'primary')
+        savebar.addWidget(self.apply)
+        ol.addLayout(savebar)
+        self.fields={}
+        def page():
+            pane=QWidget()
+            scroll=QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(pane)
+            self.sections.addWidget(scroll)
+            return box(pane,True,5,10)
+        def select(layout,title,name,items,subtitle=''):
+            control=Choice()
+            control.setFixedWidth(302)
+            for code,text in items.items():
+                control.addItem(text,code)
+            self.fields[name]=control
+            control.setAccessibleName(title)
+            row(layout,title,control,subtitle)
+            return control
+        def switch(layout,title,name,note=''):
             control=Switch()
             control.setAccessibleName(title)
-            action.setChecked(self.settings.value(key,action.isChecked(),type=bool))
-            control.setChecked(action.isChecked())
-            control.toggled.connect(action.setChecked)
-            action.toggled.connect(control.setChecked)
-            action.toggled.connect(lambda val,k=key:self.settings.setValue(k,val))
-            row(ol,title,control,note)
-            self.switches.append(control)
-        self.standby=Choice()
-        for text,seconds in [('90 секунд',90),('5 минут',300),('15 минут',900)]:
-            self.standby.addItem(text,seconds)
-        self.standby.setCurrentIndex(max(0,self.standby.findData(self.settings.value('standby',90,type=int))))
-        self.standby.currentIndexChanged.connect(self.change_standby)
-        self.change_standby()
-        row(ol,'Выгружать ИИ после простоя',self.standby)
-        ol.addStretch()
-        guide,gl=card()
-        self.pages.addWidget(guide)
-        gl.addWidget(label('Первая команда','headline'))
-        for title,note in [('01    Выберите язык и режим','В режиме Live доступны прокрутка, выбор вкладок и действия с подтверждением.'),
-                           ('02    Перейдите в нужное окно','Удерживайте F8 и дождитесь появления волны. Говорите на выбранном языке.'),
-                           ('03    Попробуйте «Прокрути вниз»','Отпустите F8. Когда нужно подтверждение, проверьте название элемента и действие.'),
-                           ('04    Остановитесь в любой момент','Esc отменяет оставшиеся действия. Новое нажатие F8 заменяет запрос.')]:
-            gl.addWidget(label(title,'title'))
-            gl.addWidget(label(note,'muted'))
-        gl.addWidget(label('Закрытие окна оставляет Imperio в трее. Для выхода выберите Exit в меню значка.','muted'))
-        self.mode.setCurrentIndex(max(0,self.mode.findData(self.settings.value('mode','agent'))))
-        panel.modes.actions()[self.mode.currentIndex()].setChecked(True)
-        self.lang.setCurrentIndex(max(0,self.lang.findData(self.settings.value('lang','ru'))))
-        self.lang.activated.connect(lambda _:panel.load(self.lang.currentData()))
-        self.mode.activated.connect(lambda i:panel.modes.actions()[i].trigger())
-        panel.modes.triggered.connect(lambda _:self.sync())
+            self.fields[name]=control
+            row(layout,title,control,note)
+            return control
+        keys=page()
+        self.activation=select(keys,'Активация','key',{(F8,0):'F8',(COPILOT,0):'Copilot / F23'})
+        select(keys,'Разговор','toggle',{False:'Удерживать',True:'Одно нажатие для старта и остановки'})
+        select(keys,'Дополнительная отмена','cancel',{i:('Только Esc' if i==27 else key_name(i)+' и Esc') for i in (27,117,118,120,121)})
+        self.reserve=switch(keys,'Резервировать сочетание в Windows','reserve','Пока приложение активно. Не действует на Copilot.')
+        def key_switch():
+            if self.activation.currentData()==(COPILOT,0):
+                self.reserve.setChecked(False)
+                self.reserve.setEnabled(False)
+            else:
+                self.reserve.setEnabled(True)
+        self.activation.currentIndexChanged.connect(key_switch)
+        keybar=box()
+        keybar.addWidget(button('Записать сочетание',lambda:panel.probe('record')))
+        keybar.addWidget(button('Проверить без микрофона',lambda:panel.probe('check')))
+        keybar.addStretch()
+        keys.addLayout(keybar)
+        self.key_note=label('Нажатие, повторы и отпускание · проверка длится 15 секунд','value')
+        keys.addWidget(self.key_note)
+        keys.addWidget(label('Copilot доступен после физической проверки. PowerToys и Wispr Flow могут перехватить сигнал.','muted'))
+        keys.addStretch()
+        sound=page()
+        self.mics=select(sound,'Устройство ввода','mic',{'':'Системное по умолчанию'})
+        self.lang=select(sound,'Язык и потоковая модель · CPU','lang',{k:{'ru':'Русский','en':'Английский','pl':'Польский'}[k]+' · Vosk '+v for k,v in languages().items()})
+        select(sound,'Финальное распознавание · CPU INT8','final',finals())
+        testbar=box()
+        self.listen=button('Проверить микрофон',lambda:panel.test_audio())
+        testbar.addWidget(self.listen)
+        testbar.addWidget(button('Обновить устройства',lambda:self.refresh_inputs(True)))
+        testbar.addStretch()
+        sound.addLayout(testbar)
+        self.meter=QProgressBar()
+        self.meter.setTextVisible(False)
+        self.meter.setFixedHeight(8)
+        sound.addWidget(self.meter)
+        self.test_result=label('Во время проверки команды отключены. Запись не сохраняется.','muted')
+        self.test_result.setWordWrap(True)
+        sound.addWidget(self.test_result)
+        sound.addWidget(label('Проверка использует применённые настройки. До 30 секунд. Esc завершает без результата.','muted'))
+        sound.addStretch()
+        ai=page()
+        select(ai,'Планирование · FastFlowLM','planner',planners(),'Профиль Ryzen AI. Выбор устройства задаёт движок.')
+        select(ai,'Зрение · модель и движок','vision',vision_models(),'Gemma · NPU + CPU, Qwen3-VL · CPU по профилю AMD')
+        select(ai,'Контекст FastFlowLM','context',{k:str(k)+' токенов' for k in (2048,4096,8192)})
+        select(ai,'Выгружать после простоя','standby',{90:'90 секунд',300:'5 минут',900:'15 минут',0:'Оставлять в памяти'})
+        self.startup=switch(ai,'Прогревать ИИ при запуске','warm')
+        aibar=box()
+        self.test_model=button('Проверить на примере',lambda:self.commit(test=True))
+        aibar.addWidget(self.test_model)
+        self.ram=label('','muted')
+        aibar.addWidget(self.ram)
+        aibar.addStretch()
+        ai.addLayout(aibar)
+        ai.addWidget(label('Для 24 ГБ рекомендуем 4B. Проверка 9B может занять минуту. AMD запускается отдельно.','muted'))
+        ai.addStretch()
+        policy=page()
+        autonomy=select(policy,'Подтверждения','policy',{'review':'Каждое действие','balanced':'Баланс · рекомендуется'})
+        early=switch(policy,'Навигация во время речи','early','Только проверенные вкладки при согласии распознавателей.')
+        observe=switch(policy,'Наблюдать интерфейс уже во время речи','continuous','После записи проверка состояния обязательна.')
+        images=switch(policy,'Локальные снимки для ответов','images')
+        pixels=switch(policy,'Следить за изменениями изображения','pixels')
+        switch(policy,'Учитывать прошлую команду при прерывании','follow')
+        select(policy,'Лимит задачи','timeout',{v:str(v)+' с' for v in (45,90,130,240)})
+        self.switches=[switch(policy,'Показывать оверлей сверху','top')]
+        def compatible():
+            early.setEnabled(autonomy.currentData()=='balanced' and observe.isChecked())
+            pixels.setEnabled(images.isChecked() and observe.isChecked())
+            if not pixels.isEnabled():
+                pixels.setChecked(False)
+        autonomy.currentIndexChanged.connect(compatible)
+        observe.toggled.connect(compatible)
+        images.toggled.connect(compatible)
+        self.compatible=compatible
+        policy.addStretch()
+        diag,dl=card()
+        self.pages.addWidget(diag)
+        self.debug=Switch()
+        self.debug.toggled.connect(panel.diag.enable)
+        row(dl,'Диагностика одного запроса',self.debug,'В памяти до отключения. Копирование исключает текст и снимки.')
+        self.details=label('','muted')
+        self.details.setWordWrap(True)
+        self.details.setAlignment(Qt.AlignTop)
+        self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        dl.addWidget(self.details,1)
+        self.copy=button('Скопировать обезличенный отчёт',self.copy_report)
+        dl.addWidget(self.copy)
+        self.legacy=Choice()
+        for a in panel.modes.actions():
+            self.legacy.addItem(a.text(),a.data())
+        self.legacy.addItem('Только расшифровка','transcript')
+        row(dl,'Лаборатория · до перезапуска',self.legacy,'Обычная работа — «Ассистент». Другие варианты экспериментальны.')
+        def laboratory(index):
+            plain=self.legacy.itemData(index)=='transcript'
+            panel.free.setChecked(plain)
+            if not plain:
+                panel.modes.actions()[index].trigger()
+            self.sync()
+        self.legacy.activated.connect(laboratory)
+        self.refresh_inputs(False)
+        self.populate(p)
+        self.note(warning or 'Изменения вступят в силу после применения')
+        self.go(0)
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.sync)
-        self.timer.start(450)
+        self.timer.start(350)
         self.sync()
 
-    def change_standby(self):
-        pool.seconds=self.standby.currentData()
-        self.settings.setValue('standby',pool.seconds)
-        self.panel.warm_action.setText('Warm up AI · '+str(pool.seconds)+' s standby')
+    def go(self,index,section=0):
+        if self.panel.probing:
+            self.panel.clear('cancel')
+        if self.panel.session and self.panel.session.mode=='test' and (index,section)!=(1,1):
+            self.panel.clear('cancel')
+        self.pages.setCurrentIndex(index)
+        self.group.button(index).setChecked(True)
+        self.sections.setCurrentIndex(section)
+        self.nav.button(section).setChecked(True)
+        if not self.isVisible() and hasattr(self,'timer'):
+            self.reveal()
+
+    def note(self,text):
+        self.note_label.setText(text)
+
+    def set_key(self,code,mods):
+        pair=(code,mods)
+        if self.activation.findData(pair)<0:
+            self.activation.addItem(key_name(*pair),pair)
+        self.activation.setCurrentIndex(self.activation.findData(pair))
+
+    def refresh_inputs(self,refresh):
+        previous=self.mics.currentData() or ''
+        self.mics.clear()
+        self.mics.addItem('Системное по умолчанию','')
+        self.input_list=[]
+        try:
+            self.input_list=inputs(refresh)
+        except Exception:
+            self.note('Не удалось получить устройства ввода')
+        for _,name,_ in self.input_list:
+            self.mics.addItem(name,name)
+        if previous and self.mics.findData(previous)<0:
+            self.mics.addItem('Отключено · '+previous,previous)
+        self.mics.setCurrentIndex(max(0,self.mics.findData(previous)))
+
+    def populate(self,p):
+        for name,c in self.fields.items():
+            val=getattr(p,name)
+            if name=='key':
+                self.set_key(p.key,p.mods)
+            elif isinstance(c,Switch):
+                c.setChecked(val)
+            else:
+                if name=='mic' and val and c.findData(val)<0:
+                    c.addItem('Отключено · '+val,val)
+                c.setCurrentIndex(c.findData(val))
+        self.compatible()
+        self.legacy.setCurrentIndex(self.legacy.findData('transcript' if self.panel.free.isChecked() else self.panel.modes.checkedAction().data()))
+        self.note('Нажмите «Применить», чтобы сохранить выбор')
+
+    def commit(self,checked=False,test=False):
+        data={k:(c.isChecked() if isinstance(c,Switch) else c.currentData()) for k,c in self.fields.items()}
+        if not data['key']:
+            self.note('Выберите клавишу')
+            return
+        data['key'],data['mods']=data['key']
+        self.panel.apply_settings(Prefs(**data),test)
+
+    def copy_report(self):
+        if self.panel.diag.enabled and self.panel.diag.report:
+            QApplication.clipboard().setText(self.panel.diag.report)
+            self.copy.setText('Скопировано')
 
     def prepare(self):
         if self.panel.model:
             self.panel.prime()
         else:
-            self.panel.load(self.lang.currentData())
+            self.panel.load(self.panel.prefs.lang)
         self.sync()
 
     def sync(self):
         p=self.panel
-        current=p.modes.checkedAction().data()
-        lang=getattr(p,'lang',self.lang.currentData())
-        self.lang.setCurrentIndex(self.lang.findData(lang))
-        self.mode.setCurrentIndex(self.mode.findData(current))
-        for key,val in [('mode',current),('lang',lang)]:
-            if self.settings.value(key)!=val:
-                self.settings.setValue(key,val)
+        a=p.prefs
         engine=pool.engine
-        warm=engine is not None and engine.proc.poll() is None and pool.revision is not None and not p.warming
-        listening=bool(p.session and not p.session.done.is_set())
-        sdk=current in ('rai','qwen-vl')
-        needs_ai=current in ('live','agent','vision') and not p.free.isChecked()
-        paused=p.paused
-        self.info.setText('Действия отключены. Работает только расшифровка.' if p.free.isChecked() else {
-            'live':'Действия и вопросы по экрану. Снимки обрабатываются локально. Проверяйте предложения.',
-            'agent':'Проверяйте каждое действие перед выполнением.',
-            'classic':'Управление окнами и папкой загрузок.',
-            'locate':'Показывает найденную точку без нажатия.',
-            'vision':'Вопрос о содержимом активного окна. Снимок обрабатывается локально.'
-            }.get(current,'Модель AMD запускается отдельно при каждом запросе.'))
-        head,note=('Готов к работе','Перейдите в нужное окно и удерживайте F8')
-        if paused:
-            head,note='На паузе','Микрофон отключён. Возобновите работу, чтобы продолжить.'
+        warm=bool(engine and engine.proc.poll() is None and pool.revision and not p.warming)
+        opened=bool(p.session and p.session.opened)
+        testing=bool(p.session and p.session.mode=='test')
+        busy=p.changing or p.warming
+        device=next((name for _,name,default in self.input_list if (a.mic==name if a.mic else default)),'')
+        head,note='Готов к работе','Перейдите в нужное окно и '+('нажмите ' if a.toggle else 'удерживайте ')+a.shortcut
+        if p.paused:
+            head,note='На паузе','Микрофон отключён'
+        elif p.changing:
+            head,note='Проверяем настройки','Загрузка локальной модели'
         elif not p.model:
-            head,note=('Ошибка запуска','Проверьте установку речевой модели') if p.load_failed else ('Запускаем Imperio','Загружаем распознавание речи')
-        elif listening:
-            head,note='Слушаю','Отпустите F8, когда закончите говорить'
+            head,note=('Ошибка запуска','Проверьте речевую модель') if p.load_failed else ('Запускаем Imperio','Загружаем распознавание речи')
+        elif not device:
+            head,note='Нет микрофона','Обновите список устройств в настройках'
+        elif opened:
+            head,note='Слушаю',p.hint()
         elif p.warming:
             head,note='Прогреваем ИИ','Готовим локальные модели речи и управления'
-        elif needs_ai and not warm:
-            head,note=('Ошибка прогрева','Модель недоступна. Повторите запуск.') if p.warm_failed else ('Голосовой ввод готов','ИИ запустится при первой команде или после прогрева.')
-        elif sdk:
-            head,note='Голосовой ввод готов','Модель AMD загрузится при первом вопросе.'
+        elif not warm:
+            head,note=('Ошибка прогрева','Повторите запуск модели') if p.warm_failed else ('Голосовой ввод готов','ИИ загрузится при первом запросе')
         self.head.setText(head)
         self.sub.setText(note)
-        self.pause.setText('Продолжить' if paused else 'Пауза')
-        self.warm.setText('Повторить запуск' if p.load_failed else 'Подготовка…' if p.warming else 'ИИ прогрет' if warm else 'Прогреть ИИ')
-        self.warm.setEnabled(not paused and not p.warming and not p.session and (p.load_failed or bool(p.model and not warm)))
-        self.unload.setEnabled(bool(pool.engine or pool.revision) and not p.warming)
+        self.hot.setText(a.shortcut)
+        self.keytag.setText(a.shortcut)
+        self.hotnote.setText('Нажмите повторно для завершения' if a.toggle else 'Удерживайте, пока говорите')
+        self.keyhelp.setText('Начать и закончить' if a.toggle else 'Удерживать для речи')
+        self.device.setText(self.device.fontMetrics().elidedText(device or 'Устройство не найдено',Qt.ElideRight,312))
+        self.pause.setText('Продолжить' if p.paused else 'Пауза')
+        self.warm.setText('Повторить запуск' if p.load_failed else 'Подготовка…' if busy else 'ИИ прогрет' if warm else 'Прогреть ИИ')
+        self.warm.setEnabled(not p.paused and not busy and not p.session and (p.load_failed or bool(p.model and not warm)))
+        self.unload.setEnabled(bool(engine or pool.revision) and not busy)
         self.speech.setText('Готово' if p.model else 'Ошибка' if p.load_failed else 'Загрузка')
-        self.engine.setText('Прогрев' if p.warming else 'Готов' if warm else 'Выгружен')
-        self.mic.setText('Слушаю' if listening else 'Выключен')
+        self.engine.setText('Прогрев' if busy else 'Готов' if warm else 'Выгружен')
+        lock=bool(warm and getattr(engine,'npu_lock',False))
+        self.compute.setText('FastFlowLM · '+('получен доступ к NPU' if lock else 'профиль NPU')+'   /   речь · CPU')
+        self.model.setText(LABELS[a.planner]+'    /    '+ASR[a.final]+'    /    '+a.lang.upper())
+        self.mic.setText('Слушаю' if opened else 'Выключен')
+        lab=p.free.isChecked() or p.modes.checkedAction().data()!='live'
+        self.tag.setText('●  ЛАБОРАТОРИЯ   /   '+self.legacy.currentText() if lab else '●  ЛОКАЛЬНЫЙ АССИСТЕНТ')
+        if self.isVisible() and self.pages.currentIndex()==1 and self.sections.currentIndex()==2:
+            self.ram.setText(f'ОЗУ процессов · {memory()} МБ   /   {self.engine.text()}')
+        for b in (self.apply,self.test_model,self.defaults):
+            b.setEnabled(not busy and not p.session)
+        self.listen.setEnabled(bool(p.model and not p.paused and not p.changing and (not p.session or testing)))
+        self.meter.setValue(min(100,int(p.session.level/40)) if testing else 0)
+        if p.diag.enabled and p.session and not testing and not self.panel.stage=='Result':
+            p.diag.update(p,'review' if p.gate else '')
+        self.details.setText('FastFlowLM · '+LABELS[a.planner]+'   /   '+VISION[a.vision]+'\n'+
+            (p.diag.detail or p.diag.key or 'Ожидание команды' if p.diag.enabled else 'Включите диагностику до нажатия клавиши. Текст останется только в этом окне.'))
+        self.copy.setEnabled(bool(p.diag.enabled and p.diag.report))
         if p.warming and self.isVisible() and not self.banner.timer.isActive():
             self.banner.timer.start(50)
         elif not p.warming or not self.isVisible():
             self.banner.timer.stop()
 
     def reveal(self):
-        # A Windows launcher may consume the first ShowWindow with SW_HIDE.
         if self.isVisible() and not ctypes.windll.user32.IsWindowVisible(ctypes.c_void_p(int(self.winId()))):
             self.hide()
         self.showNormal()
         self.raise_()
         self.activateWindow()
         self.sync()
+
+    def hideEvent(self,event):
+        if self.panel.session and self.panel.session.mode=='test':
+            self.panel.clear('cancel')
 
     def closeEvent(self,event):
         self.hide()

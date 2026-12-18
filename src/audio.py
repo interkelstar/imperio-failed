@@ -3,8 +3,31 @@ from queue import Queue, Empty, Full
 from threading import Event, Thread
 import time
 import audioop
+from threading import Lock
+from contextlib import contextmanager
 import sounddevice as sd
 from speech import Model, Decoder
+
+device_lock=Lock()
+
+def inputs(refresh=False):
+    if refresh:
+        if not device_lock.acquire(False):
+            raise RuntimeError('Microphone busy')
+        try:
+            sd._terminate()
+            sd._initialize()
+        finally:
+            device_lock.release()
+    api=next(a for a in sd.query_hostapis() if a['name']=='Windows WASAPI')
+    return [(i,sd.query_devices(i)['name'],i==api['default_input_device']) for i in api['devices']
+            if sd.query_devices(i)['max_input_channels']]
+
+def microphone(name):
+    items=[i for i,n,default in inputs() if (n==name if name else default)]
+    if len(items)!=1:
+        raise RuntimeError('Input unavailable')
+    return items[0]
 
 class Session:
     def __init__(self, signals, model, fixture=None, free=False):
@@ -31,11 +54,14 @@ class Session:
         self.stream_final=self.beam_final=''
         self.started=time.perf_counter()
         self.trace=[]
+        self.diagnostic=False
+        self.device=''
+        self.opened=False
         self.transcript_revision=0
         self.prefix_audio=None
 
     def mark(self,event,**data):
-        if self.fixture is not None:
+        if self.fixture is not None or (self.diagnostic and len(self.trace)<1000):
             self.trace.append(dict(ms=round(1000*(time.perf_counter()-self.started)),event=event,**data))
 
     def start(self):
@@ -88,26 +114,33 @@ class Session:
                     self.frames.put_nowait(self.fixture[i:i+1280])
                 self.stop.set()
             else:
-                options = dict(samplerate=16000,channels=1,dtype='int16',
-                               blocksize=640, callback=self.callback)
-                try:
-                    api = next(a for a in sd.query_hostapis() if a['name']=='Windows WASAPI')
-                    stream = sd.RawInputStream(device=api['default_input_device'],
-                        extra_settings=sd.WasapiSettings(auto_convert=True),latency='low',**options)
-                except (StopIteration,sd.PortAudioError,ValueError):
-                    stream = sd.RawInputStream(**options)
-                try:
-                    if not self.stop.is_set():
-                        stream.start()
-                        self.signals.ready.emit(self)
-                        if not self.stop.wait(30):
-                            self.abort()
-                            self.signals.error.emit(self,'Time limit reached')
-                        stream.abort()
-                finally:
-                    stream.close()
+                with device_lock:
+                    if self.stop.is_set():
+                        return
+                    index=microphone(self.device)
+                    stream=sd.RawInputStream(device=index,extra_settings=sd.WasapiSettings(auto_convert=True),
+                        latency='low',samplerate=16000,channels=1,dtype='int16',blocksize=640,callback=self.callback)
+                    try:
+                        if not self.stop.is_set():
+                            stream.start()
+                            self.opened=True
+                            self.mark('mic_open')
+                            self.signals.ready.emit(self)
+                            until=time.monotonic()+30
+                            while not self.stop.wait(.07):
+                                if not stream.active:
+                                    raise RuntimeError('Device lost')
+                                if time.monotonic()>=until:
+                                    self.abort()
+                                    self.signals.error.emit(self,'Time limit reached')
+                                    break
+                            stream.abort()
+                    finally:
+                        self.opened=False
+                        stream.close()
         except Exception:
             self.failed = True
+            self.stop.set()
         finally:
             self.mark('capture_end')
             self.done.set()

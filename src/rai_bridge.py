@@ -14,7 +14,8 @@ class Isolated:
         env['PATH']=str(sdk/'deployment')+os.pathsep+os.environ['PATH']
         if self.session.cancel.is_set():
             raise InterruptedError()
-        backend='gemma' if self.session.mode=='rai' else 'stock'
+        choice=self.session.mode if self.session.mode in ('rai','qwen-vl') else self.session.vision_backend
+        backend='gemma' if choice=='rai' else 'stock'
         with subprocess.Popen([rai/'py/python.exe','-u',root/'src/rai_worker.py',backend,'--pipe'],
                               cwd=root,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW) as child:

@@ -6,6 +6,9 @@ from contextlib import contextmanager
 class Pool:
     def __init__(self,seconds=90):
         self.seconds=seconds
+        self.model='qwen3.5:4b'
+        self.context=4096
+        self.asr='asr'
         self.guard=threading.Lock()
         self.serial=threading.Lock()
         self.asr_lock=threading.Lock()
@@ -28,10 +31,18 @@ class Pool:
         finally:
             with self.guard:
                 self.users-=1
-                if not self.users:
+                if not self.users and self.seconds:
                     self.timer=threading.Timer(self.seconds,self.expire)
                     self.timer.daemon=True
                     self.timer.start()
+
+    def configure(self,p):
+        if (self.model,self.context,self.asr)!=(p.planner,p.context,p.final):
+            self.release()
+        self.model,self.context,self.asr=p.planner,p.context,p.final
+        self.seconds=p.standby
+        with self.busy():
+            pass
 
     def expire(self):
         self.release(threading.current_thread())
@@ -55,7 +66,7 @@ class Pool:
             if instance is None:
                 from open_speech import Revision
                 from reconcile import SMALL
-                instance=Revision(SMALL if followup else None)
+                instance=Revision(SMALL if followup or self.asr=='small' else None)
                 with self.guard:
                     if epoch!=self.epoch:
                         raise InterruptedError()
@@ -76,7 +87,7 @@ class Pool:
                         if epoch!=self.epoch:
                             raise InterruptedError()
                         self.engine=starting
-                engine=Engine(on_start=register)
+                engine=Engine(self.model,on_start=register,context=self.context)
             # Startup can outlive a button press or an explicit unload.
             if epoch!=self.epoch or (session and session.cancel.is_set()):
                 raise InterruptedError()

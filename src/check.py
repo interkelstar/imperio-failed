@@ -39,7 +39,7 @@ def test():
     for key in (119,134):
         panel.key(key,True)
         panel.key(key,False)
-        assert not panel.session and 'up' in panel.text.text()
+        assert not panel.session and 'отпущена' in panel.text.text()
     panel.clear()
     start=now()
     panel.model=Model('ru')

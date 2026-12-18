@@ -210,7 +210,11 @@ from semantic import Speculation,execute
 
 def live(s,v,engine,report):
     s.completed=[]
-    s.expires=time.monotonic()+130
+    s.expires=time.monotonic()+getattr(s,'task_timeout',130)
+    if not getattr(s,'observe_early',True):
+        while not s.finished.wait(.05):
+            if s.cancel.is_set() or not v.valid():
+                return
     s.bridge=None
     for _ in range(5):
         s.active_view=v
@@ -239,6 +243,8 @@ def cycle(s,v,engine,report,planner):
         deadline=None
         last_plan=None
         while w.alive():
+            if time.monotonic()>=s.expires:
+                return 'Время задачи истекло'
             time.sleep(.025)
             final=s.finished.is_set()
             speech_version=s.transcript_revision
@@ -253,6 +259,31 @@ def cycle(s,v,engine,report,planner):
                 revision+=1
                 since=time.monotonic()
                 s.mark('correction' if corrected else 'intent',revision=revision,final=final)
+            if final and not done and not corrected and goal and getattr(s,'system_commands',False):
+                from commands import system_target
+                system=system_target(goal)
+                if not system and not s.check_word:
+                    alternative,changed=intent(s.stream_final)
+                    if alternative and not changed:
+                        system=system_target(alternative)
+                if system:
+                    from threading import Event
+                    gate=Event()
+                    epoch,observed,_=w.state
+                    if not epoch:
+                        continue
+                    s.mark('system_review')
+                    report('Review / system',system[1],gate)
+                    until=min(s.expires,time.monotonic()+15)
+                    while w.alive() and time.monotonic()<until:
+                        if gate.wait(.05):
+                            if (not w.alive() or w.state[0]!=epoch or s.goal!=raw
+                                    or s.transcript_revision!=speech_version or w.snapshot()!=observed
+                                    or w.state[0]!=epoch or not w.alive() or time.monotonic()>=until):
+                                return 'Changed before action'
+                            s.signals.system.emit(s,system[0])
+                            return
+                    return 'Review expired'
             if not goal:
                 if final and revision_request(s):
                     s.mark('semantic_correction')
@@ -290,7 +321,7 @@ def cycle(s,v,engine,report,planner):
             clause=parts[done]
             name=target(clause)
             if not final:
-                if (corrected or not name or not s.early_review or time.monotonic()-since<.04
+                if (getattr(s,'review_all',False) or corrected or not name or not s.early_review or time.monotonic()-since<.04
                         or (len(parts)==done+1 and (done>0 or s.quiet<4))):
                     continue
                 if not verifier.agrees(parts[:done+1],revision) or s.stop.is_set():
@@ -300,7 +331,7 @@ def cycle(s,v,engine,report,planner):
                 s.mark('plan',revision=revision,version=version,step=done)
                 last_plan=token
             def valid():
-                return (w.alive() and w.state[0]==version and s.finished.is_set()==final
+                return (time.monotonic()<s.expires and w.alive() and w.state[0]==version and s.finished.is_set()==final
                         and s.transcript_revision==speech_version
                         and (s.goal==raw if final else not s.stop.is_set() and s.draft==raw))
             if not valid():
@@ -341,7 +372,7 @@ def cycle(s,v,engine,report,planner):
                 agreed=clause==parts[done] and not s.check_word and all(
                     clauses(intent(t)[0],False)[:done+1]==parts[:done+1]
                     for t in (s.stream_final,s.beam_final))
-                if final and (effect.review or not agreed):
+                if final and (effect.review or not agreed or getattr(s,'review_all',False)):
                     gate=threading.Event()
                     report('Review / '+effect.kind,effect.label,gate)
                     until=time.monotonic()+15
@@ -379,6 +410,14 @@ def cycle(s,v,engine,report,planner):
                     continue
                 if not valid() or w.snapshot()!=rows or native(v,rows,name)!=match or not valid():
                     continue
+                if getattr(s,'review_all',False):
+                    if not final:
+                        continue
+                    from semantic import review
+                    if not review(s,valid,report,'tab',row['name']):
+                        return 'Review expired'
+                    if not valid() or w.snapshot()!=rows or native(v,rows,name)!=match or not valid():
+                        return 'Changed before action'
                 s.mark('dispatch',revision=revision,version=version,step=done)
                 v.act(row)
                 for _ in range(20):
