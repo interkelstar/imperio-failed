@@ -1,5 +1,7 @@
 # Imperio on Windows · 18 December 2026
 
+See [the unified Live milestone](journeys.md) for the current planning, vision and handoff behavior. Earlier measurements below describe the preceding implementation.
+
 ## Use
 
 Open Run.cmd or the project-local Imperio.lnk. Run Create-Shortcut.ps1 to recreate the shortcut after moving the repository. Startup loads Vosk and, in the main AI modes, prepares Whisper and Qwen with the existing local pool. Two timed launches from Python entry through Qt reported speech ready at 1.132 and 1.145 s and full readiness at 8.847 and 8.644 s. This check uses the real model processes and a separate settings file. It excludes interpreter startup, microphone hardware and first inference on a real request. Standby can unload the AI after 90 seconds, 5 minutes or 15 minutes. A change applies to the next idle interval. The dashboard distinguishes standby from readiness.

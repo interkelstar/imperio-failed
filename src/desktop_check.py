@@ -6,13 +6,14 @@ from perception import View,win32gui as gui,win32process,get_pattern
 from focus import owner
 
 @contextmanager
-def window(kind):
+def window(kind,page=None):
     with tempfile.TemporaryDirectory(prefix='ImperioLab-',ignore_cleanup_errors=True) as folder:
         root=Path(folder)
         nonce=root.name
+        previous=gui.GetForegroundWindow()
         if kind=='browser':
             for title in ('Garden','Travel'):
-                (root/(title+'.html')).write_text('<!doctype html><title>'+title+'</title><h1>'+title+'</h1>'
+                (root/(title+'.html')).write_text(page or '<!doctype html><title>'+title+'</title><h1>'+title+'</h1>'
                     '<label>Filter <input type="text"></label><button onclick="this.textContent=&quot;Expanded&quot;">Details</button>'+
                     ''.join('<p style="font:24px Segoe UI">Exhibit '+str(i)+'</p>' for i in range(80)))
             proc=subprocess.Popen([r'C:\Program Files\Google\Chrome\Application\chrome.exe',
@@ -28,8 +29,21 @@ def window(kind):
             subprocess.Popen(['explorer.exe','/n,',str(root)])
         h=None
         try:
-            for _ in range(120):
+            for attempt in range(120):
                 a=gui.GetForegroundWindow()
+                if attempt==18 and a==previous:
+                    # Only request initial focus on a uniquely owned fixture,
+                    # before starting speech. Never recover focus mid-session.
+                    candidates=[]
+                    def match(handle,_):
+                        if gui.IsWindowVisible(handle) and (
+                                (kind=='browser' and owner(handle)==proc.pid and gui.GetClassName(handle).startswith('Chrome_WidgetWin'))
+                                or (kind=='explorer' and gui.GetClassName(handle)=='CabinetWClass' and nonce in gui.GetWindowText(handle))):
+                            candidates.append(handle)
+                    gui.EnumWindows(match,None)
+                    if len(candidates)==1 and gui.GetForegroundWindow()==previous:
+                        temp=View(candidates[0])
+                        temp.api.ElementFromHandle(temp.hwnd).SetFocus()
                 if a and (owner(a)==proc.pid if kind=='browser' else
                           gui.GetClassName(a)=='CabinetWClass' and nonce in gui.GetWindowText(a)):
                     h=a

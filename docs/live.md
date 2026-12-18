@@ -1,12 +1,14 @@
 # Active-session prototype · 18 December 2026
 
+See [the unified Live milestone](journeys.md) for the current planning, vision and handoff behavior. Earlier measurements below describe the preceding implementation.
+
 [Trace viewer](live-timeline.html) · [Event data](live-events.csv) · [Outcomes and transcripts](live-results.json) · [Prior-art review](realtime-research.md) · [AMD](rai.md)
 
 This report describes the original native-tab experiment. See [desktop extensions](desktop.md) for the current browser, scrolling and approval policy.
 
 ## Try it locally
 
-1. Open Run.cmd. Right-click the tray icon. Choose Russian, **Live · navigation and scrolling**, and **Warm up AI**. Wait for Ready. Leave **Review navigation while speaking** checked.
+1. Open Run.cmd. Right-click the tray icon. Choose Russian, **Live · local assistant**, and **Warm up AI**. Wait for Ready. Leave **Review navigation while speaking** checked.
 2. Start a disposable window from the repository root in PowerShell.
 
 ```powershell

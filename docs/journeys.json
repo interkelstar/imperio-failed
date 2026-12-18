@@ -1,0 +1,6013 @@
+[
+  {
+    "case": "lab",
+    "phrase": "Мне хотелось бы зайти в настройки и включить звуковые эффекты",
+    "heard": "Мне хотелось бы зайти в настройке и включить звуковые эффекты.",
+    "stream": "мне хотелось бы зайти в настройки и включить звуковые эффекты",
+    "scripted": [
+      "Preferences",
+      "Sound effects"
+    ],
+    "final": [
+      "Sound effects"
+    ],
+    "result": [
+      "No safe unique target"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 27,
+        "event": "ui",
+        "version": 1,
+        "count": 11,
+        "pixels": false
+      },
+      {
+        "ms": 33,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 109,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 203,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 324,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 484,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 683,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 948,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 973,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 998,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1288,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1342,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1353,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1557,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 2
+      },
+      {
+        "ms": 1626,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1626,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1634,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1755,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1763,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1849,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1862,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1864,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1936,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1941,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 1960,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2302,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2545,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2552,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2646,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2834,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 2858,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 2910,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 8
+      },
+      {
+        "ms": 2936,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2961,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2984,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3066,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 3089,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 3136,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 3140,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 3325,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3494,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 3500,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 3617,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 3627,
+        "event": "intent",
+        "revision": 13,
+        "final": false
+      },
+      {
+        "ms": 3677,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4011,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4240,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4265,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4266,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 13
+      },
+      {
+        "ms": 4281,
+        "event": "capture_end"
+      },
+      {
+        "ms": 4339,
+        "event": "revision_start"
+      },
+      {
+        "ms": 4362,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4491,
+        "event": "revision_end"
+      },
+      {
+        "ms": 4498,
+        "event": "intent",
+        "revision": 14,
+        "final": true
+      },
+      {
+        "ms": 4498,
+        "event": "plan",
+        "revision": 14,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 4520,
+        "event": "task_loop"
+      },
+      {
+        "ms": 4706,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5047,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5388,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5610,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 5613,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 5614,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 13
+      },
+      {
+        "ms": 5736,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6076,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6424,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6766,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6941,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 6941,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6983,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 7111,
+        "event": "ui",
+        "version": 2,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 7152,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 7152,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 7152,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 7152,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 13
+      },
+      {
+        "ms": 7191,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7295,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7423,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7588,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7791,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8056,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8400,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8516,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 8516,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "ON"
+      },
+      {
+        "ms": 8554,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 2
+      },
+      {
+        "ms": 8643,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 8643,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 8745,
+        "event": "ui",
+        "version": 3,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 8765,
+        "event": "stale_plan",
+        "version": 2
+      },
+      {
+        "ms": 8765,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 13
+      },
+      {
+        "ms": 8823,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8914,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9041,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9194,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9403,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9686,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10025,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10364,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10707,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11051,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11217,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 11217,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "NONE"
+      }
+    ]
+  },
+  {
+    "case": "new",
+    "phrase": "Хочу видеть сетку, загляни в параметры и активируй её",
+    "heard": "Хочу видеть сетку, загляни в параметры и активирую ее.",
+    "stream": "хочу увидеть сетку загляни в параметры и активируй её",
+    "scripted": [
+      "Preferences",
+      "Show grid"
+    ],
+    "final": [
+      "Show grid"
+    ],
+    "result": [
+      "Проверено шагов: 2 · проверьте итог"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 1,
+        "event": "capture_start"
+      },
+      {
+        "ms": 41,
+        "event": "ui",
+        "version": 1,
+        "count": 11,
+        "pixels": false
+      },
+      {
+        "ms": 45,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 111,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 200,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 325,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 477,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 687,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 847,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 861,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 947,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1280,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1295,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1298,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1342,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1349,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1461,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1478,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1492,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1503,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1635,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1708,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 5
+      },
+      {
+        "ms": 1976,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2215,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 2218,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2288,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2295,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2311,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2658,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2897,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 2901,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2909,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2999,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3112,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 3112,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 8
+      },
+      {
+        "ms": 3347,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3383,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3397,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 3688,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4032,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4196,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 4211,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 4244,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 4262,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 4374,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4414,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4453,
+        "event": "capture_end"
+      },
+      {
+        "ms": 4506,
+        "event": "revision_start"
+      },
+      {
+        "ms": 4653,
+        "event": "revision_end"
+      },
+      {
+        "ms": 4668,
+        "event": "intent",
+        "revision": 13,
+        "final": true
+      },
+      {
+        "ms": 4668,
+        "event": "plan",
+        "revision": 13,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 4680,
+        "event": "task_loop"
+      },
+      {
+        "ms": 4680,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4681,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 11
+      },
+      {
+        "ms": 4714,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5055,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5390,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5726,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5967,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 5967,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6005,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 6068,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6173,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6173,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 6412,
+        "event": "ui",
+        "version": 2,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 6415,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 6416,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 11
+      },
+      {
+        "ms": 6495,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6604,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6728,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6893,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7098,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7360,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7702,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7784,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 7784,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "ON"
+      },
+      {
+        "ms": 7826,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 2
+      },
+      {
+        "ms": 7916,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 7916,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 8047,
+        "event": "ui",
+        "version": 3,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 8077,
+        "event": "stale_plan",
+        "version": 2
+      },
+      {
+        "ms": 8078,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 11
+      },
+      {
+        "ms": 8138,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8238,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8369,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8525,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8729,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9012,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9303,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 9304,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "DONE"
+      }
+    ]
+  },
+  {
+    "case": "holdout",
+    "phrase": "В параметрах программы мне нужен ночной режим",
+    "heard": "В параметрах программы мне нужен ночной режим.",
+    "stream": "в параметрах программы мне нужен ночной режим",
+    "scripted": [
+      "Preferences",
+      "Night theme"
+    ],
+    "final": [
+      "Night theme"
+    ],
+    "result": [
+      "Проверено шагов: 2 · проверьте итог"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 37,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 38,
+        "event": "ui",
+        "version": 1,
+        "count": 11,
+        "pixels": false
+      },
+      {
+        "ms": 123,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 216,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 348,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 499,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 699,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 965,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1102,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1105,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1306,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1619,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1639,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1649,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1845,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 2
+      },
+      {
+        "ms": 1855,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1870,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1994,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2195,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2202,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 2332,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2681,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2910,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2916,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 3038,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3041,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3050,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 3292,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3302,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 3360,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3388,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3487,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3511,
+        "event": "intent",
+        "revision": 8,
+        "final": true
+      },
+      {
+        "ms": 3511,
+        "event": "plan",
+        "revision": 8,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 3524,
+        "event": "task_loop"
+      },
+      {
+        "ms": 3524,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 3525,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 6
+      },
+      {
+        "ms": 3735,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4072,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4416,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4757,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5105,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5107,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 5107,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 5138,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 5306,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 5306,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 5457,
+        "event": "ui",
+        "version": 2,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 5468,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 5468,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 6
+      },
+      {
+        "ms": 5538,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5633,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5752,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5913,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6127,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6406,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6752,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6848,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 6848,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "ON"
+      },
+      {
+        "ms": 6884,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 2
+      },
+      {
+        "ms": 6973,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 6973,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 7089,
+        "event": "ui",
+        "version": 3,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 7093,
+        "event": "stale_plan",
+        "version": 2
+      },
+      {
+        "ms": 7094,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 6
+      },
+      {
+        "ms": 7173,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 7283,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 7403,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 7556,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 7763,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8039,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8303,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 8303,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "DONE"
+      }
+    ]
+  },
+  {
+    "case": "revise",
+    "phrase": "Зайди в параметры и включи звук, хотя нет, лучше включи сетку",
+    "heard": "зайди в параметре и включи звук, хотя нет лучше включи сетку.",
+    "stream": "зайди в параметры и включи звук хотя нет лучше включи сетку",
+    "scripted": [
+      "Preferences",
+      "Show grid"
+    ],
+    "final": [
+      "Show grid"
+    ],
+    "result": [
+      "Состояние подтверждено · Show grid"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 18,
+        "event": "capture_start"
+      },
+      {
+        "ms": 55,
+        "event": "ui",
+        "version": 1,
+        "count": 11,
+        "pixels": false
+      },
+      {
+        "ms": 61,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 128,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 218,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 347,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 502,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 710,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 873,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 876,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 969,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1327,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1512,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1514,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1638,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1642,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1664,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1845,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 3
+      },
+      {
+        "ms": 2009,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2131,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2151,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 2232,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2252,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 2348,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2697,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3033,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3209,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3228,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 3376,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3524,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 3534,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 3713,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4061,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4279,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4399,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4594,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 4606,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 4737,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5088,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5200,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 5216,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 5428,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5551,
+        "event": "capture_end"
+      },
+      {
+        "ms": 5562,
+        "event": "partial",
+        "words": 11
+      },
+      {
+        "ms": 5597,
+        "event": "revision_start"
+      },
+      {
+        "ms": 5773,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5818,
+        "event": "revision_end"
+      },
+      {
+        "ms": 5826,
+        "event": "intent",
+        "revision": 11,
+        "final": true
+      },
+      {
+        "ms": 5826,
+        "event": "semantic_correction"
+      },
+      {
+        "ms": 5826,
+        "event": "task_loop"
+      },
+      {
+        "ms": 5826,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 5828,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 10
+      },
+      {
+        "ms": 6114,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6453,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6798,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7144,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7483,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7831,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8174,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8281,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 8281,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 8318,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 8486,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 8486,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 8509,
+        "event": "ui",
+        "version": 2,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 8526,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 8527,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 10
+      },
+      {
+        "ms": 8597,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8697,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8830,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8992,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9204,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9478,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9815,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9897,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 9897,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "ON"
+      },
+      {
+        "ms": 9943,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 2
+      },
+      {
+        "ms": 10031,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 10031,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 10153,
+        "event": "ui",
+        "version": 3,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 10192,
+        "event": "stale_plan",
+        "version": 2
+      },
+      {
+        "ms": 10193,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 10
+      },
+      {
+        "ms": 10235,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10330,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10449,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10605,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10804,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11082,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11432,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11785,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 12126,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 12461,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 12812,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 13163,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 13513,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 13805,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 13806,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "ON"
+      }
+    ]
+  },
+  {
+    "case": "follow",
+    "phrase": "Please go into preferences and enable sound effects",
+    "heard": "In that same section turn on the grid.",
+    "stream": "in that same section turn on the grid",
+    "scripted": [
+      "Preferences",
+      "Show grid"
+    ],
+    "final": [
+      "Show grid"
+    ],
+    "result": [
+      "Состояние подтверждено · Show grid"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 25,
+        "event": "ui",
+        "version": 1,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 34,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 101,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 198,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 321,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 475,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 583,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 595,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 679,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 919,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 925,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 943,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1130,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 2
+      },
+      {
+        "ms": 1271,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1283,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1293,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1633,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1712,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1716,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1823,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1844,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1872,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 1895,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 1974,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2216,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2227,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2325,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2502,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 2508,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 2508,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 7
+      },
+      {
+        "ms": 2675,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2848,
+        "event": "capture_end"
+      },
+      {
+        "ms": 2911,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3021,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3032,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3044,
+        "event": "intent",
+        "revision": 9,
+        "final": true
+      },
+      {
+        "ms": 3044,
+        "event": "plan",
+        "revision": 9,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 3062,
+        "event": "task_loop"
+      },
+      {
+        "ms": 3381,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3724,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3892,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 3892,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "ON"
+      },
+      {
+        "ms": 3928,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 1
+      },
+      {
+        "ms": 4013,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 4013,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 4063,
+        "event": "ui",
+        "version": 2,
+        "count": 15,
+        "pixels": false
+      },
+      {
+        "ms": 4095,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4095,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 7
+      },
+      {
+        "ms": 4150,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4257,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4380,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4540,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4755,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5021,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5362,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5709,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6061,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6406,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 6761,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7106,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7450,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7788,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8133,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8146,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 8146,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "ON"
+      }
+    ],
+    "before_interruption": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 32,
+        "event": "ui",
+        "version": 1,
+        "count": 11,
+        "pixels": false
+      },
+      {
+        "ms": 39,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 111,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 200,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 331,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 507,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 717,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 866,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 877,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 993,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1181,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1184,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1347,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1357,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1365,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1383,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1390,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1595,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 4
+      },
+      {
+        "ms": 1629,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1646,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1681,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1929,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1951,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2028,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2177,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2180,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2323,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2333,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2367,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2481,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2486,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 2711,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2781,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2792,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 3052,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3184,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 3200,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 3399,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3734,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3921,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3928,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 3974,
+        "event": "revision_start"
+      },
+      {
+        "ms": 4081,
+        "event": "revision_end"
+      },
+      {
+        "ms": 4082,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4090,
+        "event": "intent",
+        "revision": 13,
+        "final": true
+      },
+      {
+        "ms": 4090,
+        "event": "plan",
+        "revision": 13,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 4110,
+        "event": "task_loop"
+      },
+      {
+        "ms": 4110,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4111,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 11
+      },
+      {
+        "ms": 4417,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4764,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5102,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5450,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 5450,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 5459,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5494,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 5660,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 5660,
+        "event": "effect_observed"
+      }
+    ]
+  },
+  {
+    "case": "child",
+    "phrase": "Go into playback and enable captions",
+    "heard": "Go into playback and enable captions.",
+    "stream": "go into play back and enable captions",
+    "scripted": [
+      "Playback",
+      "Продолжить в новом окне на переднем плане?",
+      "Captions"
+    ],
+    "final": [
+      "Captions"
+    ],
+    "result": [
+      "Проверено шагов: 2 · проверьте итог"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 28,
+        "event": "ui",
+        "version": 1,
+        "count": 10,
+        "pixels": false
+      },
+      {
+        "ms": 35,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 103,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 197,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 319,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 479,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 679,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 802,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 824,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 951,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1104,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1129,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1259,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1281,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1296,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1484,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 3
+      },
+      {
+        "ms": 1489,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1509,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1624,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1636,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1645,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1783,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1788,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 1883,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1889,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 1985,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2329,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2417,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2425,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2669,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3016,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3108,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3171,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3281,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3295,
+        "event": "intent",
+        "revision": 10,
+        "final": true
+      },
+      {
+        "ms": 3295,
+        "event": "plan",
+        "revision": 10,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 3311,
+        "event": "task_loop"
+      },
+      {
+        "ms": 3357,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3693,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4031,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4036,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4039,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4040,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 4380,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4729,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5074,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5427,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5763,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6112,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6452,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6492,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 6492,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6524,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 6789,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6997,
+        "event": "handoff"
+      },
+      {
+        "ms": 7001,
+        "event": "task_loop"
+      },
+      {
+        "ms": 7019,
+        "event": "ui",
+        "version": 1,
+        "count": 10,
+        "pixels": false
+      },
+      {
+        "ms": 7062,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 7092,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7184,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7305,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7464,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7666,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7932,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8270,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8401,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 8401,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "ON"
+      },
+      {
+        "ms": 8434,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 1
+      },
+      {
+        "ms": 8519,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 8519,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 8614,
+        "event": "ui",
+        "version": 2,
+        "count": 10,
+        "pixels": false
+      },
+      {
+        "ms": 8641,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 8642,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 8694,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8785,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8912,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9065,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9266,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9533,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9825,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 9825,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "DONE"
+      }
+    ]
+  },
+  {
+    "case": "dialog",
+    "phrase": "Go into playback and enable captions",
+    "heard": "Go into playback and enable captions.",
+    "stream": "go into play back and enable captions",
+    "scripted": [
+      "Playback",
+      "Продолжить в новом окне на переднем плане?",
+      "Captions"
+    ],
+    "final": [
+      "Captions"
+    ],
+    "result": [
+      "Проверено шагов: 2 · проверьте итог"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 30,
+        "event": "ui",
+        "version": 1,
+        "count": 10,
+        "pixels": false
+      },
+      {
+        "ms": 35,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 99,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 194,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 314,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 467,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 674,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 804,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 824,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 943,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1109,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1128,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1266,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1280,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1285,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1486,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 3
+      },
+      {
+        "ms": 1510,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1511,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1632,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1635,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1639,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1780,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1791,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 1888,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1893,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 1983,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2321,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2423,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2427,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2663,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2782,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 2785,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 2837,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 8
+      },
+      {
+        "ms": 3014,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3106,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3168,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3270,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3295,
+        "event": "intent",
+        "revision": 10,
+        "final": true
+      },
+      {
+        "ms": 3295,
+        "event": "plan",
+        "revision": 10,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 3308,
+        "event": "task_loop"
+      },
+      {
+        "ms": 3350,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3694,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4040,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4135,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4158,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4159,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 4382,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4725,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5073,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5413,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5434,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 5434,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 5467,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 1
+      },
+      {
+        "ms": 5627,
+        "event": "handoff"
+      },
+      {
+        "ms": 5629,
+        "event": "task_loop"
+      },
+      {
+        "ms": 5643,
+        "event": "ui",
+        "version": 1,
+        "count": 8,
+        "pixels": false
+      },
+      {
+        "ms": 5690,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 5717,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5812,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5938,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6093,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6295,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6558,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6900,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6979,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 6979,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "ON"
+      },
+      {
+        "ms": 7011,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 1
+      },
+      {
+        "ms": 7096,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 7096,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 7246,
+        "event": "ui",
+        "version": 2,
+        "count": 8,
+        "pixels": false
+      },
+      {
+        "ms": 7258,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 7259,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 8
+      },
+      {
+        "ms": 7342,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7442,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7562,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7716,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 7928,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8193,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8484,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 8484,
+        "event": "semantic_use",
+        "version": 2,
+        "operation": "DONE"
+      }
+    ]
+  },
+  {
+    "case": "tabs",
+    "phrase": "Open calendar and then open map and then open notes and then open home and then open calendar",
+    "heard": "Open Calendar and then Open Map and then Open Notes and then Open Home and then Open Calendar.",
+    "stream": "open calendar and then open map and then open notes and then open home and then open calendar",
+    "scripted": [],
+    "final": [
+      "Calendar"
+    ],
+    "result": [
+      "Verified 5 changes"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 2,
+        "event": "capture_start"
+      },
+      {
+        "ms": 33,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 48,
+        "event": "ui",
+        "version": 1,
+        "count": 12,
+        "pixels": false
+      },
+      {
+        "ms": 153,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 271,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 434,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 606,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 834,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1145,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1203,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1213,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1267,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1289,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1341,
+        "event": "prefix_start",
+        "revision": 3
+      },
+      {
+        "ms": 1471,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1494,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1499,
+        "event": "prefix_end",
+        "revision": 3
+      },
+      {
+        "ms": 1521,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1544,
+        "event": "plan",
+        "revision": 4,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1610,
+        "event": "dispatch",
+        "revision": 4,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1710,
+        "event": "verified",
+        "step": 1,
+        "version": 1
+      },
+      {
+        "ms": 1827,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1838,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1895,
+        "event": "ui",
+        "version": 2,
+        "count": 14,
+        "pixels": false
+      },
+      {
+        "ms": 2006,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2124,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2133,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2139,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2144,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 2168,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2169,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2227,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2245,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2282,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2297,
+        "event": "prefix_start",
+        "revision": 8
+      },
+      {
+        "ms": 2396,
+        "event": "prefix_end",
+        "revision": 8
+      },
+      {
+        "ms": 2399,
+        "event": "plan",
+        "revision": 8,
+        "version": 2,
+        "step": 1
+      },
+      {
+        "ms": 2431,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2470,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2490,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2520,
+        "event": "plan",
+        "revision": 9,
+        "version": 2,
+        "step": 1
+      },
+      {
+        "ms": 2598,
+        "event": "dispatch",
+        "revision": 9,
+        "version": 2,
+        "step": 1
+      },
+      {
+        "ms": 2689,
+        "event": "verified",
+        "step": 2,
+        "version": 2
+      },
+      {
+        "ms": 2706,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 2714,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 2734,
+        "event": "ui",
+        "version": 3,
+        "count": 14,
+        "pixels": false
+      },
+      {
+        "ms": 2833,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 2958,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3107,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3137,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 3147,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 3191,
+        "event": "partial",
+        "words": 11
+      },
+      {
+        "ms": 3198,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 3250,
+        "event": "prefix_start",
+        "revision": 12
+      },
+      {
+        "ms": 3329,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3366,
+        "event": "prefix_end",
+        "revision": 12
+      },
+      {
+        "ms": 3380,
+        "event": "plan",
+        "revision": 12,
+        "version": 3,
+        "step": 2
+      },
+      {
+        "ms": 3420,
+        "event": "partial",
+        "words": 12
+      },
+      {
+        "ms": 3464,
+        "event": "intent",
+        "revision": 13,
+        "final": false
+      },
+      {
+        "ms": 3517,
+        "event": "plan",
+        "revision": 13,
+        "version": 3,
+        "step": 2
+      },
+      {
+        "ms": 3602,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3642,
+        "event": "dispatch",
+        "revision": 13,
+        "version": 3,
+        "step": 2
+      },
+      {
+        "ms": 3734,
+        "event": "verified",
+        "step": 3,
+        "version": 3
+      },
+      {
+        "ms": 3749,
+        "event": "partial",
+        "words": 13
+      },
+      {
+        "ms": 3759,
+        "event": "intent",
+        "revision": 14,
+        "final": false
+      },
+      {
+        "ms": 3778,
+        "event": "partial",
+        "words": 13
+      },
+      {
+        "ms": 3785,
+        "event": "intent",
+        "revision": 15,
+        "final": false
+      },
+      {
+        "ms": 3901,
+        "event": "ui",
+        "version": 4,
+        "count": 13,
+        "pixels": false
+      },
+      {
+        "ms": 4011,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 4033,
+        "event": "partial",
+        "words": 14
+      },
+      {
+        "ms": 4040,
+        "event": "intent",
+        "revision": 16,
+        "final": false
+      },
+      {
+        "ms": 4138,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 4139,
+        "event": "partial",
+        "words": 15
+      },
+      {
+        "ms": 4143,
+        "event": "intent",
+        "revision": 17,
+        "final": false
+      },
+      {
+        "ms": 4194,
+        "event": "prefix_start",
+        "revision": 17
+      },
+      {
+        "ms": 4311,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 4338,
+        "event": "partial",
+        "words": 16
+      },
+      {
+        "ms": 4347,
+        "event": "intent",
+        "revision": 18,
+        "final": false
+      },
+      {
+        "ms": 4354,
+        "event": "prefix_end",
+        "revision": 17
+      },
+      {
+        "ms": 4398,
+        "event": "plan",
+        "revision": 18,
+        "version": 4,
+        "step": 3
+      },
+      {
+        "ms": 4480,
+        "event": "dispatch",
+        "revision": 18,
+        "version": 4,
+        "step": 3
+      },
+      {
+        "ms": 4522,
+        "event": "ui",
+        "version": 5,
+        "count": 12,
+        "pixels": false
+      },
+      {
+        "ms": 4560,
+        "event": "verified",
+        "step": 4,
+        "version": 5
+      },
+      {
+        "ms": 4620,
+        "event": "partial",
+        "words": 17
+      },
+      {
+        "ms": 4621,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 4636,
+        "event": "intent",
+        "revision": 19,
+        "final": false
+      },
+      {
+        "ms": 4731,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 4876,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 5059,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 5271,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 5280,
+        "event": "partial",
+        "words": 18
+      },
+      {
+        "ms": 5298,
+        "event": "intent",
+        "revision": 20,
+        "final": false
+      },
+      {
+        "ms": 5555,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 5818,
+        "event": "capture_end"
+      },
+      {
+        "ms": 5895,
+        "event": "revision_start"
+      },
+      {
+        "ms": 5926,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 6055,
+        "event": "revision_end"
+      },
+      {
+        "ms": 6066,
+        "event": "intent",
+        "revision": 21,
+        "final": true
+      },
+      {
+        "ms": 6066,
+        "event": "plan",
+        "revision": 21,
+        "version": 5,
+        "step": 4
+      },
+      {
+        "ms": 6132,
+        "event": "dispatch",
+        "revision": 21,
+        "version": 5,
+        "step": 4
+      },
+      {
+        "ms": 6218,
+        "event": "verified",
+        "step": 5,
+        "version": 5
+      }
+    ]
+  },
+  {
+    "case": "edit",
+    "phrase": "Open calendar and then open map, actually open notes and then open home",
+    "heard": "Open calendar and then open map, actually open notes and then open home.",
+    "stream": "open calendar and then open map actually open notes and then open home",
+    "scripted": [],
+    "final": [
+      "Home"
+    ],
+    "result": [
+      "Correction verified"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 20,
+        "event": "capture_start"
+      },
+      {
+        "ms": 67,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 90,
+        "event": "ui",
+        "version": 1,
+        "count": 12,
+        "pixels": false
+      },
+      {
+        "ms": 186,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 300,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 457,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 634,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 850,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1141,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1234,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1236,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1282,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1287,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1338,
+        "event": "prefix_start",
+        "revision": 3
+      },
+      {
+        "ms": 1476,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1483,
+        "event": "prefix_end",
+        "revision": 3
+      },
+      {
+        "ms": 1493,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1505,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1544,
+        "event": "plan",
+        "revision": 4,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1608,
+        "event": "dispatch",
+        "revision": 4,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 1694,
+        "event": "verified",
+        "step": 1,
+        "version": 1
+      },
+      {
+        "ms": 1843,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1847,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1879,
+        "event": "ui",
+        "version": 2,
+        "count": 14,
+        "pixels": false
+      },
+      {
+        "ms": 1991,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2115,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2128,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2152,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 2203,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2228,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2265,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2323,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2332,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2456,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2691,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 2991,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3074,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3099,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 3358,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3415,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 3430,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 3433,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3455,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 3509,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 3531,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 3728,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 3757,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 3759,
+        "event": "correction",
+        "revision": 13,
+        "final": false
+      },
+      {
+        "ms": 3870,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 3886,
+        "event": "correction",
+        "revision": 14,
+        "final": false
+      },
+      {
+        "ms": 4042,
+        "event": "partial",
+        "words": 11
+      },
+      {
+        "ms": 4065,
+        "event": "correction",
+        "revision": 15,
+        "final": false
+      },
+      {
+        "ms": 4089,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4398,
+        "event": "partial",
+        "words": 12
+      },
+      {
+        "ms": 4423,
+        "event": "correction",
+        "revision": 16,
+        "final": false
+      },
+      {
+        "ms": 4463,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 4729,
+        "event": "partial",
+        "words": 13
+      },
+      {
+        "ms": 4752,
+        "event": "correction",
+        "revision": 17,
+        "final": false
+      },
+      {
+        "ms": 4839,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5217,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5267,
+        "event": "capture_end"
+      },
+      {
+        "ms": 5337,
+        "event": "revision_start"
+      },
+      {
+        "ms": 5497,
+        "event": "revision_end"
+      },
+      {
+        "ms": 5520,
+        "event": "correction",
+        "revision": 18,
+        "final": true
+      },
+      {
+        "ms": 5520,
+        "event": "plan",
+        "revision": 18,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 5602,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 5641,
+        "event": "dispatch",
+        "revision": 18,
+        "version": 2,
+        "step": 0
+      },
+      {
+        "ms": 5723,
+        "event": "verified",
+        "step": 1,
+        "version": 2
+      },
+      {
+        "ms": 5748,
+        "event": "plan",
+        "revision": 18,
+        "version": 2,
+        "step": 1
+      },
+      {
+        "ms": 5968,
+        "event": "ui",
+        "version": 3,
+        "count": 13,
+        "pixels": false
+      },
+      {
+        "ms": 6028,
+        "event": "plan",
+        "revision": 18,
+        "version": 3,
+        "step": 1
+      },
+      {
+        "ms": 6061,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 6139,
+        "event": "dispatch",
+        "revision": 18,
+        "version": 3,
+        "step": 1
+      },
+      {
+        "ms": 6176,
+        "event": "ui",
+        "version": 4,
+        "count": 12,
+        "pixels": false
+      },
+      {
+        "ms": 6215,
+        "event": "verified",
+        "step": 2,
+        "version": 4
+      },
+      {
+        "ms": 6264,
+        "event": "unchanged",
+        "version": 4
+      }
+    ]
+  },
+  {
+    "case": "image",
+    "phrase": "Скажи пожалуйста какой вариант здесь самый дешёвый и сколько он стоит",
+    "heard": "Скажите, пожалуйста, какой вариант здесь самый дешевый, и сколько он стоит?",
+    "stream": "скажи пожалуйста какой вариант здесь самый дешёвый и сколько он стоит",
+    "scripted": [],
+    "final": [],
+    "result": [
+      "Самый дешевый вариант — Harbor, он стоит $12."
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 1,
+        "event": "capture_start"
+      },
+      {
+        "ms": 29,
+        "event": "ui",
+        "version": 1,
+        "count": 7,
+        "pixels": false
+      },
+      {
+        "ms": 37,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 102,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 191,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 317,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 471,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 675,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 945,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1100,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1102,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1289,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1635,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1818,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1841,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1980,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2045,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 2
+      },
+      {
+        "ms": 2321,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2332,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 2352,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 2666,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2722,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 2734,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 3011,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3066,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 3089,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 3177,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3191,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 3351,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3407,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3423,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 3487,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 3501,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 3693,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4041,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4126,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 4141,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 4265,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4328,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 4344,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 4376,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 4378,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4395,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 4581,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 4599,
+        "event": "intent",
+        "revision": 13,
+        "final": false
+      },
+      {
+        "ms": 4613,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 4624,
+        "event": "intent",
+        "revision": 14,
+        "final": false
+      },
+      {
+        "ms": 4708,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4827,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4828,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 13
+      },
+      {
+        "ms": 4951,
+        "event": "partial",
+        "words": 11
+      },
+      {
+        "ms": 4955,
+        "event": "intent",
+        "revision": 15,
+        "final": false
+      },
+      {
+        "ms": 5043,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5375,
+        "event": "capture_end"
+      },
+      {
+        "ms": 5386,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5424,
+        "event": "revision_start"
+      },
+      {
+        "ms": 5599,
+        "event": "revision_end"
+      },
+      {
+        "ms": 5617,
+        "event": "intent",
+        "revision": 16,
+        "final": true
+      },
+      {
+        "ms": 5617,
+        "event": "plan",
+        "revision": 16,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 5629,
+        "event": "task_loop"
+      },
+      {
+        "ms": 5729,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6018,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 6033,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 6034,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 14
+      },
+      {
+        "ms": 6073,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6416,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6757,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7102,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7445,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7789,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8131,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 8262,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 8263,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "VISION"
+      },
+      {
+        "ms": 8505,
+        "event": "ui",
+        "version": 2,
+        "count": 7,
+        "pixels": true
+      },
+      {
+        "ms": 8559,
+        "event": "vision_start",
+        "version": 2
+      },
+      {
+        "ms": 8615,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8734,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 8904,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9102,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9337,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 9638,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 10018,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 10404,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 10787,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 11167,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 11530,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 11758,
+        "event": "vision_end"
+      }
+    ]
+  },
+  {
+    "case": "chrome",
+    "phrase": "Please bring up the reading aids and turn on line numbers",
+    "heard": "Please bring up the reading aids and turn online numbers.",
+    "scripted": [
+      "Reading aids",
+      "Line numbers"
+    ],
+    "final": [
+      "Line numbers"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 19,
+        "event": "capture_start"
+      },
+      {
+        "ms": 67,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 105,
+        "event": "ui",
+        "version": 1,
+        "count": 23,
+        "pixels": false
+      },
+      {
+        "ms": 217,
+        "event": "ui",
+        "version": 2,
+        "count": 28,
+        "pixels": false
+      },
+      {
+        "ms": 334,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 463,
+        "event": "unchanged",
+        "version": 2
+      },
+      {
+        "ms": 618,
+        "event": "ui",
+        "version": 3,
+        "count": 29,
+        "pixels": false
+      },
+      {
+        "ms": 742,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 799,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 808,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 867,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1021,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1123,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1138,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1212,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1237,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1240,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1445,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": true,
+        "revision": 3
+      },
+      {
+        "ms": 1452,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1643,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1650,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1776,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 1849,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1853,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1958,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 1981,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2013,
+        "event": "partial",
+        "words": 7
+      },
+      {
+        "ms": 2031,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2161,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 2340,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2363,
+        "event": "intent",
+        "revision": 9,
+        "final": false
+      },
+      {
+        "ms": 2514,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 2516,
+        "event": "intent",
+        "revision": 10,
+        "final": false
+      },
+      {
+        "ms": 2529,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 2574,
+        "event": "partial",
+        "words": 8
+      },
+      {
+        "ms": 2593,
+        "event": "intent",
+        "revision": 11,
+        "final": false
+      },
+      {
+        "ms": 2807,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 2822,
+        "event": "intent",
+        "revision": 12,
+        "final": false
+      },
+      {
+        "ms": 2854,
+        "event": "partial",
+        "words": 9
+      },
+      {
+        "ms": 2873,
+        "event": "intent",
+        "revision": 13,
+        "final": false
+      },
+      {
+        "ms": 2912,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 2913,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": true
+      },
+      {
+        "ms": 2991,
+        "event": "partial",
+        "words": 10
+      },
+      {
+        "ms": 3000,
+        "event": "intent",
+        "revision": 14,
+        "final": false
+      },
+      {
+        "ms": 3085,
+        "event": "partial",
+        "words": 11
+      },
+      {
+        "ms": 3101,
+        "event": "intent",
+        "revision": 15,
+        "final": false
+      },
+      {
+        "ms": 3280,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3304,
+        "event": "stale_plan",
+        "version": 3
+      },
+      {
+        "ms": 3304,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": true,
+        "revision": 14
+      },
+      {
+        "ms": 3667,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 3918,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3971,
+        "event": "revision_start"
+      },
+      {
+        "ms": 4077,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 4155,
+        "event": "revision_end"
+      },
+      {
+        "ms": 4172,
+        "event": "intent",
+        "revision": 16,
+        "final": true
+      },
+      {
+        "ms": 4173,
+        "event": "plan",
+        "revision": 16,
+        "version": 3,
+        "step": 0
+      },
+      {
+        "ms": 4232,
+        "event": "task_loop"
+      },
+      {
+        "ms": 4442,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 4774,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": true
+      },
+      {
+        "ms": 4798,
+        "event": "stale_plan",
+        "version": 3
+      },
+      {
+        "ms": 4799,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 14
+      },
+      {
+        "ms": 4840,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 5221,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 5619,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 5990,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 6285,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 6285,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6379,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 6421,
+        "event": "reviewed_dispatch",
+        "operation": "OPEN",
+        "version": 3
+      },
+      {
+        "ms": 6679,
+        "event": "verified",
+        "operation": "OPEN"
+      },
+      {
+        "ms": 6679,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 6739,
+        "event": "ui",
+        "version": 4,
+        "count": 32,
+        "pixels": false
+      },
+      {
+        "ms": 6760,
+        "event": "stale_plan",
+        "version": 3
+      },
+      {
+        "ms": 6761,
+        "event": "semantic_start",
+        "version": 4,
+        "partial": false,
+        "revision": 14
+      },
+      {
+        "ms": 6863,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 7010,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 7178,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 7379,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 7628,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 7930,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 8241,
+        "event": "semantic_end",
+        "version": 4,
+        "partial": false
+      },
+      {
+        "ms": 8241,
+        "event": "semantic_use",
+        "version": 4,
+        "operation": "ON"
+      },
+      {
+        "ms": 8338,
+        "event": "unchanged",
+        "version": 4
+      },
+      {
+        "ms": 8378,
+        "event": "reviewed_dispatch",
+        "operation": "ON",
+        "version": 4
+      },
+      {
+        "ms": 8496,
+        "event": "verified",
+        "operation": "ON"
+      },
+      {
+        "ms": 8496,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 8723,
+        "event": "ui",
+        "version": 5,
+        "count": 32,
+        "pixels": false
+      },
+      {
+        "ms": 8740,
+        "event": "stale_plan",
+        "version": 4
+      },
+      {
+        "ms": 8741,
+        "event": "semantic_start",
+        "version": 5,
+        "partial": false,
+        "revision": 14
+      },
+      {
+        "ms": 8854,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 8995,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 9169,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 9369,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 9612,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 9909,
+        "event": "unchanged",
+        "version": 5
+      },
+      {
+        "ms": 10078,
+        "event": "semantic_end",
+        "version": 5,
+        "partial": false
+      },
+      {
+        "ms": 10078,
+        "event": "semantic_use",
+        "version": 5,
+        "operation": "DONE"
+      }
+    ]
+  },
+  {
+    "case": "explorer",
+    "phrase": "Please highlight the folder called science",
+    "heard": "Please highlight the folder called science.",
+    "scripted": [
+      "Science"
+    ],
+    "final": [
+      "Science"
+    ],
+    "ok": true,
+    "events": [
+      {
+        "ms": 3,
+        "event": "capture_start"
+      },
+      {
+        "ms": 36,
+        "event": "intent",
+        "revision": 1,
+        "final": false
+      },
+      {
+        "ms": 322,
+        "event": "ui",
+        "version": 1,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 650,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 969,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1129,
+        "event": "partial",
+        "words": 2
+      },
+      {
+        "ms": 1154,
+        "event": "intent",
+        "revision": 2,
+        "final": false
+      },
+      {
+        "ms": 1211,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1230,
+        "event": "intent",
+        "revision": 3,
+        "final": false
+      },
+      {
+        "ms": 1268,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1280,
+        "event": "intent",
+        "revision": 4,
+        "final": false
+      },
+      {
+        "ms": 1303,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1340,
+        "event": "partial",
+        "words": 3
+      },
+      {
+        "ms": 1356,
+        "event": "intent",
+        "revision": 5,
+        "final": false
+      },
+      {
+        "ms": 1559,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": true,
+        "revision": 4
+      },
+      {
+        "ms": 1587,
+        "event": "partial",
+        "words": 4
+      },
+      {
+        "ms": 1611,
+        "event": "intent",
+        "revision": 6,
+        "final": false
+      },
+      {
+        "ms": 1711,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 1883,
+        "event": "partial",
+        "words": 5
+      },
+      {
+        "ms": 1890,
+        "event": "intent",
+        "revision": 7,
+        "final": false
+      },
+      {
+        "ms": 2195,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 2473,
+        "event": "partial",
+        "words": 6
+      },
+      {
+        "ms": 2477,
+        "event": "intent",
+        "revision": 8,
+        "final": false
+      },
+      {
+        "ms": 2720,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3133,
+        "event": "capture_end"
+      },
+      {
+        "ms": 3182,
+        "event": "revision_start"
+      },
+      {
+        "ms": 3315,
+        "event": "revision_end"
+      },
+      {
+        "ms": 3324,
+        "event": "intent",
+        "revision": 9,
+        "final": true
+      },
+      {
+        "ms": 3324,
+        "event": "plan",
+        "revision": 9,
+        "version": 1,
+        "step": 0
+      },
+      {
+        "ms": 3415,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 3693,
+        "event": "task_loop"
+      },
+      {
+        "ms": 3988,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4550,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 4592,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": true
+      },
+      {
+        "ms": 4623,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 4624,
+        "event": "semantic_start",
+        "version": 1,
+        "partial": false,
+        "revision": 7
+      },
+      {
+        "ms": 5128,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 5745,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6315,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 6678,
+        "event": "semantic_end",
+        "version": 1,
+        "partial": false
+      },
+      {
+        "ms": 6678,
+        "event": "semantic_use",
+        "version": 1,
+        "operation": "SELECT"
+      },
+      {
+        "ms": 6873,
+        "event": "unchanged",
+        "version": 1
+      },
+      {
+        "ms": 7317,
+        "event": "reviewed_dispatch",
+        "operation": "SELECT",
+        "version": 1
+      },
+      {
+        "ms": 7543,
+        "event": "ui",
+        "version": 2,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 7797,
+        "event": "verified",
+        "operation": "SELECT"
+      },
+      {
+        "ms": 7797,
+        "event": "effect_observed"
+      },
+      {
+        "ms": 7797,
+        "event": "stale_plan",
+        "version": 1
+      },
+      {
+        "ms": 7797,
+        "event": "semantic_start",
+        "version": 2,
+        "partial": false,
+        "revision": 7
+      },
+      {
+        "ms": 8081,
+        "event": "ui",
+        "version": 3,
+        "count": 113,
+        "pixels": false
+      },
+      {
+        "ms": 8422,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 8786,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9138,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9514,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 9984,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 10499,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11104,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11644,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 11780,
+        "event": "semantic_end",
+        "version": 2,
+        "partial": false
+      },
+      {
+        "ms": 11795,
+        "event": "stale_plan",
+        "version": 2
+      },
+      {
+        "ms": 11796,
+        "event": "semantic_start",
+        "version": 3,
+        "partial": false,
+        "revision": 7
+      },
+      {
+        "ms": 12193,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 12777,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 13341,
+        "event": "unchanged",
+        "version": 3
+      },
+      {
+        "ms": 13878,
+        "event": "semantic_end",
+        "version": 3,
+        "partial": false
+      },
+      {
+        "ms": 13878,
+        "event": "semantic_use",
+        "version": 3,
+        "operation": "NONE"
+      },
+      {
+        "ms": 13891,
+        "event": "unchanged",
+        "version": 3
+      }
+    ]
+  }
+]

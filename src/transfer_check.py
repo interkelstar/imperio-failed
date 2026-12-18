@@ -32,11 +32,27 @@ cases=[
     ('tabs','ru','Перейди на вкладку заметок',['Notes']),
 ]
 
+def focus_fixture(process,prior):
+    if win32gui.GetForegroundWindow()!=prior or process.poll() is not None:
+        return
+    candidates=[]
+    def find(h,_):
+        if win32gui.IsWindowVisible(h) and win32process.GetWindowThreadProcessId(h)[1]==process.pid:
+            candidates.append(h)
+    win32gui.EnumWindows(find,None)
+    if len(candidates)==1 and win32gui.GetForegroundWindow()==prior:
+        v=View(candidates[0])
+        if v.pid==process.pid and process.poll() is None:
+            v.api.ElementFromHandle(v.hwnd).SetFocus()
+
 def start(kind):
+    previous=win32gui.GetForegroundWindow()
     p=subprocess.Popen(['powershell.exe','-NoProfile','-STA','-File','src/TransferWindow.ps1',kind],
                         creationflags=subprocess.CREATE_NO_WINDOW)
     try:
-        for _ in range(120):
+        for attempt in range(120):
+            if attempt==22:
+                focus_fixture(p,previous)
             time.sleep(.1)
             if p.poll() is not None:
                 raise RuntimeError('fixture exited')

@@ -2,15 +2,21 @@
 
 A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening**, speak naturally and release. **Esc** cancels. A fresh press replaces pending work. The mint waveform in the tray opens the mode and language menu on right-click. F8 and Esc also reach the active application. Copilot and existing key mappings are unchanged.
 
+## Live assistant
+
+Choose **Live · ассистент** on the home screen. Ask a question about the current window or describe a task. Imperio can use the local visual model for questions even when continuous pixel monitoring is off. Avoid sensitive windows. Check every proposed operation. Press F8 again while the task is active to redirect it. Use Esc first for a clean start. The approval-first agent remains the default.
+
+Try `.local\py\python.exe src\lab_window.py` and say “Мне хотелось бы зайти в настройки и включить звуковые эффекты”. For a bitmap question, run `.local\py\python.exe src\vision_check.py --window --price` and ask “Какой вариант здесь самый дешёвый и сколько он стоит?” Keep the target foreground. [Live design, evaluation and known limits](docs/journeys.md).
+
 ## Desktop app
 
 Open **Imperio.lnk** in this folder or double-click **Run.cmd**. The Russian dashboard shows real speech, local model and microphone state. Closing the window keeps the tray running. Left-click the icon or launch again to reopen. Right-click for Exit. The optional shortcut can be regenerated with `.\Create-Shortcut.ps1` after setup.
 
-Choose **Live · навигация** for tab switching, scrolling, reviewed list selection and reviewed field entry. Use trusted windows only. Try “Прокрути вниз” in a long list, or “Switch to tab travel and then scroll down” in English with an existing Travel tab. Check any proposed operation before approving. Screen pixel monitoring in Live is optional. [Desktop guide, evidence and limits](docs/desktop.md).
+Choose **Live · ассистент** for tab switching, scrolling, reviewed list selection and reviewed field entry. Use trusted windows only. Try “Прокрути вниз” in a long list, or “Switch to tab travel and then scroll down” in English with an existing Travel tab. Check any proposed operation before approving. Screen pixel monitoring in Live is optional. [Desktop guide, evidence and limits](docs/desktop.md).
 
 ## Try it on this machine
 
-**New experimental mode.** Run `Run.cmd`, choose **Live · navigation and scrolling** in the tray, select Russian and choose **Warm up AI**. Open a separate PowerShell at the repository root and run `powershell.exe -NoProfile -STA -File .\src\LiveWindow.ps1 -Russian`. Keep that window focused. Hold F8 and say “Открой календарь и затем открой архив, хотя нет, лучше открой журнал”. Release F8 and watch the selected page. No click is needed for an exact corroborated native tab. Use Esc to stop. Return to **AI · control active window** for the original approval policy. Try only trusted windows. The application can run its own code on tab changes.
+**New experimental mode.** Run `Run.cmd`, choose **Live · local assistant** in the tray, select Russian and choose **Warm up AI**. Open a separate PowerShell at the repository root and run `powershell.exe -NoProfile -STA -File .\src\LiveWindow.ps1 -Russian`. Keep that window focused. Hold F8 and say “Открой календарь и затем открой архив, хотя нет, лучше открой журнал”. Release F8 and watch the selected page. No click is needed for an exact corroborated native tab. Use Esc to stop. Return to **AI · control active window** for the original approval policy. Try only trusted windows. The application can run its own code on tab changes.
 
 [Live demonstration and limitations](docs/live.md) · [Interactive timeline](docs/live-timeline.html) · [AMD experiments](docs/rai.md). The following walkthrough uses the original default mode.
 
