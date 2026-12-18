@@ -83,7 +83,7 @@ class Prefs:
 
     @property
     def early_allowed(self):
-        return self.early and self.continuous and self.policy=='balanced'
+        return self.early and self.continuous
 
     def validate(self):
         if any(type(value)!=type(getattr(Prefs(),key)) for key,value in asdict(self).items()):
@@ -92,11 +92,13 @@ class Prefs:
                 or self.vision not in vision_models()):
             raise ValueError('Модель не найдена на диске')
         if (self.context not in (2048,4096,8192) or self.standby not in (0,90,300,900)
-                or self.timeout not in (45,90,130,240) or self.policy not in ('balanced','review')):
+                or self.timeout not in (45,90,130,240) or self.policy not in ('balanced','direct')):
             raise ValueError('Проверьте параметры работы')
         if (not allowed_key(self.key,self.mods) or self.cancel not in (27,117,118,120,121)
                 or self.key==self.cancel or (self.key==COPILOT and self.reserve)):
             raise ValueError('Недопустимая клавиша или конфликт с отменой')
+        if self.policy=='direct' and (self.toggle or not self.early_allowed):
+            raise ValueError('Без подтверждений нужны удержание, ранние действия и наблюдение')
         if self.pixels and (not self.images or not self.continuous):
             raise ValueError('Для кадров нужны зрение и наблюдение')
         return self
@@ -105,6 +107,9 @@ def read(store):
     try:
         if store.contains('alpha'):
             data=json.loads(store.value('alpha'))
+            if data.get('policy')=='review':
+                data['policy']='balanced'
+                return Prefs(**data).validate(),'Режим изменён. Проверьте подтверждения перед продолжением.'
             return Prefs(**data).validate(),''
         old=Prefs(lang=store.value('lang','ru'),warm=store.value('warm',True,type=bool),
                   early=store.value('early',True,type=bool),top=store.value('top',False,type=bool),

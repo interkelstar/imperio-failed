@@ -45,11 +45,34 @@ class Effect:
             return '↓' if self.value=='1' else '↑'
         return self.row['name']
 
+def warm_morphology():
+    if not hasattr(russian_case,'parser'):
+        try:
+            import pymorphy3
+            russian_case.parser=pymorphy3.MorphAnalyzer()
+        except Exception:
+            russian_case.parser=None
+
+def russian_case(label):
+    """Only inflect a known unambiguous singular noun, never arbitrary UI text."""
+    if not re.fullmatch('[а-я]{3,32}',label):
+        return label
+    try:
+        warm_morphology()
+        parser=russian_case.parser
+        if not parser or not parser.word_is_known(label):
+            return label
+        forms={p.normal_form for p in parser.parse(label)
+               if p.tag.POS=='NOUN' and p.tag.case=='accs' and p.tag.number=='sing'}
+        return single(forms) or label
+    except Exception:
+        return label
+
 def create_tab(clause):
-    # Creation is distinct from selecting an existing tab. Never auto-invoke.
+    # Compare only complete requests. Never treat a tab title as creation.
     return bool(re.fullmatch(
         r'(?:(?:please )?(?:open|create|add) (?:a )?new tab|'
-        r'(?:открой(?:те)?|создай(?:те)?|добавь(?:те)?) (?:пожалуйста )?нов(?:ую|ый|ое) вкладк[уа])(?: пожалуйста)?',
+        r'(?:пожалуйста )?(?:открой(?:те)?|создай(?:те)?|добавь(?:те)?) (?:пожалуйста )?нов(?:ую|ый|ое) вкладк[уа](?: в браузере)?)(?: пожалуйста)?',
         clause))
 
 def tab_peers(rows,parent):
@@ -66,6 +89,23 @@ def resolve(clause,rows,private=False):
     """False means recognized but unsafe or unavailable. Never fall through to inference."""
     if withdrawn(clause):
         return False
+    m=re.fullmatch(r'(нажми|кликни|click|press|включи|выключи|turn on|turn off) (?:на |the )?(?:кнопку |флажок |button )?(.+)',clause)
+    if m:
+        verb,label=m.groups()
+        toggle=verb in ('включи','выключи','turn on','turn off')
+        wanted='Toggle' if toggle else 'Invoke'
+        roles=('CheckBox',) if toggle else ('Button','MenuItem','Hyperlink')
+        labels={label,russian_case(label)}
+        matches=[r for r in rows if r['role'] in roles and words(r['name']) in labels]
+        if not matches:
+            return None
+        row=single(matches)
+        if not row:
+            return False
+        if (private or not row['enabled'] or not row.get('runtime') or len(row['name'])>=100
+                or wanted not in row['ops'] or (toggle and row.get('on') not in (0,1))):
+            return False
+        return Effect('toggle' if toggle else 'invoke',row,'1' if verb in ('включи','turn on') else '0',True)
     if create_tab(clause):
         button=single(r for r in rows if r['role']=='Button' and r['enabled']
                       and words(r['name']) in ('new tab','новая вкладка')
@@ -76,7 +116,7 @@ def resolve(clause,rows,private=False):
         if (not peers or not single(r for r in peers if r.get('selected'))
                 or any(not r.get('runtime') or 'SelectionItem' not in r['ops'] for r in peers)):
             return False
-        return Effect('create_tab',button,review=True)
+        return Effect('create_tab',button)
     if clause in SCROLL:
         candidates=[r for r in rows if r['enabled'] and r.get('scroll',-1)>=0
                     and r['role'] in ('Document','DataGrid','List') and r.get('runtime')]
@@ -132,7 +172,17 @@ def perform(view,watch,effect,valid,mark):
     if (tuple(el.GetRuntimeId())!=row['runtime'] or el.CurrentIsPassword or not el.CurrentIsEnabled
             or el.CurrentIsOffscreen or (el.CurrentName or '').strip()[:100]!=row['name']):
         return 'stale'
-    if kind=='create_tab':
+    if kind=='invoke':
+        before=watch.state[1]
+        action=get_pattern(el,'Invoke').Invoke
+    elif kind=='toggle':
+        pattern=get_pattern(el,'Toggle')
+        if pattern.CurrentToggleState!=row['on']:
+            return 'stale'
+        if row['on']==int(effect.value):
+            return 'already selected'
+        action=pattern.Toggle
+    elif kind=='create_tab':
         before=tab_peers(watch.state[1],row['parent'])
         action=get_pattern(el,'Invoke').Invoke
     elif kind=='write':
@@ -164,10 +214,19 @@ def perform(view,watch,effect,valid,mark):
             return 'interrupted'
         time.sleep(.045)
         after=watch.snapshot()
+        if kind=='invoke':
+            from semantic import confirmed
+            if confirmed(before,after,row,'Invoke') and watch.alive():
+                mark('verified',operation=kind)
+                return 'ok'
+            continue
         current=single(r for r in after if r.get('runtime')==row['runtime'] and r['role']==row['role'])
         if not current:
             continue
-        if kind=='create_tab':
+        if kind=='toggle':
+            if current.get('on')!=int(effect.value) or current['name']!=row['name']:
+                continue
+        elif kind=='create_tab':
             if not added_tab(before,tab_peers(after,current['parent'])):
                 continue
         elif kind=='scroll':

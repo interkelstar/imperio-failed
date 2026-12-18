@@ -131,7 +131,16 @@ class Pool:
     def prime(self):
         with self.lease() as engine:
             self.labels(self.epoch)
-            self.speech()
+            from effects import warm_morphology
+            warm_morphology()
+            revision=self.speech()
+            if not getattr(revision,'primed',False):
+                # Initialize the encoder and decoder on generated samples,
+                # without opening an input device or dispatching a transcript.
+                from array import array
+                tone=array('h',([0,900,1300,900,0,-900,-1300,-900]*800)).tobytes()
+                revision.decode(tone,'ru',preview=True)
+                revision.primed=True
             engine.ask('Reply OK',limit=3)
 
 class Planner:

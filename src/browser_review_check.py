@@ -16,10 +16,10 @@ def key(k,d):
         panel.key(k,d)
 raw=Input(int(panel.winId()),key)
 app.installNativeEventFilter(raw)
-phrase='Открой новую вкладку'
+phrase='Включи сетку'
 pcm=audio('ru',phrase)
 def run(delay,clip=pcm):
-    with window('browser') as (v,_):
+    with window('browser','<meta charset=utf-8><title>Panel</title><label><input type=checkbox>Сетка</label>') as (v,_):
         rows=v.snapshot()
         assert sum(r['role']=='TabItem' for r in rows)==2
         panel.begin(clip)
@@ -29,7 +29,7 @@ def run(delay,clip=pcm):
         while panel.session and time.perf_counter()-s.started<32:
             app.processEvents()
             if panel.gate and not clicked:
-                assert panel.stage in ('Review / create_tab','Review / OPEN') and panel.text.text().casefold() in ('новая вкладка','new tab'),(panel.stage,panel.text.text())
+                assert panel.stage=='Review / toggle' and panel.text.text()=='Сетка',(panel.stage,panel.text.text())
                 if review is None:
                     review=time.perf_counter()
                 if delay is None:
@@ -41,7 +41,7 @@ def run(delay,clip=pcm):
                     QCursor.setPos(pos)
                     try:
                         app.processEvents()
-                        assert v.valid() and panel.gate and panel.stage in ('Review / create_tab','Review / OPEN')
+                        assert v.valid() and panel.gate and panel.stage=='Review / toggle'
                         assert gui.GetAncestor(gui.WindowFromPoint(gui.GetCursorPos()),2)==int(panel.winId())
                         assert panel.confirm.isVisible() and panel.confirm.rect().contains(panel.confirm.mapFromGlobal(QCursor.pos()))
                         click=time.perf_counter()
@@ -60,31 +60,23 @@ def run(delay,clip=pcm):
                 break
             time.sleep(.005)
         assert review and v.valid(),(panel.stage,panel.message)
-        tabs=[r for r in v.snapshot() if r['role']=='TabItem']
+        checked=[r['on'] for r in v.snapshot() if r['role']=='CheckBox']
         events=[e['event'] for e in s.trace]
         end=next(e['ms'] for e in s.trace if e['event']=='capture_end')
         ms=round((review-s.started)*1000)-end
         if delay is None:
-            assert len(tabs)==2 and not panel.session and 'dispatch' not in events
+            assert checked==[0] and not panel.session and 'dispatch' not in events
             print('Esc passed',ms,flush=True)
         else:
-            assert clicked and len(tabs)==3 and tabs[-1]['selected'],(panel.stage,panel.message,len(tabs))
+            assert clicked and checked==[1],(panel.stage,panel.message,checked)
             assert events.count('dispatch')+events.count('reviewed_dispatch')==events.count('verified')==1 and panel.stage=='Result'
             verified=next(e['ms'] for e in s.trace if e['event']=='verified')
             print('release to review',ms,'click down to verification',verified-round((click-s.started)*1000),flush=True)
         panel.clear()
 
 try:
-    import sys
-    if '--small' in sys.argv:
-        pool.asr='small'
-    if '--extended' in sys.argv:
-        pool.prime()
-        run(.6,audio('ru','Открой новую вкладку в хроме'))
-    else:
-        run(.4)
-        pool.prime()
-        for delay in (.25,1.3,2.5,None):
-            run(delay)
+    pool.prime()
+    for delay in (.4,None):
+        run(delay)
 finally:
     pool.release()

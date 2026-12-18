@@ -125,6 +125,11 @@ if __name__=='__main__':
     app.setQuitOnLastWindowClosed(False)
     panel=test.Panel(app,True)
     panel.model=test.Model('en')
+    if '--direct-ru' in sys.argv:
+        from preferences import Prefs
+        profile=Prefs(policy='direct',final='small')
+        pool.configure(profile)
+        panel.adopt(profile)
     if len(sys.argv)<2 or set(sys.argv[1])-set('GQ'):
         pool.prime()
     passed=[trial(key) for key in (sys.argv[1] if len(sys.argv)>1 else 'ABCDENR')]

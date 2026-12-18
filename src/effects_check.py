@@ -14,8 +14,8 @@ field=node(4,'Edit','Color',1,ops=['Value'])
 rows=[doc,a,b,field]
 from effects import added_tab
 create=node(7,'Button','New Tab',ops=['Invoke'])
-assert resolve('open a new tab',rows+[create]).review
-assert resolve('открой новую вкладку',rows+[create]).review
+assert not resolve('open a new tab',rows+[create]).review
+assert not resolve('открой новую вкладку',rows+[create]).review
 assert not resolve('не открывай новую вкладку',rows+[create])
 assert not resolve('open a new tab',rows+[create,dict(create,id=8)])
 assert not resolve('open a new tab',rows+[dict(create,parent=1)])
@@ -23,6 +23,20 @@ assert not resolve('open a new tab',[create])
 assert not added_tab([a,b],[a,b])
 assert not added_tab([a,b],[a,b,dict(b,runtime=(6,))])
 assert added_tab([a,b],[dict(a,selected=False),b,dict(a,runtime=(6,))])
+label=node(8,'CheckBox','Сетка',ops=['Toggle'],on=0)
+assert resolve('включи сетку',rows+[label]).kind=='toggle'
+assert not resolve('не включи сетку',rows+[label])
+assert not resolve('включи сетку',rows+[label,dict(label,id=9,name='Сетку')])
+assert not resolve('включи сетку',rows+[label],True)
+assert not resolve('нажми кнопку архив',rows+[dict(label,role='Button',name='Архив',ops=[])])
+from live import agrees,scoped_clause
+assert agrees(['открой новое вкладку'],'Открой новую вкладку.',True)
+assert not agrees(['открой новое вкладку'],'Не открывай новую вкладку.',True)
+assert not agrees(['прокрути вниз'],'Прокрути вверх.',True)
+assert not agrees(['прокрути вниз'],'Не прокрути вниз.',True)
+with patch('psutil.Process') as proc:
+    proc.return_value.name.return_value='other.exe'
+    assert not scoped_clause('открой новую вкладку в хроме',SimpleNamespace(pid=1))
 tab='switch to tab lake'
 assert not resolve(tab,rows).review
 assert not resolve('перейди на вкладку lake',rows).review

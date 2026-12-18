@@ -262,7 +262,7 @@ class Panel(Product,QWidget):
         state={'Listening':'Слушаю','Result':'Результат','Starting microphone':'Включаю микрофон',
                'Stopped':'Остановлено','Verifying':'Проверяю','Review / select':'Подтвердите выделение',
                'Review / write':'Подтвердите ввод','Review / tab':'Переключить вкладку?',
-               'Review / create_tab':'Открыть новую вкладку?', 'Review / system':'Выполнить в Windows?', 'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
+               'Review / invoke':'Нажать элемент?', 'Review / toggle':'Изменить флажок?', 'Review / create_tab':'Открыть новую вкладку?', 'Review / system':'Выполнить в Windows?', 'Review / window':'Смена окна','Review / OPEN':'Открыть элемент?',
                'Review / ON':'Включить?','Review / OFF':'Выключить?','Review / SELECT':'Выбрать?',
                'Review / UP':'Прокрутить вверх?','Review / DOWN':'Прокрутить вниз?',
                'Review / scroll':'Подтвердите прокрутку'}.get(status,status)
@@ -305,6 +305,8 @@ class Panel(Product,QWidget):
         if status.startswith('Listening') and text:
             text=self.text.fontMetrics().elidedText(text,Qt.ElideLeft,self.width()-69)
             detail=self.hint()
+        if getattr(self.session,'direct',False) and status.startswith('Listening'):
+            state+=' · Без подтверждений'
         self.status.setText('Imperio   /   '+state)
         self.text.setText((text[:600] if status=='Result' else text[-180:]) or '…')
         if status.startswith('Listening') and self.session and self.session.mode=='live' and self.session.observed:
@@ -320,7 +322,7 @@ class Panel(Product,QWidget):
         self.compact=status.startswith('Listening')
         if not self.isVisible():
             self.show()
-            import win32gui
+            import pywin32_bootstrap,win32gui
             hwnd=int(self.winId())
             flags=win32gui.GetWindowLong(hwnd,-20)
             win32gui.SetWindowLong(hwnd,-20,flags|0x08000000)  # WS_EX_NOACTIVATE
@@ -391,7 +393,10 @@ class Panel(Product,QWidget):
                 self.diag.scope='Активное окно'
         if ai:
             self.session.observe_early=self.prefs.continuous
-            self.session.review_all=self.prefs.policy=='review'
+            self.session.direct=self.prefs.policy=='direct' and mode=='live'
+            if self.session.direct and not self.testing:
+                key=self.prefs.key
+                self.session.physical_hold=lambda:bool(user.GetAsyncKeyState(key)&32768)
             self.session.images_allowed=self.prefs.images
             self.session.task_timeout=self.prefs.timeout
             self.session.vision_backend=self.prefs.vision
@@ -417,6 +422,10 @@ class Panel(Product,QWidget):
 
     def update_agent(self,session,status,detail,gate):
         if session is not self.session or session.cancel.is_set():
+            return
+        if gate and getattr(session,'direct',False):
+            self.clear('cancel')
+            self.render('Stopped','Не удалось однозначно определить действие',delay=2500)
             return
         if status=='Result' and not session.finished.is_set():
             session.abort()
@@ -472,6 +481,8 @@ class Panel(Product,QWidget):
         channel='Интерфейс + кадр' if getattr(self.session,'has_pixels',False) else 'Интерфейс'
         if self.session.stop.is_set():
             return 'Уточняю распознавание…    Esc · Отмена'
+        if getattr(self.session,'direct',False):
+            return f'Удерживайте {self.prefs.shortcut} для действий    ·    Esc для отмены'
         key=self.prefs.shortcut
         finish=f'Нажмите {key} снова' if self.prefs.toggle else f'Отпустите {key}'
         return f'{finish}, чтобы завершить речь   ·   {channel} {self.session.observed}'

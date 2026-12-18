@@ -8,14 +8,14 @@ from PIL import Image
 from perception import View, win32gui, win32process
 from agent import withdrawn, controls, first_step
 from residency import pool
-from effects import resolve,perform,create_tab
+from effects import resolve,perform,create_tab,SCROLL
 
 def norm(s):
     return ' '.join(re.findall(r"\w+",s.casefold().replace('ё','е')))
 
 NAV=r'(?:open|show|select|switch to|открой|покажи|перейди(?:те)? на) '
 REV=r'\b(?:actually|instead|no|нет|лучше|вместо этого)\b'
-JOIN=r' (?:and then|then|and|и затем|затем|потом|и) (?='+NAV+r'|scroll |прокрути |выдели |выбери )'
+JOIN=r' (?:and then|then|and|и затем|затем|потом|и) (?='+NAV+r'|scroll |прокрути |выдели |выбери |нажми |включи |выключи |введи |click |turn |type |создай )'
 
 def intent(text):
     """Only allow a single, explicit positive replacement. Never strip a prohibition."""
@@ -58,6 +58,36 @@ def clauses(text,partial):
     if partial:
         return re.split(r' (?:and then|then|and|и затем|затем|потом|и)(?: |$)',text)
     return re.split(JOIN,text)
+
+def scoped_clause(clause,view):
+    # A spoken app qualifier restricts the current target. It never grants
+    # access to a background window, or changes the operation policy.
+    import psutil
+    m=re.fullmatch(r'(.+) (?:в|in) ([a-zа-я]+)',clause)
+    if not m or not (create_tab(m[1]) or m[1] in SCROLL):
+        return clause
+    aliases={'хром':'chrome','хроме':'chrome','эдж':'msedge','проводнике':'explorer',
+             'файрфоксе':'firefox','блокноте':'notepad'}
+    if m[2]=='браузере' and create_tab(clause):
+        return clause
+    try:
+        actual=psutil.Process(view.pid).name().casefold().removesuffix('.exe')
+    except psutil.Error:
+        return ''
+    return m[1] if actual==aliases.get(m[2],m[2]) else ''
+
+def identity(clause):
+    # Compare complete operations, including direction and payload. Inflection
+    # differences cannot change the operation of an exact tab creation request.
+    return 'new-tab' if create_tab(clause) else clause
+
+def agrees(parts,text,partial=False):
+    from reconcile import navigation_speech
+    if len(parts)==1:
+        text=navigation_speech(text,parts[0])
+    heard=norm(text) if partial else intent(text)[0]
+    return (bool(heard) and not withdrawn(heard)
+            and list(map(identity,clauses(heard,partial)[:len(parts)]))==list(map(identity,parts)))
 
 def target(clause):
     match=re.fullmatch(NAV+r'(?:(?:the )?tab |the |вкладку )?([\w ]+)',clause)
@@ -118,7 +148,9 @@ class Watch:
                 with self.walk:
                     if not self.alive():
                         break
+                    started=time.monotonic()
                     rows=v.snapshot()
+                    walk_time=time.monotonic()-started
                 signature=None
                 if self.images and not v.private and self.alive():
                     with Image.open(io.BytesIO(v.image())) as img:
@@ -135,7 +167,8 @@ class Watch:
                 else:
                     interval=min(.32,interval*1.35)
                     self.s.mark('unchanged',version=version)
-                if self.stop.wait(interval):
+                # Leave the COM lane open for a fresh dispatch check on slow providers.
+                if self.stop.wait(max(interval,min(.6,walk_time))):
                     break
         except Exception:
             self.s.mark('observer_error')
@@ -183,7 +216,9 @@ class Prefix:
         self.next=0
 
     def agrees(self,parts,revision):
-        key=tuple(parts)
+        # A growing suffix does not invalidate a complete, unchanged spoken
+        # prefix. UI version, current transcript and focus are checked at dispatch.
+        key=tuple(map(identity,parts))
         if self.confirmed==key:
             return True
         pcm=self.s.prefix_audio
@@ -195,7 +230,7 @@ class Prefix:
                 self.s.mark('prefix_start',revision=revision)
                 heard=pool.speech().decode(audio,self.s.model.lang,preview=True)
                 if (not self.s.cancel.is_set() and not withdrawn(heard)
-                        and clauses(norm(heard),True)[:len(parts)]==parts):
+                        and agrees(parts,heard,True) and agrees(parts,self.s.draft,True)):
                     self.confirmed=key
             except Exception:
                 self.s.mark('prefix_failed')
@@ -272,6 +307,13 @@ def cycle(s,v,engine,report,planner):
                     epoch,observed,_=w.state
                     if not epoch:
                         continue
+                    if s.direct:
+                        if s.check_word or not all(intent(t)==(goal,False) for t in (s.stream_final,s.beam_final)):
+                            return 'Распознаватели не согласны. Повторите команду.'
+                        if not w.alive() or w.snapshot()!=observed or w.state[0]!=epoch or s.transcript_revision!=speech_version or s.goal!=raw:
+                            return 'Changed before action'
+                        s.signals.system.emit(s,system[0])
+                        return
                     s.mark('system_review')
                     report('Review / system',system[1],gate)
                     until=min(s.expires,time.monotonic()+15)
@@ -285,6 +327,7 @@ def cycle(s,v,engine,report,planner):
                             return
                     return 'Review expired'
             if not goal:
+                verifier.confirmed=None
                 if final and revision_request(s):
                     s.mark('semantic_correction')
                     return execute(s,w,v,engine,report,planner,raw,s.completed)
@@ -299,7 +342,9 @@ def cycle(s,v,engine,report,planner):
                     return 'Window unavailable'
                 continue
             parts=clauses(goal,not final)
-            if not final and not corrected and not create_tab(goal) and len(goal.split())>=3 and time.monotonic()-since>.20:
+            if verifier.confirmed and tuple(map(identity,parts[:len(verifier.confirmed)]))!=verifier.confirmed:
+                verifier.confirmed=None
+            if not final and not corrected and not create_tab(parts[0]) and len(goal.split())>=3 and time.monotonic()-since>.20:
                 if not target(parts[0]) or not any(norm(r['name'])==target(parts[0]) for r in rows):
                     planner.request(raw,version,rows,s.completed,partial=True)
             if corrected:
@@ -307,24 +352,36 @@ def cycle(s,v,engine,report,planner):
                     continue
                 if replacement!=goal:
                     replacement=goal
-                    done=int(bool(history and target(parts[0]) and history[-1]==target(parts[0])))
-            elif history and [target(x) for x in parts[:done]]!=history[:done]:
+                    done=int(bool(history and history[-1]==identity(parts[0])))
+            elif history and [identity(x) for x in parts[:done]]!=history[:done]:
                 if final:
-                    return 'Request changed · check selected tab'
+                    return 'Команда изменилась. Проверьте уже выполненные действия.'
                 continue
             if len(history)>=24:
                 return 'Action budget reached'
             if done>=len(parts):
+                if final and len(history)==1 and effects==1 and create_tab(scoped_clause(parts[0],v)):
+                    return 'Новая вкладка открыта и выбрана'
                 if final:
                     return 'Correction verified' if corrected else 'Verified '+str(effects)+' changes'
                 continue
             clause=parts[done]
+            operation=scoped_clause(clause,v)
+            if not operation:
+                if final:
+                    return 'Активное приложение не совпадает с командой'
+                continue
             name=target(clause)
             if not final:
-                if (getattr(s,'review_all',False) or corrected or not name or not s.early_review or time.monotonic()-since<.04
-                        or (len(parts)==done+1 and (done>0 or s.quiet<4))):
+                if (corrected or not s.early_review or time.monotonic()-since<.04
+                        or (len(parts)==done+1 and s.quiet<4)):
                     continue
-                if not verifier.agrees(parts[:done+1],revision) or s.stop.is_set():
+                if not name and not create_tab(operation) and operation not in SCROLL and not s.direct:
+                    continue
+                # Start independent speech verification before the synchronous
+                # foreground walk. Overlap the two on slow providers.
+                corroborated=verifier.agrees(parts[:done+1],revision)
+                if s.stop.is_set() or (not corroborated and not verifier.busy.is_set()):
                     continue
             token=(revision,version,done)
             if token!=last_plan:
@@ -333,7 +390,8 @@ def cycle(s,v,engine,report,planner):
             def valid():
                 return (time.monotonic()<s.expires and w.alive() and w.state[0]==version and s.finished.is_set()==final
                         and s.transcript_revision==speech_version
-                        and (s.goal==raw if final else not s.stop.is_set() and s.draft==raw))
+                        and (s.goal==raw if final else not s.stop.is_set() and s.draft==raw
+                             and (not s.direct or getattr(s,'physical_hold',lambda:True)())))
             if not valid():
                 continue
             if final and time.monotonic()>s.expires:
@@ -341,7 +399,15 @@ def cycle(s,v,engine,report,planner):
             fresh=w.snapshot()
             if fresh!=rows or not valid():
                 continue
-            effect=resolve(clause,rows,v.private)
+            if not final and not corroborated:
+                if verifier.confirmed!=tuple(map(identity,parts[:done+1])):
+                    time.sleep(.025)
+                    continue
+            effect=resolve(operation,rows,v.private)
+            if (s.direct and effect is None and not v.private and name
+                    and re.fullmatch(r'(?:open|открой) (?:the )?'+re.escape(name),operation)
+                    and sum(norm(r['name'])==name for r in controls(rows))==1):
+                effect=resolve('click '+name,rows,v.private)
             # Preserve a grounded streaming proposal when the full decoder
             # lost the operation. Neither source can approve this on its own.
             if final and effect is None and not corrected and len(parts)==1 and not done and not s.check_word:
@@ -350,10 +416,10 @@ def cycle(s,v,engine,report,planner):
                         and not re.search(REV,alternate)):
                     candidate=resolve(alternate,rows,v.private)
                     if candidate and candidate.kind in ('tab','scroll','select'):
-                        clause,effect=alternate,candidate
+                        clause,operation,effect=alternate,alternate,candidate
                         s.mark('alternate_review')
             if effect is not None:
-                if not final and (not effect or effect.kind!='tab' or effect.review):
+                if not final and (not effect or (effect.review and not s.direct)):
                     continue
                 if not effect:
                     # An unsupported modifier can still be interpreted with
@@ -369,12 +435,13 @@ def cycle(s,v,engine,report,planner):
                         time.sleep(.09)
                         continue
                     return 'No safe unique target'
-                if not final and len(parts)==done+1:
-                    continue
-                agreed=clause==parts[done] and not s.check_word and all(
-                    clauses(intent(t)[0],False)[:done+1]==parts[:done+1]
-                    for t in (s.stream_final,s.beam_final))
-                if final and (effect.review or not agreed or getattr(s,'review_all',False)):
+                agreed=not final or (clause==parts[done] and not s.check_word and all(
+                    agrees(parts[:done+1],t) for t in (s.stream_final,s.beam_final)))
+                risky=effect.review
+                if final and s.direct and (not agreed or risky):
+                    return ('Для этого действия удерживайте клавишу до результата' if agreed
+                            else 'Распознаватели не согласны. Повторите команду.')
+                if final and (risky or not agreed):
                     gate=threading.Event()
                     report('Review / '+effect.kind,effect.label,gate)
                     until=time.monotonic()+15
@@ -383,7 +450,7 @@ def cycle(s,v,engine,report,planner):
                             break
                     if not gate.is_set() or not valid():
                         return 'Review expired'
-                    if w.snapshot()!=rows or resolve(clause,rows,v.private)!=effect or not valid():
+                    if w.snapshot()!=rows or resolve(operation,rows,v.private)!=effect or not valid():
                         return 'Changed before action'
                 # The ungated path still owns the fresh COM references above.
                 # Only a review can suspend it between resolution and dispatch.
@@ -392,12 +459,12 @@ def cycle(s,v,engine,report,planner):
                 status=perform(v,w,effect,valid,s.mark)
                 if status not in ('ok','already selected','already at edge'):
                     return 'Stopped · '+status
-                if effect.kind=='create_tab' and len(parts)==1:
+                if final and effect.kind=='create_tab' and len(parts)==1:
                     return 'Новая вкладка открыта и выбрана'
                 if status=='ok':
                     effects+=1
                     report('Observed change: '+effect.kind,effect.label)
-                history.append(name)
+                history.append(identity(clause))
                 s.completed.append(clause)
                 done+=1
                 continue
@@ -409,19 +476,11 @@ def cycle(s,v,engine,report,planner):
             if match:
                 row,h=match
                 if row.get('selected'):
-                    history.append(name)
+                    history.append(identity(clause))
                     done+=1
                     continue
                 if not valid() or w.snapshot()!=rows or native(v,rows,name)!=match or not valid():
                     continue
-                if getattr(s,'review_all',False):
-                    if not final:
-                        continue
-                    from semantic import review
-                    if not review(s,valid,report,'tab',row['name']):
-                        return 'Review expired'
-                    if not valid() or w.snapshot()!=rows or native(v,rows,name)!=match or not valid():
-                        return 'Changed before action'
                 s.mark('dispatch',revision=revision,version=version,step=done)
                 v.act(row)
                 for _ in range(20):
@@ -434,7 +493,7 @@ def cycle(s,v,engine,report,planner):
                         break
                 else:
                     return 'Selection unverified'
-                history.append(name)
+                history.append(identity(clause))
                 done+=1
                 effects+=1
                 s.mark('verified',step=done,version=w.state[0])

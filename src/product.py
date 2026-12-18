@@ -247,7 +247,7 @@ class Product:
         end=next((x['ms'] for x in s.trace if x['event']=='capture_end'),0)
         ms=max(0,round((time.perf_counter()-s.started)*1000)-end)
         h.test_result.setText('Vosk   '+(s.stream_final or h.last_partial or '—')[-80:]+'\nWhisper   '+
-                              (text or 'Нет речи')[-80:]+f'  ·  {ms} мс после записи')
+                              (s.beam_final or text or 'Нет речи')[-80:]+f'  ·  {ms} мс после записи')
         self.clear('finished')
 
     def hint(self):

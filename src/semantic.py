@@ -112,6 +112,8 @@ class Speculation:
         return self.slot
 
 def review(s,valid,report,kind,label):
+    if getattr(s,'direct',False):
+        return False
     gate=Event()
     report('Review / '+kind,label,gate)
     until=time.monotonic()+15
@@ -269,6 +271,8 @@ def execute(s,w,v,engine,report,planner,goal,history,initial=None,allowed=None):
         fingerprint=(kind,label,row.get('runtime'),row.get('scroll'))
         if fingerprint in seen:
             return 'Повтор действия остановлен'
+        if getattr(s,'direct',False):
+            return 'Назовите действие и элемент точно, удерживая клавишу'
         if not review(s,valid,report,kind,label):
             return 'Review expired'
         if not valid() or w.snapshot()!=rows or not valid() or time.monotonic()>=expires:

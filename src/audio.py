@@ -40,6 +40,7 @@ class Session:
         self.fixture = fixture
         self.free = free
         self.mode = ''
+        self.direct = False
         self.draft = self.goal = ''
         self.observed = 0
         self.early_review = False
@@ -166,6 +167,9 @@ class Session:
                         self.stream_final=streaming_final=text
                         self.beam_final=base=text=revision.decode(pcm,self.model.lang)
                         self.mark('revision_end')
+                        if self.mode in ('live','test') and self.model.lang=='ru':
+                            from reconcile import navigation_speech
+                            text=navigation_speech(base,streaming_final)
                         if self.mode=='live':
                             from reconcile import preserve_veto
                             text,self.check_word=preserve_veto(base,streaming_final,text)

@@ -15,7 +15,7 @@ next(a for a in panel.modes.actions() if a.data()=='live').setChecked(True)
 store=QSettings('.local/review-test.ini',QSettings.IniFormat)
 store.clear()
 home=panel.home=Home(panel,store)
-panel.adopt(Prefs(lang='en',policy='review'))
+panel.adopt(Prefs(lang='en'))
 home.debug.setChecked(True)
 home.go(2)
 home.show()
@@ -35,16 +35,14 @@ with patch('audio.sd.RawInputStream',side_effect=AssertionError('No microphone')
             assert v.valid() and v.pid==p.pid
             return [r['name'] for r in v.snapshot() if r.get('selected')]
         panel.begin(test.audio('en','Open calendar'))
-        wait(lambda:panel.gate is not None)
-        assert selected()==['Home'] and panel.text.text()=='Calendar'
+        wait(lambda:panel.stage=='Result')
+        assert not panel.gate
         home.sync()
         home.grab().save('.local/diagnostics.png')
         panel.grab().save('.local/review.png')
-        panel.confirm.click()
-        wait(lambda:panel.stage=='Result')
         assert selected()==['Calendar']
         assert 'verified' in panel.diag.report and 'calendar' not in panel.diag.report.lower()
-        print('PASS review-all before and after approval',flush=True)
+        print('PASS automatic navigation',flush=True)
         panel.clear()
         for accept in (False,True):
             panel.begin(test.audio('en','Open calculator'))

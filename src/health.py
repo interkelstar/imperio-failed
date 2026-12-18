@@ -82,7 +82,6 @@ class Diagnostics:
         if panel.gate:
             gate=('Подтверждение · переход в новое окно' if panel.stage=='Review / window'
                   else 'Подтверждение · действие Windows' if panel.stage=='Review / system'
-                  else 'Подтверждение · проверка каждого действия' if p.policy=='review'
                   else 'Подтверждение · проверьте расшифровку' if s.check_word
                   else 'Подтверждение · действие вне автоматической навигации')
         state='открывался' if not s.opened and any(e['event']=='mic_open' for e in s.trace) else state

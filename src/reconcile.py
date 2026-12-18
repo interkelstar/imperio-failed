@@ -9,6 +9,15 @@ SMALL=Path(__file__).resolve().parents[1]/'.local'/'small'
 def words(text):
     return re.findall(r'\w+',text.casefold().replace('ё','е'))
 
+def navigation_speech(base,stream):
+    """Recover a damaged scroll verb only with identical explicit direction."""
+    a,b=words(base),words(stream)
+    if (len(a)==len(b)==2 and b[0]=='прокрути' and a[1]==b[1] and b[1] in ('вверх','вниз')
+            and len(a[0])==len(b[0]) and sum(x!=y for x,y in zip(a[0],b[0]))==1
+            and not withdrawn(base) and not withdrawn(stream)):
+        return stream
+    return base
+
 def split_noun(base,stream,decode):
     """Consider a word boundary error only at the end of a noun phrase."""
     a,b=words(base),words(stream)

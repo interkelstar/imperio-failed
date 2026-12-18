@@ -22,7 +22,10 @@ p,note=read(store)
 assert not note and p.pixels and p.standby==900
 save(store,p)
 assert read(QSettings('.local/qa.ini',QSettings.IniFormat))[0]==p
-for invalid in ('{','{"timeout":0}','{"planner":"absent"}','{"continuous":false,"pixels":true}','{"key":27}'):
+store.setValue('alpha','{"policy":"review"}')
+migrated,note=read(store)
+assert migrated.policy=='balanced' and note
+for invalid in ('{"policy":"direct","toggle":true}','{"policy":"direct","early":false}','{','{"timeout":0}','{"planner":"absent"}','{"continuous":false,"pixels":true}','{"key":27}'):
     store.setValue('alpha',invalid)
     recovered,note=read(store)
     assert note and recovered==Prefs()
@@ -65,12 +68,12 @@ def apply(p):
     print('PASS applied',p.planner,p.context,p.final,p.vision,home.note_label.text(),flush=True)
 
 with patch('audio.sd.RawInputStream',side_effect=AssertionError('No real input')):
-    apply(replace(Prefs(),key=75,mods=3,toggle=True,cancel=120,policy='review',top=True,timeout=45))
+    apply(replace(Prefs(),key=75,mods=3,toggle=True,cancel=120,early=False,top=True,timeout=45))
     with patch.object(Session,'start'),patch('controller.drive'):
         for code in (17,18,75,75):
             panel.key(code,True)
         s=panel.session
-        assert s and not s.stop.is_set() and s.review_all and not s.early_review
+        assert s and not s.stop.is_set() and not s.direct and not s.early_review
         panel.key(75,False)
         assert not s.stop.is_set()
         panel.key(75,True)
@@ -78,10 +81,10 @@ with patch('audio.sd.RawInputStream',side_effect=AssertionError('No real input')
         panel.key(120,True)
         assert s.cancel.is_set()
         panel.reset_input()
-        apply(Prefs())
+        apply(replace(Prefs(),policy='direct'))
         panel.key(F8,True)
         s=panel.session
-        assert s and s.early_review
+        assert s and s.early_review and s.direct
         panel.key(F8,False)
         assert s.stop.is_set()
         panel.reset_input()
@@ -90,6 +93,7 @@ with patch('audio.sd.RawInputStream',side_effect=AssertionError('No real input')
         panel.key(F8,True)
         assert not panel.session
         panel.pause(False)
+    apply(Prefs())
     print('PASS toggle, custom cancellation, hold, suspend reset, pause')
     s=Session(None,None,b'')
     s.mark('partial',words='private content')

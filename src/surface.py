@@ -458,8 +458,8 @@ class Home(QWidget):
         ai.addWidget(label('Для 24 ГБ рекомендуем 4B. Проверка 9B может занять минуту. AMD запускается отдельно.','muted'))
         ai.addStretch()
         policy=page()
-        autonomy=select(policy,'Подтверждения','policy',{'review':'Каждое действие','balanced':'Баланс · рекомендуется'})
-        early=switch(policy,'Навигация во время речи','early','Только проверенные вкладки при согласии распознавателей.')
+        autonomy=select(policy,'Подтверждения','policy',{'balanced':'Для рискованных действий','direct':'Без подтверждений'})
+        early=switch(policy,'Действовать во время речи','early','При удержании возможны необратимые действия. Esc останавливает дальнейшие шаги.')
         observe=switch(policy,'Наблюдать интерфейс уже во время речи','continuous','После записи проверка состояния обязательна.')
         images=switch(policy,'Локальные снимки для ответов','images')
         pixels=switch(policy,'Следить за изменениями изображения','pixels')
@@ -467,7 +467,14 @@ class Home(QWidget):
         select(policy,'Лимит задачи','timeout',{v:str(v)+' с' for v in (45,90,130,240)})
         self.switches=[switch(policy,'Показывать оверлей сверху','top')]
         def compatible():
-            early.setEnabled(autonomy.currentData()=='balanced' and observe.isChecked())
+            direct=autonomy.currentData()=='direct'
+            if direct:
+                self.fields['toggle'].setCurrentIndex(0)
+                observe.setChecked(True)
+                early.setChecked(True)
+            self.fields['toggle'].setEnabled(not direct)
+            observe.setEnabled(not direct)
+            early.setEnabled(not direct and observe.isChecked())
             pixels.setEnabled(images.isChecked() and observe.isChecked())
             if not pixels.isEnabled():
                 pixels.setChecked(False)
@@ -622,7 +629,7 @@ class Home(QWidget):
         self.model.setText(LABELS[a.planner]+'    /    '+ASR[a.final]+'    /    '+a.lang.upper())
         self.mic.setText('Слушаю' if opened else 'Выключен')
         lab=p.free.isChecked() or p.modes.checkedAction().data()!='live'
-        self.tag.setText('●  ЛАБОРАТОРИЯ   /   '+self.legacy.currentText() if lab else '●  ЛОКАЛЬНЫЙ АССИСТЕНТ')
+        self.tag.setText('●  ЛАБОРАТОРИЯ   /   '+self.legacy.currentText() if lab else '●  БЕЗ ПОДТВЕРЖДЕНИЙ' if a.policy=='direct' else '●  ЛОКАЛЬНЫЙ АССИСТЕНТ')
         if self.isVisible() and self.pages.currentIndex()==1 and self.sections.currentIndex()==2:
             self.ram.setText(f'ОЗУ процессов · {memory()} МБ   /   {self.engine.text()}')
         for b in (self.apply,self.test_model,self.defaults):
