@@ -20,6 +20,18 @@ if '--window' in sys.argv:
         painter.drawText(40,70+i*90,line)
     painter.end()
     label.setPixmap(pix)
+    if '--change' in sys.argv:
+        from PySide6.QtCore import QTimer
+        def replace():
+            revised=QPixmap(680,330)
+            revised.fill('#ffffff')
+            painter=QPainter(revised)
+            painter.setFont(QFont('Arial',23))
+            for i,line in enumerate(['Harbor    $12','Meadow    $48','Lighthouse    $64']):
+                painter.drawText(40,70+i*90,line)
+            painter.end()
+            label.setPixmap(revised)
+        QTimer.singleShot(6100,replace)
     label.show()
     label.activateWindow()
     print(int(label.winId()),flush=True)

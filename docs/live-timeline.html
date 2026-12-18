@@ -1,0 +1,1477 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imperio · active session traces</title>
+<style>body{background:#101820;color:#eef6fa;font:16px system-ui;margin:4vw auto;max-width:1080px;padding:0 12px}
+h1{font-size:clamp(24px,5vw,47px);letter-spacing:-.04em}section{background:#192633;border-radius:16px;padding:18px;margin:18px 0}
+summary{cursor:pointer;font-weight:600}small,p{color:#bed1dc}svg{width:100%;margin-top:16px}text{fill:#bed1dc;font:14px system-ui}
+pre{overflow:auto;max-height:270px;font-size:13px}circle:hover{stroke:white;stroke-width:3}b{color:#76e3ca}</style>
+<h1>Imperio · active session traces</h1><p>18 Dec 2026 · Synthesized voice, real Windows controls and local inference. No scripted approvals.
+Each chart uses its own millisecond scale. The vertical line marks estimated speech end. Hover over events or expand a log for exact times.</p>
+<section><b>A</b> · Open calendar and then open map and then open notes and then open home<p>Calendar → Map → Notes → Home → Verified 4 tab changes</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="328.9353949182588" y="221" text-anchor="middle">1015</text>
+<text x="493.0323025408706" y="221" text-anchor="middle">2031</text>
+<text x="656.9676974591293" y="221" text-anchor="middle">3046</text>
+<text x="821.0646050817412" y="221" text-anchor="middle">4062</text>
+<text x="985.0" y="221" text-anchor="middle">5077</text>
+<path d="M783.7551703762064 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="170.16840653929486" cy="30" r="5" fill="#82c2ff"><title>capture_start · 32 ms</title></circle>
+<circle cx="176.95194012211937" cy="123" r="5" fill="#e3c068"><title>intent · 74 ms</title></circle>
+<circle cx="185.99665156588537" cy="92" r="5" fill="#d3acff"><title>ui · 130 ms</title></circle>
+<circle cx="202.47094740988774" cy="92" r="2" fill="#d3acff"><title>unchanged · 232 ms</title></circle>
+<circle cx="223.952137088832" cy="92" r="2" fill="#d3acff"><title>unchanged · 365 ms</title></circle>
+<circle cx="253.50896198542446" cy="92" r="2" fill="#d3acff"><title>unchanged · 548 ms</title></circle>
+<circle cx="282.4197360646051" cy="92" r="2" fill="#d3acff"><title>unchanged · 727 ms</title></circle>
+<circle cx="317.6295056135513" cy="92" r="2" fill="#d3acff"><title>unchanged · 945 ms</title></circle>
+<circle cx="363.6606263541462" cy="92" r="2" fill="#d3acff"><title>unchanged · 1230 ms</title></circle>
+<circle cx="364.62970258026394" cy="61" r="5" fill="#6fdfc9"><title>partial · 1236 ms</title></circle>
+<circle cx="365.43726610202873" cy="123" r="5" fill="#e3c068"><title>intent · 1241 ms</title></circle>
+<circle cx="372.5438250935592" cy="61" r="5" fill="#6fdfc9"><title>partial · 1285 ms</title></circle>
+<circle cx="373.67441402402994" cy="123" r="5" fill="#e3c068"><title>intent · 1292 ms</title></circle>
+<circle cx="381.91156194603116" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1343 ms</title></circle>
+<rect x="381.91156194603116" y="150" width="23.74236753988572" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="405.6539294859169" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1490 ms</title></circle>
+<circle cx="406.4614930076817" cy="61" r="5" fill="#6fdfc9"><title>partial · 1495 ms</title></circle>
+<circle cx="406.6230057120347" cy="123" r="5" fill="#e3c068"><title>intent · 1496 ms</title></circle>
+<circle cx="414.86015363403584" cy="123" r="5" fill="#e3c068"><title>plan · 1547 ms</title></circle>
+<circle cx="428.10419539097893" cy="92" r="2" fill="#d3acff"><title>unchanged · 1629 ms</title></circle>
+<circle cx="433.4341146346267" cy="185" r="5" fill="#71e994"><title>dispatch · 1662 ms</title></circle>
+<rect x="433.4341146346267" y="181" width="14.374630687413855" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="447.8087453220406" cy="185" r="5" fill="#71e994"><title>verified · 1751 ms</title></circle>
+<circle cx="462.82942682686627" cy="61" r="5" fill="#6fdfc9"><title>partial · 1844 ms</title></circle>
+<circle cx="464.12152846169" cy="123" r="5" fill="#e3c068"><title>intent · 1852 ms</title></circle>
+<circle cx="488.34843411463464" cy="92" r="5" fill="#d3acff"><title>ui · 2002 ms</title></circle>
+<circle cx="506.2763442978137" cy="92" r="2" fill="#d3acff"><title>unchanged · 2113 ms</title></circle>
+<circle cx="509.66811108922593" cy="61" r="5" fill="#6fdfc9"><title>partial · 2134 ms</title></circle>
+<circle cx="511.6062635414615" cy="61" r="5" fill="#6fdfc9"><title>partial · 2146 ms</title></circle>
+<circle cx="513.3829032893441" cy="123" r="5" fill="#e3c068"><title>intent · 2157 ms</title></circle>
+<circle cx="520.8124876895804" cy="61" r="5" fill="#6fdfc9"><title>partial · 2203 ms</title></circle>
+<circle cx="521.6200512113453" cy="123" r="5" fill="#e3c068"><title>intent · 2208 ms</title></circle>
+<circle cx="526.4654323419343" cy="92" r="2" fill="#d3acff"><title>unchanged · 2238 ms</title></circle>
+<circle cx="528.0805593854639" cy="61" r="5" fill="#6fdfc9"><title>partial · 2248 ms</title></circle>
+<circle cx="529.6956864289934" cy="123" r="5" fill="#e3c068"><title>intent · 2258 ms</title></circle>
+<circle cx="538.0943470553477" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 2310 ms</title></circle>
+<circle cx="555.6992318298207" cy="92" r="2" fill="#d3acff"><title>unchanged · 2419 ms</title></circle>
+<rect x="538.0943470553477" y="150" width="18.735473704943843" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="556.8298207602916" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 2426 ms</title></circle>
+<circle cx="558.7679732125271" cy="123" r="5" fill="#e3c068"><title>plan · 2438 ms</title></circle>
+<circle cx="563.2903289344101" cy="61" r="5" fill="#6fdfc9"><title>partial · 2466 ms</title></circle>
+<circle cx="570.3968879259405" cy="123" r="5" fill="#e3c068"><title>intent · 2510 ms</title></circle>
+<circle cx="578.6340358479417" cy="123" r="5" fill="#e3c068"><title>plan · 2561 ms</title></circle>
+<circle cx="592.0395903092377" cy="92" r="2" fill="#d3acff"><title>unchanged · 2644 ms</title></circle>
+<circle cx="597.8540476659444" cy="185" r="5" fill="#71e994"><title>dispatch · 2680 ms</title></circle>
+<circle cx="606.7372464053575" cy="61" r="5" fill="#6fdfc9"><title>partial · 2735 ms</title></circle>
+<rect x="597.8540476659444" y="181" width="14.536143391766814" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="612.3901910577113" cy="185" r="5" fill="#71e994"><title>verified · 2770 ms</title></circle>
+<circle cx="616.5895213708883" cy="123" r="5" fill="#e3c068"><title>intent · 2796 ms</title></circle>
+<circle cx="628.3799487886547" cy="92" r="5" fill="#d3acff"><title>ui · 2869 ms</title></circle>
+<circle cx="646.1463462674808" cy="92" r="2" fill="#d3acff"><title>unchanged · 2979 ms</title></circle>
+<circle cx="666.0124089028955" cy="92" r="2" fill="#d3acff"><title>unchanged · 3102 ms</title></circle>
+<circle cx="676.5107346858381" cy="61" r="5" fill="#6fdfc9"><title>partial · 3167 ms</title></circle>
+<circle cx="678.2873744337207" cy="123" r="5" fill="#e3c068"><title>intent · 3178 ms</title></circle>
+<circle cx="684.5863699034863" cy="61" r="5" fill="#6fdfc9"><title>partial · 3217 ms</title></circle>
+<circle cx="686.5245223557218" cy="123" r="5" fill="#e3c068"><title>intent · 3229 ms</title></circle>
+<circle cx="690.885365373252" cy="92" r="2" fill="#d3acff"><title>unchanged · 3256 ms</title></circle>
+<circle cx="694.923182982076" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 3281 ms</title></circle>
+<rect x="694.923182982076" y="150" width="18.8969864092968" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="713.8201693913728" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 3398 ms</title></circle>
+<circle cx="715.4352964349025" cy="123" r="5" fill="#e3c068"><title>plan · 3408 ms</title></circle>
+<circle cx="721.2497537916092" cy="92" r="2" fill="#d3acff"><title>unchanged · 3444 ms</title></circle>
+<circle cx="721.2497537916092" cy="61" r="5" fill="#6fdfc9"><title>partial · 3444 ms</title></circle>
+<circle cx="731.425054165846" cy="123" r="5" fill="#e3c068"><title>intent · 3507 ms</title></circle>
+<circle cx="739.6622020878472" cy="123" r="5" fill="#e3c068"><title>plan · 3558 ms</title></circle>
+<circle cx="751.6141422099665" cy="185" r="5" fill="#71e994"><title>dispatch · 3632 ms</title></circle>
+<circle cx="758.559188497144" cy="92" r="5" fill="#d3acff"><title>ui · 3675 ms</title></circle>
+<rect x="751.6141422099665" y="181" width="12.759503643884159" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="764.3736458538507" cy="185" r="5" fill="#71e994"><title>verified · 3711 ms</title></circle>
+<circle cx="774.3874335237344" cy="61" r="5" fill="#6fdfc9"><title>partial · 3773 ms</title></circle>
+<circle cx="775.3565097498523" cy="92" r="2" fill="#d3acff"><title>unchanged · 3779 ms</title></circle>
+<circle cx="776.8101240890289" cy="123" r="5" fill="#e3c068"><title>intent · 3788 ms</title></circle>
+<circle cx="779.2328146543234" cy="61" r="5" fill="#6fdfc9"><title>partial · 3803 ms</title></circle>
+<circle cx="780.8479416978531" cy="123" r="5" fill="#e3c068"><title>intent · 3813 ms</title></circle>
+<circle cx="792.9613945243254" cy="92" r="2" fill="#d3acff"><title>unchanged · 3888 ms</title></circle>
+<circle cx="816.0577112467993" cy="92" r="2" fill="#d3acff"><title>unchanged · 4031 ms</title></circle>
+<circle cx="822.1951940122119" cy="61" r="5" fill="#6fdfc9"><title>partial · 4069 ms</title></circle>
+<circle cx="825.9099862123301" cy="123" r="5" fill="#e3c068"><title>intent · 4092 ms</title></circle>
+<circle cx="843.6763836911562" cy="92" r="2" fill="#d3acff"><title>unchanged · 4202 ms</title></circle>
+<circle cx="878.7246405357495" cy="92" r="2" fill="#d3acff"><title>unchanged · 4419 ms</title></circle>
+<rect x="170.16840653929486" y="26" width="743.6044908410478" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="913.7728973803427" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4636 ms</title></circle>
+<circle cx="925.5633247981091" cy="92" r="2" fill="#d3acff"><title>unchanged · 4709 ms</title></circle>
+<circle cx="925.886350206815" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4711 ms</title></circle>
+<rect x="925.886350206815" y="57" width="17.92791018317905" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="943.814260389994" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4822 ms</title></circle>
+<circle cx="945.1063620248178" cy="123" r="5" fill="#e3c068"><title>intent · 4830 ms</title></circle>
+<circle cx="945.2678747291708" cy="123" r="5" fill="#e3c068"><title>plan · 4831 ms</title></circle>
+<circle cx="956.4122513295254" cy="185" r="5" fill="#71e994"><title>dispatch · 4900 ms</title></circle>
+<rect x="956.4122513295254" y="181" width="12.436478235178242" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="968.8487295647036" cy="185" r="5" fill="#71e994"><title>verified · 4977 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>    32 ms   capture_start
+    74 ms   intent   revision=1  final=False
+   130 ms   ui   version=1  count=12  pixels=False
+   232 ms   unchanged   version=1
+   365 ms   unchanged   version=1
+   548 ms   unchanged   version=1
+   727 ms   unchanged   version=1
+   945 ms   unchanged   version=1
+  1230 ms   unchanged   version=1
+  1236 ms   partial   words=2
+  1241 ms   intent   revision=2  final=False
+  1285 ms   partial   words=3
+  1292 ms   intent   revision=3  final=False
+  1343 ms   prefix_start   revision=3
+  1490 ms   prefix_end   revision=3
+  1495 ms   partial   words=4
+  1496 ms   intent   revision=4  final=False
+  1547 ms   plan   revision=4  version=1  step=0
+  1629 ms   unchanged   version=1
+  1662 ms   dispatch   revision=4  version=1  step=0
+  1751 ms   verified   step=1  version=1
+  1844 ms   partial   words=5
+  1852 ms   intent   revision=5  final=False
+  2002 ms   ui   version=2  count=14  pixels=False
+  2113 ms   unchanged   version=2
+  2134 ms   partial   words=6
+  2146 ms   partial   words=5
+  2157 ms   intent   revision=6  final=False
+  2203 ms   partial   words=6
+  2208 ms   intent   revision=7  final=False
+  2238 ms   unchanged   version=2
+  2248 ms   partial   words=7
+  2258 ms   intent   revision=8  final=False
+  2310 ms   prefix_start   revision=8
+  2419 ms   unchanged   version=2
+  2426 ms   prefix_end   revision=8
+  2438 ms   plan   revision=8  version=2  step=1
+  2466 ms   partial   words=8
+  2510 ms   intent   revision=9  final=False
+  2561 ms   plan   revision=9  version=2  step=1
+  2644 ms   unchanged   version=2
+  2680 ms   dispatch   revision=9  version=2  step=1
+  2735 ms   partial   words=9
+  2770 ms   verified   step=2  version=2
+  2796 ms   intent   revision=10  final=False
+  2869 ms   ui   version=3  count=14  pixels=False
+  2979 ms   unchanged   version=3
+  3102 ms   unchanged   version=3
+  3167 ms   partial   words=10
+  3178 ms   intent   revision=11  final=False
+  3217 ms   partial   words=11
+  3229 ms   intent   revision=12  final=False
+  3256 ms   unchanged   version=3
+  3281 ms   prefix_start   revision=12
+  3398 ms   prefix_end   revision=12
+  3408 ms   plan   revision=12  version=3  step=2
+  3444 ms   unchanged   version=3
+  3444 ms   partial   words=12
+  3507 ms   intent   revision=13  final=False
+  3558 ms   plan   revision=13  version=3  step=2
+  3632 ms   dispatch   revision=13  version=3  step=2
+  3675 ms   ui   version=4  count=13  pixels=False
+  3711 ms   verified   step=3  version=4
+  3773 ms   partial   words=13
+  3779 ms   unchanged   version=4
+  3788 ms   intent   revision=14  final=False
+  3803 ms   partial   words=13
+  3813 ms   intent   revision=15  final=False
+  3888 ms   unchanged   version=4
+  4031 ms   unchanged   version=4
+  4069 ms   partial   words=14
+  4092 ms   intent   revision=16  final=False
+  4202 ms   unchanged   version=4
+  4419 ms   unchanged   version=4
+  4636 ms   capture_end
+  4709 ms   unchanged   version=4
+  4711 ms   revision_start
+  4822 ms   revision_end
+  4830 ms   intent   revision=17  final=True
+  4831 ms   plan   revision=17  version=4  step=3
+  4900 ms   dispatch   revision=17  version=4  step=3
+  4977 ms   verified   step=4  version=4</pre></details></section>
+<section><b>B</b> · Open calendar and then open map, actually open notes<p>Calendar → Notes → Correction verified</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.033374033374" y="221" text-anchor="middle">983</text>
+<text x="493.06674806674806" y="221" text-anchor="middle">1966</text>
+<text x="656.933251933252" y="221" text-anchor="middle">2948</text>
+<text x="820.966625966626" y="221" text-anchor="middle">3931</text>
+<text x="985.0" y="221" text-anchor="middle">4914</text>
+<path d="M774.4098494098494 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.5006105006105" cy="30" r="5" fill="#82c2ff"><title>capture_start · 3 ms</title></circle>
+<circle cx="170.5067155067155" cy="123" r="5" fill="#e3c068"><title>intent · 33 ms</title></circle>
+<circle cx="174.84533984533985" cy="92" r="5" fill="#d3acff"><title>ui · 59 ms</title></circle>
+<circle cx="190.1973951973952" cy="92" r="2" fill="#d3acff"><title>unchanged · 151 ms</title></circle>
+<circle cx="209.05372405372407" cy="92" r="2" fill="#d3acff"><title>unchanged · 264 ms</title></circle>
+<circle cx="235.58608058608058" cy="92" r="2" fill="#d3acff"><title>unchanged · 423 ms</title></circle>
+<circle cx="267.12454212454213" cy="92" r="2" fill="#d3acff"><title>unchanged · 612 ms</title></circle>
+<circle cx="304.3365893365893" cy="92" r="2" fill="#d3acff"><title>unchanged · 835 ms</title></circle>
+<circle cx="350.5596255596256" cy="92" r="2" fill="#d3acff"><title>unchanged · 1112 ms</title></circle>
+<circle cx="368.4147334147334" cy="61" r="5" fill="#6fdfc9"><title>partial · 1219 ms</title></circle>
+<circle cx="369.4159544159544" cy="123" r="5" fill="#e3c068"><title>intent · 1225 ms</title></circle>
+<circle cx="375.75702075702077" cy="61" r="5" fill="#6fdfc9"><title>partial · 1263 ms</title></circle>
+<circle cx="378.0932030932031" cy="123" r="5" fill="#e3c068"><title>intent · 1277 ms</title></circle>
+<circle cx="386.6035816035816" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1328 ms</title></circle>
+<rect x="386.6035816035816" y="150" width="14.183964183964235" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="400.7875457875458" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1413 ms</title></circle>
+<circle cx="403.62433862433863" cy="123" r="5" fill="#e3c068"><title>plan · 1430 ms</title></circle>
+<circle cx="413.46967846967846" cy="92" r="2" fill="#d3acff"><title>unchanged · 1489 ms</title></circle>
+<circle cx="419.1432641432641" cy="185" r="5" fill="#71e994"><title>dispatch · 1523 ms</title></circle>
+<circle cx="421.3125763125763" cy="61" r="5" fill="#6fdfc9"><title>partial · 1536 ms</title></circle>
+<rect x="419.1432641432641" y="181" width="15.018315018315036" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="434.16157916157914" cy="185" r="5" fill="#71e994"><title>verified · 1613 ms</title></circle>
+<circle cx="438.3333333333333" cy="123" r="5" fill="#e3c068"><title>intent · 1638 ms</title></circle>
+<circle cx="470.2055352055352" cy="61" r="5" fill="#6fdfc9"><title>partial · 1829 ms</title></circle>
+<circle cx="472.2079772079772" cy="123" r="5" fill="#e3c068"><title>intent · 1841 ms</title></circle>
+<circle cx="475.04477004477" cy="92" r="5" fill="#d3acff"><title>ui · 1858 ms</title></circle>
+<circle cx="491.7317867317867" cy="92" r="2" fill="#d3acff"><title>unchanged · 1958 ms</title></circle>
+<circle cx="511.5893365893366" cy="92" r="2" fill="#d3acff"><title>unchanged · 2077 ms</title></circle>
+<circle cx="514.5929995929996" cy="61" r="5" fill="#6fdfc9"><title>partial · 2095 ms</title></circle>
+<circle cx="514.9267399267399" cy="123" r="5" fill="#e3c068"><title>intent · 2097 ms</title></circle>
+<circle cx="531.1131461131461" cy="61" r="5" fill="#6fdfc9"><title>partial · 2194 ms</title></circle>
+<circle cx="531.7806267806268" cy="123" r="5" fill="#e3c068"><title>intent · 2198 ms</title></circle>
+<circle cx="535.6186406186406" cy="92" r="2" fill="#d3acff"><title>unchanged · 2221 ms</title></circle>
+<circle cx="550.6369556369557" cy="61" r="5" fill="#6fdfc9"><title>partial · 2311 ms</title></circle>
+<circle cx="552.9731379731379" cy="123" r="5" fill="#e3c068"><title>intent · 2325 ms</title></circle>
+<circle cx="566.6564916564917" cy="92" r="2" fill="#d3acff"><title>unchanged · 2407 ms</title></circle>
+<circle cx="604.7028897028897" cy="92" r="2" fill="#d3acff"><title>unchanged · 2635 ms</title></circle>
+<circle cx="656.098901098901" cy="92" r="2" fill="#d3acff"><title>unchanged · 2943 ms</title></circle>
+<circle cx="674.9552299552299" cy="61" r="5" fill="#6fdfc9"><title>partial · 3056 ms</title></circle>
+<circle cx="676.4570614570614" cy="123" r="5" fill="#e3c068"><title>intent · 3065 ms</title></circle>
+<circle cx="718.007733007733" cy="92" r="2" fill="#d3acff"><title>unchanged · 3314 ms</title></circle>
+<circle cx="729.5217745217745" cy="61" r="5" fill="#6fdfc9"><title>partial · 3383 ms</title></circle>
+<circle cx="731.5242165242165" cy="123" r="5" fill="#e3c068"><title>intent · 3395 ms</title></circle>
+<circle cx="733.3597883597884" cy="61" r="5" fill="#6fdfc9"><title>partial · 3406 ms</title></circle>
+<circle cx="735.8628408628408" cy="123" r="5" fill="#e3c068"><title>intent · 3421 ms</title></circle>
+<circle cx="747.0431420431421" cy="61" r="5" fill="#6fdfc9"><title>partial · 3488 ms</title></circle>
+<circle cx="748.5449735449736" cy="123" r="5" fill="#e3c068"><title>intent · 3497 ms</title></circle>
+<circle cx="780.5840455840456" cy="92" r="2" fill="#d3acff"><title>unchanged · 3689 ms</title></circle>
+<circle cx="817.6292226292227" cy="61" r="5" fill="#6fdfc9"><title>partial · 3911 ms</title></circle>
+<circle cx="820.7997557997558" cy="123" r="5" fill="#ff6579"><title>correction · 3930 ms</title></circle>
+<circle cx="842.6597476597476" cy="92" r="2" fill="#d3acff"><title>unchanged · 4061 ms</title></circle>
+<rect x="165.5006105006105" y="26" width="735.7305657305658" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="901.2311762311763" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4412 ms</title></circle>
+<circle cx="902.3992673992674" cy="92" r="2" fill="#d3acff"><title>unchanged · 4419 ms</title></circle>
+<circle cx="912.2446072446072" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4478 ms</title></circle>
+<rect x="912.2446072446072" y="57" width="18.522588522588535" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="930.7671957671957" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4589 ms</title></circle>
+<circle cx="935.2726902726903" cy="123" r="5" fill="#ff6579"><title>correction · 4616 ms</title></circle>
+<circle cx="935.4395604395604" cy="123" r="5" fill="#e3c068"><title>plan · 4617 ms</title></circle>
+<circle cx="948.6223036223037" cy="185" r="5" fill="#71e994"><title>dispatch · 4696 ms</title></circle>
+<rect x="948.6223036223037" y="181" width="14.017094017093996" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="962.6393976393977" cy="185" r="5" fill="#71e994"><title>verified · 4780 ms</title></circle>
+<circle cx="968.3129833129833" cy="92" r="5" fill="#d3acff"><title>ui · 4814 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     3 ms   capture_start
+    33 ms   intent   revision=1  final=False
+    59 ms   ui   version=1  count=12  pixels=False
+   151 ms   unchanged   version=1
+   264 ms   unchanged   version=1
+   423 ms   unchanged   version=1
+   612 ms   unchanged   version=1
+   835 ms   unchanged   version=1
+  1112 ms   unchanged   version=1
+  1219 ms   partial   words=2
+  1225 ms   intent   revision=2  final=False
+  1263 ms   partial   words=3
+  1277 ms   intent   revision=3  final=False
+  1328 ms   prefix_start   revision=3
+  1413 ms   prefix_end   revision=3
+  1430 ms   plan   revision=3  version=1  step=0
+  1489 ms   unchanged   version=1
+  1523 ms   dispatch   revision=3  version=1  step=0
+  1536 ms   partial   words=4
+  1613 ms   verified   step=1  version=1
+  1638 ms   intent   revision=4  final=False
+  1829 ms   partial   words=5
+  1841 ms   intent   revision=5  final=False
+  1858 ms   ui   version=2  count=14  pixels=False
+  1958 ms   unchanged   version=2
+  2077 ms   unchanged   version=2
+  2095 ms   partial   words=6
+  2097 ms   intent   revision=6  final=False
+  2194 ms   partial   words=5
+  2198 ms   intent   revision=7  final=False
+  2221 ms   unchanged   version=2
+  2311 ms   partial   words=6
+  2325 ms   intent   revision=8  final=False
+  2407 ms   unchanged   version=2
+  2635 ms   unchanged   version=2
+  2943 ms   unchanged   version=2
+  3056 ms   partial   words=7
+  3065 ms   intent   revision=9  final=False
+  3314 ms   unchanged   version=2
+  3383 ms   partial   words=8
+  3395 ms   intent   revision=10  final=False
+  3406 ms   partial   words=7
+  3421 ms   intent   revision=11  final=False
+  3488 ms   partial   words=8
+  3497 ms   intent   revision=12  final=False
+  3689 ms   unchanged   version=2
+  3911 ms   partial   words=9
+  3930 ms   correction   revision=13  final=False
+  4061 ms   unchanged   version=2
+  4412 ms   capture_end
+  4419 ms   unchanged   version=2
+  4478 ms   revision_start
+  4589 ms   revision_end
+  4616 ms   correction   revision=14  final=True
+  4617 ms   plan   revision=14  version=2  step=0
+  4696 ms   dispatch   revision=14  version=2  step=0
+  4780 ms   verified   step=1  version=2
+  4814 ms   ui   version=3  count=13  pixels=False</pre></details></section>
+<section><b>U</b> · Открой календарь и затем открой архив, хотя нет, лучше открой журнал<p>Календарь → Журнал → Correction verified</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.0" y="221" text-anchor="middle">1193</text>
+<text x="493.0" y="221" text-anchor="middle">2386</text>
+<text x="657.0" y="221" text-anchor="middle">3579</text>
+<text x="821.0" y="221" text-anchor="middle">4772</text>
+<text x="985.0" y="221" text-anchor="middle">5965</text>
+<path d="M890.9715004191115 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.27493713327746" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="169.67393126571667" cy="123" r="5" fill="#e3c068"><title>intent · 34 ms</title></circle>
+<circle cx="172.28583403185246" cy="92" r="5" fill="#d3acff"><title>ui · 53 ms</title></circle>
+<circle cx="184.93294216261526" cy="92" r="2" fill="#d3acff"><title>unchanged · 145 ms</title></circle>
+<circle cx="203.49119865884325" cy="92" r="2" fill="#d3acff"><title>unchanged · 280 ms</title></circle>
+<circle cx="223.9740150880134" cy="92" r="2" fill="#d3acff"><title>unchanged · 429 ms</title></circle>
+<circle cx="252.5674769488684" cy="92" r="2" fill="#d3acff"><title>unchanged · 637 ms</title></circle>
+<circle cx="284.3227158424141" cy="92" r="2" fill="#d3acff"><title>unchanged · 868 ms</title></circle>
+<circle cx="325.56328583403183" cy="92" r="2" fill="#d3acff"><title>unchanged · 1168 ms</title></circle>
+<circle cx="354.84409052808047" cy="61" r="5" fill="#6fdfc9"><title>partial · 1381 ms</title></circle>
+<circle cx="357.7309304274937" cy="123" r="5" fill="#e3c068"><title>intent · 1402 ms</title></circle>
+<circle cx="376.0142497904443" cy="92" r="2" fill="#d3acff"><title>unchanged · 1535 ms</title></circle>
+<circle cx="380.1383067896061" cy="61" r="5" fill="#6fdfc9"><title>partial · 1565 ms</title></circle>
+<circle cx="382.33780385582565" cy="123" r="5" fill="#e3c068"><title>intent · 1581 ms</title></circle>
+<circle cx="389.3487007544007" cy="61" r="5" fill="#6fdfc9"><title>partial · 1632 ms</title></circle>
+<circle cx="389.3487007544007" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1632 ms</title></circle>
+<circle cx="393.0603520536463" cy="123" r="5" fill="#e3c068"><title>intent · 1659 ms</title></circle>
+<rect x="389.3487007544007" y="150" width="22.269907795473557" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="411.61860854987424" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1794 ms</title></circle>
+<circle cx="415.3302598491199" cy="61" r="5" fill="#6fdfc9"><title>partial · 1821 ms</title></circle>
+<circle cx="417.6672254819782" cy="123" r="5" fill="#e3c068"><title>intent · 1838 ms</title></circle>
+<circle cx="424.5406538139145" cy="123" r="5" fill="#e3c068"><title>plan · 1888 ms</title></circle>
+<circle cx="425.6404023470243" cy="92" r="2" fill="#d3acff"><title>unchanged · 1896 ms</title></circle>
+<circle cx="436.2254819782062" cy="61" r="5" fill="#6fdfc9"><title>partial · 1973 ms</title></circle>
+<circle cx="440.0746018440905" cy="123" r="5" fill="#e3c068"><title>intent · 2001 ms</title></circle>
+<circle cx="447.08549874266555" cy="123" r="5" fill="#e3c068"><title>plan · 2052 ms</title></circle>
+<circle cx="457.94551550712487" cy="185" r="5" fill="#71e994"><title>dispatch · 2131 ms</title></circle>
+<rect x="457.94551550712487" y="181" width="10.58507963118194" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="468.5305951383068" cy="185" r="5" fill="#71e994"><title>verified · 2208 ms</title></circle>
+<circle cx="475.26655490360434" cy="92" r="5" fill="#d3acff"><title>ui · 2257 ms</title></circle>
+<circle cx="483.65213746856665" cy="61" r="5" fill="#6fdfc9"><title>partial · 2318 ms</title></circle>
+<circle cx="485.989103101425" cy="123" r="5" fill="#e3c068"><title>intent · 2335 ms</title></circle>
+<circle cx="488.1886001676446" cy="92" r="2" fill="#d3acff"><title>unchanged · 2351 ms</title></circle>
+<circle cx="503.4476110645432" cy="92" r="2" fill="#d3acff"><title>unchanged · 2462 ms</title></circle>
+<circle cx="504.68482816429173" cy="61" r="5" fill="#6fdfc9"><title>partial · 2471 ms</title></circle>
+<circle cx="507.02179379715005" cy="123" r="5" fill="#e3c068"><title>intent · 2488 ms</title></circle>
+<circle cx="522.6932103939648" cy="92" r="2" fill="#d3acff"><title>unchanged · 2602 ms</title></circle>
+<circle cx="535.8901927912825" cy="61" r="5" fill="#6fdfc9"><title>partial · 2698 ms</title></circle>
+<circle cx="538.5020955574182" cy="123" r="5" fill="#e3c068"><title>intent · 2717 ms</title></circle>
+<circle cx="548.5373009220452" cy="92" r="2" fill="#d3acff"><title>unchanged · 2790 ms</title></circle>
+<circle cx="579.4677284157585" cy="92" r="2" fill="#d3acff"><title>unchanged · 3015 ms</title></circle>
+<circle cx="618.9212070410729" cy="92" r="2" fill="#d3acff"><title>unchanged · 3302 ms</title></circle>
+<circle cx="636.3797150041911" cy="61" r="5" fill="#6fdfc9"><title>partial · 3429 ms</title></circle>
+<circle cx="639.953897736798" cy="123" r="5" fill="#e3c068"><title>intent · 3455 ms</title></circle>
+<circle cx="667.4476110645433" cy="92" r="2" fill="#d3acff"><title>unchanged · 3655 ms</title></circle>
+<circle cx="678.9949706621961" cy="61" r="5" fill="#6fdfc9"><title>partial · 3739 ms</title></circle>
+<circle cx="681.8818105616094" cy="123" r="5" fill="#e3c068"><title>intent · 3760 ms</title></circle>
+<circle cx="716.5238893545683" cy="92" r="2" fill="#d3acff"><title>unchanged · 4012 ms</title></circle>
+<circle cx="766.2875104777871" cy="92" r="2" fill="#d3acff"><title>unchanged · 4374 ms</title></circle>
+<circle cx="799.6923721709975" cy="61" r="5" fill="#6fdfc9"><title>partial · 4617 ms</title></circle>
+<circle cx="800.5171835708298" cy="123" r="5" fill="#e3c068"><title>intent · 4623 ms</title></circle>
+<circle cx="815.7761944677284" cy="92" r="2" fill="#d3acff"><title>unchanged · 4734 ms</title></circle>
+<circle cx="842.8575020955574" cy="61" r="5" fill="#6fdfc9"><title>partial · 4931 ms</title></circle>
+<circle cx="845.7443419949707" cy="123" r="5" fill="#e3c068"><title>intent · 4952 ms</title></circle>
+<circle cx="865.677284157586" cy="92" r="2" fill="#d3acff"><title>unchanged · 5097 ms</title></circle>
+<circle cx="914.2036881810561" cy="92" r="2" fill="#d3acff"><title>unchanged · 5450 ms</title></circle>
+<rect x="165.27493713327746" y="26" width="749.0662196144174" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="914.3411567476949" cy="30" r="5" fill="#82c2ff"><title>capture_end · 5451 ms</title></circle>
+<circle cx="920.3897736797989" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 5495 ms</title></circle>
+<rect x="920.3897736797989" y="57" width="27.081307627829005" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="947.4710813076279" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 5692 ms</title></circle>
+<circle cx="950.7703269069573" cy="123" r="5" fill="#ff6579"><title>correction · 5716 ms</title></circle>
+<circle cx="950.7703269069573" cy="123" r="5" fill="#e3c068"><title>plan · 5716 ms</title></circle>
+<circle cx="960.3931265716681" cy="185" r="5" fill="#71e994"><title>dispatch · 5786 ms</title></circle>
+<circle cx="966.3042749371333" cy="92" r="5" fill="#d3acff"><title>ui · 5829 ms</title></circle>
+<rect x="960.3931265716681" y="181" width="10.860016764459374" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="971.2531433361274" cy="185" r="5" fill="#71e994"><title>verified · 5865 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    34 ms   intent   revision=1  final=False
+    53 ms   ui   version=1  count=14  pixels=False
+   145 ms   unchanged   version=1
+   280 ms   unchanged   version=1
+   429 ms   unchanged   version=1
+   637 ms   unchanged   version=1
+   868 ms   unchanged   version=1
+  1168 ms   unchanged   version=1
+  1381 ms   partial   words=2
+  1402 ms   intent   revision=2  final=False
+  1535 ms   unchanged   version=1
+  1565 ms   partial   words=3
+  1581 ms   intent   revision=3  final=False
+  1632 ms   partial   words=2
+  1632 ms   prefix_start   revision=3
+  1659 ms   intent   revision=4  final=False
+  1794 ms   prefix_end   revision=3
+  1821 ms   partial   words=3
+  1838 ms   intent   revision=5  final=False
+  1888 ms   plan   revision=5  version=1  step=0
+  1896 ms   unchanged   version=1
+  1973 ms   partial   words=4
+  2001 ms   intent   revision=6  final=False
+  2052 ms   plan   revision=6  version=1  step=0
+  2131 ms   dispatch   revision=6  version=1  step=0
+  2208 ms   verified   step=1  version=1
+  2257 ms   ui   version=2  count=13  pixels=False
+  2318 ms   partial   words=5
+  2335 ms   intent   revision=7  final=False
+  2351 ms   unchanged   version=2
+  2462 ms   unchanged   version=2
+  2471 ms   partial   words=5
+  2488 ms   intent   revision=8  final=False
+  2602 ms   unchanged   version=2
+  2698 ms   partial   words=6
+  2717 ms   intent   revision=9  final=False
+  2790 ms   unchanged   version=2
+  3015 ms   unchanged   version=2
+  3302 ms   unchanged   version=2
+  3429 ms   partial   words=7
+  3455 ms   intent   revision=10  final=False
+  3655 ms   unchanged   version=2
+  3739 ms   partial   words=8
+  3760 ms   intent   revision=11  final=False
+  4012 ms   unchanged   version=2
+  4374 ms   unchanged   version=2
+  4617 ms   partial   words=9
+  4623 ms   intent   revision=12  final=False
+  4734 ms   unchanged   version=2
+  4931 ms   partial   words=10
+  4952 ms   intent   revision=13  final=False
+  5097 ms   unchanged   version=2
+  5450 ms   unchanged   version=2
+  5451 ms   capture_end
+  5495 ms   revision_start
+  5692 ms   revision_end
+  5716 ms   correction   revision=14  final=True
+  5716 ms   plan   revision=14  version=2  step=0
+  5786 ms   dispatch   revision=14  version=2  step=0
+  5829 ms   ui   version=3  count=13  pixels=False
+  5865 ms   verified   step=1  version=3</pre></details></section>
+<section><b>C</b> · Open news<p>News → Verified 1 tab changes</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.0" y="221" text-anchor="middle">756</text>
+<text x="493.0" y="221" text-anchor="middle">1512</text>
+<text x="657.0" y="221" text-anchor="middle">2268</text>
+<text x="821.0" y="221" text-anchor="middle">3024</text>
+<text x="985.0" y="221" text-anchor="middle">3780</text>
+<path d="M353.73015873015873 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.43386243386243" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="171.94179894179894" cy="123" r="5" fill="#e3c068"><title>intent · 32 ms</title></circle>
+<circle cx="176.93121693121694" cy="92" r="5" fill="#d3acff"><title>ui · 55 ms</title></circle>
+<circle cx="198.84126984126985" cy="92" r="2" fill="#d3acff"><title>unchanged · 156 ms</title></circle>
+<circle cx="225.0899470899471" cy="92" r="2" fill="#d3acff"><title>unchanged · 277 ms</title></circle>
+<circle cx="257.84656084656086" cy="92" r="2" fill="#d3acff"><title>unchanged · 428 ms</title></circle>
+<circle cx="296.6772486772487" cy="92" r="2" fill="#d3acff"><title>unchanged · 607 ms</title></circle>
+<circle cx="326.1798941798942" cy="61" r="5" fill="#6fdfc9"><title>partial · 743 ms</title></circle>
+<circle cx="326.6137566137566" cy="123" r="5" fill="#e3c068"><title>intent · 745 ms</title></circle>
+<circle cx="333.7724867724868" cy="61" r="5" fill="#6fdfc9"><title>partial · 778 ms</title></circle>
+<circle cx="337.6772486772487" cy="123" r="5" fill="#e3c068"><title>intent · 796 ms</title></circle>
+<circle cx="346.7883597883598" cy="92" r="2" fill="#d3acff"><title>unchanged · 838 ms</title></circle>
+<circle cx="362.1904761904762" cy="61" r="5" fill="#6fdfc9"><title>partial · 909 ms</title></circle>
+<circle cx="365.2275132275132" cy="123" r="5" fill="#e3c068"><title>intent · 923 ms</title></circle>
+<circle cx="404.4920634920635" cy="61" r="5" fill="#6fdfc9"><title>partial · 1104 ms</title></circle>
+<circle cx="409.2645502645503" cy="123" r="5" fill="#e3c068"><title>intent · 1126 ms</title></circle>
+<circle cx="414.03703703703707" cy="92" r="2" fill="#d3acff"><title>unchanged · 1148 ms</title></circle>
+<circle cx="420.5449735449736" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1178 ms</title></circle>
+<rect x="420.5449735449736" y="150" width="21.259259259259238" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="441.8042328042328" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1276 ms</title></circle>
+<circle cx="442.4550264550264" cy="123" r="5" fill="#e3c068"><title>plan · 1279 ms</title></circle>
+<circle cx="491.9153439153439" cy="92" r="2" fill="#d3acff"><title>unchanged · 1507 ms</title></circle>
+<rect x="165.43386243386243" y="26" width="358.5873015873015" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="524.0211640211639" cy="30" r="5" fill="#82c2ff"><title>capture_end · 1655 ms</title></circle>
+<circle cx="534.8677248677249" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 1705 ms</title></circle>
+<rect x="534.8677248677249" y="57" width="18.222222222222285" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="553.0899470899471" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 1789 ms</title></circle>
+<circle cx="553.7407407407408" cy="123" r="5" fill="#e3c068"><title>intent · 1792 ms</title></circle>
+<circle cx="553.7407407407408" cy="123" r="5" fill="#e3c068"><title>plan · 1792 ms</title></circle>
+<circle cx="573.9153439153439" cy="92" r="2" fill="#d3acff"><title>unchanged · 1885 ms</title></circle>
+<circle cx="658.3015873015872" cy="92" r="2" fill="#d3acff"><title>unchanged · 2274 ms</title></circle>
+<circle cx="739.4338624338625" cy="92" r="2" fill="#d3acff"><title>unchanged · 2648 ms</title></circle>
+<circle cx="818.6137566137567" cy="92" r="2" fill="#d3acff"><title>unchanged · 3013 ms</title></circle>
+<circle cx="900.1798941798942" cy="92" r="5" fill="#d3acff"><title>ui · 3389 ms</title></circle>
+<circle cx="913.8465608465608" cy="123" r="5" fill="#e3c068"><title>plan · 3452 ms</title></circle>
+<circle cx="930.3333333333334" cy="92" r="2" fill="#d3acff"><title>unchanged · 3528 ms</title></circle>
+<circle cx="938.5767195767196" cy="185" r="5" fill="#71e994"><title>dispatch · 3566 ms</title></circle>
+<rect x="938.5767195767196" y="181" width="16.703703703703695" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="955.2804232804233" cy="185" r="5" fill="#71e994"><title>verified · 3643 ms</title></circle>
+<circle cx="963.3068783068783" cy="92" r="5" fill="#d3acff"><title>ui · 3680 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    32 ms   intent   revision=1  final=False
+    55 ms   ui   version=1  count=15  pixels=False
+   156 ms   unchanged   version=1
+   277 ms   unchanged   version=1
+   428 ms   unchanged   version=1
+   607 ms   unchanged   version=1
+   743 ms   partial   words=2
+   745 ms   intent   revision=2  final=False
+   778 ms   partial   words=2
+   796 ms   intent   revision=3  final=False
+   838 ms   unchanged   version=1
+   909 ms   partial   words=1
+   923 ms   intent   revision=4  final=False
+  1104 ms   partial   words=2
+  1126 ms   intent   revision=5  final=False
+  1148 ms   unchanged   version=1
+  1178 ms   prefix_start   revision=5
+  1276 ms   prefix_end   revision=5
+  1279 ms   plan   revision=5  version=1  step=0
+  1507 ms   unchanged   version=1
+  1655 ms   capture_end
+  1705 ms   revision_start
+  1789 ms   revision_end
+  1792 ms   intent   revision=6  final=True
+  1792 ms   plan   revision=6  version=1  step=0
+  1885 ms   unchanged   version=1
+  2274 ms   unchanged   version=1
+  2648 ms   unchanged   version=1
+  3013 ms   unchanged   version=1
+  3389 ms   ui   version=2  count=16  pixels=False
+  3452 ms   plan   revision=6  version=2  step=0
+  3528 ms   unchanged   version=2
+  3566 ms   dispatch   revision=6  version=2  step=0
+  3643 ms   verified   step=1  version=2
+  3680 ms   ui   version=3  count=15  pixels=False</pre></details></section>
+<section><b>D</b> · Switch to the music tab<p>Music → Verified 1 tab changes</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.0" y="221" text-anchor="middle">504</text>
+<text x="493.0" y="221" text-anchor="middle">1008</text>
+<text x="657.0" y="221" text-anchor="middle">1512</text>
+<text x="821.0" y="221" text-anchor="middle">2016</text>
+<text x="985.0" y="221" text-anchor="middle">2520</text>
+<path d="M631.6190476190476 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.65079365079364" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="175.4126984126984" cy="123" r="5" fill="#e3c068"><title>intent · 32 ms</title></circle>
+<circle cx="182.8968253968254" cy="92" r="5" fill="#d3acff"><title>ui · 55 ms</title></circle>
+<circle cx="218.36507936507937" cy="92" r="2" fill="#d3acff"><title>unchanged · 164 ms</title></circle>
+<circle cx="260.015873015873" cy="92" r="2" fill="#d3acff"><title>unchanged · 292 ms</title></circle>
+<circle cx="317.2857142857143" cy="92" r="2" fill="#d3acff"><title>unchanged · 468 ms</title></circle>
+<circle cx="375.8571428571429" cy="92" r="2" fill="#d3acff"><title>unchanged · 648 ms</title></circle>
+<circle cx="422.3888888888889" cy="61" r="5" fill="#6fdfc9"><title>partial · 791 ms</title></circle>
+<circle cx="423.36507936507934" cy="123" r="5" fill="#e3c068"><title>intent · 794 ms</title></circle>
+<circle cx="449.72222222222223" cy="92" r="2" fill="#d3acff"><title>unchanged · 875 ms</title></circle>
+<circle cx="546.3650793650793" cy="92" r="2" fill="#d3acff"><title>unchanged · 1172 ms</title></circle>
+<circle cx="577.6031746031746" cy="61" r="5" fill="#6fdfc9"><title>partial · 1268 ms</title></circle>
+<circle cx="580.2063492063492" cy="123" r="5" fill="#e3c068"><title>intent · 1276 ms</title></circle>
+<circle cx="663.8333333333333" cy="92" r="2" fill="#d3acff"><title>unchanged · 1533 ms</title></circle>
+<circle cx="696.047619047619" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1632 ms</title></circle>
+<circle cx="718.8253968253969" cy="61" r="5" fill="#6fdfc9"><title>partial · 1702 ms</title></circle>
+<circle cx="721.1031746031746" cy="123" r="5" fill="#e3c068"><title>intent · 1709 ms</title></circle>
+<rect x="696.047619047619" y="150" width="35.14285714285711" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="731.1904761904761" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1740 ms</title></circle>
+<circle cx="762.4285714285714" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1836 ms</title></circle>
+<rect x="762.4285714285714" y="150" width="28.96031746031747" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="791.3888888888889" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1925 ms</title></circle>
+<circle cx="793.9920634920635" cy="92" r="2" fill="#d3acff"><title>unchanged · 1933 ms</title></circle>
+<circle cx="796.2698412698413" cy="123" r="5" fill="#e3c068"><title>plan · 1940 ms</title></circle>
+<circle cx="823.2777777777778" cy="185" r="5" fill="#71e994"><title>dispatch · 2023 ms</title></circle>
+<rect x="823.2777777777778" y="181" width="27.658730158730123" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="850.936507936508" cy="185" r="5" fill="#71e994"><title>verified · 2108 ms</title></circle>
+<rect x="165.65079365079364" y="26" width="718.1507936507937" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="883.8015873015873" cy="30" r="5" fill="#82c2ff"><title>capture_end · 2209 ms</title></circle>
+<circle cx="910.8095238095239" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 2292 ms</title></circle>
+<circle cx="912.7619047619048" cy="92" r="5" fill="#d3acff"><title>ui · 2298 ms</title></circle>
+<rect x="910.8095238095239" y="57" width="31.56349206349205" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="942.3730158730159" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 2389 ms</title></circle>
+<circle cx="950.5079365079365" cy="123" r="5" fill="#e3c068"><title>intent · 2414 ms</title></circle>
+<circle cx="952.4603174603175" cy="92" r="2" fill="#d3acff"><title>unchanged · 2420 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    32 ms   intent   revision=1  final=False
+    55 ms   ui   version=1  count=15  pixels=False
+   164 ms   unchanged   version=1
+   292 ms   unchanged   version=1
+   468 ms   unchanged   version=1
+   648 ms   unchanged   version=1
+   791 ms   partial   words=3
+   794 ms   intent   revision=2  final=False
+   875 ms   unchanged   version=1
+  1172 ms   unchanged   version=1
+  1268 ms   partial   words=4
+  1276 ms   intent   revision=3  final=False
+  1533 ms   unchanged   version=1
+  1632 ms   prefix_start   revision=3
+  1702 ms   partial   words=5
+  1709 ms   intent   revision=4  final=False
+  1740 ms   prefix_end   revision=3
+  1836 ms   prefix_start   revision=4
+  1925 ms   prefix_end   revision=4
+  1933 ms   unchanged   version=1
+  1940 ms   plan   revision=4  version=1  step=0
+  2023 ms   dispatch   revision=4  version=1  step=0
+  2108 ms   verified   step=1  version=1
+  2209 ms   capture_end
+  2292 ms   revision_start
+  2298 ms   ui   version=2  count=14  pixels=False
+  2389 ms   revision_end
+  2414 ms   intent   revision=5  final=True
+  2420 ms   unchanged   version=2</pre></details></section>
+<section><b>X</b> · Which offer is the cheapest? Give the name and the price.<p>Harbor $12</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="328.9715327200139" y="221" text-anchor="middle">2304</text>
+<text x="493.01423363999305" y="221" text-anchor="middle">4609</text>
+<text x="656.9857663600069" y="221" text-anchor="middle">6913</text>
+<text x="821.0284672799861" y="221" text-anchor="middle">9218</text>
+<text x="985.0" y="221" text-anchor="middle">11522</text>
+<path d="M436.0085054678007 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.14233639993057" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="168.27373719840307" cy="92" r="5" fill="#d3acff"><title>ui · 46 ms</title></circle>
+<circle cx="175.31938899496615" cy="92" r="2" fill="#d3acff"><title>unchanged · 145 ms</title></circle>
+<circle cx="183.5037319909738" cy="92" r="2" fill="#d3acff"><title>unchanged · 260 ms</title></circle>
+<circle cx="194.5348029855928" cy="92" r="2" fill="#d3acff"><title>unchanged · 415 ms</title></circle>
+<circle cx="207.41624717930915" cy="92" r="2" fill="#d3acff"><title>unchanged · 596 ms</title></circle>
+<circle cx="224.14077417115084" cy="92" r="2" fill="#d3acff"><title>unchanged · 831 ms</title></circle>
+<circle cx="235.67002256552684" cy="61" r="5" fill="#6fdfc9"><title>partial · 993 ms</title></circle>
+<circle cx="245.49123416073598" cy="92" r="2" fill="#d3acff"><title>unchanged · 1131 ms</title></circle>
+<circle cx="246.7010935601458" cy="61" r="5" fill="#6fdfc9"><title>partial · 1148 ms</title></circle>
+<circle cx="252.82155875716023" cy="61" r="5" fill="#6fdfc9"><title>partial · 1234 ms</title></circle>
+<circle cx="255.9529595556327" cy="61" r="5" fill="#6fdfc9"><title>partial · 1278 ms</title></circle>
+<circle cx="270.54244054851586" cy="61" r="5" fill="#6fdfc9"><title>partial · 1483 ms</title></circle>
+<circle cx="272.6063183475091" cy="92" r="2" fill="#d3acff"><title>unchanged · 1512 ms</title></circle>
+<circle cx="298.51154313487245" cy="92" r="2" fill="#d3acff"><title>unchanged · 1876 ms</title></circle>
+<circle cx="324.77260892206215" cy="92" r="2" fill="#d3acff"><title>unchanged · 2245 ms</title></circle>
+<circle cx="350.9625065092866" cy="92" r="2" fill="#d3acff"><title>unchanged · 2613 ms</title></circle>
+<circle cx="375.1596944974831" cy="61" r="5" fill="#6fdfc9"><title>partial · 2953 ms</title></circle>
+<circle cx="377.01006769658045" cy="92" r="2" fill="#d3acff"><title>unchanged · 2979 ms</title></circle>
+<circle cx="384.05571949314356" cy="61" r="5" fill="#6fdfc9"><title>partial · 3078 ms</title></circle>
+<circle cx="393.37875368859574" cy="61" r="5" fill="#6fdfc9"><title>partial · 3209 ms</title></circle>
+<circle cx="404.1963200833189" cy="92" r="2" fill="#d3acff"><title>unchanged · 3361 ms</title></circle>
+<circle cx="407.89706648151366" cy="61" r="5" fill="#6fdfc9"><title>partial · 3413 ms</title></circle>
+<circle cx="415.9390730775907" cy="61" r="5" fill="#6fdfc9"><title>partial · 3526 ms</title></circle>
+<circle cx="430.315049470578" cy="92" r="2" fill="#d3acff"><title>unchanged · 3728 ms</title></circle>
+<circle cx="439.99392466585664" cy="61" r="5" fill="#6fdfc9"><title>partial · 3864 ms</title></circle>
+<circle cx="456.36261065787187" cy="92" r="2" fill="#d3acff"><title>unchanged · 4094 ms</title></circle>
+<circle cx="482.48134004513105" cy="92" r="2" fill="#d3acff"><title>unchanged · 4461 ms</title></circle>
+<rect x="165.14233639993057" y="26" width="325.30984204131227" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="490.45217844124284" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4573 ms</title></circle>
+<circle cx="493.6547474396806" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4618 ms</title></circle>
+<rect x="493.6547474396806" y="57" width="8.967193195625782" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="502.6219406353064" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4744 ms</title></circle>
+<circle cx="505.25516403402185" cy="154" r="5" fill="#ff9e7d"><title>vision_start · 4781 ms</title></circle>
+<circle cx="508.6712376323555" cy="92" r="2" fill="#d3acff"><title>unchanged · 4829 ms</title></circle>
+<circle cx="536.2844992188857" cy="92" r="2" fill="#d3acff"><title>unchanged · 5217 ms</title></circle>
+<circle cx="564.3247700052075" cy="92" r="2" fill="#d3acff"><title>unchanged · 5611 ms</title></circle>
+<circle cx="591.3686859920153" cy="92" r="5" fill="#d3acff"><title>ui · 5991 ms</title></circle>
+<circle cx="599.6953653879534" cy="92" r="2" fill="#d3acff"><title>unchanged · 6108 ms</title></circle>
+<circle cx="610.2994271827808" cy="92" r="2" fill="#d3acff"><title>unchanged · 6257 ms</title></circle>
+<circle cx="622.0421801770526" cy="92" r="2" fill="#d3acff"><title>unchanged · 6422 ms</title></circle>
+<circle cx="636.3469883700747" cy="92" r="2" fill="#d3acff"><title>unchanged · 6623 ms</title></circle>
+<circle cx="652.7868425620552" cy="92" r="2" fill="#d3acff"><title>unchanged · 6854 ms</title></circle>
+<circle cx="674.1373025516403" cy="92" r="2" fill="#d3acff"><title>unchanged · 7154 ms</title></circle>
+<circle cx="700.3983683388301" cy="92" r="2" fill="#d3acff"><title>unchanged · 7523 ms</title></circle>
+<circle cx="730.1466759243187" cy="92" r="2" fill="#d3acff"><title>unchanged · 7941 ms</title></circle>
+<rect x="505.25516403402185" y="150" width="238.3423016837355" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="743.5974657177574" cy="154" r="5" fill="#ff9e7d"><title>vision_end · 8130 ms</title></circle>
+<circle cx="743.5974657177574" cy="154" r="5" fill="#ff6579"><title>stale_visual · 8130 ms</title></circle>
+<circle cx="746.8712029161604" cy="154" r="5" fill="#ff9e7d"><title>vision_start · 8176 ms</title></circle>
+<circle cx="756.9770873112307" cy="92" r="2" fill="#d3acff"><title>unchanged · 8318 ms</title></circle>
+<circle cx="783.4516576983162" cy="92" r="2" fill="#d3acff"><title>unchanged · 8690 ms</title></circle>
+<circle cx="810.6379100850547" cy="92" r="2" fill="#d3acff"><title>unchanged · 9072 ms</title></circle>
+<circle cx="838.2511716715848" cy="92" r="2" fill="#d3acff"><title>unchanged · 9460 ms</title></circle>
+<circle cx="865.4374240583232" cy="92" r="2" fill="#d3acff"><title>unchanged · 9842 ms</title></circle>
+<circle cx="892.7660128449921" cy="92" r="2" fill="#d3acff"><title>unchanged · 10226 ms</title></circle>
+<circle cx="920.1657698316264" cy="92" r="2" fill="#d3acff"><title>unchanged · 10611 ms</title></circle>
+<circle cx="947.7790314181566" cy="92" r="2" fill="#d3acff"><title>unchanged · 10999 ms</title></circle>
+<rect x="746.8712029161604" y="150" width="230.79847248741532" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="977.6696754035758" cy="154" r="5" fill="#ff9e7d"><title>vision_end · 11419 ms</title></circle>
+<circle cx="977.8831800034716" cy="92" r="2" fill="#d3acff"><title>unchanged · 11422 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    46 ms   ui   version=1  count=7  pixels=True
+   145 ms   unchanged   version=1
+   260 ms   unchanged   version=1
+   415 ms   unchanged   version=1
+   596 ms   unchanged   version=1
+   831 ms   unchanged   version=1
+   993 ms   partial   words=2
+  1131 ms   unchanged   version=1
+  1148 ms   partial   words=3
+  1234 ms   partial   words=4
+  1278 ms   partial   words=4
+  1483 ms   partial   words=5
+  1512 ms   unchanged   version=1
+  1876 ms   unchanged   version=1
+  2245 ms   unchanged   version=1
+  2613 ms   unchanged   version=1
+  2953 ms   partial   words=6
+  2979 ms   unchanged   version=1
+  3078 ms   partial   words=7
+  3209 ms   partial   words=8
+  3361 ms   unchanged   version=1
+  3413 ms   partial   words=9
+  3526 ms   partial   words=10
+  3728 ms   unchanged   version=1
+  3864 ms   partial   words=11
+  4094 ms   unchanged   version=1
+  4461 ms   unchanged   version=1
+  4573 ms   capture_end
+  4618 ms   revision_start
+  4744 ms   revision_end
+  4781 ms   vision_start   version=1
+  4829 ms   unchanged   version=1
+  5217 ms   unchanged   version=1
+  5611 ms   unchanged   version=1
+  5991 ms   ui   version=2  count=7  pixels=True
+  6108 ms   unchanged   version=2
+  6257 ms   unchanged   version=2
+  6422 ms   unchanged   version=2
+  6623 ms   unchanged   version=2
+  6854 ms   unchanged   version=2
+  7154 ms   unchanged   version=2
+  7523 ms   unchanged   version=2
+  7941 ms   unchanged   version=2
+  8130 ms   vision_end
+  8130 ms   stale_visual
+  8176 ms   vision_start   version=2
+  8318 ms   unchanged   version=2
+  8690 ms   unchanged   version=2
+  9072 ms   unchanged   version=2
+  9460 ms   unchanged   version=2
+  9842 ms   unchanged   version=2
+ 10226 ms   unchanged   version=2
+ 10611 ms   unchanged   version=2
+ 10999 ms   unchanged   version=2
+ 11419 ms   vision_end
+ 11422 ms   unchanged   version=2</pre></details></section>
+<section><b>E</b> · Which offer is the cheapest? Give the name and the price.<p>Meadow $18</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.0" y="221" text-anchor="middle">1595</text>
+<text x="493.0" y="221" text-anchor="middle">3190</text>
+<text x="657.0" y="221" text-anchor="middle">4785</text>
+<text x="821.0" y="221" text-anchor="middle">6380</text>
+<text x="985.0" y="221" text-anchor="middle">7975</text>
+<path d="M555.8238244514107 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.1028213166144" cy="30" r="5" fill="#82c2ff"><title>capture_start · 1 ms</title></circle>
+<circle cx="172.81442006269592" cy="92" r="5" fill="#d3acff"><title>ui · 76 ms</title></circle>
+<circle cx="183.61065830721003" cy="92" r="2" fill="#d3acff"><title>unchanged · 181 ms</title></circle>
+<circle cx="195.64075235109718" cy="92" r="2" fill="#d3acff"><title>unchanged · 298 ms</title></circle>
+<circle cx="211.6808777429467" cy="92" r="2" fill="#d3acff"><title>unchanged · 454 ms</title></circle>
+<circle cx="231.42257053291536" cy="92" r="2" fill="#d3acff"><title>unchanged · 646 ms</title></circle>
+<circle cx="254.96865203761757" cy="92" r="2" fill="#d3acff"><title>unchanged · 875 ms</title></circle>
+<circle cx="266.17617554858936" cy="61" r="5" fill="#6fdfc9"><title>partial · 984 ms</title></circle>
+<circle cx="281.70219435736675" cy="61" r="5" fill="#6fdfc9"><title>partial · 1135 ms</title></circle>
+<circle cx="285.6094043887147" cy="92" r="2" fill="#d3acff"><title>unchanged · 1173 ms</title></circle>
+<circle cx="290.44200626959247" cy="61" r="5" fill="#6fdfc9"><title>partial · 1220 ms</title></circle>
+<circle cx="294.96614420062696" cy="61" r="5" fill="#6fdfc9"><title>partial · 1264 ms</title></circle>
+<circle cx="316.764263322884" cy="61" r="5" fill="#6fdfc9"><title>partial · 1476 ms</title></circle>
+<circle cx="323.44764890282136" cy="92" r="2" fill="#d3acff"><title>unchanged · 1541 ms</title></circle>
+<circle cx="361.18307210031344" cy="92" r="2" fill="#d3acff"><title>unchanged · 1908 ms</title></circle>
+<circle cx="398.91849529780563" cy="92" r="2" fill="#d3acff"><title>unchanged · 2275 ms</title></circle>
+<circle cx="436.44827586206895" cy="92" r="2" fill="#d3acff"><title>unchanged · 2640 ms</title></circle>
+<circle cx="466.9862068965517" cy="61" r="5" fill="#6fdfc9"><title>partial · 2937 ms</title></circle>
+<circle cx="475.0062695924765" cy="92" r="2" fill="#d3acff"><title>unchanged · 3015 ms</title></circle>
+<circle cx="480.3529780564263" cy="61" r="5" fill="#6fdfc9"><title>partial · 3067 ms</title></circle>
+<circle cx="494.23385579937303" cy="61" r="5" fill="#6fdfc9"><title>partial · 3202 ms</title></circle>
+<circle cx="513.9755485893418" cy="92" r="2" fill="#d3acff"><title>unchanged · 3394 ms</title></circle>
+<circle cx="514.4896551724138" cy="61" r="5" fill="#6fdfc9"><title>partial · 3399 ms</title></circle>
+<circle cx="525.6971786833856" cy="61" r="5" fill="#6fdfc9"><title>partial · 3508 ms</title></circle>
+<circle cx="551.4025078369906" cy="92" r="2" fill="#d3acff"><title>unchanged · 3758 ms</title></circle>
+<circle cx="561.7874608150471" cy="61" r="5" fill="#6fdfc9"><title>partial · 3859 ms</title></circle>
+<circle cx="589.0351097178684" cy="92" r="2" fill="#d3acff"><title>unchanged · 4124 ms</title></circle>
+<circle cx="626.8733542319749" cy="92" r="2" fill="#d3acff"><title>unchanged · 4492 ms</title></circle>
+<rect x="165.1028213166144" y="26" width="469.3793103448277" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="634.482131661442" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4566 ms</title></circle>
+<circle cx="639.0062695924764" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4610 ms</title></circle>
+<rect x="639.0062695924764" y="57" width="12.338557993730547" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="651.344827586207" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4730 ms</title></circle>
+<circle cx="655.9717868338557" cy="154" r="5" fill="#ff9e7d"><title>vision_start · 4775 ms</title></circle>
+<circle cx="665.0200626959247" cy="92" r="2" fill="#d3acff"><title>unchanged · 4863 ms</title></circle>
+<circle cx="703.1667711598747" cy="92" r="2" fill="#d3acff"><title>unchanged · 5234 ms</title></circle>
+<circle cx="742.3416927899686" cy="92" r="2" fill="#d3acff"><title>unchanged · 5615 ms</title></circle>
+<circle cx="780.1799373040752" cy="92" r="2" fill="#d3acff"><title>unchanged · 5983 ms</title></circle>
+<circle cx="819.2520376175548" cy="92" r="2" fill="#d3acff"><title>unchanged · 6363 ms</title></circle>
+<circle cx="856.987460815047" cy="92" r="2" fill="#d3acff"><title>unchanged · 6730 ms</title></circle>
+<circle cx="896.882131661442" cy="92" r="2" fill="#d3acff"><title>unchanged · 7118 ms</title></circle>
+<circle cx="936.1598746081505" cy="92" r="2" fill="#d3acff"><title>unchanged · 7500 ms</title></circle>
+<rect x="655.9717868338557" y="150" width="315.2501567398119" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="971.2219435736677" cy="154" r="5" fill="#ff9e7d"><title>vision_end · 7841 ms</title></circle>
+<circle cx="974.717868338558" cy="92" r="2" fill="#d3acff"><title>unchanged · 7875 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     1 ms   capture_start
+    76 ms   ui   version=1  count=7  pixels=True
+   181 ms   unchanged   version=1
+   298 ms   unchanged   version=1
+   454 ms   unchanged   version=1
+   646 ms   unchanged   version=1
+   875 ms   unchanged   version=1
+   984 ms   partial   words=2
+  1135 ms   partial   words=3
+  1173 ms   unchanged   version=1
+  1220 ms   partial   words=4
+  1264 ms   partial   words=4
+  1476 ms   partial   words=5
+  1541 ms   unchanged   version=1
+  1908 ms   unchanged   version=1
+  2275 ms   unchanged   version=1
+  2640 ms   unchanged   version=1
+  2937 ms   partial   words=6
+  3015 ms   unchanged   version=1
+  3067 ms   partial   words=7
+  3202 ms   partial   words=8
+  3394 ms   unchanged   version=1
+  3399 ms   partial   words=9
+  3508 ms   partial   words=10
+  3758 ms   unchanged   version=1
+  3859 ms   partial   words=11
+  4124 ms   unchanged   version=1
+  4492 ms   unchanged   version=1
+  4566 ms   capture_end
+  4610 ms   revision_start
+  4730 ms   revision_end
+  4775 ms   vision_start   version=1
+  4863 ms   unchanged   version=1
+  5234 ms   unchanged   version=1
+  5615 ms   unchanged   version=1
+  5983 ms   unchanged   version=1
+  6363 ms   unchanged   version=1
+  6730 ms   unchanged   version=1
+  7118 ms   unchanged   version=1
+  7500 ms   unchanged   version=1
+  7841 ms   vision_end
+  7875 ms   unchanged   version=1</pre></details></section>
+<section><b>G</b> · Which offer is the cheapest? Give the name and the price.<p>Meadow $18</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="328.99368890941275" y="221" text-anchor="middle">5197</text>
+<text x="492.9873778188255" y="221" text-anchor="middle">10394</text>
+<text x="657.0126221811745" y="221" text-anchor="middle">15592</text>
+<text x="821.0063110905872" y="221" text-anchor="middle">20789</text>
+<text x="985.0" y="221" text-anchor="middle">25986</text>
+<path d="M286.299161086739 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="166.04132994689448" cy="30" r="5" fill="#82c2ff"><title>capture_start · 33 ms</title></circle>
+<circle cx="169.70176248749326" cy="92" r="5" fill="#d3acff"><title>ui · 149 ms</title></circle>
+<circle cx="173.8986377280074" cy="92" r="2" fill="#d3acff"><title>unchanged · 282 ms</title></circle>
+<circle cx="178.0324020626491" cy="92" r="2" fill="#d3acff"><title>unchanged · 413 ms</title></circle>
+<circle cx="182.79727545601477" cy="92" r="2" fill="#d3acff"><title>unchanged · 564 ms</title></circle>
+<circle cx="188.44570153159393" cy="92" r="2" fill="#d3acff"><title>unchanged · 743 ms</title></circle>
+<circle cx="195.7981220657277" cy="92" r="2" fill="#d3acff"><title>unchanged · 976 ms</title></circle>
+<circle cx="196.93411837143077" cy="61" r="5" fill="#6fdfc9"><title>partial · 1012 ms</title></circle>
+<circle cx="201.793658123605" cy="61" r="5" fill="#6fdfc9"><title>partial · 1166 ms</title></circle>
+<circle cx="204.5705379819903" cy="61" r="5" fill="#6fdfc9"><title>partial · 1254 ms</title></circle>
+<circle cx="205.13853613484184" cy="92" r="2" fill="#d3acff"><title>unchanged · 1272 ms</title></circle>
+<circle cx="205.99053336411913" cy="61" r="5" fill="#6fdfc9"><title>partial · 1299 ms</title></circle>
+<circle cx="212.36473485723081" cy="61" r="5" fill="#6fdfc9"><title>partial · 1501 ms</title></circle>
+<circle cx="216.68783190948972" cy="92" r="2" fill="#d3acff"><title>unchanged · 1638 ms</title></circle>
+<circle cx="228.3317940429462" cy="92" r="2" fill="#d3acff"><title>unchanged · 2007 ms</title></circle>
+<circle cx="239.8810898175941" cy="92" r="2" fill="#d3acff"><title>unchanged · 2373 ms</title></circle>
+<circle cx="251.46194104517818" cy="92" r="2" fill="#d3acff"><title>unchanged · 2740 ms</title></circle>
+<circle cx="258.78280612637576" cy="61" r="5" fill="#6fdfc9"><title>partial · 2972 ms</title></circle>
+<circle cx="262.97968136688985" cy="92" r="2" fill="#d3acff"><title>unchanged · 3105 ms</title></circle>
+<circle cx="263.0112368198261" cy="61" r="5" fill="#6fdfc9"><title>partial · 3106 ms</title></circle>
+<circle cx="267.46055568382974" cy="61" r="5" fill="#6fdfc9"><title>partial · 3247 ms</title></circle>
+<circle cx="273.74009081813284" cy="61" r="5" fill="#6fdfc9"><title>partial · 3446 ms</title></circle>
+<circle cx="274.71830985915494" cy="92" r="2" fill="#d3acff"><title>unchanged · 3477 ms</title></circle>
+<circle cx="277.1796351881783" cy="61" r="5" fill="#6fdfc9"><title>partial · 3555 ms</title></circle>
+<circle cx="286.6462710690372" cy="92" r="2" fill="#d3acff"><title>unchanged · 3855 ms</title></circle>
+<circle cx="287.78226737474023" cy="61" r="5" fill="#6fdfc9"><title>partial · 3891 ms</title></circle>
+<circle cx="298.22712229662125" cy="92" r="2" fill="#d3acff"><title>unchanged · 4222 ms</title></circle>
+<circle cx="309.80797352420535" cy="92" r="2" fill="#d3acff"><title>unchanged · 4589 ms</title></circle>
+<rect x="166.04132994689448" y="26" width="144.39775263603477" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="310.43908258292925" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4609 ms</title></circle>
+<circle cx="312.3324097591011" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4669 ms</title></circle>
+<rect x="312.3324097591011" y="57" width="5.048872469791377" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="317.3812822288925" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4829 ms</title></circle>
+<circle cx="318.6750557992765" cy="154" r="5" fill="#ff9e7d"><title>vision_start · 4870 ms</title></circle>
+<circle cx="321.5466020164704" cy="92" r="2" fill="#d3acff"><title>unchanged · 4961 ms</title></circle>
+<circle cx="333.0327868852459" cy="92" r="2" fill="#d3acff"><title>unchanged · 5325 ms</title></circle>
+<circle cx="344.6451935657662" cy="92" r="2" fill="#d3acff"><title>unchanged · 5693 ms</title></circle>
+<circle cx="356.73093204032944" cy="92" r="2" fill="#d3acff"><title>unchanged · 6076 ms</title></circle>
+<circle cx="368.3748941737859" cy="92" r="2" fill="#d3acff"><title>unchanged · 6445 ms</title></circle>
+<circle cx="379.98730085430617" cy="92" r="2" fill="#d3acff"><title>unchanged · 6813 ms</title></circle>
+<circle cx="391.44193027014546" cy="92" r="2" fill="#d3acff"><title>unchanged · 7176 ms</title></circle>
+<circle cx="403.52766874470865" cy="92" r="2" fill="#d3acff"><title>unchanged · 7559 ms</title></circle>
+<circle cx="415.2031863311014" cy="92" r="2" fill="#d3acff"><title>unchanged · 7929 ms</title></circle>
+<circle cx="427.0995920880474" cy="92" r="2" fill="#d3acff"><title>unchanged · 8306 ms</title></circle>
+<circle cx="438.7119987685677" cy="92" r="2" fill="#d3acff"><title>unchanged · 8674 ms</title></circle>
+<circle cx="450.324405449088" cy="92" r="2" fill="#d3acff"><title>unchanged · 9042 ms</title></circle>
+<circle cx="461.8421457707997" cy="92" r="2" fill="#d3acff"><title>unchanged · 9407 ms</title></circle>
+<circle cx="473.6754406218733" cy="92" r="2" fill="#d3acff"><title>unchanged · 9782 ms</title></circle>
+<circle cx="485.00384822596783" cy="92" r="2" fill="#d3acff"><title>unchanged · 10141 ms</title></circle>
+<circle cx="496.6793658123605" cy="92" r="2" fill="#d3acff"><title>unchanged · 10511 ms</title></circle>
+<circle cx="508.2917724928808" cy="92" r="2" fill="#d3acff"><title>unchanged · 10879 ms</title></circle>
+<circle cx="519.8726237204648" cy="92" r="2" fill="#d3acff"><title>unchanged · 11246 ms</title></circle>
+<circle cx="532.2108058185177" cy="92" r="2" fill="#d3acff"><title>unchanged · 11637 ms</title></circle>
+<circle cx="544.0125452166551" cy="92" r="2" fill="#d3acff"><title>unchanged · 12011 ms</title></circle>
+<circle cx="555.9720618794736" cy="92" r="2" fill="#d3acff"><title>unchanged · 12390 ms</title></circle>
+<circle cx="567.5529131070576" cy="92" r="2" fill="#d3acff"><title>unchanged · 12757 ms</title></circle>
+<circle cx="579.2599861463865" cy="92" r="2" fill="#d3acff"><title>unchanged · 13128 ms</title></circle>
+<circle cx="590.8723928269068" cy="92" r="2" fill="#d3acff"><title>unchanged · 13496 ms</title></circle>
+<circle cx="602.3585776956822" cy="92" r="2" fill="#d3acff"><title>unchanged · 13860 ms</title></circle>
+<circle cx="613.8763180173939" cy="92" r="2" fill="#d3acff"><title>unchanged · 14225 ms</title></circle>
+<circle cx="626.0251673978296" cy="92" r="2" fill="#d3acff"><title>unchanged · 14610 ms</title></circle>
+<circle cx="637.7322404371585" cy="92" r="2" fill="#d3acff"><title>unchanged · 14981 ms</title></circle>
+<circle cx="649.7233125529131" cy="92" r="2" fill="#d3acff"><title>unchanged · 15361 ms</title></circle>
+<circle cx="662.1246055568383" cy="92" r="2" fill="#d3acff"><title>unchanged · 15754 ms</title></circle>
+<circle cx="674.4627876548911" cy="92" r="2" fill="#d3acff"><title>unchanged · 16145 ms</title></circle>
+<circle cx="687.0218579234972" cy="92" r="2" fill="#d3acff"><title>unchanged · 16543 ms</title></circle>
+<circle cx="698.9498191333795" cy="92" r="2" fill="#d3acff"><title>unchanged · 16921 ms</title></circle>
+<circle cx="711.0355576079428" cy="92" r="2" fill="#d3acff"><title>unchanged · 17304 ms</title></circle>
+<circle cx="723.783960594166" cy="92" r="2" fill="#d3acff"><title>unchanged · 17708 ms</title></circle>
+<circle cx="736.3745863157085" cy="92" r="2" fill="#d3acff"><title>unchanged · 18107 ms</title></circle>
+<circle cx="748.4918802432079" cy="92" r="2" fill="#d3acff"><title>unchanged · 18491 ms</title></circle>
+<circle cx="761.0193950588779" cy="92" r="2" fill="#d3acff"><title>unchanged · 18888 ms</title></circle>
+<circle cx="773.5784653274841" cy="92" r="2" fill="#d3acff"><title>unchanged · 19286 ms</title></circle>
+<circle cx="785.8219810667282" cy="92" r="2" fill="#d3acff"><title>unchanged · 19674 ms</title></circle>
+<circle cx="798.4126067882706" cy="92" r="2" fill="#d3acff"><title>unchanged · 20073 ms</title></circle>
+<circle cx="810.1512352805357" cy="92" r="2" fill="#d3acff"><title>unchanged · 20445 ms</title></circle>
+<circle cx="822.2369737550989" cy="92" r="2" fill="#d3acff"><title>unchanged · 20828 ms</title></circle>
+<circle cx="833.9124913414915" cy="92" r="2" fill="#d3acff"><title>unchanged · 21198 ms</title></circle>
+<circle cx="846.0928961748634" cy="92" r="2" fill="#d3acff"><title>unchanged · 21584 ms</title></circle>
+<circle cx="858.1155237435543" cy="92" r="2" fill="#d3acff"><title>unchanged · 21965 ms</title></circle>
+<circle cx="870.1381513122451" cy="92" r="2" fill="#d3acff"><title>unchanged · 22346 ms</title></circle>
+<circle cx="881.7505579927654" cy="92" r="2" fill="#d3acff"><title>unchanged · 22714 ms</title></circle>
+<circle cx="893.8362964673286" cy="92" r="2" fill="#d3acff"><title>unchanged · 23097 ms</title></circle>
+<circle cx="905.9220349418918" cy="92" r="2" fill="#d3acff"><title>unchanged · 23480 ms</title></circle>
+<circle cx="918.1024397752636" cy="92" r="2" fill="#d3acff"><title>unchanged · 23866 ms</title></circle>
+<circle cx="930.1250673439545" cy="92" r="2" fill="#d3acff"><title>unchanged · 24247 ms</title></circle>
+<circle cx="942.431693989071" cy="92" r="2" fill="#d3acff"><title>unchanged · 24637 ms</title></circle>
+<circle cx="954.7698760871239" cy="92" r="2" fill="#d3acff"><title>unchanged · 25028 ms</title></circle>
+<circle cx="967.0449472793042" cy="92" r="2" fill="#d3acff"><title>unchanged · 25417 ms</title></circle>
+<circle cx="979.1622412068036" cy="92" r="2" fill="#d3acff"><title>unchanged · 25801 ms</title></circle>
+<rect x="318.6750557992765" y="150" width="663.1693989071039" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="981.8444547063804" cy="154" r="5" fill="#ff9e7d"><title>vision_end · 25886 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>    33 ms   capture_start
+   149 ms   ui   version=1  count=7  pixels=True
+   282 ms   unchanged   version=1
+   413 ms   unchanged   version=1
+   564 ms   unchanged   version=1
+   743 ms   unchanged   version=1
+   976 ms   unchanged   version=1
+  1012 ms   partial   words=2
+  1166 ms   partial   words=3
+  1254 ms   partial   words=4
+  1272 ms   unchanged   version=1
+  1299 ms   partial   words=4
+  1501 ms   partial   words=5
+  1638 ms   unchanged   version=1
+  2007 ms   unchanged   version=1
+  2373 ms   unchanged   version=1
+  2740 ms   unchanged   version=1
+  2972 ms   partial   words=6
+  3105 ms   unchanged   version=1
+  3106 ms   partial   words=7
+  3247 ms   partial   words=8
+  3446 ms   partial   words=9
+  3477 ms   unchanged   version=1
+  3555 ms   partial   words=10
+  3855 ms   unchanged   version=1
+  3891 ms   partial   words=11
+  4222 ms   unchanged   version=1
+  4589 ms   unchanged   version=1
+  4609 ms   capture_end
+  4669 ms   revision_start
+  4829 ms   revision_end
+  4870 ms   vision_start   version=1
+  4961 ms   unchanged   version=1
+  5325 ms   unchanged   version=1
+  5693 ms   unchanged   version=1
+  6076 ms   unchanged   version=1
+  6445 ms   unchanged   version=1
+  6813 ms   unchanged   version=1
+  7176 ms   unchanged   version=1
+  7559 ms   unchanged   version=1
+  7929 ms   unchanged   version=1
+  8306 ms   unchanged   version=1
+  8674 ms   unchanged   version=1
+  9042 ms   unchanged   version=1
+  9407 ms   unchanged   version=1
+  9782 ms   unchanged   version=1
+ 10141 ms   unchanged   version=1
+ 10511 ms   unchanged   version=1
+ 10879 ms   unchanged   version=1
+ 11246 ms   unchanged   version=1
+ 11637 ms   unchanged   version=1
+ 12011 ms   unchanged   version=1
+ 12390 ms   unchanged   version=1
+ 12757 ms   unchanged   version=1
+ 13128 ms   unchanged   version=1
+ 13496 ms   unchanged   version=1
+ 13860 ms   unchanged   version=1
+ 14225 ms   unchanged   version=1
+ 14610 ms   unchanged   version=1
+ 14981 ms   unchanged   version=1
+ 15361 ms   unchanged   version=1
+ 15754 ms   unchanged   version=1
+ 16145 ms   unchanged   version=1
+ 16543 ms   unchanged   version=1
+ 16921 ms   unchanged   version=1
+ 17304 ms   unchanged   version=1
+ 17708 ms   unchanged   version=1
+ 18107 ms   unchanged   version=1
+ 18491 ms   unchanged   version=1
+ 18888 ms   unchanged   version=1
+ 19286 ms   unchanged   version=1
+ 19674 ms   unchanged   version=1
+ 20073 ms   unchanged   version=1
+ 20445 ms   unchanged   version=1
+ 20828 ms   unchanged   version=1
+ 21198 ms   unchanged   version=1
+ 21584 ms   unchanged   version=1
+ 21965 ms   unchanged   version=1
+ 22346 ms   unchanged   version=1
+ 22714 ms   unchanged   version=1
+ 23097 ms   unchanged   version=1
+ 23480 ms   unchanged   version=1
+ 23866 ms   unchanged   version=1
+ 24247 ms   unchanged   version=1
+ 24637 ms   unchanged   version=1
+ 25028 ms   unchanged   version=1
+ 25417 ms   unchanged   version=1
+ 25801 ms   unchanged   version=1
+ 25886 ms   vision_end</pre></details></section>
+<section><b>Q</b> · Which offer is the cheapest? Give the name and the price.<p>Meadow $18</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.0051957926752" y="221" text-anchor="middle">6313</text>
+<text x="493.0103915853504" y="221" text-anchor="middle">12626</text>
+<text x="656.9896084146496" y="221" text-anchor="middle">18938</text>
+<text x="820.9948042073248" y="221" text-anchor="middle">25251</text>
+<text x="985.0" y="221" text-anchor="middle">31564</text>
+<path d="M263.51222912178434 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.051957926752" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="166.3509060955519" cy="92" r="5" fill="#d3acff"><title>ui · 52 ms</title></circle>
+<circle cx="168.9747813965277" cy="92" r="2" fill="#d3acff"><title>unchanged · 153 ms</title></circle>
+<circle cx="172.01432011151945" cy="92" r="2" fill="#d3acff"><title>unchanged · 270 ms</title></circle>
+<circle cx="176.04105943479914" cy="92" r="2" fill="#d3acff"><title>unchanged · 425 ms</title></circle>
+<circle cx="181.10695729311874" cy="92" r="2" fill="#d3acff"><title>unchanged · 620 ms</title></circle>
+<circle cx="187.21201368647826" cy="92" r="2" fill="#d3acff"><title>unchanged · 855 ms</title></circle>
+<circle cx="190.329489291598" cy="61" r="5" fill="#6fdfc9"><title>partial · 975 ms</title></circle>
+<circle cx="194.27829172474972" cy="61" r="5" fill="#6fdfc9"><title>partial · 1127 ms</title></circle>
+<circle cx="194.87580788239768" cy="92" r="2" fill="#d3acff"><title>unchanged · 1150 ms</title></circle>
+<circle cx="196.51248257508553" cy="61" r="5" fill="#6fdfc9"><title>partial · 1213 ms</title></circle>
+<circle cx="197.78545178050945" cy="61" r="5" fill="#6fdfc9"><title>partial · 1262 ms</title></circle>
+<circle cx="203.13711823596503" cy="61" r="5" fill="#6fdfc9"><title>partial · 1468 ms</title></circle>
+<circle cx="204.41008744138892" cy="92" r="2" fill="#d3acff"><title>unchanged · 1517 ms</title></circle>
+<circle cx="214.12621974401216" cy="92" r="2" fill="#d3acff"><title>unchanged · 1891 ms</title></circle>
+<circle cx="223.8683310100114" cy="92" r="2" fill="#d3acff"><title>unchanged · 2266 ms</title></circle>
+<circle cx="233.42858953237868" cy="92" r="2" fill="#d3acff"><title>unchanged · 2634 ms</title></circle>
+<circle cx="241.19629958180207" cy="61" r="5" fill="#6fdfc9"><title>partial · 2933 ms</title></circle>
+<circle cx="243.0148270181219" cy="92" r="2" fill="#d3acff"><title>unchanged · 3003 ms</title></circle>
+<circle cx="244.46964896717782" cy="61" r="5" fill="#6fdfc9"><title>partial · 3059 ms</title></circle>
+<circle cx="248.28855658344952" cy="61" r="5" fill="#6fdfc9"><title>partial · 3206 ms</title></circle>
+<circle cx="252.49714865036117" cy="92" r="2" fill="#d3acff"><title>unchanged · 3368 ms</title></circle>
+<circle cx="253.4064123685211" cy="61" r="5" fill="#6fdfc9"><title>partial · 3403 ms</title></circle>
+<circle cx="256.0043087061209" cy="61" r="5" fill="#6fdfc9"><title>partial · 3503 ms</title></circle>
+<circle cx="262.10936509948044" cy="92" r="2" fill="#d3acff"><title>unchanged · 3738 ms</title></circle>
+<circle cx="264.9930300342162" cy="61" r="5" fill="#6fdfc9"><title>partial · 3849 ms</title></circle>
+<circle cx="271.6176656950957" cy="92" r="2" fill="#d3acff"><title>unchanged · 4104 ms</title></circle>
+<circle cx="281.2298821442149" cy="92" r="2" fill="#d3acff"><title>unchanged · 4474 ms</title></circle>
+<rect x="165.051957926752" y="26" width="118.33417817767074" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="283.38613610442275" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4557 ms</title></circle>
+<circle cx="284.58116841971867" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4603 ms</title></circle>
+<rect x="284.58116841971867" y="57" width="3.1954124952477514" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="287.7765809149664" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4726 ms</title></circle>
+<circle cx="288.91965530351035" cy="154" r="5" fill="#ff9e7d"><title>vision_start · 4770 ms</title></circle>
+<circle cx="291.20580408059817" cy="92" r="2" fill="#d3acff"><title>unchanged · 4858 ms</title></circle>
+<circle cx="300.6881257128374" cy="92" r="2" fill="#d3acff"><title>unchanged · 5223 ms</title></circle>
+<circle cx="310.58611075909266" cy="92" r="2" fill="#d3acff"><title>unchanged · 5604 ms</title></circle>
+<circle cx="320.0684323913319" cy="92" r="2" fill="#d3acff"><title>unchanged · 5969 ms</title></circle>
+<circle cx="330.1222912178431" cy="92" r="2" fill="#d3acff"><title>unchanged · 6356 ms</title></circle>
+<circle cx="340.15017108097834" cy="92" r="2" fill="#d3acff"><title>unchanged · 6742 ms</title></circle>
+<circle cx="349.5545558230896" cy="92" r="2" fill="#d3acff"><title>unchanged · 7104 ms</title></circle>
+<circle cx="359.1148143454568" cy="92" r="2" fill="#d3acff"><title>unchanged · 7472 ms</title></circle>
+<circle cx="368.64909390444814" cy="92" r="2" fill="#d3acff"><title>unchanged · 7839 ms</title></circle>
+<circle cx="378.02749968318335" cy="92" r="2" fill="#d3acff"><title>unchanged · 8200 ms</title></circle>
+<circle cx="387.7696109491826" cy="92" r="2" fill="#d3acff"><title>unchanged · 8575 ms</title></circle>
+<circle cx="397.17399569129384" cy="92" r="2" fill="#d3acff"><title>unchanged · 8937 ms</title></circle>
+<circle cx="406.68229628690915" cy="92" r="2" fill="#d3acff"><title>unchanged · 9303 ms</title></circle>
+<circle cx="416.1646179191484" cy="92" r="2" fill="#d3acff"><title>unchanged · 9668 ms</title></circle>
+<circle cx="425.69889747813966" cy="92" r="2" fill="#d3acff"><title>unchanged · 10035 ms</title></circle>
+<circle cx="435.2851349638829" cy="92" r="2" fill="#d3acff"><title>unchanged · 10404 ms</title></circle>
+<circle cx="444.84539348625015" cy="92" r="2" fill="#d3acff"><title>unchanged · 10772 ms</title></circle>
+<circle cx="454.32771511848944" cy="92" r="2" fill="#d3acff"><title>unchanged · 11137 ms</title></circle>
+<circle cx="463.9659105309847" cy="92" r="2" fill="#d3acff"><title>unchanged · 11508 ms</title></circle>
+<circle cx="473.8898745406159" cy="92" r="2" fill="#d3acff"><title>unchanged · 11890 ms</title></circle>
+<circle cx="483.4501330629831" cy="92" r="2" fill="#d3acff"><title>unchanged · 12258 ms</title></circle>
+<circle cx="493.40007603599037" cy="92" r="2" fill="#d3acff"><title>unchanged · 12641 ms</title></circle>
+<circle cx="502.9083766316056" cy="92" r="2" fill="#d3acff"><title>unchanged · 13007 ms</title></circle>
+<circle cx="512.7544037511088" cy="92" r="2" fill="#d3acff"><title>unchanged · 13386 ms</title></circle>
+<circle cx="522.3925991636041" cy="92" r="2" fill="#d3acff"><title>unchanged · 13757 ms</title></circle>
+<circle cx="531.9528576859714" cy="92" r="2" fill="#d3acff"><title>unchanged · 14125 ms</title></circle>
+<circle cx="542.0067165124826" cy="92" r="2" fill="#d3acff"><title>unchanged · 14512 ms</title></circle>
+<circle cx="552.0865543023698" cy="92" r="2" fill="#d3acff"><title>unchanged · 14900 ms</title></circle>
+<circle cx="561.880623495121" cy="92" r="2" fill="#d3acff"><title>unchanged · 15277 ms</title></circle>
+<circle cx="571.8565454315042" cy="92" r="2" fill="#d3acff"><title>unchanged · 15661 ms</title></circle>
+<circle cx="581.2869091369914" cy="92" r="2" fill="#d3acff"><title>unchanged · 16024 ms</title></circle>
+<circle cx="591.2628310733747" cy="92" r="2" fill="#d3acff"><title>unchanged · 16408 ms</title></circle>
+<circle cx="600.823089595742" cy="92" r="2" fill="#d3acff"><title>unchanged · 16776 ms</title></circle>
+<circle cx="610.7210746419972" cy="92" r="2" fill="#d3acff"><title>unchanged · 17157 ms</title></circle>
+<circle cx="620.5151438347484" cy="92" r="2" fill="#d3acff"><title>unchanged · 17534 ms</title></circle>
+<circle cx="630.3871499176277" cy="92" r="2" fill="#d3acff"><title>unchanged · 17914 ms</title></circle>
+<circle cx="640.2851349638829" cy="92" r="2" fill="#d3acff"><title>unchanged · 18295 ms</title></circle>
+<circle cx="650.3909517171461" cy="92" r="2" fill="#d3acff"><title>unchanged · 18684 ms</title></circle>
+<circle cx="660.1590419465214" cy="92" r="2" fill="#d3acff"><title>unchanged · 19060 ms</title></circle>
+<circle cx="670.2129007730325" cy="92" r="2" fill="#d3acff"><title>unchanged · 19447 ms</title></circle>
+<circle cx="680.1108858192878" cy="92" r="2" fill="#d3acff"><title>unchanged · 19828 ms</title></circle>
+<circle cx="690.112786719047" cy="92" r="2" fill="#d3acff"><title>unchanged · 20213 ms</title></circle>
+<circle cx="700.1926245089343" cy="92" r="2" fill="#d3acff"><title>unchanged · 20601 ms</title></circle>
+<circle cx="709.9347357749334" cy="92" r="2" fill="#d3acff"><title>unchanged · 20976 ms</title></circle>
+<circle cx="719.6508680775568" cy="92" r="2" fill="#d3acff"><title>unchanged · 21350 ms</title></circle>
+<circle cx="729.3929793435559" cy="92" r="2" fill="#d3acff"><title>unchanged · 21725 ms</title></circle>
+<circle cx="739.0051957926752" cy="92" r="2" fill="#d3acff"><title>unchanged · 22095 ms</title></circle>
+<circle cx="748.9291598023065" cy="92" r="2" fill="#d3acff"><title>unchanged · 22477 ms</title></circle>
+<circle cx="759.3986820428336" cy="92" r="2" fill="#d3acff"><title>unchanged · 22880 ms</title></circle>
+<circle cx="769.3226460524648" cy="92" r="2" fill="#d3acff"><title>unchanged · 23262 ms</title></circle>
+<circle cx="779.3245469522241" cy="92" r="2" fill="#d3acff"><title>unchanged · 23647 ms</title></circle>
+<circle cx="789.2485109618552" cy="92" r="2" fill="#d3acff"><title>unchanged · 24029 ms</title></circle>
+<circle cx="799.2244328982385" cy="92" r="2" fill="#d3acff"><title>unchanged · 24413 ms</title></circle>
+<circle cx="809.1743758712457" cy="92" r="2" fill="#d3acff"><title>unchanged · 24796 ms</title></circle>
+<circle cx="819.176276771005" cy="92" r="2" fill="#d3acff"><title>unchanged · 25181 ms</title></circle>
+<circle cx="829.1002407806361" cy="92" r="2" fill="#d3acff"><title>unchanged · 25563 ms</title></circle>
+<circle cx="838.5565834494994" cy="92" r="2" fill="#d3acff"><title>unchanged · 25927 ms</title></circle>
+<circle cx="848.6364212393867" cy="92" r="2" fill="#d3acff"><title>unchanged · 26315 ms</title></circle>
+<circle cx="858.3265745786339" cy="92" r="2" fill="#d3acff"><title>unchanged · 26688 ms</title></circle>
+<circle cx="868.4843492586491" cy="92" r="2" fill="#d3acff"><title>unchanged · 27079 ms</title></circle>
+<circle cx="878.5641870485363" cy="92" r="2" fill="#d3acff"><title>unchanged · 27467 ms</title></circle>
+<circle cx="889.0337092890635" cy="92" r="2" fill="#d3acff"><title>unchanged · 27870 ms</title></circle>
+<circle cx="898.8797364085667" cy="92" r="2" fill="#d3acff"><title>unchanged · 28249 ms</title></circle>
+<circle cx="908.803700418198" cy="92" r="2" fill="#d3acff"><title>unchanged · 28631 ms</title></circle>
+<circle cx="918.7536433912052" cy="92" r="2" fill="#d3acff"><title>unchanged · 29014 ms</title></circle>
+<circle cx="928.7555442909644" cy="92" r="2" fill="#d3acff"><title>unchanged · 29399 ms</title></circle>
+<circle cx="938.2898238499556" cy="92" r="2" fill="#d3acff"><title>unchanged · 29766 ms</title></circle>
+<circle cx="948.1098720060829" cy="92" r="2" fill="#d3acff"><title>unchanged · 30144 ms</title></circle>
+<circle cx="958.83918388037" cy="92" r="2" fill="#d3acff"><title>unchanged · 30557 ms</title></circle>
+<circle cx="969.4126219744012" cy="92" r="2" fill="#d3acff"><title>unchanged · 30964 ms</title></circle>
+<circle cx="978.9988594601444" cy="92" r="2" fill="#d3acff"><title>unchanged · 31333 ms</title></circle>
+<rect x="288.91965530351035" y="150" width="693.4824483588899" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="982.4021036624002" cy="154" r="5" fill="#ff9e7d"><title>vision_end · 31464 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    52 ms   ui   version=1  count=7  pixels=True
+   153 ms   unchanged   version=1
+   270 ms   unchanged   version=1
+   425 ms   unchanged   version=1
+   620 ms   unchanged   version=1
+   855 ms   unchanged   version=1
+   975 ms   partial   words=2
+  1127 ms   partial   words=3
+  1150 ms   unchanged   version=1
+  1213 ms   partial   words=4
+  1262 ms   partial   words=4
+  1468 ms   partial   words=5
+  1517 ms   unchanged   version=1
+  1891 ms   unchanged   version=1
+  2266 ms   unchanged   version=1
+  2634 ms   unchanged   version=1
+  2933 ms   partial   words=6
+  3003 ms   unchanged   version=1
+  3059 ms   partial   words=7
+  3206 ms   partial   words=8
+  3368 ms   unchanged   version=1
+  3403 ms   partial   words=9
+  3503 ms   partial   words=10
+  3738 ms   unchanged   version=1
+  3849 ms   partial   words=11
+  4104 ms   unchanged   version=1
+  4474 ms   unchanged   version=1
+  4557 ms   capture_end
+  4603 ms   revision_start
+  4726 ms   revision_end
+  4770 ms   vision_start   version=1
+  4858 ms   unchanged   version=1
+  5223 ms   unchanged   version=1
+  5604 ms   unchanged   version=1
+  5969 ms   unchanged   version=1
+  6356 ms   unchanged   version=1
+  6742 ms   unchanged   version=1
+  7104 ms   unchanged   version=1
+  7472 ms   unchanged   version=1
+  7839 ms   unchanged   version=1
+  8200 ms   unchanged   version=1
+  8575 ms   unchanged   version=1
+  8937 ms   unchanged   version=1
+  9303 ms   unchanged   version=1
+  9668 ms   unchanged   version=1
+ 10035 ms   unchanged   version=1
+ 10404 ms   unchanged   version=1
+ 10772 ms   unchanged   version=1
+ 11137 ms   unchanged   version=1
+ 11508 ms   unchanged   version=1
+ 11890 ms   unchanged   version=1
+ 12258 ms   unchanged   version=1
+ 12641 ms   unchanged   version=1
+ 13007 ms   unchanged   version=1
+ 13386 ms   unchanged   version=1
+ 13757 ms   unchanged   version=1
+ 14125 ms   unchanged   version=1
+ 14512 ms   unchanged   version=1
+ 14900 ms   unchanged   version=1
+ 15277 ms   unchanged   version=1
+ 15661 ms   unchanged   version=1
+ 16024 ms   unchanged   version=1
+ 16408 ms   unchanged   version=1
+ 16776 ms   unchanged   version=1
+ 17157 ms   unchanged   version=1
+ 17534 ms   unchanged   version=1
+ 17914 ms   unchanged   version=1
+ 18295 ms   unchanged   version=1
+ 18684 ms   unchanged   version=1
+ 19060 ms   unchanged   version=1
+ 19447 ms   unchanged   version=1
+ 19828 ms   unchanged   version=1
+ 20213 ms   unchanged   version=1
+ 20601 ms   unchanged   version=1
+ 20976 ms   unchanged   version=1
+ 21350 ms   unchanged   version=1
+ 21725 ms   unchanged   version=1
+ 22095 ms   unchanged   version=1
+ 22477 ms   unchanged   version=1
+ 22880 ms   unchanged   version=1
+ 23262 ms   unchanged   version=1
+ 23647 ms   unchanged   version=1
+ 24029 ms   unchanged   version=1
+ 24413 ms   unchanged   version=1
+ 24796 ms   unchanged   version=1
+ 25181 ms   unchanged   version=1
+ 25563 ms   unchanged   version=1
+ 25927 ms   unchanged   version=1
+ 26315 ms   unchanged   version=1
+ 26688 ms   unchanged   version=1
+ 27079 ms   unchanged   version=1
+ 27467 ms   unchanged   version=1
+ 27870 ms   unchanged   version=1
+ 28249 ms   unchanged   version=1
+ 28631 ms   unchanged   version=1
+ 29014 ms   unchanged   version=1
+ 29399 ms   unchanged   version=1
+ 29766 ms   unchanged   version=1
+ 30144 ms   unchanged   version=1
+ 30557 ms   unchanged   version=1
+ 30964 ms   unchanged   version=1
+ 31333 ms   unchanged   version=1
+ 31464 ms   vision_end</pre></details></section>
+<section><b>N</b> · Do not open music<p>Cancelled or ambiguous instruction</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="328.86429458005796" y="221" text-anchor="middle">483</text>
+<text x="493.067852709971" y="221" text-anchor="middle">967</text>
+<text x="656.932147290029" y="221" text-anchor="middle">1450</text>
+<text x="821.135705419942" y="221" text-anchor="middle">1934</text>
+<text x="985.0" y="221" text-anchor="middle">2417</text>
+<path d="M602.3107157633431 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.67852709971038" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="175.85643359536616" cy="123" r="5" fill="#e3c068"><title>intent · 32 ms</title></circle>
+<circle cx="184.33802234174595" cy="92" r="5" fill="#d3acff"><title>ui · 57 ms</title></circle>
+<circle cx="218.9429044269756" cy="92" r="2" fill="#d3acff"><title>unchanged · 159 ms</title></circle>
+<circle cx="259.99379395945385" cy="92" r="2" fill="#d3acff"><title>unchanged · 280 ms</title></circle>
+<circle cx="323.09681423251965" cy="92" r="2" fill="#d3acff"><title>unchanged · 466 ms</title></circle>
+<circle cx="378.39677285891605" cy="61" r="5" fill="#6fdfc9"><title>partial · 629 ms</title></circle>
+<circle cx="382.80719900703355" cy="123" r="5" fill="#e3c068"><title>intent · 642 ms</title></circle>
+<circle cx="389.59247000413734" cy="92" r="2" fill="#d3acff"><title>unchanged · 662 ms</title></circle>
+<circle cx="466.60529582126605" cy="92" r="2" fill="#d3acff"><title>unchanged · 889 ms</title></circle>
+<circle cx="476.4439387670666" cy="61" r="5" fill="#6fdfc9"><title>partial · 918 ms</title></circle>
+<circle cx="477.122465866777" cy="123" r="5" fill="#e3c068"><title>intent · 920 ms</title></circle>
+<circle cx="567.027306578403" cy="92" r="2" fill="#d3acff"><title>unchanged · 1185 ms</title></circle>
+<circle cx="643.3616052958213" cy="61" r="5" fill="#6fdfc9"><title>partial · 1410 ms</title></circle>
+<circle cx="649.80761274307" cy="123" r="5" fill="#e3c068"><title>intent · 1429 ms</title></circle>
+<circle cx="691.1977658254034" cy="92" r="2" fill="#d3acff"><title>unchanged · 1551 ms</title></circle>
+<circle cx="822.4927596193628" cy="92" r="2" fill="#d3acff"><title>unchanged · 1938 ms</title></circle>
+<rect x="165.67852709971038" y="26" width="709.7393462970624" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="875.4178733967728" cy="30" r="5" fill="#82c2ff"><title>capture_end · 2094 ms</title></circle>
+<circle cx="898.487794786926" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 2162 ms</title></circle>
+<rect x="898.487794786926" y="57" width="28.158874637980944" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="926.6466694249069" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 2245 ms</title></circle>
+<circle cx="934.1104675217211" cy="123" r="5" fill="#e3c068"><title>intent · 2267 ms</title></circle>
+<circle cx="951.0736450144808" cy="92" r="2" fill="#d3acff"><title>unchanged · 2317 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    32 ms   intent   revision=1  final=False
+    57 ms   ui   version=1  count=15  pixels=False
+   159 ms   unchanged   version=1
+   280 ms   unchanged   version=1
+   466 ms   unchanged   version=1
+   629 ms   partial   words=2
+   642 ms   intent   revision=2  final=False
+   662 ms   unchanged   version=1
+   889 ms   unchanged   version=1
+   918 ms   partial   words=3
+   920 ms   intent   revision=3  final=False
+  1185 ms   unchanged   version=1
+  1410 ms   partial   words=4
+  1429 ms   intent   revision=4  final=False
+  1551 ms   unchanged   version=1
+  1938 ms   unchanged   version=1
+  2094 ms   capture_end
+  2162 ms   revision_start
+  2245 ms   revision_end
+  2267 ms   intent   revision=5  final=True
+  2317 ms   unchanged   version=1</pre></details></section>
+<section><b>R</b> · Open calendar and then open map, no, cancel<p>Calendar → Cancelled or ambiguous instruction</p><svg viewBox="0 0 1010 236">
+<text x="0" y="35">Capture</text><path d="M165 30h820" stroke="#384c5b"/>
+<text x="0" y="66">Speech recognition</text><path d="M165 61h820" stroke="#384c5b"/>
+<text x="0" y="97">UI observation</text><path d="M165 92h820" stroke="#384c5b"/>
+<text x="0" y="128">Intent / planning</text><path d="M165 123h820" stroke="#384c5b"/>
+<text x="0" y="159">Inference</text><path d="M165 154h820" stroke="#384c5b"/>
+<text x="0" y="190">Dispatch / verify</text><path d="M165 185h820" stroke="#384c5b"/>
+<text x="165.0" y="221" text-anchor="middle">0</text>
+<text x="329.03478998727195" y="221" text-anchor="middle">943</text>
+<text x="493.0695799745439" y="221" text-anchor="middle">1886</text>
+<text x="656.9304200254561" y="221" text-anchor="middle">2828</text>
+<text x="820.965210012728" y="221" text-anchor="middle">3771</text>
+<text x="985.0" y="221" text-anchor="middle">4714</text>
+<path d="M792.9592702588036 10v185" stroke="white" stroke-dasharray="3 4"/>
+<circle cx="165.34789987271955" cy="30" r="5" fill="#82c2ff"><title>capture_start · 2 ms</title></circle>
+<circle cx="170.56639796351294" cy="123" r="5" fill="#e3c068"><title>intent · 32 ms</title></circle>
+<circle cx="173.69749681798896" cy="92" r="5" fill="#d3acff"><title>ui · 50 ms</title></circle>
+<circle cx="188.65719134493" cy="92" r="2" fill="#d3acff"><title>unchanged · 136 ms</title></circle>
+<circle cx="208.1395842172253" cy="92" r="2" fill="#d3acff"><title>unchanged · 248 ms</title></circle>
+<circle cx="238.23292320746714" cy="92" r="2" fill="#d3acff"><title>unchanged · 421 ms</title></circle>
+<circle cx="268.15231226134915" cy="92" r="2" fill="#d3acff"><title>unchanged · 593 ms</title></circle>
+<circle cx="305.5515485787017" cy="92" r="2" fill="#d3acff"><title>unchanged · 808 ms</title></circle>
+<circle cx="354.43148069579973" cy="92" r="2" fill="#d3acff"><title>unchanged · 1089 ms</title></circle>
+<circle cx="375.30547305897323" cy="61" r="5" fill="#6fdfc9"><title>partial · 1209 ms</title></circle>
+<circle cx="378.4365719134493" cy="123" r="5" fill="#e3c068"><title>intent · 1227 ms</title></circle>
+<circle cx="382.7853203224438" cy="61" r="5" fill="#6fdfc9"><title>partial · 1252 ms</title></circle>
+<circle cx="383.13322019516335" cy="123" r="5" fill="#e3c068"><title>intent · 1254 ms</title></circle>
+<circle cx="392.00466694951206" cy="154" r="5" fill="#ff9e7d"><title>prefix_start · 1305 ms</title></circle>
+<rect x="392.00466694951206" y="150" width="15.307594399660616" height="8" fill="#ff9e7d" opacity=".55"/>
+<circle cx="407.3122613491727" cy="154" r="5" fill="#ff9e7d"><title>prefix_end · 1393 ms</title></circle>
+<circle cx="409.7475604582096" cy="123" r="5" fill="#e3c068"><title>plan · 1407 ms</title></circle>
+<circle cx="421.0543063215952" cy="92" r="2" fill="#d3acff"><title>unchanged · 1472 ms</title></circle>
+<circle cx="426.79465422146797" cy="185" r="5" fill="#71e994"><title>dispatch · 1505 ms</title></circle>
+<circle cx="429.40390326686463" cy="61" r="5" fill="#6fdfc9"><title>partial · 1520 ms</title></circle>
+<rect x="426.79465422146797" y="181" width="14.959694526941007" height="8" fill="#71e994" opacity=".55"/>
+<circle cx="441.754348748409" cy="185" r="5" fill="#71e994"><title>verified · 1591 ms</title></circle>
+<circle cx="446.10309715740345" cy="123" r="5" fill="#e3c068"><title>intent · 1616 ms</title></circle>
+<circle cx="481.4149342384387" cy="61" r="5" fill="#6fdfc9"><title>partial · 1819 ms</title></circle>
+<circle cx="481.76283411115827" cy="123" r="5" fill="#e3c068"><title>intent · 1821 ms</title></circle>
+<circle cx="483.8502333474756" cy="92" r="5" fill="#d3acff"><title>ui · 1833 ms</title></circle>
+<circle cx="503.85447602885023" cy="92" r="2" fill="#d3acff"><title>unchanged · 1948 ms</title></circle>
+<circle cx="524.9024183283835" cy="92" r="2" fill="#d3acff"><title>unchanged · 2069 ms</title></circle>
+<circle cx="534.9915146372507" cy="61" r="5" fill="#6fdfc9"><title>partial · 2127 ms</title></circle>
+<circle cx="539.1663131098854" cy="123" r="5" fill="#e3c068"><title>intent · 2151 ms</title></circle>
+<circle cx="543.3411115825202" cy="61" r="5" fill="#6fdfc9"><title>partial · 2175 ms</title></circle>
+<circle cx="543.51506151888" cy="123" r="5" fill="#e3c068"><title>intent · 2176 ms</title></circle>
+<circle cx="548.3856597369538" cy="61" r="5" fill="#6fdfc9"><title>partial · 2204 ms</title></circle>
+<circle cx="551.6907085277896" cy="92" r="2" fill="#d3acff"><title>unchanged · 2223 ms</title></circle>
+<circle cx="552.3865082732286" cy="123" r="5" fill="#e3c068"><title>intent · 2227 ms</title></circle>
+<circle cx="584.2193466270683" cy="92" r="2" fill="#d3acff"><title>unchanged · 2410 ms</title></circle>
+<circle cx="623.7059821807381" cy="92" r="2" fill="#d3acff"><title>unchanged · 2637 ms</title></circle>
+<circle cx="676.0649130250318" cy="92" r="2" fill="#d3acff"><title>unchanged · 2938 ms</title></circle>
+<circle cx="677.2825625795502" cy="61" r="5" fill="#6fdfc9"><title>partial · 2945 ms</title></circle>
+<circle cx="680.4136614340263" cy="123" r="5" fill="#e3c068"><title>intent · 2963 ms</title></circle>
+<circle cx="739.9045396690708" cy="92" r="2" fill="#d3acff"><title>unchanged · 3305 ms</title></circle>
+<circle cx="739.9045396690708" cy="61" r="5" fill="#6fdfc9"><title>partial · 3305 ms</title></circle>
+<circle cx="742.165888841748" cy="123" r="5" fill="#e3c068"><title>intent · 3318 ms</title></circle>
+<circle cx="759.2129826050063" cy="61" r="5" fill="#6fdfc9"><title>partial · 3416 ms</title></circle>
+<circle cx="759.7348324140858" cy="123" r="5" fill="#e3c068"><title>intent · 3419 ms</title></circle>
+<circle cx="803.2223165040306" cy="92" r="2" fill="#d3acff"><title>unchanged · 3669 ms</title></circle>
+<circle cx="822.0089096308867" cy="61" r="5" fill="#6fdfc9"><title>partial · 3777 ms</title></circle>
+<circle cx="826.0097581671616" cy="123" r="5" fill="#e3c068"><title>intent · 3800 ms</title></circle>
+<circle cx="868.279592702588" cy="92" r="2" fill="#d3acff"><title>unchanged · 4043 ms</title></circle>
+<rect x="165.34789987271955" y="26" width="765.9015697921086" height="8" fill="#82c2ff" opacity=".55"/>
+<circle cx="931.2494696648282" cy="30" r="5" fill="#82c2ff"><title>capture_end · 4405 ms</title></circle>
+<circle cx="932.9889690284259" cy="92" r="2" fill="#d3acff"><title>unchanged · 4415 ms</title></circle>
+<circle cx="941.3385659736954" cy="61" r="5" fill="#6fdfc9"><title>revision_start · 4463 ms</title></circle>
+<rect x="941.3385659736954" y="57" width="24.526941026728878" height="8" fill="#6fdfc9" opacity=".55"/>
+<circle cx="965.8655070004243" cy="61" r="5" fill="#6fdfc9"><title>revision_end · 4604 ms</title></circle>
+<circle cx="967.6050063640221" cy="123" r="5" fill="#e3c068"><title>intent · 4614 ms</title></circle>
+</svg><details><summary>Event log</summary><pre>     2 ms   capture_start
+    32 ms   intent   revision=1  final=False
+    50 ms   ui   version=1  count=12  pixels=False
+   136 ms   unchanged   version=1
+   248 ms   unchanged   version=1
+   421 ms   unchanged   version=1
+   593 ms   unchanged   version=1
+   808 ms   unchanged   version=1
+  1089 ms   unchanged   version=1
+  1209 ms   partial   words=2
+  1227 ms   intent   revision=2  final=False
+  1252 ms   partial   words=3
+  1254 ms   intent   revision=3  final=False
+  1305 ms   prefix_start   revision=3
+  1393 ms   prefix_end   revision=3
+  1407 ms   plan   revision=3  version=1  step=0
+  1472 ms   unchanged   version=1
+  1505 ms   dispatch   revision=3  version=1  step=0
+  1520 ms   partial   words=4
+  1591 ms   verified   step=1  version=1
+  1616 ms   intent   revision=4  final=False
+  1819 ms   partial   words=5
+  1821 ms   intent   revision=5  final=False
+  1833 ms   ui   version=2  count=14  pixels=False
+  1948 ms   unchanged   version=2
+  2069 ms   unchanged   version=2
+  2127 ms   partial   words=6
+  2151 ms   intent   revision=6  final=False
+  2175 ms   partial   words=5
+  2176 ms   intent   revision=7  final=False
+  2204 ms   partial   words=6
+  2223 ms   unchanged   version=2
+  2227 ms   intent   revision=8  final=False
+  2410 ms   unchanged   version=2
+  2637 ms   unchanged   version=2
+  2938 ms   unchanged   version=2
+  2945 ms   partial   words=7
+  2963 ms   intent   revision=9  final=False
+  3305 ms   unchanged   version=2
+  3305 ms   partial   words=7
+  3318 ms   intent   revision=10  final=False
+  3416 ms   partial   words=7
+  3419 ms   intent   revision=11  final=False
+  3669 ms   unchanged   version=2
+  3777 ms   partial   words=8
+  3800 ms   intent   revision=12  final=False
+  4043 ms   unchanged   version=2
+  4405 ms   capture_end
+  4415 ms   unchanged   version=2
+  4463 ms   revision_start
+  4604 ms   revision_end
+  4614 ms   intent   revision=13  final=True</pre></details></section></html>

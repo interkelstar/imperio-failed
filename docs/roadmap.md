@@ -1,5 +1,7 @@
 # Experiments in priority order
 
+Current priority is continuous interaction and steering, with a parallel AMD track. Use the live cases as regression evidence. Add provider events, interruptible UIA isolation, scoped scroll permissions, arbitrary corrections, and held-out applications. Treat 500 ms as a diagnostic only. Retain the FLM path while seeking a Qwen3-VL decoder export with verified RyzenAI placement and a faster image encoder. See [live results](live.md) and [Ryzen AI](rai.md).
+
 1. **Generalization.** Hold out whole UI families. Randomize accessible names, duplicate labels, position and nesting. Test outside Qt, including Win32, WPF and browser accessibility fixtures. Score end state, extra actions, abstentions, stale approvals and elapsed time. Include malicious screen text and targets that disappear during inference. Avoid per-task branches.
 2. **Perception and verification.** Replace repeated cross-process calls with UIA cache requests and scoped event subscriptions. Resolve by stable runtime identity. Expose data-only deltas and require predicted postconditions for each pattern. Keep unknown actions gated. Bound hung providers with a disposable broker.
 3. **Multimodal fallback.** With explicit capture permission, route ambiguous UIA requests to a cropped visual proposal. Compare Deixis and Sico-GUI on absent targets, DPI, localization and dynamic screens. Verify against the current tree. Never turn a raw model coordinate into an unchecked click. Test visual answers on held-out images and numeric comparisons.

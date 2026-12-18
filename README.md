@@ -4,6 +4,10 @@ A local Computer Use prototype for Windows 11. Hold **F8**, wait for **Listening
 
 ## Try it on this machine
 
+**New experimental mode.** Run `Run.cmd`, choose **Live · allow native tab navigation** in the tray, select Russian and choose **Warm up AI**. Open a separate PowerShell at the repository root and run `powershell.exe -NoProfile -STA -File .\src\LiveWindow.ps1 -Russian`. Keep that window focused. Hold F8 and say “Открой календарь и затем открой архив, хотя нет, лучше открой журнал”. Release F8 and watch the selected page. No click is needed for an exact corroborated native tab. Use Esc to stop. Return to **AI · control active window** for the original approval policy. Try only trusted windows. The application can run its own code on tab changes.
+
+[Live demonstration and limitations](docs/live.md) · [Interactive timeline](docs/live-timeline.html) · [AMD experiments](docs/rai.md). The following walkthrough uses the original default mode.
+
 1. Double-click **Run.cmd**. The first menu mode, **AI · control active window**, is the default.
 2. In a separate PowerShell window at the repository root, run `.local\py\python.exe src\lab_window.py`. Leave the Atlas Workshop window active. This disposable app rearranges buttons and checkboxes on each launch.
 3. Hold F8 and say “Открой настройки и включи звуковые эффекты”. Watch for a navigation proposal while speaking. You can approve that step while holding F8 or wait until release. Review **each** label. Approve Preferences and then Sound effects only if correct. Check the actual checkbox. Press Esc on any mismatch. The AI can choose incorrectly.
@@ -25,6 +29,9 @@ For an isolated benchmark with the tray app closed, run `.local\py\python.exe -X
 For a cross-application check, run `.local\py\python.exe -X utf8 src\transfer_check.py` with Imperio closed. It creates temporary WPF and WinForms windows and opens standard Windows font and color dialogs in disposable processes. Avoid interacting with them during the test. See [transfer measurements](docs/transfer.md) and [focus and interruption tests](docs/stability.md).
 
 ## Modes and limits
+
+- **Live** observes continuously during an active request and can automatically switch eligible native tabs. Other effects require review. Auto-navigation is opt-in. The original AI control mode still reviews every generic action.
+- **AMD Gemma** and **AMD Qwen3-VL** are isolated experimental image question modes. These start one local SDK process per question and can take tens of seconds. They do not execute actions.
 
 - **AI control** uses open-vocabulary Vosk partials, local Whisper revision, UI Automation and FastFlowLM Qwen3.5 4B. An optional local multilingual MiniLM model ranks visible labels before a slower Qwen lookup. Only explicitly approved, named, supported controls can be operated. A missing first match can offer a local screenshot preview. One approval per effect. Up to four operations. Human approval time is additional.
 - **Ask about window image** captures the active window locally. **Locate visually** uses Deixis on CPU. Both can misread images. Neither performs coordinate clicks.

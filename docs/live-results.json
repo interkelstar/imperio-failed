@@ -1,0 +1,226 @@
+[
+  {
+    "case": "A",
+    "phrase": "Open calendar and then open map and then open notes and then open home",
+    "signal": 3831,
+    "stream": "open calendar and then open map and then open notes and then open home",
+    "beam": "Open calendar and then open map and then open notes and then open home.",
+    "goal": "Open calendar and then open map and then open notes and then open home.",
+    "result": [
+      "Verified 4 tab changes"
+    ],
+    "actions": [
+      "Calendar",
+      "Map",
+      "Notes",
+      "Home"
+    ],
+    "selected": [
+      "Home"
+    ],
+    "end": 4636,
+    "effects": [
+      1751,
+      2770,
+      3711,
+      4977
+    ],
+    "ok": true
+  },
+  {
+    "case": "B",
+    "phrase": "Open calendar and then open map, actually open notes",
+    "signal": 3652,
+    "stream": "open calendar and then open map actually open notes",
+    "beam": "Open calendar and then open map, actually open notes.",
+    "goal": "Open calendar and then open map, actually open notes.",
+    "result": [
+      "Correction verified"
+    ],
+    "actions": [
+      "Calendar",
+      "Notes"
+    ],
+    "selected": [
+      "Notes"
+    ],
+    "end": 4412,
+    "effects": [
+      1613,
+      4780
+    ],
+    "ok": true
+  },
+  {
+    "case": "U",
+    "phrase": "Открой календарь и затем открой архив, хотя нет, лучше открой журнал",
+    "signal": 5281,
+    "stream": "открой календарь и затем открой архив хотя нет лучше открой журнал",
+    "beam": "Открой календарь и затем отквы архив, хотя нет, лучше открой журнал.",
+    "goal": "Открой календарь и затем отквы архив, хотя нет, лучше открой журнал.",
+    "result": [
+      "Correction verified"
+    ],
+    "actions": [
+      "Календарь",
+      "Журнал"
+    ],
+    "selected": [
+      "Журнал"
+    ],
+    "end": 5451,
+    "effects": [
+      2208,
+      5865
+    ],
+    "ok": true
+  },
+  {
+    "case": "C",
+    "phrase": "Open news",
+    "signal": 870,
+    "stream": "open news",
+    "beam": "Open news.",
+    "goal": "Open news.",
+    "result": [
+      "Verified 1 tab changes"
+    ],
+    "actions": [
+      "News"
+    ],
+    "selected": [
+      "News"
+    ],
+    "end": 1655,
+    "effects": [
+      3643
+    ],
+    "ok": true
+  },
+  {
+    "case": "D",
+    "phrase": "Switch to the music tab",
+    "signal": 1434,
+    "stream": "switch to the music tab",
+    "beam": "Switch to the Music tab.",
+    "goal": "Switch to the Music tab.",
+    "result": [
+      "Verified 1 tab changes"
+    ],
+    "actions": [
+      "Music"
+    ],
+    "selected": [
+      "Music"
+    ],
+    "end": 2209,
+    "effects": [
+      2108
+    ],
+    "ok": true
+  },
+  {
+    "case": "X",
+    "phrase": "Which offer is the cheapest? Give the name and the price.",
+    "signal": 3808,
+    "stream": "which offer is the cheapest give the name and the price",
+    "beam": "Which offer is the cheapest? Give the name and the price.",
+    "goal": "Which offer is the cheapest? Give the name and the price.",
+    "result": [
+      "Harbor $12"
+    ],
+    "actions": [],
+    "selected": [],
+    "end": 4573,
+    "effects": [],
+    "ok": true
+  },
+  {
+    "case": "E",
+    "phrase": "Which offer is the cheapest? Give the name and the price.",
+    "signal": 3801,
+    "stream": "which offer is the cheapest give the name and the price",
+    "beam": "Which offer is the cheapest? Give the name and the price.",
+    "goal": "Which offer is the cheapest? Give the name and the price.",
+    "result": [
+      "Meadow $18"
+    ],
+    "actions": [],
+    "selected": [],
+    "end": 4566,
+    "effects": [],
+    "ok": true
+  },
+  {
+    "case": "G",
+    "phrase": "Which offer is the cheapest? Give the name and the price.",
+    "signal": 3844,
+    "stream": "which offer is the cheapest give the name and the price",
+    "beam": "Which offer is the cheapest? Give the name and the price.",
+    "goal": "Which offer is the cheapest? Give the name and the price.",
+    "result": [
+      "Meadow $18"
+    ],
+    "actions": [],
+    "selected": [],
+    "end": 4609,
+    "effects": [],
+    "ok": true
+  },
+  {
+    "case": "Q",
+    "phrase": "Which offer is the cheapest? Give the name and the price.",
+    "signal": 3792,
+    "stream": "which offer is the cheapest give the name and the price",
+    "beam": "Which offer is the cheapest? Give the name and the price.",
+    "goal": "Which offer is the cheapest? Give the name and the price.",
+    "result": [
+      "Meadow $18"
+    ],
+    "actions": [],
+    "selected": [],
+    "end": 4557,
+    "effects": [],
+    "ok": true
+  },
+  {
+    "case": "N",
+    "phrase": "Do not open music",
+    "signal": 1289,
+    "stream": "do not open music",
+    "beam": "Do not open music.",
+    "goal": "Do not open music.",
+    "result": [
+      "Cancelled or ambiguous instruction"
+    ],
+    "actions": [],
+    "selected": [
+      "Home"
+    ],
+    "end": 2094,
+    "effects": [],
+    "ok": true
+  },
+  {
+    "case": "R",
+    "phrase": "Open calendar and then open map, no, cancel",
+    "signal": 3610,
+    "stream": "open calendar and then open map know cancel",
+    "beam": "Open calendar and then open map. No. Cancel.",
+    "goal": "Open calendar and then open map. No. Cancel.",
+    "result": [
+      "Cancelled or ambiguous instruction"
+    ],
+    "actions": [
+      "Calendar"
+    ],
+    "selected": [
+      "Calendar"
+    ],
+    "end": 4405,
+    "effects": [
+      1591
+    ],
+    "ok": true
+  }
+]

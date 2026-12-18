@@ -111,7 +111,10 @@ class Panel(QWidget):
         from PySide6.QtGui import QActionGroup
         self.modes=QActionGroup(self.menu)
         for tag,title in [('agent','AI · control active window'),('vision','AI · ask about window image'),
-                          ('locate','AI · locate visually (preview only)'),('classic','Quick commands')]:
+                          ('locate','AI · locate visually (preview only)'),('classic','Quick commands'),
+                          ('live','Live · allow native tab navigation'),
+                          ('rai','Ask about window · AMD Gemma (NPU + CPU)'),
+                          ('qwen-vl','Ask about window · AMD Qwen3-VL (CPU)')]:
             item=self.menu.addAction(title)
             item.setData(tag)
             item.setCheckable(True)
@@ -283,6 +286,7 @@ class Panel(QWidget):
         self.request = None
         self.render('Starting microphone','…','Esc cancels')
         self.watch.start()
+        self.session.mark('capture_start')
         self.session.start()
         if ai:
             try:
@@ -360,6 +364,9 @@ class Panel(QWidget):
         self.final = final
         self.transcript = display_text(text)
         if session.mode and not final:
+            if (text if len(text.split())>=2 else '')!=session.draft:
+                session.transcript_revision+=1
+                session.mark('partial',words=len(text.split()))
             session.draft=text if len(text.split())>=2 else ''
         if getattr(self.gate,'clause',None):
             from agent import navigation_clause

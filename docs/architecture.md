@@ -1,5 +1,11 @@
 # Local Computer Use runtime
 
+## Live session path
+
+The opt-in Live mode uses src/live.py. The original approved controller below remains the default. See [design evidence](realtime-research.md), [live trace](live.md) and [SDK isolation](rai.md). Audio capture, incremental recognition, one bounded prefix decoder, UIA observation, Qt input and action dispatch proceed on separate workers. A single latest snapshot replaces stale state. UIA walks are serialized within this mode to avoid interleaving provider traversals. Each COM apartment owns its own element references. Only ordinary data crosses the boundary.
+
+The session token, transcript revision, interpreted clause and UI epoch bind the plan. A corroborated speech prefix can survive appended clauses. Each dispatch needs fresh foreground, tree and control checks. Only exact, unique native tab targets with known selected peers qualify for automatic navigation. Other model proposals require a new explicit review. Live handles one reviewed effect after navigation. Vision modes sample a small luminance grid during active interaction and recheck the full image and tree. A stale answer may retry once. The normal control modes do not sample pixels continuously. No background microphone, screen capture or cross-session memory.
+
 ## Session ownership
 
 Embedded CPython 3.12 and Qt own the mutex, tray, non-activating overlay and Raw Input filter. Capture runs only during a press. Shared WASAPI or local default, mono 16 kHz, 40 ms frames, bounded queue and 30 s limit. The current session object acts as a generation identifier. Re-press, Esc, intervening keys, clicks, wheel input and loss of focus invalidate work. The confirmation click is exempt. Release closes capture while queued audio drains. Native calls already dispatched may outlive cancellation.

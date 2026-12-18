@@ -4,6 +4,8 @@ Discuss work in Russian. Write repository files, code and commits in English. Us
 
 ## Product direction
 
+Current milestone, 18 December 2026. Prioritize continuous, steerable interaction and independent AMD NPU investigation. The 500 ms threshold is a diagnostic only. Preserve FLM, unrestricted streaming speech, UIA, interruption, existing demos and historical samples. See docs/realtime-research.md, docs/live.md, docs/rai.md and docs/live-timeline.html. Test with synthetic disposable fixtures. Keep each action scoped to the current session, transcript, intent and observed UI version. Do not retain user traces. In Live mode allow only corroborated, exact, verified low-risk native tab selection without clicks. Keep all other generic effects gated until independently validated. Never infer permission from a label, model, screenshot or provider name. Measure actual graph placement. Isolate AMD dependencies from FLM and never alter security policies or drivers.
+
 Build an original offline AI Computer Use agent for Windows. The objective is to handle new instructions and unfamiliar applications. Skydive and the reported Paolo Rosson mobile demo inform the interaction design. Treat reported demo timings as claims. Do not fork another assistant.
 
 1. Observe the active window through UI Automation. Maintain roles, names, bounds, states, available patterns and changes. Prefer structured operations over clicks.

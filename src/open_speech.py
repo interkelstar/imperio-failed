@@ -18,7 +18,7 @@ class Revision:
         self.model=ShortUtteranceModel(str(path or ROOT/'.local/asr'),device='cpu',compute_type='int8',
                                 cpu_threads=5,local_files_only=True)
 
-    def decode(self,pcm,lang,beam=2,short=True):
+    def decode(self,pcm,lang,beam=2,short=True,preview=False):
         import numpy as np
         samples=np.frombuffer(pcm,dtype=np.int16).astype('float32')/32768
         if not len(samples) or np.max(np.abs(samples))<.01:
@@ -27,7 +27,8 @@ class Revision:
         if short and lang in ('ru','en') and len(samples)<=7*16000:
             self.window.frames=600 if len(samples)<=5*16000 else 800
         try:
-            segments,_=self.model.transcribe(samples,language=lang,beam_size=beam,condition_on_previous_text=False)
+            options=dict(temperature=0.0,max_new_tokens=48) if preview else {}
+            segments,_=self.model.transcribe(samples,language=lang,beam_size=beam,condition_on_previous_text=False,**options)
             return ' '.join(s.text.strip() for s in segments)
         finally:
             self.window.frames=None

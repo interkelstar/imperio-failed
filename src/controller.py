@@ -20,6 +20,20 @@ def drive(session,hwnd):
             return not session.cancel.is_set() and not session.failed and view.valid()
         if not alive():
             return
+        if session.mode in ('live','vision','rai','qwen-vl'):
+            from live import live,answer
+            if session.mode in ('rai','qwen-vl'):
+                from rai_bridge import Isolated
+                answer(session,view,Isolated(session),report)
+            else:
+                with pool.planner(session) as engine:
+                    if session.mode=='vision':
+                        answer(session,view,engine,report)
+                    else:
+                        result=live(session,view,engine,report)
+                        if result and alive():
+                            report('Result',result)
+            return
         initial=view.snapshot()
         session.observed=len(initial)
         def locate(target):
@@ -172,6 +186,9 @@ def drive(session,hwnd):
             if alive() and outcome is not None:
                 report('Result',outcome)
     except Exception as exc:
+        if session.fixture is not None:
+            import traceback
+            traceback.print_exc()
         if not session.cancel.is_set():
             session.signals.error.emit(session,'Local agent: '+type(exc).__name__)
     finally:
