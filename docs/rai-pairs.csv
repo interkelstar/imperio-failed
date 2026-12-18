@@ -1,0 +1,13 @@
+backend,load,turn,rss,cpu_ms,answer,device,load_ms,preprocess_ms,setup_ms,inputs_ms,ttft_ms,total_ms,tokens,decode_tps,series_peak,correct,server_ms
+stock,0,0,3910,37562,Meadow $18,CPU,7736.4,56.3,214.3,5916.3,6187.1,6775.6,7,10.19,,True,
+stock,0,1,4062,36438,Meadow $18,CPU,7736.4,54.3,195.2,5430.5,5680.2,6225.9,7,10.99,,True,
+stock,1,0,3915,36766,Meadow $18,CPU,5277.0,53.3,125.1,5526.5,5705.1,6249.0,7,11.03,,True,
+explicit,0,0,5238,36859,Meadow $18,RyzenAI,6806.3,56.2,426.1,6313.3,6795.7,7447.9,7,9.2,0.0,True,
+explicit,0,1,5352,35734,Meadow $18,RyzenAI,6806.3,58.8,16.8,5951.1,6026.8,6527.7,7,11.98,0.0,True,
+explicit,1,0,5255,37203,Meadow $18,RyzenAI,4848.8,52.0,16.2,6020.0,6088.4,6801.9,7,8.41,0.0,True,
+gemma,0,0,3725,24062,Meadow $18,RyzenAI,5487.8,174.8,24.6,6128.4,6328.0,6809.0,6,10.39,38.5,True,
+gemma,0,1,4421,23828,Meadow $18,RyzenAI,5487.8,168.8,2.2,4772.3,4943.6,5244.9,6,16.59,38.5,True,
+gemma,1,0,3973,22797,Meadow $18,RyzenAI,4311.6,177.0,2.6,6079.5,6259.2,6684.5,6,11.76,38.5,True,
+flm,0,0,4448,5328,Lighthouse $64,,,,,,1609.4,2245,6,14.56,92.03,False,8900
+flm,0,1,4473,4906,Lighthouse $64,,,,,,1533.7,2107,6,14.56,92.03,False,8900
+flm,1,0,4447,5234,Lighthouse $64,,,,,,1592.9,2177,6,14.98,92.03,False,5037

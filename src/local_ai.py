@@ -17,7 +17,7 @@ class Engine:
         exe = Path.home()/'.cache/lemonade/bin/flm/npu/flm.exe'
         log = open('.local/vision.log','w') if diagnostic else subprocess.DEVNULL
         self.proc = subprocess.Popen([exe,'serve',model,'-c','4096','--port',str(self.port),
-            '--host','127.0.0.1','--prefix-cache-mb','0','-r','0'],
+            '--host','127.0.0.1','--prefix-slots','0','--prefix-cache-mb','0','-r','0'],
             stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             if on_start:

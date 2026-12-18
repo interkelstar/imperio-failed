@@ -1,0 +1,10 @@
+backend,graph,nodes,runs,first_ms,next_median_ms
+stock,vision,{'CPUExecutionProvider': 1338},1,1876.31,
+stock,embedding,{'CPUExecutionProvider': 98},7,50.78,1.66
+stock,decoder,{'CPUExecutionProvider': 5096},7,5597.55,126.23
+explicit,vision,{'CPUExecutionProvider': 1338},1,1524.32,
+explicit,embedding,{'CPUExecutionProvider': 98},7,31.11,0.34
+explicit,decoder,{'CPUExecutionProvider': 5096},7,4026.61,90.33
+gemma,vision,{'CPUExecutionProvider': 1249},1,3310.38,
+gemma,embedding,{'CPUExecutionProvider': 198},6,42.97,2.46
+gemma,decoder,"{'CPUExecutionProvider': 410, 'RyzenAILightExecutionProvider': 1069}",6,4071.7,46.78
