@@ -1,5 +1,7 @@
 # Imperio 0.1 Alpha
 
+This document covers the preserved Alpha launcher only. The separate [Next prototype](next.md) has its own activation and execution rules.
+
 [Current streaming policies and measurements](streaming.md) supersede earlier review and decoder defaults below.
 
 [Hands-on check](hands-on.md) · [Home](alpha/home.png) · [Keys](alpha/keys.png) · [Speech](alpha/audio.png) · [Models](alpha/models.png) · [Policy](alpha/behavior.png) · [Diagnostics](alpha/diagnostics.png) · [Overlay](alpha/overlay.png) · [Approval](alpha/review.png)

@@ -1,5 +1,7 @@
 # Local Computer Use runtime
 
+The [next-generation prototype](next.md) has its own entry point, session, permissions and measurements. The historical implementation below still runs through Run.cmd.
+
 ## Alpha integration
 
 See [streaming execution](streaming.md) for current authority and [Alpha](alpha.md) for earlier measurements. preferences.py owns configuration and installed profiles. product.py coordinates activation, staging, rollback and explicit speech checks. activation.py consumes raw key events. health.py separates volatile details from allowlisted exports. surface.py presents state. imperio.py owns session lifetime and Qt dispatch. The speech test has no action controller.

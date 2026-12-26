@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Imperio · 0</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f7f6f2;--muted:#a5a6ad;--amber:#ff873a}
+body{margin:0;background:#141417;color:var(--ink);font:16px/1.5 "Segoe UI Variable","Segoe UI",sans-serif}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 5vw;background:#141417f5;z-index:2}
+header{top:0;border-bottom:1px solid #ffffff13}
+footer{bottom:0;color:var(--muted);font-size:14px;border-top:1px solid #ffffff13}
+b{font-size:20px;letter-spacing:-.7px;font-weight:600;display:flex;align-items:center;gap:12px}
+i{border-radius:8px;width:4px;height:24px;background:var(--amber);box-shadow:7px 4px var(--amber),-7px 4px var(--amber);margin:0 10px 4px}
+small{font-size:14px;color:var(--muted)}
+main{margin:auto;width:min(78vw,970px);padding:clamp(115px,20vh,210px) 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(42px,5.6vw,82px);font-weight:550;letter-spacing:-.055em;line-height:1.04;margin:20px 0 26px}
+p{color:#c6c6ce;font-size:clamp(17px,1.8vw,23px);max-width:34em;line-height:1.55}
+strong,output{color:var(--amber);font-weight:600}
+kbd{font:600 .85em "Segoe UI";color:var(--ink);background:#29292f;border:1px solid #ffffff24;border-bottom-width:3px;border-radius:7px;padding:2px 9px}
+section{min-height:clamp(310px,55vh,700px);padding:8vh 0;border-top:1px solid #ffffff22;position:relative;overflow:hidden}
+article{min-height:55vh;padding-bottom:50px}
+h2{font-size:clamp(30px,4.2vw,64px);letter-spacing:-.04em;font-weight:550;margin:12px 0}
+em{display:block;width:8px;height:8px;background:var(--amber);border-radius:50%;box-shadow:0 0 16px #ff873a60}
+aside{position:fixed;top:80px;bottom:65px;right:5vw;width:14px;background:repeating-linear-gradient(#ffffff44 0 1px,transparent 1px 14px)}
+aside em{position:absolute;left:-18px}
+output{font:15px Consolas,monospace;font-variant-numeric:tabular-nums}
+section:after{content:'';position:absolute;right:2%;top:23%;border-radius:50%;width:17vw;aspect-ratio:1;transform:rotate(var(--angle)) scaleY(.65);background:repeating-radial-gradient(circle at 45% 45%,transparent 0 8px,#ff893a75 9px 10px);z-index:-1}
+@media(max-width:850px){section:after{opacity:.2}footer span:last-of-type{display:none}}
+</style>
+<header><b><i></i>Imperio</b><small>Пробная страница · Локально</small></header>
+<aside><em></em></aside>
+<main>
+<article>
+<strong>Голосовая навигация · Клавиша по умолчанию</strong>
+<h1>Удерживай <kbd>F8</kbd><br>и говори.</h1>
+<p>«Открой новую вкладку… Вернись на прошлую… Листай вниз… Ещё… Стоп… Чуть выше»</p>
+</article>
+</main>
+<footer><span><kbd>Esc</kbd> &nbsp;Остановить</span><span>Настройки и выход в системном трее</span><output>0 px</output></footer>
+<script>
+const hints = [
+ ['Листай вниз','Наблюдай за шкалой справа. Она показывает, как движется страница.'],
+ ['Ещё','Продолжай держать клавишу и попроси пролистать дальше.'],
+ ['Стоп','Произнеси «стоп» и проверь, что число внизу перестало меняться.'],
+ ['Чуть выше','Попроси немного вернуться. Число справа внизу должно уменьшиться.'],
+ ['В другую сторону','Попробуй «листай вверх». Отпусти клавишу, чтобы остановиться.'],
+ ['Новая попытка','Можно снова зажать клавишу и сказать команду другими словами.']
+];
+for(let n=0;n<36;n++){
+ const [heading,detail]=hints[n%hints.length], s=document.createElement('section');
+ s.style.setProperty('--angle', (n*29+15)+'deg');
+ s.innerHTML='<strong>'+String(n+1).padStart(2,'0')+'</strong><h2>'+heading+'</h2><p>'+detail+'</p>';
+ document.querySelector('main').append(s);
+}
+function tick(){
+ const y=Math.round(window.scrollY);
+ document.title='Imperio · '+y;
+ document.querySelector('output').textContent=y.toLocaleString('ru')+' px';
+ document.querySelector('em').style.top=100*y/(document.documentElement.scrollHeight-innerHeight)+'%';
+}
+addEventListener('scroll', tick, {passive:true});
+tick();
+</script>
+</html>

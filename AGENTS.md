@@ -2,7 +2,11 @@
 
 Discuss work in Russian. Write repository files, code and commits in English. Use native Windows with PowerShell. Keep this repository and its Git history local.
 
-## Product direction
+## Next prototype · 26 December 2026
+
+The Alpha product defaults and Live policies below apply to the existing Alpha entry points only. Preserve them on this branch. See docs/next.md for the independent prototype. Never run two input owners together. Activation (tap, hold, or both) starts audio immediately and is separate from permission to perform an operation. Scope the first trial to a disposable local browser and inert test windows. Permit only explicit, unambiguous, reversible operations with observable postconditions. A release stops capture and sustained motion. A bounded, understood one-shot may finish after revalidation. Esc, power interruption, new sessions and focus changes revoke pending work immediately. Preserve all privacy, protection, physical-input and synthetic-test requirements below. No broader authority is implied.
+
+## Alpha product direction
 
 Current milestone, 18 December 2026. Imperio 0.1 Alpha uses Live by default. Keep one ordinary assistant with a Russian dashboard and tray. Use immutable validated preferences for all user choices. Retain the approval-first controller and historical experiments under diagnostics. Read docs/alpha.md and docs/hands-on.md alongside docs/journeys.md and docs/desktop.md. Older default-mode claims are historical. The 500 ms threshold is diagnostic. Prioritize task completion on unfamiliar interfaces, novel phrasing and natural steering.
 

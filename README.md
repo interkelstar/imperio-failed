@@ -1,4 +1,8 @@
-# Imperio 0.1 Alpha
+# Imperio
+
+On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It starts a fresh Chrome profile and local speech models. Wait for the ready capsule, hold F8, and follow the Russian prompt. Esc cancels pending work. Close the trial window to quit.
+
+## Preserved 0.1 Alpha
 
 Offline Windows voice assistant for the configured HP OmniBook X Flip. Open **Imperio.lnk** or **Run.cmd**. Wait for readiness. Check the keyboard and microphone separately in Settings. Focus a safe window, hold F8, speak and release. Esc cancels pending work. Esc cannot undo actions already delivered. Closing the dashboard leaves a tray icon. Open the shortcut again to restore the window.
 
