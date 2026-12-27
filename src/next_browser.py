@@ -17,6 +17,9 @@ import pywin32_bootstrap
 import win32gui
 
 from focus import foreground, owner
+from next_child import keep_child_local
+
+LANDMARKS = ('heading', 'passage')
 
 
 @dataclass(frozen=True)
@@ -91,9 +94,22 @@ class _Pipe:
         finally:
             os.close(read)
             os.close(write)
-        self._counter = 0
-        self._messages = Queue()
-        threading.Thread(target=self._read, args=(receive,), daemon=True).start()
+        try:
+            self._job = keep_child_local(self.proc)
+            self._counter = 0
+            self._messages = Queue()
+            self._reader = threading.Thread(target=self._read, args=(receive,),
+                                            name='Next browser pipe', daemon=True)
+            self._reader.start()
+        except BaseException:
+            os.close(self._send)
+            os.close(receive)
+            if self.proc.poll() is None:
+                self.proc.terminate()
+            self.proc.wait()
+            if hasattr(self, '_job'):
+                self._job.Close()
+            raise
 
     def _read(self, fd):
         buffer = b''
@@ -139,6 +155,11 @@ class _Pipe:
         except subprocess.TimeoutExpired:
             self.proc.terminate()
             self.proc.wait()
+        finally:
+            self._job.Close()
+            self._reader.join(2)
+            if self._reader.is_alive():
+                raise TimeoutError('Browser pipe did not close')
 
 
 # Fixed provider code in an isolated JS world. Only a typed operation and
@@ -151,27 +172,49 @@ _DOCUMENT = r"""function(op, argument, before) {
     const height = innerHeight, width = innerWidth, y = Math.round(scrollY);
     const maxY = Math.max(0, root.scrollHeight - root.clientHeight);
     const ids = globalThis.__imperioIds ??= {map: new WeakMap(), serial: 0};
-    const nodes = document.querySelectorAll(
-        'h1,h2,h3,h4,h5,h6,button,a[href],summary,[role=heading],[role=link],' +
-        '[role=button],[role=tab],[role=checkbox],[role=switch],[role=menuitem]');
+    const headings = 'h1,h2,h3,h4,h5,h6,[role=heading]';
+    const controls = 'button,a[href],summary,[role=link],[role=button],[role=tab],' +
+        '[role=checkbox],[role=switch],[role=menuitem]';
+    const prose = 'p,li,blockquote,dd,td,div,article,section,main,aside,[role=paragraph]';
+    const candidates = [headings, controls, prose].join(',');
+    const hidden = '[inert],[hidden],[aria-hidden=true]';
+    const nodes = document.querySelectorAll(candidates);
+    if (nodes.length > 1024) return false;
     let elements = [];
     for (const node of nodes) {
-        if (node.closest('[inert],[hidden],[aria-hidden=true]')) continue;
+        if (node.closest(hidden)) continue;
+        const passage = !node.matches(headings + ',' + controls);
+        // Use the rendered text of leaf blocks. Never turn an accessible
+        // label, nested widget or hidden descendant into evidence of an answer.
+        if (passage && (node.closest(controls + ',' + headings) ||
+            node.querySelector(candidates + ',' + hidden + ',[tabindex],output') ||
+            node.hasAttribute('tabindex') || !node.matches(':not([role]),[role=paragraph]'))) continue;
         const b = node.getBoundingClientRect();
         if (b.height <= 0 || b.width <= 0 || b.left >= width || b.right <= 0 ||
             !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) continue;
-        const role = node.getAttribute('role') ||
-            (/^H[1-6]$/.test(node.tagName) ? 'heading' : node.tagName === 'A' ? 'link' : 'button');
+        const role = passage ? 'passage' : (node.getAttribute('role') ||
+            (/^H[1-6]$/.test(node.tagName) ? 'heading' : node.tagName === 'A' ? 'link' : 'button'));
+        if (!passage && role === 'passage') continue;
         const centerX = (Math.max(0, b.left) + Math.min(width, b.right)) / 2;
         const centerY = (b.top + b.bottom) / 2;
-        const visible = centerY > 0 && centerY < height &&
-            node.contains(document.elementFromPoint(centerX, centerY));
-        if (!visible && role !== 'heading') continue;
-        const references = (node.getAttribute('aria-labelledby') || '').trim().split(/\s+/);
-        const label = references.filter(Boolean).slice(0,8)
-            .map(id => document.getElementById(id)?.innerText || '').join(' ').trim();
-        const name = (label || node.getAttribute('aria-label') || node.innerText || node.title || '')
-            .trim().replace(/\s+/g,' ').slice(0,160);
+        const exposed = at => at > 0 && at < height && node.contains(document.elementFromPoint(centerX, at));
+        const visible = exposed(centerY) && (!passage || (exposed(b.top+1) && exposed(b.bottom-1)));
+        if (!visible && role !== 'heading' && !passage) continue;
+        let name;
+        if (passage) {
+            if (node.scrollHeight > node.clientHeight+1 || node.scrollWidth > node.clientWidth+1 ||
+                b.left < 0 || b.right > width || b.height > height ||
+                Array.from(node.querySelectorAll('*')).some(child =>
+                    !child.checkVisibility({opacityProperty:true,visibilityProperty:true}))) continue;
+            name = node.innerText.trim().replace(/\s+/g,' ');
+            if (name.length > 320) return false;
+        } else {
+            const references = (node.getAttribute('aria-labelledby') || '').trim().split(/\s+/);
+            const label = references.filter(Boolean).slice(0,8)
+                .map(id => document.getElementById(id)?.innerText || '').join(' ').trim();
+            name = (label || node.getAttribute('aria-label') || node.innerText || node.title || '')
+                .trim().replace(/\s+/g,' ').slice(0,160);
+        }
         if (!name) continue;
         if (!ids.map.has(node)) ids.map.set(node, 'n' + (++ids.serial));
         const state = ['selected','expanded','checked','current']
@@ -193,9 +236,11 @@ _DOCUMENT = r"""function(op, argument, before) {
     else if (op === 'top') goal = 0;
     else if (op === 'bottom') goal = maxY;
     else if (op === 'reveal') {
-        const match = elements.find(e => e.id === argument && e.role === 'heading' && e.enabled);
+        const match = elements.find(e => e.id === argument && e.enabled &&
+            (e.role === 'heading' || e.role === 'passage'));
         if (!match) return false;
-        goal = match.top - Math.round(height * 0.21);
+        const margin = Math.min(height * 0.21, (height - (match.bottom - match.top)) / 2);
+        goal = match.top - Math.round(Math.max(0, margin));
     } else return false;
     goal = Math.max(0, Math.min(maxY, goal));
     if (goal !== y) window.scrollTo({top:goal, behavior:'instant'});
@@ -203,10 +248,25 @@ _DOCUMENT = r"""function(op, argument, before) {
 }"""
 
 
-def _strip(hwnd, pid):
-    """Read the real tab strip, including reorders, on a dedicated UIA thread."""
+def _strip(hwnd, pid, initial=None):
+    """Keep live UIA objects and exception tracebacks on the COM thread."""
+    try:
+        return _read_strip(hwnd, pid, initial)
+    except Exception:
+        # A Future holding a worker exception can otherwise release COM
+        # pointers on another thread, possibly after CoUninitialize.
+        return None
+
+
+def _read_strip(hwnd, pid, initial):
     from perception import U, View
     view = View(hwnd)
+    if initial is not None:
+        if view.pid == pid and win32gui.GetForegroundWindow() == initial:
+            target = view.api.ElementFromHandle(hwnd)
+            if win32gui.GetForegroundWindow() == initial and owner(hwnd) == pid:
+                target.SetFocus()
+        return None
     if view.pid != pid or not view.valid():
         raise ScopeError('Focus changed')
     root = view.api.ElementFromHandle(hwnd)
@@ -286,10 +346,7 @@ class Browser:
                 background = self._pipe.call('Target.createTarget', dict(url=url, background=True))
                 self._attach(background['targetId'], url)
             if not self.focused() and win32gui.GetForegroundWindow() == first:
-                from perception import View
-                view = View(self.hwnd)
-                if win32gui.GetForegroundWindow() == first:
-                    view.api.ElementFromHandle(self.hwnd).SetFocus()
+                self._strip_worker.submit(_strip, self.hwnd, self.pid, first).result(timeout=2.)
             while time.monotonic() < deadline:
                 try:
                     if self.focused() and self.observe().selected == first_tab:
@@ -343,7 +400,7 @@ class Browser:
 
     def _ordered(self, selected, labels):
         strip = self._strip_worker.submit(_strip, self.hwnd, self.pid).result(timeout=2.)
-        if len(strip) != len(labels) or sum(chosen for _, chosen, _ in strip) != 1:
+        if not strip or len(strip) != len(labels) or sum(chosen for _, chosen, _ in strip) != 1:
             raise ScopeError('Tab strip not ready')
         # A renderer can report a tab switch slightly before Chrome updates
         # the accessible strip. Never bind its new ID to the old selected row.
@@ -435,7 +492,7 @@ class Browser:
                     self._pipe.call('Target.activateTarget', dict(targetId=expected), valid=guard)
             elif (op in ('top', 'bottom') or
                   (op == 'scroll' and type(delta) is int and 0 < abs(delta) <= 1024) or
-                  (op == 'reveal' and any(e.id == delta and e.enabled and e.role == 'heading'
+                  (op == 'reveal' and any(e.id == delta and e.enabled and e.role in LANDMARKS
                                           for e in before.elements))):
                 goal = self._document(expected, op, delta, self._state, guard)
                 if type(goal) is not int:
@@ -466,9 +523,14 @@ class Browser:
                         (op == 'bottom' and abs(after.max_y-after.y) > 1)):
                     raise ScopeError('Scroll effect unverified')
                 if op == 'reveal':
-                    chosen = next(e for e in before.elements if e.id == delta)
-                    if not any(e.id == delta and e.role == 'heading' and
-                               e.visible and e.name == chosen.name for e in after.elements):
+                    def landmarks(scene):
+                        return [(e.id, e.role, e.name, e.enabled) for e in scene.elements
+                                if e.role in LANDMARKS]
+
+                    if landmarks(before) != landmarks(after):
+                        raise ScopeError('Document changed during reveal')
+                    if not any(e.id == delta and e.role in LANDMARKS and e.enabled and e.visible
+                               for e in after.elements):
                         raise ScopeError('Landmark not visible')
             return after
 
@@ -537,7 +599,9 @@ class Browser:
                     finally:
                         worker.shutdown()
             finally:
-                if self._pipe:
-                    pipe, self._pipe = self._pipe, None
-                    pipe.close()
-                self._profile.cleanup()
+                try:
+                    if self._pipe:
+                        pipe, self._pipe = self._pipe, None
+                        pipe.close()
+                finally:
+                    self._profile.cleanup()
