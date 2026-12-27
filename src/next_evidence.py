@@ -4,6 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+from statistics import median
 import sys
 
 
@@ -27,7 +28,9 @@ def sources():
                     or not re.fullmatch(r'next-(' + '|'.join(SUITES) + r')-\d+\.json', path.name)):
                 parser.error(f'Expected a next_accept run under .local, got {arg}')
             paths[path] = json.loads(path.read_text(encoding='utf-8'))
-    return paths
+    # Keep historical run and option references stable when a new suite
+    # is appended. Each filename ends with the run's nanosecond timestamp.
+    return dict(sorted(paths.items(), key=lambda item: int(item[0].stem.rsplit('-', 1)[1])))
 
 
 def cell(value):
@@ -68,8 +71,14 @@ def observed(row):
 
 def render(runs):
     summaries, attempts, decisions, options, timings = [], [], [], {}, []
+    versions = []
     for run, (path, data) in enumerate(runs.items(), 1):
         rows = data['attempts']
+        hashes = data.get('fingerprints', {})
+        changes = [r['latency_ms'] for r in rows if r.get('ok') and r.get('latency_ms') is not None]
+        stats = (min(changes), median(changes), max(changes)) if changes else (None, None, None)
+        versions.append((run, hashes.get('next_core.py', '')[:12], hashes.get('next_plan.py', '')[:12],
+                         len(changes), *stats))
         flags = ['sources changed'] if data.get('changed_during_run') else []
         if 'counts' not in data:
             flags.append('partial')
@@ -121,8 +130,43 @@ def render(runs):
                         'Status', 'Inference'], decisions)
     table('Options in model order', ['Set', 'Options'],
           ((key, ' · '.join(labels)) for labels, key in options.items()))
+    table('Code hashes and latency for successful changes',
+          ['Run', 'Session SHA-256 prefix', 'Planner SHA-256 prefix', 'Changes', 'Min', 'Median', 'Max'],
+          versions)
+
+
+def stress():
+    trials, interruptions, files = [], [], []
+    for path in sorted(LOCAL.glob('next-stress-*.jsonl')):
+        if not re.fullmatch(r'next-stress-\d+\.jsonl', path.name):
+            continue
+        files.append(path.name)
+        number = len(files)
+        for line in path.read_text(encoding='utf-8').splitlines():
+            row = json.loads(line)
+            if 'outcome' in row:
+                maxima = row['maxima']
+                trials.append((number, row['group'], row['n'], row['mode'], row['heard'],
+                               row['target'], row['outcome'], row['status'], row['fault'] or row['error'],
+                               row['first_visible_after_voice_ms'], row['before'], row['after'],
+                               maxima.get('age_ms'), maxima.get('depth')))
+            elif 'passed' in row:
+                interruptions.append((number, row['group'], row.get('injected', row.get('presses')),
+                                      row.get('detected'), row['passed']))
+    if not files:
+        return
+    print('\n## Stress test conventions\n')
+    print('A separate series uses the default guides. States contain the zero-based selected tab, '
+          'tab count and scroll position. Delay starts at the last voiced sample. '
+          'Recovery follows a deliberate fault.')
+    table('Stress sources', ['Run', 'Source'], enumerate(files, 1))
+    table('Stress trials', ['Run', 'Group', '#', 'Gesture', 'Recognition', 'Goal', 'Outcome',
+                            'Status', 'Fault', 'Delay', 'Before', 'After', 'Max age', 'Depth'], trials)
+    table('Induced interruptions', ['Run', 'Type', 'Injected or count', 'Detected', 'Passed'],
+          interruptions)
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     render(sources())
+    stress()

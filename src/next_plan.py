@@ -5,6 +5,7 @@ from time import monotonic
 
 from local_ai import Engine
 from matching import Ranker
+from next_child import keep_child_local
 from next_intent import REVISE
 from next_relevance import Retrieval, clear_winner
 
@@ -49,10 +50,18 @@ class Planner:
     def __init__(self):
         self.ranker = Ranker()
         self.retrieval = Retrieval()
-        self.engine = Engine('qwen3.5:4b')
+        self.engine = Engine('qwen3.5:4b', on_start=self._own_server)
+
+    def _own_server(self, engine):
+        # Attach before the first readiness poll. A native crash can bypass
+        # normal shutdown while FLM is still loading its weights.
+        self._job = keep_child_local(engine.proc)
 
     def close(self):
-        self.engine.close()
+        try:
+            self.engine.close()
+        finally:
+            self._job.Close()
 
     def decide(self, speech, scene, history, inside, current, report):
         """First infer the user's permission without any untrusted screen text.

@@ -233,6 +233,24 @@ class Session:
             self.confirmed = epoch
 
     def _execute(self):
+        # A stale preview may still be inside a blocking local model call.
+        # Keep the one effect owner responsive to the final motion request.
+        with ThreadPoolExecutor(1) as pool:
+            self._dispatch(pool)
+
+    def _infer(self, planner, request, before, history, current):
+        with self.models.lock:
+            if not current():
+                raise InterruptedError
+            self.models.busy.set()
+            try:
+                return planner.decide(request.speech, before, history, request.inside,
+                                      current, self.report)
+            finally:
+                self.models.busy.clear()
+
+    def _dispatch(self, pool):
+        pending = None
         while not self.done.wait(.012):
             request, before = self.request, self.scene
             if request is None:
@@ -250,7 +268,9 @@ class Session:
                 continue
             history = self.history
 
-            def current():
+            # Bind this iteration's immutable objects for the lifetime of
+            # the inference, even after the dispatcher moves to a new draft.
+            def current(request=request, before=before, history=history):
                 return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
                         and self.request is request and self.history is history
                         and self.scene.version == before.version and self.target.focused())
@@ -267,17 +287,19 @@ class Session:
                 self.report('decision', dict(stage='motion', speech=request.speech,
                                              choice=result.op, status='proposal', options=[], ms=0))
             else:
-                with self.models.lock:
-                    if not current():
-                        continue
-                    self.models.busy.set()
-                    try:
-                        result = planner.decide(request.speech, before, history, request.inside,
-                                                current, self.report)
-                    except InterruptedError:
-                        continue
-                    finally:
-                        self.models.busy.clear()
+                if pending is None:
+                    pending = (current, pool.submit(self._infer, planner, request, before, history, current))
+                    continue
+                valid, future = pending
+                if not future.done():
+                    continue
+                pending = None
+                if not valid():
+                    continue
+                try:
+                    result = future.result()
+                except InterruptedError:
+                    continue
             # Exact reuse only. A preview must survive the final GigaAM
             # reading of this clause, including a possible negation.
             while current() and self.confirmed != request.epoch:

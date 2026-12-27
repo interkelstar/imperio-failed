@@ -1,5 +1,9 @@
 """Pure safety and ranking invariants. No browser, input or model substitutions."""
 import unittest
+import subprocess
+import sys
+
+import psutil
 
 from next_core import ENDPOINT, PREVIEW, Session
 from next_relevance import clear_winner
@@ -77,6 +81,33 @@ class Ranking(unittest.TestCase):
         for scores in ([.91, .9, .8], [.8, .91, .9], [.91, .91], [.79]):
             self.assertFalse(any(clear_winner(scores, i, .84, .04) for i in range(len(scores))))
         self.assertTrue(clear_winner([.79, .92, .85], 1, .84, .04))
+
+
+class HelperLifetime(unittest.TestCase):
+    def test_abrupt_parent_exit(self):
+        # Neither the parent nor its helper has an input device or model.
+        script = """
+import os, subprocess, sys
+from next_child import keep_child_local
+child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(10)'],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+job = keep_child_local(child)
+print(child.pid, flush=True)
+sys.stdin.readline()
+os._exit(0)
+"""
+        with subprocess.Popen([sys.executable, '-B', '-c', script], text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              creationflags=subprocess.CREATE_NO_WINDOW) as parent:
+            pid = parent.stdout.readline().strip()
+            self.assertTrue(pid.isdigit())
+            helper = psutil.Process(int(pid))
+            self.assertEqual(helper.ppid(), parent.pid)
+            parent.communicate('exit\n', timeout=4)
+            self.assertEqual(parent.returncode, 0)
+            helper.wait(timeout=3)
+            self.assertFalse(helper.is_running())
 
 
 if __name__ == '__main__':

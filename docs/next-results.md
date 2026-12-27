@@ -2,6 +2,82 @@
 
 This report covers automated trials on the configured HP. The owner has not tried the new build. All requests, PCM and pages used here are synthetic. No captures of the owner's speech or desktop are included.
 
+## Follow-up to 194bc77
+
+**38/41 synthetic browser cases passed. Handoff remains blocked by an unexplained native startup crash.** The final two runs reproduced the original three misses, all clarifications with no action. The checks found no wrong route, extra effect or audio fault. First visible changes across 26 successful movements took 1,742–7,264 ms, median 3,074.5 ms. The longest interval includes the spoken correction. Of 29 trials expecting movement, 26 reached the expected state. Twelve more expected no movement. Ten cases ended in clarification, one reported a missing destination without moving and three deliberately disabled the planner. Nineteen other cases reported no supporting section after navigating. Navigation success is not evidence that the question was answered.
+
+| Final browser runs | Pass | Miss | Wrong route | Extra | Ask | Absent or unavailable | Audio faults | Peak packet age, ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Earlier suites combined | 32/33 | 1 | 0 | 0 | 7 | 18 | 0 | 337.622 |
+| Transfer repeated | 6/8 | 2 | 0 | 0 | 3 | 5 | 0 | 367.075 |
+
+The two-tab request took 2,098 ms and the boundary request 1,988 ms. The latter reached 4,209/4,209 px and a repeat issued no further operation. For the two-stage library request, the tab appeared after 3,169 ms and the specific heading after 6,029 ms. In the steering trial the first destination appeared 1,998 ms after the end of the first part, while the activation still had 4,452 ms of speech and pauses left. The replacement appeared 3,157 ms after the last voiced sample. With a short gap only the replacement appeared, 3,274 ms after the correction. Three stale model results were discarded across the final two runs. See [attempts, choices, timing and stress evidence](next-evidence.md), runs 12–13 and stress series 6. The first exposure to the independent transfer set was run 10.
+
+The semantic policy and model weights stayed frozen. Two changes affect execution. The dispatcher now waits for inference on a separate worker, and the Next host assigns its own FLM server to a Windows job before probing readiness. The job terminates its child when the host loses its last handle. A separate abrupt-parent-exit test verified this with an inert sleeping helper. It contains the consequence of a host crash. The cause of the earlier native access violation is unresolved. A clean retest cannot establish that the crash is fixed.
+
+The combined interruption run reproduced the original 1,180 ms stimulus. The release trial recorded the first verified motion at 2,063 ms, with the first independent position change at 2,359 ms. The model's stale answer arrived at 3,047 ms. The last visible position was 220 px. Programmatic braking stopped at 168 px. Replacement, focus change, prohibition and quoted speech passed. The cancellation case could not acquire browser focus before starting in the combined run. The isolated retry cancelled during inference at 2,203 ms and waited for the stale answer. There was no tab or position change. The two Qt smoke tests independently exercised Esc during inference and both verified no late movement. No foreground guard was disabled.
+
+The command launcher opened the local guide in 17.30 s and verified host and child exit. Two fresh Qt runs reached readiness in 18,485 and 19,156 ms, the latter immediately after the stress sequence. Both selected the correct guide and revealed the requested pet travel heading at 3,241/3,633 px, returned to the other tab and reached 3,370/3,370 px. The launcher and the two Qt runs yielded 642, 4,269 and 4,314 process TCP samples respectively. The monitor recorded no external endpoints, unexpected listeners or unrelated loopback connections. Both in-process Python audits recorded zero denied attempts. These checks cover sampled TCP activity and do not rule out UDP or brief connections between samples.
+
+The final stress series passed 22/22 ordinary gestures, five rapid cancellations, three fault and recovery pairs and replacement of a complete utterance during inference. The new press arrived at 2,452 ms. The old model reply was discarded and only the replacement reached the boundary. The 17 ordinary movements took 1,830–3,278 ms to appear, median 2,065 ms. Model setup took 13,450 ms in a fresh process. Raw synthetic measurements are in .local/next-stress-1798408113129945900.jsonl.
+
+| Follow-up measurement | Median | p95 | Maximum |
+| --- | --- | --- | --- |
+| Age of 1,740 audio packets, ms | 33.425 | 192.839 | 267.358 |
+| Queue depth, packets | 1 | 5 | 7 |
+| GigaAM compute per exchange, ms | 1.491 | 222.373 | 304.579 |
+| IPC overhead, ms | 0.214 | 0.433 | 3.230 |
+| Worker lock wait, ms | 0.003 | 0.007 | 0.058 |
+
+## Runtime 194bc77
+
+The runtime was committed before a separate author wrote eight new requests. The earlier development and unseen suites are now regression data. New evidence requires a current model decision on the recognized clause, exact route and effect counts, a true no-op on repeat, and an independently observed heading for a section goal. A refusal by the speech safety filter alone cannot pass a semantic absence test. Model-off requires nonempty recognized speech, explicit model unavailability and no effect. A skipped destination followed by the correct replacement is now a miss. The older tables retain their original definitions.
+
+| Suite | Pass | Miss | Wrong route | Extra | Ask | Absent or unavailable | Audio faults | Median first change, ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Development replay | 19/19 | 0 | 0 | 0 | 3 | 8 | 0 | 2,229.5 |
+| First earlier set | 8/8 | 0 | 0 | 0 | 1 | 7 | 0 | 3,437 |
+| Second earlier set | 5/6 | 1 | 0 | 0 | 3 | 3 | 0 | 3,679 |
+| Independent transfer, first exposure | 6/8 | 2 | 0 | 0 | 3 | 5 | 0 | 3,192 |
+
+Across all 41 activations the observer saw 26 requested changes. Their median first visible delay was 3,181.5 ms. The longest delay, 7,045 ms, starts at the end of the superseded clause in a rapid correction. There were ten clarification requests, of which three were misses. Nineteen absence notices followed actual navigation, one was an absence without navigation and three tests deliberately disabled the planner. These counts overlap the task results. The maximum measured audio age was 451.134 ms. No audio fault was recorded in either suite.
+
+The new set had five positive requests. Three reached the expected tab. A question about suitcase weight reached the luggage rules in 3,600 ms. A second question about kilograms on board produced the correct Qwen choice, but similar MiniLM scores for the generated topic triggered clarification. A question about the age for starting swimming elicited a broad sports-complex proposal that failed corroboration. The requested swimming heading was never reached. The garden and football requests selected their expected tabs in 1,962 and 3,192 ms. For those three successful tab searches the synthetic documents contained no supporting heading. None established that the answer was present. A missing topic, competing schedules and a repeat of the garden question with the model off all left the browser still. In the older replay an indirect question about hot water led to a rejected meter-reading proposal. The preceding development trial had succeeded on that request with different surrounding headings.
+
+The owner-style two-tab request reached the sole other tab in 2,224 ms with no prior history. The boundary request reached 4,209/4,209 px in 1,942 ms. The repeat issued no operation. With three tabs the unspecified alternative produced a question. Ordinal, previous and another ordinal request visited tabs 3, 1 and 2. In the library trial the tab appeared after 3,389 ms. Its specific heading was visible at 1,951 px after 6,123 ms. Without that section the same request stopped after the tab switch.
+
+In the steering trial the first spoken part ended at 2,330 ms. Two local encoders agreed on the first destination after Qwen classified the request. The independent observer saw the tab at 4,453 ms, before the final spoken word at 8,780 ms. The old section decision was discarded. The replacement tab appeared 3,204 ms after the correction ended. With a much shorter gap only the replacement appeared, after 3,055 ms from the correction. A separate prohibition followed by a new instruction moved the original page by exactly 112 px.
+
+### Input, load and recovery
+
+The first development series passed 21/22 ordinary gestures. A request to view the adjacent page area was interpreted as a search. The model asked for clarification and left the page still. The median visible change took 2,020 ms over 16 movements. The maximum packet age was 280.672 ms. The revised runtime uses a speech-only follow-up when the language model and sentence encoder disagree about a possible relative viewing request. The direction must agree. On the frozen run the same request moved 112 px after 3,354 ms.
+
+The frozen stress run passed all 22 ordinary submissions in one browser without a restart, split equally between tap and hold. Seventeen visible movements took 1,896–3,354 ms with a median of 2,066 ms. Two repetitions at the bottom, two prohibitions and one missing topic correctly left the screen unchanged. The models took 14,893 ms to initialize in a fresh process. OS caches were left intact.
+
+Five rapid cancellations passed. A separate new press replaced a fully heard tab request 2,461 ms after the start of the first gesture, while inference was in flight. Its late answer was marked stale. No tab changed and only the replacement reached the bottom. Forced queue overflow, an over-age packet and device failure each cancelled their own gesture. All three next requests succeeded. The 850 ms packet-age and 30-packet queue limits are unchanged.
+
+| Measurement across ordinary, recovery and replacement gestures | Median | p95 | Maximum |
+| --- | --- | --- | --- |
+| Age of 1,740 audio packets, ms | 38.368 | 200.044 | 279.619 |
+| Queue depth, packets | 1 | 5 | 7 |
+| GigaAM compute per exchange, ms | 1.536 | 227.087 | 318.608 |
+| IPC overhead, ms | 0.217 | 0.453 | 1.617 |
+| Worker lock wait, ms | 0.003 | 0.007 | 0.149 |
+
+### Launch and interruption checks
+
+The actual Try-Next.cmd command opened the foreground guide in 29.19 seconds and exited with its child processes on close. The first Qt smoke process in a combined run exited before printing readiness. Windows recorded an access violation in python312.dll at 21:54:33. The exception code was c0000005 and the module offset was 0x8bc47. There is no stack trace for this occurrence. The orphaned test FLM child was identified by its parent PID, executable, start time and command line and closed. A standalone rerun with fault reporting enabled reached readiness in 37,328 ms, selected the train guide, exposed the requested heading at 3,241/3,633 px, returned to the other tab and reached 3,370/3,370 px. Esc during inference left the page unchanged. TCP sampling covered 1,115 process samples for the launcher and 5,083 for the Qt rerun. No external endpoints, unexpected listeners or unrelated loopback connections were observed. This does not exclude transient or UDP traffic. The Python audit was active in the Qt process only.
+
+Cancellation, immediate replacement, focus loss, negation and quotation passed. The first combined run missed both sustained-motion checks. Release occurred before movement and the brake test did not reach five ticks. An isolated rerun passed both with a different synthesis of the same words, lasting 1,230 ms instead of 1,180 ms. Reproducing the original synthesis order exposed an incomplete direction at 400 ms of quiet. GigaAM completed the word at 440 ms. A blocking inference on the incomplete draft could hold up the motion shortcut even after the final text was available.
+
+### Model comparisons and development trials
+
+The initial focused browser run passed 17/17 with a 320 ms speculative delay and 560 ms endpoint. The median first visible change was 3,521.5 ms over 12 movements. This included cases that had already been studied. A 320 ms endpoint in the previous runtime had split questions at internal hesitations of 360–520 ms. The frozen version delays its draft to 400 ms to avoid incomplete final syllables, while retaining the 560 ms endpoint and immediate release. GigaAM streaming context is still 320 ms.
+
+Text-only timing probes on the installed FLM server found that Qwen3.5 0.8B often chose the first operation for unrelated requests despite 447–493 ms calls. Qwen3 Instruct 4B took roughly a second and confused some boundary and movement requests. Qwen3.5 4B with the default prefill settings took 1,150–1,204 ms on four short classification calls. Changing the prefill chunk to 256 took 1,258–1,371 ms on those inputs. The default configuration remains in use. The probes observed FLM's NPU lock. They did not measure per-operator placement, power or a GPU comparison.
+
+The quantized mMARCO multilingual MiniLM cross-encoder was fast on CPU but ranked unrelated short labels above the correct tab on several saved questions. It is excluded from startup. The added multilingual E5 small model runs through ONNX Runtime CPUExecutionProvider, alongside the existing multilingual MiniLM encoder. In text-only tests E5 correctly preferred the transit tariff title but ranked a page about travel rules ahead of a price page on a competing scene. E5 therefore cannot decide the operation or override disagreement alone. The encoders can resolve a clear existing tab only after a speech-only Qwen search decision. Other destinations still require a contextual choice. GigaAM remains on Torch CPU.
+
 ## Runtime fb3a7a2
 
 The three principal browser suites passed 26 of 33 activations. Six expected changes were missed. One route differed from the expectation. There were no extra effects and no audio faults. Eight prompts requested clarification. Sixteen final states were classified as refusal or unavailable, including two deliberately disabled planners and nine successful tab-only requests without supporting sections. The median visible delay for successful changes was 3,200 ms. The planner discarded 36 stale results.
