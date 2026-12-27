@@ -304,7 +304,7 @@ def run(stage, models, scene, seed, rows, flush):
         models.planner = None
     with tempfile.TemporaryDirectory(prefix='ImperioAcceptance-') as folder:
         try:
-            pages = next_scenes.write_pages(scene, Path(folder), seed)
+            pages = None if stage == 'guides' else next_scenes.write_pages(scene, Path(folder), seed)
             for i, request in enumerate(scene.requests):
                 row = dict(id=f'{scene.name}.{i+1}', stage=stage, seed=seed, titles=scene.titles,
                            disabled=scene.disabled, request=asdict(request), ok=False)
@@ -338,7 +338,8 @@ def run(stage, models, scene, seed, rows, flush):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['dev','holdout','blind','replay','transfer','flow','novel','field','fresh'])
+    parser.add_argument('stage', choices=['dev', 'holdout', 'blind', 'replay', 'transfer',
+                                          'flow', 'novel', 'field', 'fresh', 'guides'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--seed', type=int, default=20261227)
     args = parser.parse_args()
