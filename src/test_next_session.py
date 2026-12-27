@@ -2,16 +2,22 @@
 import unittest
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import psutil
 
 from next_core import ENDPOINT, PREVIEW, Session
+from next_clause import Clauses
 from next_relevance import clear_winner
 
 
 class SpeechBoundary(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.grammar = Clauses()
+
     def setUp(self):
-        self.session = Session(None, None)
+        self.session = Session(None, SimpleNamespace(clauses=self.grammar))
         self.addCleanup(self.session.cancel)
         self.voice = b'\x00\x04' * 640
         self.session.feed(self.voice)
@@ -74,6 +80,45 @@ class SpeechBoundary(unittest.TestCase):
         s.frames.get(timeout=0)
         s.feed(self.voice)
         self.assertTrue(s.frames.empty())
+
+    def test_incomplete_suffix_has_no_authority(self):
+        s = self.session
+        prefix = 'перейди на предыдущую вкладку'
+        s._reading(s.epoch, prefix, False)
+        draft = s.request
+        self.assertIsNotNone(draft)
+        for suffix in (' и', ' и пр', ' и прокрути'):
+            s._reading(s.epoch, prefix+suffix, False)
+            self.assertIs(draft, s.request)
+            self.assertNotEqual(s.confirmed, s.epoch)
+        s._reading(s.epoch, prefix+' и прокрути страницу', False)
+        self.assertIs(draft, s.request)
+        self.assertEqual(s.confirmed, s.epoch)
+        self.assertIsNone(s.tail)
+        s._reading(s.epoch, prefix+' и прокрути страницу нет', False)
+        self.assertIsNone(s.request)
+        self.assertNotEqual(s.confirmed, s.epoch)
+
+    def test_no_tail_without_verified_head(self):
+        s = self.session
+        text = 'покажи другую вкладку и перейди в самый конец страницы'
+        s._reading(s.epoch, text, True)
+        self.assertEqual(s.head_state, 'pending')
+        self.assertIs(s.request, s.head)
+        self.assertIsNotNone(s.tail)
+        s._advance()
+        self.assertIs(s.request, s.head)
+        s.head_state = 'verified'
+        s._advance()
+        self.assertEqual(s.request.speech, 'перейди в самый конец страницы')
+        self.assertIsNone(s.tail)
+
+    def test_no_clause_cut_across_veto_or_arbitrary_coordination(self):
+        for phrase in ('перейди на вторую вкладку и не прокручивай страницу',
+                       'перейди на вторую вкладку и прокрути страницу если получится',
+                       'найди сведения о деревьях и растениях в лесу',
+                       'напиши переключись на другую вкладку и покажи конец страницы'):
+            self.assertIsNone(self.grammar.split(phrase.split(), True), phrase)
 
 
 class Ranking(unittest.TestCase):

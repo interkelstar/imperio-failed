@@ -8,6 +8,7 @@ from time import monotonic as clock
 
 from next_audio import Ingress
 from next_browser import ScopeError
+from next_clause import Clauses
 from next_giga import Worker
 from next_intent import CANCEL, REVISE, STOP, ROLL, DIRECTION, tokens
 from next_plan import Planner, Proposal
@@ -23,6 +24,7 @@ class Models:
         with ThreadPoolExecutor(1) as pool:
             worker = pool.submit(Worker)
             try:
+                self.clauses = Clauses()
                 self.planner = Planner()
             except Exception:
                 worker.result().close()
@@ -56,10 +58,10 @@ class Request:
 # Safety-only subset. A question word or an unfamiliar verb never gates search.
 QUOTED = set('напиши напечатай набери введи запиши прочитай слово слова фразу например'.split())
 MOTION = ('up', 'down', 'more')
-# A short hesitation is often inside a question. Keep decoding it in the
-# same context. These are PCM byte counts, independent of decoder latency.
+# Retain a whole question across hesitations. A complete imperative may
+# start work even while voice is present. Neither draft authorizes dispatch.
 ENDPOINT = 560 * 32
-PREVIEW = 400 * 32
+PREVIEW = 240 * 32
 
 
 class Session:
@@ -80,12 +82,26 @@ class Session:
         self.last_frame = clock()
         self.voiced = False
         self.quiet = 0
+        self.threads = []
+        self.head = self.tail = None
+        self.head_state = ''
+        self.index = None
 
     def begin(self):
         self.until = clock()+120
         self.last_frame = clock()
         for worker in (self._watch, self._observe, self._listen, self._execute):
-            Thread(target=self._run, args=(worker,), daemon=True).start()
+            thread = Thread(target=self._run, args=(worker,), name=worker.__name__, daemon=True)
+            self.threads.append(thread)
+            thread.start()
+
+    @property
+    def running(self):
+        return any(thread.is_alive() for thread in self.threads)
+
+    def join(self):
+        for thread in self.threads:
+            thread.join()
 
     def _run(self, worker):
         try:
@@ -110,9 +126,11 @@ class Session:
                     self.onset = self.last_frame
                     self.epoch += 1
                     self.request = self.motion = None
+                    self.head = self.tail = None
+                    self.head_state = ''
                     self.notice = ''
                     self.status = 'wait'
-                elif self.quiet >= PREVIEW:
+                elif self.quiet >= PREVIEW and self.head is None:
                     # The pause ended inside the same sentence. Invalidate
                     # its draft immediately, without splitting the audio.
                     self.request = None
@@ -176,29 +194,28 @@ class Session:
                     if audioop.rms(frame, 2) > 150:
                         if not active:
                             epoch = self.epoch if received >= self.onset else -1
-                            previewed = False
                         active = True
                         quiet = 0
                     elif active:
                         quiet += len(frame)
                     text = decoder.feed(frame)
                     if text and text != last:
-                        self.request = None
                         self.words = (prefix+' '+text).strip()
                         last = text
                         self.report('speech', self.words)
                         if set(tokens(text)) & (STOP | CANCEL | REVISE):
                             self.motion = None
-                    if (active and not previewed and epoch == self.epoch and quiet >= PREVIEW
-                            and text and len(text.split()[-1]) > 1):
-                        previewed = True
+                        if active and epoch == self.epoch:
+                            self._reading(epoch, text, False)
+                    elif (active and epoch == self.epoch and quiet == PREVIEW and text
+                          and self.request is None and self.head is None):
                         self._submit(epoch, text, preview=True)
                     if not active or quiet < ENDPOINT:
                         continue
                 text = decoder.feed(None)
                 if active and epoch == self.epoch:
                     self.words = (prefix+' '+text).strip()
-                    self._submit(epoch, text)
+                    self._reading(epoch, text, True)
                 if frame is None:
                     self.final.set()
                     return
@@ -206,9 +223,49 @@ class Session:
                 decoder = fresh()
                 active, last = False, ''
 
-    def _submit(self, epoch, text, preview=False):
+    def _reading(self, epoch, text, final):
+        """Only append-only continuations of a sealed clause preserve its identity."""
+        parts = tokens(text)
+        grammar = self.models.clauses
+        split = grammar.split(parts, final)
+        if split and not set(parts) & QUOTED:
+            first, rest = split
+            if self.head is None:
+                self._submit(epoch, ' '.join(first), preview=True, streaming=True)
+                self.head = self.request
+            if self.head and first == self.head.speech.split():
+                if rest and not self.head_state:
+                    self.head_state = 'pending'
+                    self.report('sealed', self.head.speech)
+                    self.confirmed = epoch
+                if final and rest:
+                    self.tail = Request(epoch, ' '.join(rest))
+                    self._advance()
+                return
+        if self.head is not None:
+            # A correction or condition revokes both halves, including
+            # a result waiting on CDP. Never replay a completed prefix.
+            self.head_state = 'revoked'
+            self.request = self.tail = None
+            self.confirmed = 0
+            if final:
+                self.status, self.notice = 'blocked', 'Уточни, пожалуйста'
+            return
+        if final:
+            self._submit(epoch, text)
+        elif len(parts) >= 2 and (grammar.complete(parts) or self.quiet >= PREVIEW):
+            self._submit(epoch, text, preview=True, streaming=True)
+        else:
+            self.request = None
+
+    def _advance(self):
+        if self.head_state == 'verified' and self.tail and self.tail.epoch == self.epoch:
+            self.request, self.tail = self.tail, None
+            self.head_state = 'consumed'
+
+    def _submit(self, epoch, text, preview=False, streaming=False):
         if (epoch != self.epoch or self.done.is_set() or
-                (preview and (self.released.is_set() or self.quiet < PREVIEW))):
+                (preview and not streaming and (self.released.is_set() or self.quiet < PREVIEW))):
             return
         parts = tokens(text)
         # Never erase a veto by cutting at an ambiguous word inside the
@@ -229,30 +286,40 @@ class Session:
         candidate = Request(epoch, ' '.join(parts))
         if self.request != candidate:
             self.request = candidate
+            if preview:
+                self.report('draft', candidate.speech)
         if not preview:
             self.confirmed = epoch
 
     def _execute(self):
         # A stale preview may still be inside a blocking local model call.
         # Keep the one effect owner responsive to the final motion request.
-        with ThreadPoolExecutor(1) as pool:
-            self._dispatch(pool)
+        with ThreadPoolExecutor(1) as pool, ThreadPoolExecutor(1) as prep:
+            self._dispatch(pool, prep)
+        self.index = None
 
-    def _infer(self, planner, request, before, history, current):
+    def _infer(self, planner, request, before, history, current, index):
         with self.models.lock:
             if not current():
                 raise InterruptedError
             self.models.busy.set()
             try:
                 return planner.decide(request.speech, before, history, request.inside,
-                                      current, self.report)
+                                      current, self.report, index)
             finally:
                 self.models.busy.clear()
 
-    def _dispatch(self, pool):
+    def _dispatch(self, pool, prep):
         pending = None
         while not self.done.wait(.012):
             request, before = self.request, self.scene
+            planner = self.models.planner
+            if (before and planner and (self.index is None or request is not None)
+                    and (self.index is None or self.index[0] != before.version)):
+                # Prepare embeddings once, concurrently with recognition and
+                # speech-only inference. Never queue obsolete scene builds.
+                if self.index is None or self.index[1].done():
+                    self.index = (before.version, prep.submit(planner.prepare, before, self.done))
             if request is None:
                 if self.final.is_set() and self.request is None:
                     self.done.set()
@@ -275,7 +342,6 @@ class Session:
                         and self.request is request and self.history is history
                         and self.scene.version == before.version and self.target.focused())
 
-            planner = self.models.planner
             parts = request.speech.split()
             if planner is None:
                 result = Proposal('unavailable', notice='Модель недоступна')
@@ -288,7 +354,10 @@ class Session:
                                              choice=result.op, status='proposal', options=[], ms=0))
             else:
                 if pending is None:
-                    pending = (current, pool.submit(self._infer, planner, request, before, history, current))
+                    if self.index[0] != before.version:
+                        continue
+                    pending = (current, pool.submit(self._infer, planner, request, before, history,
+                                                    current, self.index[1]))
                     continue
                 valid, future = pending
                 if not future.done():
@@ -302,16 +371,23 @@ class Session:
                     continue
             # Exact reuse only. A preview must survive the final GigaAM
             # reading of this clause, including a possible negation.
-            while current() and self.confirmed != request.epoch:
+            while current() and (self.confirmed != request.epoch or
+                                 (self.released.is_set() and self.head is request and not self.final.is_set())):
                 self.done.wait(.01)
             with self.guard:
                 if not current():
                     continue
-                self.request = None
                 self.status, self.notice = result.op, result.notice
-                if result.op in ('ask', 'absent', 'blocked', 'unavailable', 'wait'):
-                    continue
-                self._send(result, request, before)
+                if self.head is request and (result.topic or result.op not in
+                        ('select', 'previous', 'top', 'bottom', 'nudge-up', 'nudge-down')):
+                    self.status, self.notice = 'ask', 'Уточни первое действие'
+                elif result.op not in ('ask', 'absent', 'blocked', 'unavailable', 'wait'):
+                    self._send(result, request, before)
+                if self.request is request:
+                    self.request = None
+                    if self.head is request:
+                        self.head_state = 'verified' if self.status in ('act', 'done') else 'failed'
+                        self._advance()
 
     def _send(self, result, request, before):
         op, arg = result.op, result.target
@@ -330,7 +406,7 @@ class Session:
                 self.status, self.notice = 'done', 'Эта вкладка уже открыта'
             return
         if op == 'reveal' and any(e.id == arg and e.visible for e in before.elements):
-            self.status, self.notice = 'done', 'Раздел уже виден'
+            self.status, self.notice = 'done', 'Фрагмент уже виден'
             return
         if (op == 'bottom' and before.y == before.max_y) or (op == 'top' and before.y == 0):
             self.status, self.notice = 'done', 'Уже внизу' if op == 'bottom' else 'Уже вверху'
@@ -344,6 +420,7 @@ class Session:
 
         def valid():
             return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
+                    and self.request is request and self.confirmed == request.epoch
                     and (not continuous or not self.released.is_set()))
 
         try:
@@ -360,7 +437,7 @@ class Session:
         self.report('effect', op)
         if not valid():
             return
-        self.status, self.notice = 'act', ''
+        self.status, self.notice = 'act', result.notice
         if continuous:
             self.direction = direction
             self.motion = (request.epoch, clock()+10, clock()+.065)
