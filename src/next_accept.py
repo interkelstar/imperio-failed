@@ -220,11 +220,16 @@ def run(stage, models, scene, seed, rows, flush):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['dev','holdout'])
+    parser.add_argument('stage', choices=['dev','holdout','blind'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--seed', type=int, default=20261227)
     args = parser.parse_args()
-    cases = {s.name:s for s in getattr(next_scenes, args.stage)()}
+    if args.stage == 'blind':
+        import next_blind
+        suite = next_blind.holdout
+    else:
+        suite = getattr(next_scenes, args.stage)
+    cases = {s.name:s for s in suite()}
     selected = args.ids or list(cases)
     if set(selected) - cases.keys():
         parser.error('Unknown scene, choose from ' + ', '.join(cases))
@@ -237,7 +242,7 @@ def main():
         return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted((root/'src').glob('next_*.py'))}
 
-    evidence = dict(suite=args.stage, attempts=rows, fingerprints=fingerprints())
+    evidence = dict(suite=args.stage, attempts=rows, fingerprints=fingerprints(), immediate_motion=False)
 
     def flush():
         temp = output.with_suffix('.tmp')
@@ -245,6 +250,7 @@ def main():
         temp.replace(output)
 
     models = Models(giga=True)
+    models.immediate_motion = False
     try:
         for name in selected:
             run(args.stage, models, cases[name], args.seed + list(cases).index(name), rows, flush)

@@ -9,7 +9,7 @@ from time import monotonic as clock
 from next_audio import Ingress
 from next_browser import ScopeError
 from next_giga import Worker
-from next_intent import CANCEL, REVISE, STOP, tokens
+from next_intent import CANCEL, REVISE, STOP, ROLL, DIRECTION, tokens
 from next_plan import Planner, Proposal
 
 
@@ -18,6 +18,7 @@ class Models:
         if not giga:
             raise ValueError('The Next host requires GigaAM')
         self.busy = Event()
+        self.immediate_motion = True
         self.lock = Lock()
         with ThreadPoolExecutor(1) as pool:
             worker = pool.submit(Worker)
@@ -181,7 +182,7 @@ class Session:
                         if set(tokens(text)) & (STOP | CANCEL | REVISE):
                             self.motion = None
                     if (active and not previewed and epoch == self.epoch and
-                            len(tokens(text)) >= 2):
+                            len(tokens(text)) >= 2 and len(text.split()[-1]) > 1):
                         previewed = True
                         self._submit(epoch, text, preview=True)
                     if not active or quiet < 320*32:
@@ -242,8 +243,16 @@ class Session:
                         and self.scene.version == before.version and self.target.focused())
 
             planner = self.models.planner
+            parts = request.speech.split()
             if planner is None:
                 result = Proposal('unavailable', notice='Модель недоступна')
+            elif (self.models.immediate_motion and not request.inside and
+                  len(parts) == 2 and parts[0] in ROLL and parts[1] in DIRECTION):
+                # Only a complete, explicit continuous scroll. Reuse the
+                # existing motion shortcut without admitting other effects.
+                result = Proposal(DIRECTION[parts[1]])
+                self.report('decision', dict(stage='motion', speech=request.speech,
+                                             choice=result.op, status='proposal', options=[], ms=0))
             else:
                 with self.models.lock:
                     if not current():

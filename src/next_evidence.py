@@ -16,14 +16,14 @@ def sources():
                         help='dev, holdout or specific next_accept JSON paths under .local')
     paths = {}
     for arg in parser.parse_args().runs:
-        suite = arg in ('dev', 'holdout')
+        suite = arg in ('dev', 'holdout', 'blind')
         matches = sorted(LOCAL.glob(f'next-{arg}-*.json')) if suite else [Path(arg)]
         if not matches:
             parser.error(f'No saved {arg} runs')
         for path in matches:
             path = path.resolve()
             if (path.parent != LOCAL or not path.is_file()
-                    or not re.fullmatch(r'next-(dev|holdout)-\d+\.json', path.name)):
+                    or not re.fullmatch(r'next-(dev|holdout|blind)-\d+\.json', path.name)):
                 parser.error(f'Expected a next_accept run under .local, got {arg}')
             paths[path] = json.loads(path.read_text(encoding='utf-8'))
     return paths

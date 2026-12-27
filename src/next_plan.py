@@ -98,6 +98,16 @@ class Planner:
                 return Proposal('ask', notice='Нет предыдущей вкладки. Какую выбрать?')
             if op == 'ask':
                 return ASK
+            if op in ('up', 'down'):
+                extent = choose('extent', 'Определи запрошенное перемещение. Ответ только буквой.',
+                                ['Переход к границе страницы', 'Короткий сдвиг для просмотра',
+                                 'Длительная прокрутка', 'Неясно'])
+                if extent == 0:
+                    return Proposal('top' if op == 'up' else 'bottom')
+                if extent == 1:
+                    return Proposal('nudge-'+op)
+                if extent != 2:
+                    return ASK
             if op == 'new':
                 explicit = choose('permission', 'Что однозначно запрошено? Ответ только буквой.',
                                   ['Переход к существующей цели или неясно', 'Создание новой пустой вкладки'])
@@ -137,7 +147,7 @@ class Planner:
         is_tab = not inside and index < len(scene.tabs)
         # A section needs specific evidence. A weak association with the
         # general subject of the page cannot justify a second movement.
-        if scores[index] < (.30 if is_tab else .45):
+        if not is_tab and scores[index] < .45:
             return MISSING if inside else ABSENT
         for i, name in enumerate(names):
             if i == index or (not inside and (i < len(scene.tabs)) != is_tab):
@@ -145,6 +155,30 @@ class Planner:
             if (name.casefold() == names[index].casefold() or
                     (vectors[i+1] @ vectors[index+1] > .82 and abs(scores[index]-scores[i]) < .12)):
                 return AMBIGUOUS if is_tab else Proposal('ask', notice='Какой из разделов?')
+        if is_tab and scores[index] < .30:
+            # An indirect question can be far from the right title in
+            # embedding space. Obtain a second, screen-blind representation.
+            # It may corroborate the original candidate or withhold it. It
+            # cannot introduce a target, instruction or additional operation.
+            if not current():
+                raise InterruptedError
+            start = monotonic()
+            topic = self.engine.ask(
+                'Придумай краткое название раздела сайта, в котором будет ответ на вопрос. '
+                'Только название темы, до четырёх слов. Если вопроса нет, ответь X.\n'
+                'Запрос: '+speech+'\nНазвание:', limit=12).strip(' «»"*.\n')
+            report('decision', dict(stage='topic', speech=speech, options=[], choice=topic,
+                                    ms=round(1000*(monotonic()-start)),
+                                    status='support' if current() else 'stale'))
+            if not current():
+                raise InterruptedError
+            if len(topic) < 3:
+                return ASK
+            concepts = self.ranker.encode([topic]+list(scene.titles))
+            fit = concepts[1:] @ concepts[0]
+            report('relevance', [round(float(v), 3) for v in fit])
+            if fit[index] < .45 or any(v >= fit[index]-.12 for i,v in enumerate(fit) if i != index):
+                return AMBIGUOUS if max(fit) > .40 else ASK
         if not is_tab:
             answer = choose('check',
                             'Указывает ли сам заголовок '+label(names[index])+
