@@ -259,7 +259,7 @@ def _strip(hwnd, pid, initial=None):
 
 
 def _read_strip(hwnd, pid, initial):
-    from perception import U, View
+    from next_uia import U, View
     view = View(hwnd)
     if initial is not None:
         if view.pid == pid and win32gui.GetForegroundWindow() == initial:
@@ -536,7 +536,7 @@ class Browser:
 
     def oracle(self):
         """Synthetic checks only. UIA selection, visible text and Win32 title telemetry."""
-        from perception import View, U
+        from next_uia import View, U
         if not self.focused():
             raise ScopeError('Focus changed')
         view = View(self.hwnd)

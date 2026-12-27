@@ -115,22 +115,30 @@ def serve():
 
 class Worker:
     def __init__(self):
+        from next_child import keep_child_local
+
         self.lock = threading.Lock()
         self.owner = None
+        self.job = None
         self.proc = subprocess.Popen(
             [str(LOCAL/'py/python.exe'), '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW)
-        timer = threading.Timer(35, self.close)
-        timer.start()
         try:
-            if self.proc.stdout.readline().strip() != b'ready':
+            self.job = keep_child_local(self.proc)
+            # Interrupt a blocked read, but leave pipe ownership to the reader.
+            timer = threading.Timer(35, self._stop)
+            timer.start()
+            try:
+                ready = self.proc.stdout.readline().strip()
+            finally:
+                timer.cancel()
+                timer.join()
+            if ready != b'ready' or self.proc.poll() is not None:
                 raise RuntimeError('Speech model unavailable')
         except BaseException:
             self.close()
             raise
-        finally:
-            timer.cancel()
 
     def exchange(self, size, data=b'', *, lock_ns=0, report=None):
         started = time.perf_counter_ns()
@@ -171,10 +179,25 @@ class Worker:
                     if self.proc.poll() is None:
                         self.exchange(-1, lock_ns=time.perf_counter_ns()-started, report=report)
 
-    def close(self):
+    def _stop(self):
         if self.proc.poll() is None:
             self.proc.terminate()
             self.proc.wait()
+
+    def close(self):
+        # Stop first so a pending exchange can leave the transport lock.
+        try:
+            self._stop()
+        finally:
+            with self.lock:
+                if self.job is not None:
+                    self.job.Close()
+                    self.job = None
+                self.proc.stdout.close()
+                try:
+                    self.proc.stdin.close()
+                except BrokenPipeError:
+                    pass
 
 
 class Stream:

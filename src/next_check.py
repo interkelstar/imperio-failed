@@ -12,7 +12,7 @@ DEFAULT = ['linked', 'paused', 'alternate', 'negative', 'replace', 'vague', 'quo
 
 
 def check(models, name):
-    from perception import View
+    from next_uia import View
     case = ('cancel' if name in ('focus', 'restart') else
             'release' if name == 'brake' else name)
     pcm = clip(case)

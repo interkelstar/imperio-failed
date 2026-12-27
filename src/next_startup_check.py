@@ -167,6 +167,9 @@ def _exercise(started):
             pump(lambda: panel.enabled or warning.called, 75)
             assert not warning.called, str(warning.call_args)
             assert host.focused() and host.models.worker and host.models.planner
+            children = (host.models.worker.proc, host.models.planner.engine.proc, host.browser._pipe.proc)
+            assert all(child.poll() is None for child in children)
+            assert 'win32ui' not in sys.modules and 'next_uia' in sys.modules
             print('Qt ready ms', round(1000*(time.monotonic()-started)), flush=True)
             pump(lambda: host.browser.oracle().max_y, 3)
             initial = host.browser.oracle()
@@ -228,6 +231,10 @@ def _exercise(started):
             print('Synthetic F8, live overlay, release and Esc verified', flush=True)
         finally:
             host.close()
+        assert all(child.poll() is not None for child in children)
+        assert not (host.loader.is_alive() or host.capture.is_alive() or s.running or host.draining)
+        assert 'win32ui' not in sys.modules
+        print('Next UIA isolation, worker shutdown and three child exits verified', flush=True)
 
 
 if __name__ == '__main__':

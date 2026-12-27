@@ -1,11 +1,14 @@
 """Local Imperio prototype. One input owner, one disposable window."""
 import os
 import sys
-from threading import Thread
+from threading import Event, Thread
 from queue import Queue
 
 os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
                   TRANSFORMERS_OFFLINE='1', FLM_DISABLE_UPDATE_CHECK='1')
+# comtypes initializes the importing thread and uninitializes it at exit.
+# Own that implicit apartment here, separately from any worker apartments.
+import comtypes
 import pywin32_bootstrap
 import win32api
 import win32event
@@ -22,39 +25,55 @@ class Host:
         self.app = app
         self.browser = self.session = self.models = None
         self.capture = None
+        self.closing = Event()
+        self.draining = []
         self.panel = Panel(self.start, self.release, self.cancel, app.quit, self.focused)
         self.ready = Queue()
         self.timer = QTimer(interval=24)
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
-        self.loader = Thread(target=self.prepare)
+        self.loader = Thread(target=self.prepare, name='Next loader')
         self.loader.start()
 
     def prepare(self):
-        import comtypes
-        comtypes.CoInitialize()
-        models = None
         try:
-            from audio import inputs
-            inputs()  # Enumerate only. The microphone stays closed.
-            models = Models(giga=True)
-            self.ready.put((models, Browser()))
+            comtypes.CoInitialize()
         except Exception as exc:
-            if models:
-                models.close()
-            self.ready.put(exc)
+            self.ready.put(type(exc).__name__)
+            return
+        try:
+            self._load()
+        except Exception as exc:
+            # A traceback may own native objects from this apartment.
+            self.ready.put(type(exc).__name__)
         finally:
             comtypes.CoUninitialize()
+
+    def _load(self):
+        from audio import inputs
+        inputs()  # Enumerate only. The microphone stays closed.
+        if self.closing.is_set():
+            return
+        models = Models(giga=True)
+        if self.closing.is_set():
+            models.close()
+            return
+        try:
+            browser = Browser()
+        except BaseException:
+            models.close()
+            raise
+        self.ready.put((models, browser))
 
     def focused(self):
         return bool(self.browser and self.browser.focused())
 
     def start(self):
-        if not self.focused():
+        if self.closing.is_set() or not self.focused():
             return False
         self.cancel()
         self.session = Session(self.browser, self.models)
-        self.capture = Thread(target=record, args=(self.session,), daemon=True)
+        self.capture = Thread(target=record, args=(self.session,), name='Next capture', daemon=True)
         self.capture.start()
         self.session.begin()
         return True
@@ -66,18 +85,25 @@ class Host:
     def cancel(self):
         if self.session:
             self.session.cancel()
-            self.session = None
+            self._retire()
+
+    def _retire(self):
+        # A new activation never waits for a stale inference or device close.
+        self.draining.append((self.session, self.capture))
+        self.session = None
 
     def refresh(self):
+        if self.draining:
+            self.draining = [(s, c) for s, c in self.draining if s.running or c.is_alive()]
         if self.browser is None:
             if self.ready.empty():
                 return
             result = self.ready.get()
-            if isinstance(result, Exception):
+            if isinstance(result, str):
                 self.timer.stop()
                 self.panel.clear()
                 QMessageBox.warning(None, 'Imperio', 'Не удалось подготовить модели или окно Chrome. '
-                                    'Закрой пробное окно и запусти Imperio ещё раз.\n' + type(result).__name__)
+                                    'Закрой пробное окно и запусти Imperio ещё раз.\n' + result)
                 self.app.exit(1)
                 return
             self.models, self.browser = result
@@ -90,7 +116,7 @@ class Host:
         if not current:
             return
         if current.done.is_set():
-            self.session = None
+            self._retire()
             if current.error:
                 self.panel.update_status('error', current.error, 0)
             elif current.cancelled.is_set():
@@ -108,12 +134,16 @@ class Host:
             self.panel.update_status('listen', current.notice or current.words, current.level)
 
     def close(self):
+        if self.closing.is_set():
+            return
+        self.closing.set()
         self.timer.stop()
         self.cancel()
-        self.panel.tray.hide()
-        self.panel.clear()
-        if self.capture:
-            self.capture.join(1)
+        self.panel.shutdown()
+        for session, capture in self.draining:
+            capture.join()
+            session.join()
+        self.draining.clear()
         self.loader.join()
         if not self.browser and not self.ready.empty():
             result = self.ready.get()

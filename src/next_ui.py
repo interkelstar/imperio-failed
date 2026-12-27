@@ -107,6 +107,17 @@ class Panel(QWidget):
         app.installNativeEventFilter(self.raw)
         self.present('work', 'Запускаю Imperio…')
 
+    def shutdown(self):
+        """Disconnect the native callback while the filter and HWND are alive."""
+        self.enabled = False
+        QApplication.instance().removeNativeEventFilter(self.raw)
+        self.watch.stop()
+        self.tray.hide()
+        self.tray.setContextMenu(None)
+        if self.settings is not None:
+            self.settings.close()
+        self.clear()
+
     def ready(self):
         self.enabled = True
         shortcut = label(*self.prefs.shortcuts[0])
