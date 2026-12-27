@@ -16,7 +16,9 @@
 - A local Qwen3.5 4B process receives a constrained choice prompt. The first decision uses speech without screen instructions. Ordinal choices follow the real accessible strip. The other tab requires exactly one alternative. Previous uses verified history. For a topical request the model can rank every tab and eligible active-document heading, including targets with zero shared words. The second choice carries the current and previous position, scroll range and recent effects. A multilingual MiniLM encoder on CPU checks semantic support and ambiguity. Neither vector similarity nor a model output can synthesize commands. Output is one choice identifier mapped back to an observed candidate. Oversized candidate sets fail closed.
 - The provider uses Chrome's anonymous debugging pipe with a temporary profile, registered local documents and isolated JS contexts. The scene includes actual tab order, titles, identities, active and previous tabs, heading landmarks, visible controls, roles, enabled and selected states, bounds, viewport and scroll range. Inactive documents expose tab metadata only. This is structured observation. No desktop screenshots, private tabs or pixel recognition are used. The server sees neither private windows nor microphone audio.
 - One executor can create an empty trial tab, select a known tab, show a heading, move to a boundary or scroll by bounded increments. It rechecks focus, ownership, intent revision, history and the complete scene before sending the fixed operation. Editable surfaces, frames, a changed target set and stale results are rejected. The provider verifies identity or the precise scroll postcondition. After topical navigation a fresh scene is required to resolve any requested section. A tab change alone cannot establish that the answer is present.
-- Ten effects per activation, ten tabs, 120 s total and eight seconds of final processing after release are upper bounds. The recognizer does not run an ordinary command vocabulary to admit new requests. The historical checkbox fixture is separate. Raw timing reports, audio-stimulus text and model choices are restricted to synthetic diagnostic scripts.
+- Ten verified operations per activation, ten tabs, 120 s total and eight seconds of final processing after release are upper bounds. Repeated motion ticks stop on a new voice onset, a boundary, release, cancellation or a ten-second limit. One fast path reuses the unchanged motion verb and direction sets for exactly two tokens during capture. It cannot grant other operations. The semantic acceptance harness disables that optimization. The historical checkbox fixture is separate. Raw timing reports, audio-stimulus text and model choices are restricted to synthetic diagnostic scripts.
+
+On weak matches the planner asks for a short topic from the speech alone, without screen text. The generated words are compared to the already observed labels. They can support the original model choice or trigger clarification. They are never executed. A second movement to a heading requires stronger evidence than a tentative destination tab and a separate model check. Numeric cutoffs are prototype heuristics. Neither the embedding model nor the generative model proves relevance.
 
 ## Reproduction on the configured machine
 
@@ -32,7 +34,8 @@ Run browser checks sequentially on an unlocked desktop, with no other input owne
 .local\py\python.exe -X utf8 src\next_stress.py
 .local\py\python.exe -X utf8 src\next_accept.py dev
 .local\py\python.exe -X utf8 src\next_accept.py holdout
-.local\py\python.exe -X utf8 src\next_evidence.py dev holdout
+.local\py\python.exe -X utf8 src\next_accept.py blind
+.local\py\python.exe -X utf8 src\next_evidence.py dev holdout blind
 ```
 
 Prepare-Decision.ps1 and src/decision_probe.py are an isolated comparison of the D1 model on synthetic strings. They are outside the ordinary start path. Run the probe without another FLM process. The portable copy uses its own model root, disables update checks and leaves the installed FLM untouched.
