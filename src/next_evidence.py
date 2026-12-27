@@ -9,7 +9,7 @@ import sys
 
 
 LOCAL = Path(__file__).resolve().parents[1] / '.local'
-SUITES = ('dev', 'holdout', 'blind', 'replay', 'transfer')
+SUITES = ('dev', 'holdout', 'blind', 'replay', 'transfer', 'flow', 'novel')
 
 
 def sources():
