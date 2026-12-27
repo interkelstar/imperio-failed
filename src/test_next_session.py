@@ -8,6 +8,7 @@ import psutil
 
 from next_core import ENDPOINT, PREVIEW, Session
 from next_clause import Clauses
+from next_plan import relevant
 from next_relevance import clear_winner
 
 
@@ -129,6 +130,26 @@ class SpeechBoundary(unittest.TestCase):
         self.assertEqual(self.grammar.features('где можно починить часы'), (False, True))
         self.assertEqual(self.grammar.features('изменения курса'), (False, False))
 
+    def test_title_support_requires_a_unique_complete_mention(self):
+        titles = ('Лесная тропа', 'Мост')
+        query = 'сколько идти по лесной тропе'
+        self.assertTrue(self.grammar.corroborates(query, titles, 0))
+        self.assertFalse(self.grammar.corroborates(query, titles, 1))
+        self.assertFalse(self.grammar.corroborates(query+' до моста', titles, 0))
+        self.assertFalse(self.grammar.corroborates(query, titles+('Тропа',), 0))
+        self.assertFalse(self.grammar.corroborates('иду по тропе', titles, 0))
+
+    def test_prepositional_complement_waits_for_a_boundary(self):
+        s = self.session
+        head = 'перейди на карту'
+        s._reading(s.epoch, head, False)
+        self.assertIsNone(s.request)
+        s._reading(s.epoch, head+' и', False)
+        self.assertEqual(s.request.speech, head)
+        self.assertNotEqual(s.confirmed, s.epoch)
+        s._reading(s.epoch, head+' и покажи начало', False)
+        self.assertEqual(s.confirmed, s.epoch)
+
     def test_no_tail_without_verified_head(self):
         s = self.session
         text = 'покажи другую вкладку и перейди в самый конец страницы'
@@ -152,6 +173,12 @@ class SpeechBoundary(unittest.TestCase):
 
 
 class Ranking(unittest.TestCase):
+    def test_unrelated_prose_cannot_compete_with_any_source(self):
+        self.assertFalse(relevant([.32, .35], [.80, .82], 1))
+        self.assertTrue(relevant([.12, .35], [.72, .82], 1))
+        self.assertTrue(relevant([.30, .32], [.80, .87], 1))
+        self.assertTrue(relevant([.30, .52], [.83, .80], 1))
+
     def test_order_does_not_break_ties(self):
         for scores in ([.91, .9, .8], [.8, .91, .9], [.91, .91], [.79]):
             self.assertFalse(any(clear_winner(scores, i, .84, .04) for i in range(len(scores))))

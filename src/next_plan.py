@@ -58,6 +58,13 @@ def landmarks(scene):
                  if e.enabled and e.role == role and e.name.casefold() != title)
 
 
+def relevant(scores, semantic, index):
+    """Admission to a separate evidence check, never sufficient for reveal."""
+    return (scores[index] >= .45 or semantic[index] >= .84 or
+            (clear_winner(scores, index, .30, .12) and
+             clear_winner(semantic, index, .80, .03)))
+
+
 class Planner:
     def __init__(self, grammar):
         self.grammar = grammar
@@ -246,6 +253,11 @@ class Planner:
             prose = [i+len(choices)-len(elements) for i, el in enumerate(elements)
                      if el.role == 'passage']
             candidates = list(range(len(choices)-len(prose)))
+            if not inside:
+                # Irrelevant prose cannot be the answer and should not
+                # change title selection. Keep the full page comparison
+                # after a transition, including the no-evidence outcome.
+                prose = [i for i in prose if relevant(scores, semantic, i)]
             instruction = MATCH
             if prose:
                 winners = {max(prose, key=s.__getitem__) for s in (scores, semantic)}
@@ -271,12 +283,7 @@ class Planner:
         def role(i):
             return 'tab' if i < len(choices)-len(elements) else elements[i-len(choices)].role
 
-        # A terse label can be far from a full question. An independent
-        # margin in BOTH spaces can admit it to the second model check,
-        # never bypassing that check or choosing a different destination.
-        corroborated = (clear_winner(scores, index, .30, .12)
-                        and clear_winner(semantic, index, .80, .03))
-        if not is_tab and scores[index] < .45 and semantic[index] < .84 and not corroborated:
+        if not is_tab and not relevant(scores, semantic, index):
             return MISSING if inside else ABSENT
         for i, name in enumerate(names):
             if i == index or role(i) != role(index):
@@ -295,7 +302,13 @@ class Planner:
                              ['Нет, действие не подходит или неясно', 'Да, подходит по смыслу'])
             if related != 1:
                 return ASK
-        if is_tab and (scores[index] < .30 or max(scores[:len(scene.tabs)]) > scores[index]+.05):
+        weak = is_tab and (scores[index] < .30 or max(scores[:len(scene.tabs)]) > scores[index]+.05)
+        # A uniquely spoken title may corroborate Qwen and E5. Test only
+        # their existing choice, after comparing all labels and competitors.
+        # The absence of a shared word never excludes a title from search.
+        named = (weak and not direct and clear_winner(semantic[:len(scene.tabs)], index, .80, .01)
+                 and self.grammar.corroborates(speech, scene.titles, index))
+        if weak and not named:
             # An indirect question can be far from the right title in
             # embedding space. Obtain a second, screen-blind representation.
             # It may corroborate the original candidate or withhold it. It
@@ -314,10 +327,11 @@ class Planner:
                 raise InterruptedError
             if len(topic) < 3:
                 return ASK
-            concepts = self.ranker.encode([topic]+list(scene.titles))
-            fit = concepts[1:] @ concepts[0]
+            # Only the query changed. Reuse the two independently prepared
+            # matrices bound to this exact screen version.
+            fit = page.mini[:len(scene.tabs)] @ self.ranker.encode([topic])[0]
             report('relevance', [round(float(v), 3) for v in fit])
-            semantic = self.retrieval.scores(topic, scene.titles)
+            semantic = page.e5[:len(scene.tabs)] @ self.retrieval.encode(['query: '+topic])[0]
             report('retrieval', [round(float(v), 3) for v in semantic])
             if not current():
                 raise InterruptedError
