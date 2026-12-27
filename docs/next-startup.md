@@ -26,6 +26,12 @@ The safe regression uses a fresh process, blocks attempts to import the old adap
 
 The six automated tests also cover browser startup failure, exit during model initialization, replacing an active capture, a bad worker greeting and an interrupted pipe read. These lifecycle checks use stand-ins and inert child processes. For the real browser and models the separate synthetic Qt smoke test checks the loaded modules and all three direct child exits.
 
+## Follow-up · 28 December
+
+The original six checks did not cover a reader blocked after a successful greeting while a replaced session was draining. An inert child reported readiness and then slept. Closing the host waited until the child exited by itself after six seconds. Closing its buffered input could then raise Windows EINVAL. This was an exit hang distinct from the original collector fault.
+
+In 4af957d the host cancels capture, interrupts the owned decoder before joining pending readers and closes its pipes and process job after they have drained. A replacement gesture alone keeps the decoder. A seventh test uses real session threads and the private pipe with an inert child. The patched isolated copy passed ten repetitions in 1.47 seconds total. Startup still waits for outstanding native initialization. This change does not add a general watchdog for every native API.
+
 ```powershell
 .local\py\python.exe -X dev -X faulthandler -X utf8 src\test_next_startup.py -v
 ```
