@@ -109,6 +109,13 @@ def check(models, name):
             session.release()
         assert session.done.wait(6), 'Session timeout'
         ended = now()
+        if interrupted and name in ('cancel', 'restart', 'focus'):
+            deadline = time.monotonic() + 8
+            while models.busy.is_set() and time.monotonic() < deadline:
+                time.sleep(.025)
+            assert not models.busy.is_set(), 'Cancelled inference did not return'
+            assert any(event == 'decision' and detail['status'] == 'stale'
+                       for _, event, detail in effects), 'No late decision observed'
         time.sleep(.8)
         finished.set()
         observer.join(3)
@@ -174,7 +181,8 @@ def check(models, name):
             app.processEvents()
 
 
-if __name__ == '__main__':
+def main():
+    global app, Models, Session
     if sys.argv[1:] == ['launch']:
         from next_launch_check import launch
         launch()
@@ -206,3 +214,11 @@ if __name__ == '__main__':
     models.close()
     print('Failed:', failures, flush=True)
     sys.exit(bool(failures))
+
+
+if __name__ == '__main__':
+    from contextlib import nullcontext
+    from next_trial import trial_owner
+    # Startup and launch exercise the mutex in the actual host.
+    with nullcontext() if sys.argv[1:] in (['startup'], ['launch']) else trial_owner():
+        main()

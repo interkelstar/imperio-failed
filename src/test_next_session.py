@@ -1,0 +1,83 @@
+"""Pure safety and ranking invariants. No browser, input or model substitutions."""
+import unittest
+
+from next_core import ENDPOINT, PREVIEW, Session
+from next_relevance import clear_winner
+
+
+class SpeechBoundary(unittest.TestCase):
+    def setUp(self):
+        self.session = Session(None, None)
+        self.addCleanup(self.session.cancel)
+        self.voice = b'\x00\x04' * 640
+        self.session.feed(self.voice)
+
+    def test_exact_preview_survives_only_unchanged_final(self):
+        s = self.session
+        for _ in range(PREVIEW // 1280):
+            s.feed(bytes(1280))
+        s._submit(s.epoch, 'Покажи карту', preview=True)
+        proposal = s.request
+        self.assertIsNotNone(proposal)
+        self.assertNotEqual(s.confirmed, s.epoch)
+        s._submit(s.epoch, 'Покажи карту.')
+        self.assertIs(proposal, s.request)
+        self.assertEqual(s.confirmed, s.epoch)
+
+    def test_prohibition_wins_even_with_later_correction(self):
+        s = self.session
+        for _ in range(PREVIEW // 1280):
+            s.feed(bytes(1280))
+        s._submit(s.epoch, 'Покажи карту', preview=True)
+        s._submit(s.epoch, 'Не показывай карту, нет, открой другую')
+        self.assertIsNone(s.request)
+        self.assertEqual(s.status, 'blocked')
+
+    def test_conditional_and_comparative_are_not_cut(self):
+        for text in ('где лучше припарковаться', 'как добраться если нет машины'):
+            self.session._submit(self.session.epoch, text)
+            self.assertEqual(self.session.request.speech, text)
+
+    def test_renewed_voice_revokes_before_next_transcript(self):
+        s = self.session
+        epoch = s.epoch
+        s._submit(epoch, 'Покажи карту')
+        for _ in range(ENDPOINT // 1280):
+            s.feed(bytes(1280))
+        s.feed(self.voice)
+        self.assertIsNone(s.request)
+        self.assertNotEqual(s.epoch, epoch)
+        self.assertNotEqual(s.confirmed, s.epoch)
+        s._submit(epoch, 'Покажи карту')
+        self.assertIsNone(s.request)
+        s._submit(s.epoch, 'Нет, покажи адрес')
+        self.assertEqual(s.request.speech, 'покажи адрес')
+
+    def test_hesitation_keeps_one_epoch(self):
+        s = self.session
+        epoch = s.epoch
+        for _ in range(ENDPOINT // 1280 - 1):
+            s.feed(bytes(1280))
+        s._submit(epoch, 'Покажи', preview=True)
+        self.assertIsNotNone(s.request)
+        s.feed(self.voice)
+        self.assertIsNone(s.request)
+        self.assertEqual(s.epoch, epoch)
+
+    def test_release_closes_ingress(self):
+        s = self.session
+        s.release()
+        s.frames.get(timeout=0)
+        s.feed(self.voice)
+        self.assertTrue(s.frames.empty())
+
+
+class Ranking(unittest.TestCase):
+    def test_order_does_not_break_ties(self):
+        for scores in ([.91, .9, .8], [.8, .91, .9], [.91, .91], [.79]):
+            self.assertFalse(any(clear_winner(scores, i, .84, .04) for i in range(len(scores))))
+        self.assertTrue(clear_winner([.79, .92, .85], 1, .84, .04))
+
+
+if __name__ == '__main__':
+    unittest.main()

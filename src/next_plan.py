@@ -5,6 +5,8 @@ from time import monotonic
 
 from local_ai import Engine
 from matching import Ranker
+from next_intent import REVISE
+from next_relevance import Retrieval, clear_winner
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ def label(s):
 class Planner:
     def __init__(self):
         self.ranker = Ranker()
+        self.retrieval = Retrieval()
         self.engine = Engine('qwen3.5:4b')
 
     def close(self):
@@ -88,6 +91,34 @@ class Planner:
             if ix < 0:
                 return ASK
             op = operations[ix][0]
+            # A condition or embedded correction cannot authorize an imperative
+            # extracted from its suffix. Preserve the complete question for
+            # topical navigation only, subject to a speech-only veto.
+            qualified = bool(set(speech.split()) & (REVISE | {'если'}))
+            if qualified:
+                if op != 'find' or choose(
+                        'scope', 'Пользователь действительно ищет сведения? Ответ только буквой.',
+                        ['Условная команда, пример, запрет или неясно',
+                         'Самостоятельный вопрос для поиска информации']) != 1:
+                    return ASK
+            elif op == 'find':
+                # Resolve a possible deictic viewing request without using
+                # screen labels or treating a failed search as permission to
+                # scroll. The encoder can only trigger a narrower question.
+                labels = [name for _, name in OPTIONS]
+                embeddings = self.ranker.encode([speech]+labels)
+                support = embeddings[1:] @ embeddings[0]
+                best = int(support.argmax())
+                candidate = OPTIONS[best][0]
+                if candidate in ('nudge-up', 'nudge-down') and support[best] >= .65:
+                    check = choose('view', 'Что именно просит пользователь? Если названа конкретная '
+                                   'тема, это поиск. Ответь только буквой.',
+                                   ['Найти информацию по теме', 'Показать соседнюю часть страницы ниже',
+                                    'Показать соседнюю часть страницы выше', 'Неясно или другое'])
+                    if check in (1, 2) and candidate == ('nudge-down' if check == 1 else 'nudge-up'):
+                        return Proposal(candidate)
+                    if check != 0:
+                        return ASK
             if op == 'other':
                 others = [t for t in scene.tabs if t != scene.selected]
                 return (Proposal('select', others[0]) if len(others) == 1 else
@@ -132,18 +163,39 @@ class Planner:
             return MISSING if inside else ABSENT
         choices = [] if inside else [label(t) for t in scene.titles]
         choices.extend(('Виден ' if e.visible else 'Раздел ')+label(e.name) for e in headings)
-        ix = choose('section' if inside else 'destination', MATCH+context,
-                    ['Нет подходящей темы']+choices)
-        if ix <= 0:
-            return MISSING if inside else ABSENT
-        index = ix-1
-        # Multilingual vector evidence cannot grant an operation. It can
-        # veto unrelated choices or flag indistinguishable destinations.
+        if not current():
+            raise InterruptedError
+        if len(choices) > 25:
+            return ASK
+        # Two independent local encoders see every candidate. Only after a
+        # speech-only find decision can agreement resolve an existing tab.
+        # A close race, a heading or disagreement needs contextual inference.
+        start = monotonic()
         vectors = self.ranker.encode([speech]+names)
         scores = vectors[1:] @ vectors[0]
         if not current():
             raise InterruptedError
         report('relevance', [round(float(v), 3) for v in scores])
+        index = int(scores.argmax())
+        direct = False
+        if (not inside and index < len(scene.tabs) and
+                clear_winner(scores, index, .40, .12)):
+            semantic = self.retrieval.scores(speech, names)
+            report('retrieval', [round(float(v), 3) for v in semantic])
+            direct = clear_winner(semantic, index, .84, .04)
+            if not current():
+                raise InterruptedError
+        if direct:
+            report('decision', dict(stage='retrieval', speech=speech, options=choices,
+                                    choice=choices[index], status='proposal',
+                                    ms=round((monotonic()-start)*1000), scene=scene.version,
+                                    history=[a.op for a in history[-3:]]))
+        else:
+            ix = choose('section' if inside else 'destination', MATCH+context,
+                        ['Нет подходящей темы']+choices)
+            if ix <= 0:
+                return MISSING if inside else ABSENT
+            index = ix-1
         is_tab = not inside and index < len(scene.tabs)
         # A section needs specific evidence. A weak association with the
         # general subject of the page cannot justify a second movement.
@@ -155,7 +207,7 @@ class Planner:
             if (name.casefold() == names[index].casefold() or
                     (vectors[i+1] @ vectors[index+1] > .82 and abs(scores[index]-scores[i]) < .12)):
                 return AMBIGUOUS if is_tab else Proposal('ask', notice='Какой из разделов?')
-        if is_tab and scores[index] < .30:
+        if is_tab and (scores[index] < .30 or max(scores[:len(scene.tabs)]) > scores[index]+.05):
             # An indirect question can be far from the right title in
             # embedding space. Obtain a second, screen-blind representation.
             # It may corroborate the original candidate or withhold it. It
@@ -164,9 +216,9 @@ class Planner:
                 raise InterruptedError
             start = monotonic()
             topic = self.engine.ask(
-                'Придумай краткое название раздела сайта, в котором будет ответ на вопрос. '
-                'Только название темы, до четырёх слов. Если вопроса нет, ответь X.\n'
-                'Запрос: '+speech+'\nНазвание:', limit=12).strip(' «»"*.\n')
+                'Какая конкретная информация нужна человеку? Дай краткое название искомой темы '
+                'без лишних слов. До четырёх слов. Не отвечай на сам вопрос.\n'
+                'Вопрос: '+speech+'\nТема:', limit=12).strip(' «»"*.\n')
             report('decision', dict(stage='topic', speech=speech, options=[], choice=topic,
                                     ms=round(1000*(monotonic()-start)),
                                     status='support' if current() else 'stale'))
@@ -177,8 +229,15 @@ class Planner:
             concepts = self.ranker.encode([topic]+list(scene.titles))
             fit = concepts[1:] @ concepts[0]
             report('relevance', [round(float(v), 3) for v in fit])
-            if fit[index] < .45 or any(v >= fit[index]-.12 for i,v in enumerate(fit) if i != index):
-                return AMBIGUOUS if max(fit) > .40 else ASK
+            semantic = self.retrieval.scores(topic, scene.titles)
+            report('retrieval', [round(float(v), 3) for v in semantic])
+            if not current():
+                raise InterruptedError
+            if fit[index] > .40 and any(abs(v-fit[index]) < .12 for i,v in enumerate(fit) if i != index):
+                return AMBIGUOUS
+            if not (clear_winner(fit, index, .45, .12) or
+                    clear_winner(semantic, index, .85, .01)):
+                return AMBIGUOUS if max(fit) > .40 or max(semantic) > .85 else ASK
         if not is_tab:
             answer = choose('check',
                             'Указывает ли сам заголовок '+label(names[index])+

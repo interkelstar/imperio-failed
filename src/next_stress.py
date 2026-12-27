@@ -88,7 +88,8 @@ def correct(goal, before, after, previous=None):
     if goal == 'top':
         return after.y <= 1 and (after.percent is None or after.percent <= .1)
     if goal == 'down':
-        return before.y < after.y < after.max_y and (not percentages or after.percent > before.percent)
+        return (before.y < after.y < after.max_y and abs(after.y-before.y-112) <= 1
+                and (not percentages or after.percent > before.percent))
     return after.y == before.y and (not percentages or abs(after.percent-before.percent) < .01)
 
 
@@ -114,7 +115,37 @@ class Bench:
         self.last.begin()
         return self.last
 
-    def trial(self, index, goal, text, pcm, group='ordinary'):
+    def pending(self, text, pcm):
+        """Release a complete request and press again while inference is in flight."""
+        evidence = dict(request=text, effects=[], late=[], faults=[])
+
+        def report(event, detail):
+            if event == 'effect':
+                evidence['effects'].append(detail)
+            elif event == 'audio_fault':
+                evidence['faults'].append(detail)
+            elif event == 'decision' and session.cancelled.is_set():
+                evidence['late'].append(detail.get('status'))
+
+        started = clock()
+        session = self.begin(report)
+        pcm += bytes(-len(pcm) % 1280)
+        for offset in range(0, len(pcm), 1280):
+            sleep(max(0., started+(offset+1280)/32000-clock()))
+            session.feed(pcm[offset:offset+1280])
+        self.key(False, 'release')
+        session.release()
+        deadline = clock()+5
+        while clock() < deadline and not session.done.is_set():
+            if session.final.is_set() and self.models.busy.is_set():
+                break
+            sleep(.005)
+        evidence.update(heard=session.words,
+                        busy=self.models.busy.is_set() and session.final.is_set()
+                        and not session.done.is_set())
+        return session, evidence
+
+    def trial(self, index, goal, text, pcm, group='ordinary', replace=None):
         before = read(self.browser)
         effects, decisions, observed, timings = [], [], [], defaultdict(list)
         stop = Event()
@@ -130,10 +161,9 @@ class Bench:
                 while not stop.is_set():
                     try:
                         item = self.browser.oracle()
-                        if item.y is not None:
-                            point = (item.selected, item.count, item.y)
-                            if not observed or observed[-1][1] != point:
-                                observed.append((round((clock()-start)*1000), point))
+                        point = (item.selected, item.count, item.y)
+                        if not observed or observed[-1][1] != point:
+                            observed.append((round((clock()-start)*1000), point))
                     except Exception:
                         pass  # An inconclusive sample cannot count as success.
                     stop.wait(.07)
@@ -156,15 +186,19 @@ class Bench:
                 decisions.append({key: detail.get(key) for key in ('status','choice','ms')})
 
         start = clock()
-        session = self.begin(report)
+        prior = superseded = None
         monitor = Thread(target=watch, daemon=True)
         monitor.start()
         try:
+            if replace:
+                prior, superseded = self.pending(*replace)
+            pressed = clock()
+            session = self.begin(report)
             # Gesture timestamps are supplied by the same clock as the PCM.
             if tap:
                 self.key(False)
             for offset in range(0,len(pcm),1280):
-                sleep(max(0., start+(offset+1280)/32000-clock()))
+                sleep(max(0., pressed+(offset+1280)/32000-clock()))
                 if offset == 1280*12 and not tap:
                     self.key(True)  # physical auto-repeat simulation
                 session.feed(pcm[offset:offset+1280])
@@ -181,22 +215,41 @@ class Bench:
         finally:
             stop.set()
             monitor.join(2)
-            if not session.done.is_set():
-                session.cancel()
+            if self.last and not self.last.done.is_set():
+                self.last.cancel()
             if monitor.is_alive():
                 raise TimeoutError('Independent observer did not finish')
         after = read(self.browser)
         origin = before.selected, before.count, before.y
-        changed = [(ms,p) for ms,p in observed if p != origin]
+        observed.append((round((clock()-start)*1000), (after.selected, after.count, after.y)))
+        changed = [(ms,p) for ms,p in observed
+                   if p[:2] != origin[:2] or p[2] is not None and p[2] != origin[2]]
         already = correct(goal, before, before, self.previous)
         success = correct(goal, before, after, self.previous)
         if before.selected != after.selected:
             self.previous = before.selected
         fault = getattr(session, 'audio_fault', '')
+        if prior:
+            superseded.update(cancelled=prior.cancelled.is_set(), error=prior.error,
+                              replacement_ms=round((pressed-start)*1000))
         if fault or session.error or not complete:
             outcome = 'audio_fault' if fault else 'interrupted'
+        elif prior and (prior.audio_fault or prior.error):
+            outcome = 'audio_fault' if prior.audio_fault else 'interrupted'
+        elif prior and (superseded['effects'] or any(p[:2] != origin[:2] for _, p in observed)):
+            outcome = 'wrong'
+        elif prior and (already or not superseded['busy'] or not superseded['cancelled']
+                        or not superseded['heard'] or 'stale' not in superseded['late']):
+            outcome = 'replacement_unverified'
         elif (already and (changed or effects)) or len(effects) > 1:
             outcome = 'wrong'
+        elif success and not already and (len(effects) != 1 or
+                                          goal == 'down' and effects[0][1] != 'nudge-down'):
+            outcome = 'wrong'
+        elif success and already and goal != 'still' and session.status != 'done':
+            outcome = 'miss'
+        elif goal == 'still' and (not session.words or session.status not in ('ask', 'absent', 'blocked')):
+            outcome = 'miss'
         elif success:
             outcome = 'correct'
         elif changed or effects:
@@ -211,15 +264,18 @@ class Bench:
              heard=session.words, voiced_end_ms=end, status=session.status,
              target=goal, already=already, outcome=outcome, error=session.error, fault=fault,
              before=origin, after=(after.selected, after.count, after.y), max_y=after.max_y,
-             percent=after.percent, first_visible_after_voice_ms=changed[0][0]-end if changed else None,
-             effects=effects, decisions=decisions,
+             percent=after.percent, first_visible_after_voice_ms=(
+                 changed[0][0]-round((pressed-start)*1000)-end if changed else None),
+             effects=effects, decisions=decisions, superseded=superseded,
              maxima={k:round(max(v),3) for k,v in timings.items() if v})
 
     def fault(self, code):
         before = read(self.browser)
         # Deliberately hold the real transport lock to simulate overload.
         # No model result, selected target or browser effect is supplied.
-        with self.models.worker.lock:
+        if not self.models.worker.lock.acquire(timeout=5):
+            raise TimeoutError('Speech worker did not become available for the fault test')
+        try:
             session = self.begin(lambda *args: None)
             if code == 'overflow':
                 for _ in range(32):
@@ -232,6 +288,8 @@ class Bench:
                 session.frames.fail('device')
             self.keys.finish()
             self.key(False)
+        finally:
+            self.models.worker.lock.release()
         sleep(.35)
         after = read(self.browser)
         ok = session.cancelled.is_set() and session.audio_fault == code and correct('still', before, after)
@@ -279,6 +337,10 @@ def main():
             for i, code in enumerate(('overflow','stale','device')):
                 bench.fault(code)
                 bench.trial(i+1, *cases[7 if i%2 == 0 else 1], group='recovery')
+            # A new press must invalidate an actual pending tab change. The
+            # replacement must move the original page to its opposite boundary.
+            target = cases[1] if read(browser).y == 0 else cases[7]
+            bench.trial(1, *target, group='replacement', replace=cases[0][1:])
             summary = {}
             for key, values in bench.stats.items():
                 values = sorted(values)
@@ -287,6 +349,7 @@ def main():
                  p50_p95_max=summary)
             return int(bench.results['ordinary_correct'] != len(cases) or
                        bench.results['recovery_correct'] != 3 or
+                       bench.results['replacement_correct'] != 1 or
                        bench.results['fault_test_failure'] or bench.results['rapid_test_failure'])
         finally:
             browser.close()
@@ -295,4 +358,6 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    from next_trial import trial_owner
+    with trial_owner():
+        sys.exit(main())

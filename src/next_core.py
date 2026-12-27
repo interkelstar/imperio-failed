@@ -54,8 +54,12 @@ class Request:
 
 
 # Safety-only subset. A question word or an unfamiliar verb never gates search.
-QUOTED = set('напиши напечатай набери введи запиши прочитай слово слова фразу если например'.split())
+QUOTED = set('напиши напечатай набери введи запиши прочитай слово слова фразу например'.split())
 MOTION = ('up', 'down', 'more')
+# A short hesitation is often inside a question. Keep decoding it in the
+# same context. These are PCM byte counts, independent of decoder latency.
+ENDPOINT = 560 * 32
+PREVIEW = 400 * 32
 
 
 class Session:
@@ -108,11 +112,15 @@ class Session:
                     self.request = self.motion = None
                     self.notice = ''
                     self.status = 'wait'
+                elif self.quiet >= PREVIEW:
+                    # The pause ended inside the same sentence. Invalidate
+                    # its draft immediately, without splitting the audio.
+                    self.request = None
                 self.voiced = True
                 self.quiet = 0
             elif self.voiced:
                 self.quiet += len(pcm)
-                if self.quiet >= 320*32:
+                if self.quiet >= ENDPOINT:
                     self.voiced = False
         self.frames.put(pcm)
 
@@ -181,11 +189,11 @@ class Session:
                         self.report('speech', self.words)
                         if set(tokens(text)) & (STOP | CANCEL | REVISE):
                             self.motion = None
-                    if (active and not previewed and epoch == self.epoch and
-                            len(tokens(text)) >= 2 and len(text.split()[-1]) > 1):
+                    if (active and not previewed and epoch == self.epoch and quiet >= PREVIEW
+                            and text and len(text.split()[-1]) > 1):
                         previewed = True
                         self._submit(epoch, text, preview=True)
-                    if not active or quiet < 320*32:
+                    if not active or quiet < ENDPOINT:
                         continue
                 text = decoder.feed(None)
                 if active and epoch == self.epoch:
@@ -199,17 +207,22 @@ class Session:
                 active, last = False, ''
 
     def _submit(self, epoch, text, preview=False):
+        if (epoch != self.epoch or self.done.is_set() or
+                (preview and (self.released.is_set() or self.quiet < PREVIEW))):
+            return
         parts = tokens(text)
-        quoted = bool(set(parts) & QUOTED)
-        cuts = [i for i, t in enumerate(parts) if t in REVISE or t in STOP]
-        if cuts:
-            parts = parts[cuts[-1]+1:]
-        if not parts or quoted or set(parts) & CANCEL:
+        # Never erase a veto by cutting at an ambiguous word inside the
+        # sentence. Only a clause-initial correction is a safe boundary.
+        blocked = bool(set(parts) & (QUOTED | CANCEL | STOP))
+        if not blocked:
+            while parts and parts[0] in REVISE:
+                parts = parts[1:]
+        if not parts or blocked:
             self.request = None
             if preview:
                 return
             self.status = 'blocked' if parts else 'wait'
-            self.notice = 'Действие отменено' if parts or cuts else 'Не слышу голос'
+            self.notice = 'Действие отменено' if text else 'Не слышу голос'
             self.report('decision', dict(stage='safety', status=self.status, options=[],
                                          speech=text, choice=self.status, ms=0))
             return

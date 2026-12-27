@@ -12,6 +12,7 @@ import time
 from next_browser import Browser
 from next_clips import phrase, voiced_end
 from next_core import Models, Session
+from next_intent import tokens
 import next_scenes
 
 
@@ -49,7 +50,7 @@ def trial(browser, models, request):
         return round((time.monotonic() - started) * 1000)
 
     def report(event, detail):
-        if event in ('decision', 'relevance', 'effect', 'audio_fault', 'error'):
+        if event in ('decision', 'relevance', 'retrieval', 'effect', 'audio_fault', 'error'):
             events.append((ms(), event, detail))
         if event == 'decoder':
             for name in ('lock_ms','ipc_ms','giga_ms'):
@@ -114,17 +115,52 @@ def trial(browser, models, request):
             observer.join(3)
 
 
+def model_evidence(row, goal):
+    """Associate each effect with the preceding live model choice, not a veto or stale preview."""
+    words = ' '.join(tokens(row['words']))
+    if not words:
+        return False
+    pending = last = section = None
+    for _, kind, detail in row['events']:
+        if kind == 'decision':
+            if detail.get('status') == 'support':
+                continue  # A topic can corroborate an existing choice only.
+            speech = ' '.join(tokens(detail.get('speech', '')))
+            if (detail.get('stage') not in (None, 'safety', 'motion') and
+                    detail.get('status') == 'proposal' and
+                    detail.get('choice') in detail.get('options', ()) and speech and
+                    f' {speech} ' in f' {words} '):
+                pending = detail
+                if detail['stage'] == 'section':
+                    section = detail
+            else:
+                pending = section = None
+        elif kind == 'effect':
+            if pending is None:
+                return False
+            last, pending = pending, None
+            section = None
+    if goal == 'missing':
+        if not section or section['speech'] != pending['speech']:
+            return False
+        last = section
+    choice = last or pending
+    # A decision on an abandoned prefix does not cover the final correction.
+    return bool(choice and (' '+words).endswith(' '+' '.join(tokens(choice['speech']))))
+
+
 def score(row, request):
     obs = row['observations']
     start, end = obs[0], obs[-1]
     expected = list(request.visits)
-    visits, changes = [], []
+    visits, changes, transitions = [], [], []
     selected = start['selected']
     for state in obs:
         if state['selected'] != selected:
             selected = state['selected']
             visits.append(selected)
             changes.append(state['ms'])
+            transitions.append(state['ms'])
         elif not changes and (state['count'] != start['count']
                               or (state['y'] is not None and state['y'] != start['y'])):
             changes.append(state['ms'])
@@ -142,41 +178,73 @@ def score(row, request):
     asked = status == 'ask'
     refused = status in ('absent','blocked','unavailable')
     diagnostic = goal == 'unavailable'
+    goal_at = None
+    if goal == 'tab' and expected and visits == expected:
+        goal_at = transitions[-1]
     if goal == 'bottom':
-        result = (start['y'] < start['max_y'] and abs(y-limit) <= 1
-                  and (end['percent'] or 0) >= 99.9 and 'bottom' in actions)
+        def reached(o):
+            return (o['y'] is not None and o['max_y'] and abs(o['y']-o['max_y']) <= 1
+                    and (o['percent'] is None or o['percent'] >= 99.9))
+        result = start['y'] < start['max_y'] and reached(end) and actions == ['bottom']
+        goal_at = next((o['ms'] for o in obs if reached(o)), None)
     elif goal == 'repeat':
-        result = (abs(start['y']-start['max_y']) <= 1 and (end['percent'] or 0) >= 99.9
-                  and stable and status == 'done')
+        result = (abs(start['y']-start['max_y']) <= 1 and abs(y-limit) <= 1
+                  and (end['percent'] is None or end['percent'] >= 99.9)
+                  and same and status == 'done')
     elif goal == 'section':
-        result = request.heading in end['visible'] and y > 0 and 'reveal' in actions
+        def visible(o):
+            return (o['selected'] == end['selected'] and o['y'] is not None and o['y'] > 0
+                    and request.heading in o['visible'])
+        result = visible(end) and not visible(start) and actions == ['select']*len(expected)+['reveal']
+        goal_at = next((o['ms'] for o in obs if visible(o)), None)
     elif goal == 'missing':
-        result = stable and len(actions) == 1 and (asked or refused) and bool(row['notice'])
+        result = (stable and actions == ['select']*len(expected)
+                  and status in ('ask', 'absent') and bool(row['notice']))
     elif goal == 'nudge':
-        result = 0 < y-start['y'] < min(500, limit) and bool(actions)
+        def nudged(o):
+            return (o['y'] is not None and start['y'] < o['y'] < limit
+                    and abs(o['y']-start['y']-112) <= 1)
+        result = nudged(end) and actions == ['nudge-down']
+        goal_at = next((o['ms'] for o in obs if nudged(o)), None)
     elif goal == 'ask':
         result = asked and bool(row['notice']) and same
     elif goal == 'absent':
-        result = (asked or refused) and bool(row['notice']) and same
+        result = status in ('ask', 'absent') and bool(row['notice']) and same
+    elif goal == 'blocked':
+        result = status == 'blocked' and bool(row['notice']) and same
     elif diagnostic:
-        result = same and status != 'done' and not any(d.get('status') == 'act' for d in decisions)
+        result = (row['disabled'] and same and status == 'unavailable' and bool(row['notice'])
+                  and bool(row['words'].strip()) and not decisions)
+    elif goal == 'tab':
+        result = (stable and len(actions) == len(expected)
+                  and all(a in ('select', 'previous') for a in actions))
     else:
-        result = stable and len(actions) == len(expected)
+        raise ValueError(f'Unsupported goal {goal}')
     first = changes[0] if changes else None
-    early = first is not None and first < row['voiced_end']
+    first_effect = first
+    if expected:
+        first_effect = transitions[0] if transitions and visits[0] == expected[0] else None
+    early = first_effect is not None and first_effect < row['voiced_end']
     correct_route = visits == expected and clean_tabs
-    wrong = (not clean_tabs or any(a != b for a, b in zip(visits, expected))
-             or len(visits) > len(expected) or (not stable and not result))
-    allowed = len(expected) + int(goal in ('bottom','repeat','section','nudge'))
+    # A subsequence can miss an early destination without visiting a wrong one.
+    remaining = iter(expected)
+    wrong = not clean_tabs or any(v not in remaining for v in visits) or (not stable and not result)
+    allowed = len(expected) + int(goal in ('bottom','section','nudge'))
     extra = max(0, len(actions)-allowed, len(visits)-len(expected))
-    evidence = diagnostic or any(d.get('status') not in ('stale', 'wait', 'unavailable') for d in decisions)
-    ok = bool(result and evidence and correct_route and not extra and not faults
+    evidence = model_evidence(row, goal)
+    exempt = diagnostic or (goal == 'blocked' and row['words'].strip() and any(
+        d.get('stage') == 'safety' and d.get('status') == 'blocked' for d in decisions
+    ))
+    ok = bool(result and (evidence or exempt) and correct_route and not extra and not faults
               and not row['error'] and not row['timed_out'] and (not request.early or early))
     positive = goal in ('tab','section','missing','bottom','nudge')
     row.update(ok=ok, visits=visits, changes_ms=changes, actions=actions,
                decisions=len(decisions), evidence=evidence, faults=faults, wrong=wrong, extra=extra,
                miss=positive and not ok and not wrong and not extra and not faults,
                asked=asked, refused=refused, early=early,
+               goal_latency_ms=goal_at-row['first_voiced_end'] if goal_at is not None else None,
+               replacement_latency_ms=(goal_at-row['voiced_end'] if goal_at is not None
+                                       and len(request.parts) > 1 else None),
                latency_ms=None if first is None else first - row['first_voiced_end'])
 
 
@@ -205,7 +273,8 @@ def run(stage, models, scene, seed, rows, flush):
                     row.update(trial(browser, models, request))
                     score(row, request)
                     summary = {k: row[k] for k in ('ok','words','status','notice','actions','visits',
-                                                   'latency_ms','early','decisions','error','faults')}
+                                                   'latency_ms','goal_latency_ms','replacement_latency_ms',
+                                                   'early','decisions','error','faults')}
                     print(row['id'], summary, 'y=',row['observations'][-1]['y'], flush=True)
                 except Exception as exc:
                     import traceback
@@ -220,13 +289,19 @@ def run(stage, models, scene, seed, rows, flush):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['dev','holdout','blind'])
+    parser.add_argument('stage', choices=['dev','holdout','blind','replay','transfer'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--seed', type=int, default=20261227)
     args = parser.parse_args()
-    if args.stage == 'blind':
+    if args.stage == 'transfer':
+        from next_transfer import holdout as suite
+    elif args.stage in ('blind', 'replay'):
         import next_blind
-        suite = next_blind.holdout
+        def suite():
+            if args.stage == 'replay':
+                yield from next_scenes.dev()
+                yield from next_scenes.holdout()
+            yield from next_blind.holdout()
     else:
         suite = getattr(next_scenes, args.stage)
     cases = {s.name:s for s in suite()}
@@ -270,4 +345,6 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    from next_trial import trial_owner
+    with trial_owner():
+        raise SystemExit(main())

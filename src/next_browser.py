@@ -416,8 +416,9 @@ class Browser:
             def guard():
                 return valid() and self.focused()
 
-            if op in ('new', 'select', 'previous'):
-                self._next_strip = 0.
+            # The observer may reuse the accessible order for a short time.
+            # Every effect needs a fresh order, including a scroll or reveal.
+            self._next_strip = 0.
             if not guard() or self.observe() != before:
                 raise ScopeError('Stale action')
             expected = before.selected
@@ -453,8 +454,10 @@ class Browser:
                 if time.monotonic() >= deadline:
                     raise ScopeError('Target did not settle')
                 time.sleep(.02)
-            if set(after.tabs) != set(before.tabs) | {expected}:
-                raise ScopeError('Tab set changed')
+            retained = tuple((tab, title) for tab, title in zip(after.tabs, after.titles)
+                             if op != 'new' or tab != expected)
+            if retained != tuple(zip(before.tabs, before.titles)):
+                raise ScopeError('Tab order or titles changed')
             if expected != before.selected and after.previous != before.selected:
                 raise ScopeError('Wrong previous tab')
             if goal is not None:

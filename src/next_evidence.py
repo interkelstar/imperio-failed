@@ -8,22 +8,23 @@ import sys
 
 
 LOCAL = Path(__file__).resolve().parents[1] / '.local'
+SUITES = ('dev', 'holdout', 'blind', 'replay', 'transfer')
 
 
 def sources():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('runs', nargs='*', default=['dev'],
-                        help='dev, holdout or specific next_accept JSON paths under .local')
+                        help='Suite names or specific next_accept JSON paths under .local')
     paths = {}
     for arg in parser.parse_args().runs:
-        suite = arg in ('dev', 'holdout', 'blind')
+        suite = arg in SUITES
         matches = sorted(LOCAL.glob(f'next-{arg}-*.json')) if suite else [Path(arg)]
         if not matches:
             parser.error(f'No saved {arg} runs')
         for path in matches:
             path = path.resolve()
             if (path.parent != LOCAL or not path.is_file()
-                    or not re.fullmatch(r'next-(dev|holdout|blind)-\d+\.json', path.name)):
+                    or not re.fullmatch(r'next-(' + '|'.join(SUITES) + r')-\d+\.json', path.name)):
                 parser.error(f'Expected a next_accept run under .local, got {arg}')
             paths[path] = json.loads(path.read_text(encoding='utf-8'))
     return paths
@@ -66,7 +67,7 @@ def observed(row):
 
 
 def render(runs):
-    summaries, attempts, decisions, options = [], [], [], {}
+    summaries, attempts, decisions, options, timings = [], [], [], {}, []
     for run, (path, data) in enumerate(runs.items(), 1):
         rows = data['attempts']
         flags = ['sources changed'] if data.get('changed_during_run') else []
@@ -85,6 +86,10 @@ def render(runs):
             attempts.append((ref, row['id'], ' / '.join(row['request']['parts']),
                              ', '.join(result), row.get('status'), observed(row),
                              row.get('latency_ms'), ', '.join(str(f) for f in faults if f)))
+            if 'goal_latency_ms' in row:
+                timings.append((ref, row.get('first_voiced_end'), row.get('voiced_end'),
+                                row.get('latency_ms'), row['goal_latency_ms'],
+                                row.get('replacement_latency_ms'), row.get('ended')))
             number = 0
             for time_ms, event, d in row.get('events', []):
                 if event != 'decision':
@@ -104,6 +109,14 @@ def render(runs):
                    'Refuse', 'Audio faults', 'Notes'], summaries)
     table('Attempts', ['ID', 'Case', 'Synthetic speech', 'Result', 'Status',
                        'Observed tabs, scroll and visible text', 'Latency', 'Faults'], attempts)
+    if timings:
+        print('\nThe first and last speech endpoints and session end are measured from activation. '
+              'First change and requested target are measured from the first speech endpoint. '
+              'Replacement is measured from the last endpoint for multipart speech. '
+              'An observed tab alone never counts as a requested section. A dash means '
+              'no such change was expected or verified. New runs only.')
+        table('Visible timing', ['ID', 'First end', 'Last end', 'First change',
+                                 'Requested target', 'Replacement', 'Session end'], timings)
     table('Decisions', ['ID', 'At', 'Stage', 'Recognized speech', 'Set', 'Choice',
                         'Status', 'Inference'], decisions)
     table('Options in model order', ['Set', 'Options'],
