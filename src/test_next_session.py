@@ -99,6 +99,21 @@ class SpeechBoundary(unittest.TestCase):
         self.assertIsNone(s.request)
         self.assertNotEqual(s.confirmed, s.epoch)
 
+    def test_coordination_of_two_nouns_preserves_question(self):
+        s = self.session
+        s._reading(s.epoch, 'покажи подробную карту и', False)
+        self.assertIsNone(s.head)
+        whole = 'покажи подробную карту и маршруты'
+        s._reading(s.epoch, whole, True)
+        self.assertEqual(s.request.speech, whole)
+
+    def test_unfinished_decoder_cannot_borrow_queued_silence(self):
+        s = self.session
+        for _ in range(PREVIEW // 1280):
+            s.feed(bytes(1280))
+        s._reading(s.epoch, 'где можно почита', False, decoded_quiet=0)
+        self.assertIsNone(s.request)
+
     def test_no_tail_without_verified_head(self):
         s = self.session
         text = 'покажи другую вкладку и перейди в самый конец страницы'

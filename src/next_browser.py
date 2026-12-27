@@ -248,19 +248,36 @@ _DOCUMENT = r"""function(op, argument, before) {
 }"""
 
 
+_strip_context = threading.local()
+
+
+def _finish_strip():
+    import comtypes
+    _strip_context.__dict__.clear()
+    comtypes.CoUninitialize()
+
+
 def _strip(hwnd, pid, initial=None):
     """Keep live UIA objects and exception tracebacks on the COM thread."""
     try:
-        return _read_strip(hwnd, pid, initial)
+        from next_uia import View
+        # Retain only the UIA client and the property request in their
+        # dedicated apartment. Reacquire the live tree on every lookup.
+        if not hasattr(_strip_context, 'view'):
+            _strip_context.view = View(hwnd)
+        return _read_strip(hwnd, pid, initial, _strip_context.view)
     except Exception:
         # A Future holding a worker exception can otherwise release COM
         # pointers on another thread, possibly after CoUninitialize.
         return None
 
 
-def _read_strip(hwnd, pid, initial):
+def _read_strip(hwnd, pid, initial, view=None):
     from next_uia import U, View
-    view = View(hwnd)
+    if view is None:
+        view = View(hwnd)
+    if view.hwnd != hwnd:
+        raise ScopeError('Invalid strip owner')
     if initial is not None:
         if view.pid == pid and win32gui.GetForegroundWindow() == initial:
             target = view.api.ElementFromHandle(hwnd)
@@ -589,13 +606,12 @@ class Browser:
         return Oracle(selected[0], len(tabs), percent, y, maximum, tuple(visible))
 
     def close(self):
-        import comtypes
         with self._lock:
             try:
                 if self._strip_worker:
                     worker, self._strip_worker = self._strip_worker, None
                     try:
-                        worker.submit(comtypes.CoUninitialize).result()
+                        worker.submit(_finish_strip).result()
                     finally:
                         worker.shutdown()
             finally:

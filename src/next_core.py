@@ -46,6 +46,7 @@ class Effect:
     op: str
     target: str
     version: str
+    source: str = ''
 
 
 @dataclass(frozen=True)
@@ -202,13 +203,13 @@ class Session:
                     if text and text != last:
                         self.words = (prefix+' '+text).strip()
                         last = text
-                        self.report('speech', self.words)
-                        if set(tokens(text)) & (STOP | CANCEL | REVISE):
-                            self.motion = None
                         if active and epoch == self.epoch:
-                            self._reading(epoch, text, False)
-                    elif (active and epoch == self.epoch and quiet == PREVIEW and text
-                          and self.request is None and self.head is None):
+                            self._reading(epoch, text, False, quiet)
+                        self.report('speech', self.words)
+                    elif (active and epoch == self.epoch and quiet == 320*32
+                          and self.request is None and self.head is None and text):
+                        # One whole streaming context since the last voiced
+                        # packet, even when the CPU trails capture.
                         self._submit(epoch, text, preview=True)
                     if not active or quiet < ENDPOINT:
                         continue
@@ -223,15 +224,24 @@ class Session:
                 decoder = fresh()
                 active, last = False, ''
 
-    def _reading(self, epoch, text, final):
+    def _reading(self, epoch, text, final, decoded_quiet=0):
         """Only append-only continuations of a sealed clause preserve its identity."""
         parts = tokens(text)
+        if (set(parts) & (STOP | CANCEL | QUOTED) or
+                (set(parts) & REVISE and (self.head is not None or not final))):
+            self.motion = self.request = None
+            self.confirmed = 0
         grammar = self.models.clauses
+        settled = min(decoded_quiet, self.quiet) >= PREVIEW
         split = grammar.split(parts, final)
+        if epoch != self.epoch or self.done.is_set():
+            return
         if split and not set(parts) & QUOTED:
             first, rest = split
             if self.head is None:
                 self._submit(epoch, ' '.join(first), preview=True, streaming=True)
+                if rest is None:
+                    return
                 self.head = self.request
             if self.head and first == self.head.speech.split():
                 if rest and not self.head_state:
@@ -239,29 +249,46 @@ class Session:
                     self.report('sealed', self.head.speech)
                     self.confirmed = epoch
                 if final and rest:
+                    if self.head_state == 'revoked':
+                        self.status, self.notice = 'blocked', 'Уточни, пожалуйста'
+                        return
                     self.tail = Request(epoch, ' '.join(rest))
                     self._advance()
+                elif rest and self.head_state == 'verified':
+                    # The verified first operation supplies the new scene.
+                    # Its confirmation cannot authorize a draft of the tail.
+                    self.confirmed = 0
+                    if grammar.complete(rest) or settled:
+                        self._submit(epoch, ' '.join(rest), preview=True, streaming=True)
+                    else:
+                        self.request = None
                 return
         if self.head is not None:
             # A correction or condition revokes both halves, including
             # a result waiting on CDP. Never replay a completed prefix.
-            self.head_state = 'revoked'
+            if self.head_state != 'verified' or final:
+                self.head_state = 'revoked'
             self.request = self.tail = None
             self.confirmed = 0
             if final:
                 self.status, self.notice = 'blocked', 'Уточни, пожалуйста'
+                self.report('decision', dict(stage='safety', status=self.status, options=[],
+                                             speech=text, choice=self.status, ms=0))
             return
         if final:
             self._submit(epoch, text)
-        elif len(parts) >= 2 and (grammar.complete(parts) or self.quiet >= PREVIEW):
+        elif len(parts) >= 2 and (grammar.complete(parts) or settled):
             self._submit(epoch, text, preview=True, streaming=True)
         else:
             self.request = None
 
     def _advance(self):
         if self.head_state == 'verified' and self.tail and self.tail.epoch == self.epoch:
-            self.request, self.tail = self.tail, None
+            if self.request != self.tail:
+                self.request = self.tail
+            self.tail = None
             self.head_state = 'consumed'
+            self.confirmed = self.epoch
 
     def _submit(self, epoch, text, preview=False, streaming=False):
         if (epoch != self.epoch or self.done.is_set() or
@@ -377,12 +404,15 @@ class Session:
             with self.guard:
                 if not current():
                     continue
-                self.status, self.notice = result.op, result.notice
+                if self.head is request and self.released.is_set() and not self.final.is_set():
+                    continue
                 if self.head is request and (result.topic or result.op not in
                         ('select', 'previous', 'top', 'bottom', 'nudge-up', 'nudge-down')):
                     self.status, self.notice = 'ask', 'Уточни первое действие'
-                elif result.op not in ('ask', 'absent', 'blocked', 'unavailable', 'wait'):
-                    self._send(result, request, before)
+                elif result.op in ('ask', 'absent', 'blocked', 'unavailable', 'wait'):
+                    self.status, self.notice = result.op, result.notice
+                elif self._send(result, request, before) is False:
+                    continue
                 if self.request is request:
                     self.request = None
                     if self.head is request:
@@ -399,6 +429,13 @@ class Session:
         if len(self.history) >= 10:
             self.cancel('Предел действий за одно нажатие')
             return
+        if (op == 'select' and arg == before.selected or
+                op == 'reveal' and any(e.id == arg and e.visible for e in before.elements) or
+                op == 'bottom' and before.y == before.max_y or op == 'top' and before.y == 0):
+            if self.target.observe() != before:
+                raise ScopeError('Changed before acknowledgment')
+            if self.request is not request or self.done.is_set():
+                return
         if op == 'select' and arg == before.selected:
             if result.topic and not request.inside:
                 self.request = Request(request.epoch, request.speech, True)
@@ -421,19 +458,20 @@ class Session:
         def valid():
             return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
                     and self.request is request and self.confirmed == request.epoch
+                    and not (self.head is request and self.released.is_set() and not self.final.is_set())
                     and (not continuous or not self.released.is_set()))
 
         try:
             after = self.target.perform(operation, delta, before, valid)
         except ScopeError:
             if not valid():
-                return
+                return False
             raise
         self.scene = after
         if after == before:
             self.status, self.notice = 'done', 'Дальше некуда'
             return
-        self.history += (Effect(op, str(arg), after.version),)
+        self.history += (Effect(op, str(arg), after.version, before.version),)
         self.report('effect', op)
         if not valid():
             return

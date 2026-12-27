@@ -13,9 +13,25 @@ class Clauses:
 
     def complete(self, words):
         """A plausible first request for speculation, never authorization."""
-        return (3 <= len(words) <= 24 and not set(words) & (DENY | CANCEL | REVISE | STOP)
-                and self.imperative(words[0])
-                and any(p.is_known and p.tag.POS in ('NOUN', 'ADVB') for p in self.morph.parse(words[-1])))
+        if (not 3 <= len(words) <= 24 or set(words) & (DENY | CANCEL | REVISE | STOP)
+                or not self.imperative(words[0])):
+            return False
+        # A partial Russian noun can itself be another valid word. Require
+        # a direct object or adverb and local agreement before occupying the
+        # single generation slot. Other forms can still go to final inference.
+        modifier = self.morph.parse(words[-2])[0].tag
+        for parsed in self.morph.parse(words[-1]):
+            tag = parsed.tag
+            if not parsed.is_known:
+                continue
+            if tag.POS == 'ADVB':
+                return True
+            if tag.POS == 'NOUN' and tag.case == 'accs':
+                if modifier.POS != 'ADJF' or (
+                        modifier.number == tag.number and
+                        (modifier.number == 'plur' or modifier.gender == tag.gender)):
+                    return True
+        return False
 
     def split(self, words, final):
         # A coordinator between two imperatives is evidence of a boundary.
