@@ -338,7 +338,7 @@ def run(stage, models, scene, seed, rows, flush):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['dev','holdout','blind','replay','transfer','flow','novel','field'])
+    parser.add_argument('stage', choices=['dev','holdout','blind','replay','transfer','flow','novel','field','fresh'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--seed', type=int, default=20261227)
     args = parser.parse_args()
@@ -348,6 +348,8 @@ def main():
         from next_novel import suite
     elif args.stage == 'field':
         from next_field import suite
+    elif args.stage == 'fresh':
+        from next_fresh import suite
     elif args.stage == 'transfer':
         from next_transfer import holdout as suite
     elif args.stage in ('blind', 'replay'):
