@@ -1,6 +1,6 @@
 # Imperio
 
-On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It loads GigaAM, multilingual MiniLM, multilingual E5 and local Qwen, then opens two Russian guides in temporary Chrome. Wait for the ready capsule, hold F8 and ask for a topic in your own words. Esc cancels pending work. Close the trial window to quit before starting Alpha. On a previously configured Next checkout, run `./Prepare-Relevance.ps1` once if the E5 files are missing.
+On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It loads GigaAM, multilingual MiniLM, multilingual E5 and local Qwen, then opens two Russian guides in temporary Chrome. Wait for the ready capsule, hold F8 and ask for a topic in your own words. Try linking two navigation requests in one sentence. A matching tab, a section and a passage are separate results. Esc cancels pending work. Close the trial window to quit before starting Alpha. The [trial log](docs/next-results.md) covers observed delays and limitations. On a previously configured Next checkout, run `./Prepare-Relevance.ps1` once if the E5 files are missing.
 
 ## Preserved 0.1 Alpha
 

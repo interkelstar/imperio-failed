@@ -2,7 +2,9 @@
 
 The [next-generation prototype](next.md) has its own entry point, session, permissions and measurements. The historical implementation below still runs through Run.cmd.
 
-Next uses acoustic boundaries to join short hesitations while keeping speculative recognition separate from confirmed speech. Qwen classifies the request before receiving any page labels. Two multilingual encoders can agree on a single tab for an information request. Otherwise a constrained model choice considers the complete set of observed titles and headings. After a verified switch the planner must inspect the newly visible document before proposing a section. Only the executor can dispatch a typed operation in the temporary browser.
+Next keeps short hesitations inside one utterance. Russian morphology can identify two coordinated imperatives in that stream. A stable first clause can be acted on while the second is still being spoken. The second requires a verified first outcome, an updated scene and its own decision. A single speculative request competes with no other generation within that session. An in-flight FLM call may finish after cancellation, but its result loses eligibility immediately.
+
+An activation starts recognition, foreground monitoring, observation and preparation of scene vectors. Qwen classifies speech without page labels. Two multilingual encoders compare all eligible titles, headings and paragraphs and can agree on a single existing tab. Otherwise Qwen considers titles, headings and the best paragraph from each encoder. After a verified switch the planner inspects the active document again. A candidate passage needs a separate answer-support check and a verified visible postcondition. Only the executor can dispatch a typed operation in the temporary browser. The [startup investigation](next-startup.md) explains the separate UIA client and native process lifetime.
 
 ## Alpha integration
 
