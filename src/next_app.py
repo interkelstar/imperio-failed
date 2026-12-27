@@ -140,6 +140,10 @@ class Host:
         self.timer.stop()
         self.cancel()
         self.panel.shutdown()
+        if self.draining and self.models is not None:
+            # A ready decoder may never reply. Stop only our child before
+            # joining its reader. Replacing a gesture never takes this path.
+            self.models.worker.interrupt()
         for session, capture in self.draining:
             capture.join()
             session.join()

@@ -127,6 +127,54 @@ class LoaderLifetime(unittest.TestCase):
         self.assertTrue(all(not t.is_alive() for t in captures))
         self.assertFalse(host.start())
 
+    def test_host_exit_unblocks_decoder_during_replacement(self):
+        from next_giga import Worker
+
+        # A real pipe, with no reply after readiness. The child's own exit
+        # bounds the failure case if the host ever joins before interrupting.
+        spawn = subprocess.Popen
+        program = "import time; print('ready', flush=True); time.sleep(6)"
+        with patch('next_giga.subprocess.Popen',
+                   side_effect=lambda cmd, **kw: spawn([sys.executable, '-c', program], **kw)):
+            worker = Worker()
+        self.addCleanup(worker.close)
+        self.models.return_value.worker = worker
+        self.models.return_value.planner = None
+        self.models.return_value.close.side_effect = worker.close
+        self.enterContext(patch.object(self.module, 'record',
+                                      side_effect=lambda s: s.cancelled.wait(8)))
+        host = self.module.Host(Mock())
+        self.addCleanup(host.close)
+        host.loader.join(5)
+        host.refresh()
+        reading, returned = Event(), Event()
+        read = worker.proc.stdout.readline
+
+        def watch_read(limit):
+            reading.set()
+            try:
+                return read(limit)
+            finally:
+                returned.set()
+
+        with patch.object(worker.proc.stdout, 'readline', watch_read):
+            self.assertTrue(host.start())
+            first, capture = host.session, host.capture
+            self.assertTrue(reading.wait(2))
+            self.assertFalse(returned.wait(.05))
+            self.assertTrue(host.start())
+            second = host.session
+            self.assertTrue(first.cancelled.is_set() and first.running)
+            self.assertIsNone(worker.proc.poll())
+            started = time.monotonic()
+            host.close()
+            self.assertLess(time.monotonic() - started, 3)
+        self.assertTrue(returned.is_set() and second.cancelled.is_set())
+        self.assertFalse(first.running or second.running or capture.is_alive() or host.capture.is_alive())
+        self.assertTrue(worker.proc.stdin.closed and worker.proc.stdout.closed)
+        self.assertIsNotNone(worker.proc.poll())
+        self.assertIsNone(worker.job)
+
 
 class SpeechLifetime(unittest.TestCase):
     def start(self, greeting):

@@ -1,6 +1,7 @@
 """GigaAM-v4 CPU backend. Load the Torch stack only in this private worker."""
 from pathlib import Path
 from contextlib import contextmanager
+import errno
 import os
 import sys
 import time
@@ -120,6 +121,7 @@ class Worker:
         self.lock = threading.Lock()
         self.owner = None
         self.job = None
+        self.stopping = False
         self.proc = subprocess.Popen(
             [str(LOCAL/'py/python.exe'), '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -127,7 +129,7 @@ class Worker:
         try:
             self.job = keep_child_local(self.proc)
             # Interrupt a blocked read, but leave pipe ownership to the reader.
-            timer = threading.Timer(35, self._stop)
+            timer = threading.Timer(35, self.interrupt)
             timer.start()
             try:
                 ready = self.proc.stdout.readline().strip()
@@ -176,10 +178,12 @@ class Worker:
             with self.lock:
                 if self.owner is token:
                     self.owner = None
-                    if self.proc.poll() is None:
+                    if not self.stopping and self.proc.poll() is None:
                         self.exchange(-1, lock_ns=time.perf_counter_ns()-started, report=report)
 
-    def _stop(self):
+    def interrupt(self):
+        """Unblock pipe I/O without taking the lock held by its reader."""
+        self.stopping = True
         if self.proc.poll() is None:
             self.proc.terminate()
             self.proc.wait()
@@ -187,7 +191,7 @@ class Worker:
     def close(self):
         # Stop first so a pending exchange can leave the transport lock.
         try:
-            self._stop()
+            self.interrupt()
         finally:
             with self.lock:
                 if self.job is not None:
@@ -196,8 +200,10 @@ class Worker:
                 self.proc.stdout.close()
                 try:
                     self.proc.stdin.close()
-                except BrokenPipeError:
-                    pass
+                except OSError as exc:
+                    # Windows also reports EINVAL on a buffered write after EOF.
+                    if exc.errno not in (errno.EPIPE, errno.EINVAL):
+                        raise
 
 
 class Stream:
