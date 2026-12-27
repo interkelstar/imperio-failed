@@ -14,40 +14,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from next_ui import Panel
 from next_browser import Browser
 from next_core import Session, Models
-
-
-def record(session):
-    """WASAPI is opened only for an active gesture. No disk audio or idle stream."""
-    from audio import device_lock, microphone, sd
-
-    def callback(data, frames, timing, status):
-        if session.released.is_set():
-            raise sd.CallbackAbort
-        if status:
-            session.cancel('Прервался звук')
-            raise sd.CallbackAbort
-        session.feed(bytes(data))
-
-    try:
-        with device_lock:
-            if session.released.is_set():
-                return
-            stream = sd.RawInputStream(device=microphone(''), samplerate=16000, channels=1,
-                        dtype='int16', blocksize=640, latency='low', callback=callback,
-                        extra_settings=sd.WasapiSettings(auto_convert=True))
-            try:
-                if session.released.is_set():
-                    return
-                stream.start()
-                while not session.released.wait(.04):
-                    if not stream.active and not session.released.is_set():
-                        raise RuntimeError('Input lost')
-                stream.abort()
-            finally:
-                stream.close()
-    except Exception:
-        if not session.released.is_set():
-            session.cancel('Проверь микрофон в Windows')
+from next_audio import record
 
 
 class Host:
@@ -128,14 +95,17 @@ class Host:
                 self.panel.update_status('error', current.error, 0)
             elif current.cancelled.is_set():
                 self.panel.update_status('idle', '', 0)
-            elif not current.history or current.draft.unclear or current.draft.steps != current.history:
-                self.panel.update_status('error', 'Уточни команду' if current.words else 'Не слышу голос', 0)
+            elif current.notice:
+                phase = 'error' if current.status in ('ask', 'absent', 'blocked') else 'done'
+                self.panel.update_status(phase, current.notice, 0)
+            elif current.status in ('ask', 'absent', 'blocked', 'wait') or not current.history:
+                self.panel.update_status('error', 'Уточни, пожалуйста' if current.words else 'Не слышу голос', 0)
             else:
                 self.panel.update_status('idle', '', 0)
         elif current.released.is_set():
-            self.panel.update_status('work', 'Проверяю…', 0)
+            self.panel.update_status('work', current.notice or 'Проверяю…', 0)
         else:
-            self.panel.update_status('listen', current.words, current.level)
+            self.panel.update_status('listen', current.notice or current.words, current.level)
 
     def close(self):
         self.timer.stop()
@@ -145,14 +115,15 @@ class Host:
         if self.capture:
             self.capture.join(1)
         self.loader.join()
-        if self.browser:
-            self.browser.close()
-            self.models.close()
-        elif not self.ready.empty():
+        if not self.browser and not self.ready.empty():
             result = self.ready.get()
             if isinstance(result, tuple):
-                result[1].close()
-                result[0].close()
+                self.models, self.browser = result
+        if self.browser:
+            try:
+                self.browser.close()
+            finally:
+                self.models.close()
 
 
 def main():

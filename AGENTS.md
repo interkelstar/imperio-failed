@@ -2,7 +2,11 @@
 
 Discuss work in Russian. Write repository files, code and commits in English. Use native Windows with PowerShell. Keep this repository and its Git history local.
 
-## Next prototype · 26 December 2026
+## Next prototype · 27 December 2026
+
+The owner's review supersedes the first trial priorities. Work on prototype/next. The ordinary Try-Next.cmd session must use local semantic decisions over speech and the real observed scene. Never extend the command vocabulary or encode sample routes, titles, topics or target numbers. Preserve the open candidate set, including paraphrases with no shared words. The model may suggest only a bounded navigation operation. Bind it to speech revision, history, focus and scene, validate before dispatch and verify the resulting state before replanning. Distinguish navigation from finding the requested information. Freeze and reject obsolete work on corrections.
+
+Use synthetic PCM at the real capture boundary and independent observation. Test renamed, reordered, competing and missing targets, unseen paraphrases after freezing the runtime, model-off behavior, speech during actions, idle startup, rapid replacement, overload and recovery. Report failures as well as successes, including visible latency. Keep the 850 ms audio-age budget. An unexplained interruption under ordinary load blocks handoff. Preserve the small overlay, activation choices and both positions. Defer animation polish.
 
 The Alpha product defaults and Live policies below apply to the existing Alpha entry points only. Preserve them on this branch. See docs/next.md for the independent prototype. Never run two input owners together. Activation (tap, hold, or both) starts audio immediately and is separate from permission to perform an operation. Scope the first trial to a disposable local browser and inert test windows. Permit only explicit, unambiguous, reversible operations with observable postconditions. A release stops capture and sustained motion. A bounded, understood one-shot may finish after revalidation. Esc, power interruption, new sessions and focus changes revoke pending work immediately. Preserve all privacy, protection, physical-input and synthetic-test requirements below. No broader authority is implied.
 

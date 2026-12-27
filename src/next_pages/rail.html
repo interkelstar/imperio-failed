@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src file:">
+<title>Путешествие на поезде</title>
+<link rel="stylesheet" href="reader.css">
+</head>
+<body class="rail">
+<header><b><i></i>Imperio</b><span>Пробное окно</span><small>Путеводитель / 02</small></header>
+<aside aria-hidden="true"><em></em></aside>
+<main>
+<article>
+<div>
+<strong>Маршруты выходного дня</strong>
+<h1>Путешествие на поезде</h1>
+<p>Ночной экспресс из города к морю. Как выбрать место и спланировать дорогу до побережья.</p>
+</div>
+<figure aria-hidden="true"><div></div><figcaption>Линия 07 · Северный берег</figcaption></figure>
+</article>
+<section>
+<strong>01 / 07</strong>
+<h2>Время отправления и прибытия</h2>
+<p>Экспресс отправляется с Центрального вокзала в 22:15. На станцию «Северный берег» поезд приходит в 07:40 следующего дня.</p>
+<p>По пятницам в состав добавляют два спальных вагона. Номер платформы появляется на табло примерно за двадцать минут до посадки.</p>
+</section>
+<section>
+<strong>02 / 07</strong>
+<h2>Купе и спальные места</h2>
+<p>В двухместном купе есть две нижние полки, столик у окна и розетки. В четырёхместном две полки расположены наверху.</p>
+<p>Подушка, одеяло и постельное бельё уже лежат на полке. У каждого пассажира есть светильник для чтения и полочка для мелочей.</p>
+</section>
+<section>
+<strong>03 / 07</strong>
+<h2>Багаж и ручная кладь</h2>
+<p>Под нижней полкой помещается стандартный чемодан. Небольшие сумки можно положить на багажную полку над дверью купе.</p>
+<p>Для длинных предметов в начале вагона есть отдельный отсек. В проходе и у аварийных выходов вещи оставлять нельзя.</p>
+</section>
+<section>
+<strong>04 / 07</strong>
+<h2>Поездка с велосипедом</h2>
+<p>Место для велосипеда бронируют заранее вместе с пассажирским билетом. Велосипедный отсек находится в последнем вагоне.</p>
+<p>У входа есть широкая дверь. Внутри раму фиксируют ремнём, а съёмные сумки и фонари забирают с собой в купе.</p>
+</section>
+<section>
+<strong>05 / 07</strong>
+<h2>Питание в дороге</h2>
+<p>Вагон-ресторан работает до полуночи и снова открывается в 06:00. Утром там предлагают кофе, омлет и тёплые булочки.</p>
+<p>Завтрак можно заказать с доставкой в купе. В каждом вагоне есть питьевая вода и горячая вода для чая.</p>
+</section>
+<section>
+<strong>06 / 07</strong>
+<h2>Правила проезда с животными</h2>
+<p>Кошку или маленькую собаку можно взять в закрытой переноске. Для большой собаки требуется отдельное место в специальном купе.</p>
+<p>В вагон-ресторан с домашними животными не заходят. На длинной остановке в Озёрном есть время выйти на прогулку.</p>
+</section>
+<section>
+<strong>07 / 07</strong>
+<h2>Пересадка на паром</h2>
+<p>От вокзала до причала десять минут пешком. Дорожка начинается у восточного выхода и идёт вдоль набережной.</p>
+<p>Первый утренний паром отходит в 08:30, следующий — в 09:15. Билет продают в павильоне у причала.</p>
+</section>
+</main>
+<footer><span>Скажи, что найти. Клавиша по умолчанию <kbd>F8</kbd></span><span><kbd>Esc</kbd> Остановить</span><output>0%</output></footer>
+<script>
+const originalTitle = document.title;
+function tick() {
+    const y = Math.round(window.scrollY);
+    const limit = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+    const percent = limit ? Math.round(y * 100 / limit) : 0;
+    document.title = originalTitle + ' · ' + y + '/' + limit;
+    document.querySelector('output').textContent = percent + '%';
+    document.querySelector('em').style.top = percent + '%';
+}
+addEventListener('scroll', tick, {passive:true});
+addEventListener('resize', tick);
+addEventListener('load', tick);
+tick();
+</script>
+</body>
+</html>

@@ -9,7 +9,7 @@ import sys
 import time
 
 from next_clips import clip
-from next_core import Models, Session
+from next_toggle_session import Models, Session
 from next_toggle import Checkboxes, Names
 from focus import owner, user
 from perception import View, win32gui

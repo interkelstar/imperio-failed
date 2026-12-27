@@ -1,6 +1,7 @@
-"""Launch the double-click entry point. Close only its own disposable Chrome window."""
+"""Launch the double-click entry point. Close only this check's disposable Chrome."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import time
 
@@ -11,6 +12,42 @@ import win32event
 import win32api
 
 from focus import owner
+from next_startup_check import NetworkCheck
+
+
+def _browser(host, page):
+    for proc in host.children():
+        try:
+            if proc.name().lower() == 'chrome.exe':
+                args = proc.cmdline()
+                if (page in args and '--remote-debugging-pipe' in args and
+                        any(s.startswith('--user-data-dir=') and 'ImperioNext-' in s for s in args)):
+                    return proc
+        except psutil.NoSuchProcess:
+            continue
+    return None
+
+
+def _exercise(host, started, page):
+    expected = re.search(r'<title>([^<]+)</title>', page.read_text(encoding='utf-8'))[1]
+    title = re.compile(re.escape(expected) + r' · 0/[1-9]\d*\b')
+    while time.monotonic() - started < 75:
+        assert host.is_running(), 'Prototype exited during startup'
+        chrome = _browser(host, page.as_uri())
+        hwnd = win32gui.GetForegroundWindow()
+        if chrome and owner(hwnd) == chrome.pid and title.match(win32gui.GetWindowText(hwnd)):
+            print('Try-Next.cmd opened the local page in', round(time.monotonic()-started, 2), 's', flush=True)
+            time.sleep(2)
+            assert chrome.is_running() and owner(hwnd) == chrome.pid
+            assert hwnd == win32gui.GetForegroundWindow()
+            children = host.children()
+            win32gui.PostMessage(hwnd, 0x10, 0, 0)
+            host.wait(18)
+            assert not any(p.is_running() for p in children), 'Child still running'
+            print('Window closed. Host and child processes exited.', flush=True)
+            return
+        time.sleep(.1)
+    raise RuntimeError('No isolated browser appeared')
 
 
 def launch():
@@ -31,25 +68,21 @@ def launch():
                   and Path(p.exe()) == expected and p.cmdline()[-1] == r'src\next_app.py']
     assert len(candidates) == 1, 'Expected one new prototype host'
     host = candidates[0]
-    while time.monotonic() - started < 45:
-        assert host.is_running(), 'Prototype exited during startup'
-        children = host.children()
-        chrome = [p for p in children if p.name() == 'chrome.exe' and
-                  '--remote-debugging-pipe' in p.cmdline() and
-                  any(s.startswith('--user-data-dir=') and 'ImperioNext-' in s for s in p.cmdline())]
-        h = win32gui.GetForegroundWindow()
-        if len(chrome) == 1 and owner(h) == chrome[0].pid and win32gui.GetWindowText(h).startswith('Imperio · 0'):
-            print('Try-Next.cmd opened the local page in', round(time.monotonic()-started, 2), 's', flush=True)
-            time.sleep(2)
-            assert chrome[0].is_running() and owner(h) == chrome[0].pid
-            assert h == win32gui.GetForegroundWindow()
-            win32gui.PostMessage(h, 0x10, 0, 0)
-            host.wait(12)
-            assert not any(p.is_running() for p in children)
-            print('Window closed. Host, Chrome and speech worker exited.', flush=True)
-            return
-        time.sleep(.1)
-    raise RuntimeError('No isolated browser appeared')
+    try:
+        with NetworkCheck(host):
+            _exercise(host, started, root/'src/next_page.html')
+    finally:
+        # A failed startup can leave a warning dialog instead of a browser.
+        # Restrict failure cleanup to the verified child process tree.
+        if host.is_running():
+            children = host.children(recursive=True)
+            for proc in [host, *children]:
+                try:
+                    if proc.is_running():
+                        proc.terminate()
+                except psutil.NoSuchProcess:
+                    pass
+            psutil.wait_procs([host, *children], timeout=5)
 
 
 if __name__ == '__main__':

@@ -1,67 +1,82 @@
 <!doctype html>
 <html lang="ru">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Imperio · 0</title>
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#f7f6f2;--muted:#a5a6ad;--amber:#ff873a}
-body{margin:0;background:#141417;color:var(--ink);font:16px/1.5 "Segoe UI Variable","Segoe UI",sans-serif}
-header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 5vw;background:#141417f5;z-index:2}
-header{top:0;border-bottom:1px solid #ffffff13}
-footer{bottom:0;color:var(--muted);font-size:14px;border-top:1px solid #ffffff13}
-b{font-size:20px;letter-spacing:-.7px;font-weight:600;display:flex;align-items:center;gap:12px}
-i{border-radius:8px;width:4px;height:24px;background:var(--amber);box-shadow:7px 4px var(--amber),-7px 4px var(--amber);margin:0 10px 4px}
-small{font-size:14px;color:var(--muted)}
-main{margin:auto;width:min(78vw,970px);padding:clamp(115px,20vh,210px) 0}
-h1,h2,p{margin:0}
-h1{font-size:clamp(42px,5.6vw,82px);font-weight:550;letter-spacing:-.055em;line-height:1.04;margin:20px 0 26px}
-p{color:#c6c6ce;font-size:clamp(17px,1.8vw,23px);max-width:34em;line-height:1.55}
-strong,output{color:var(--amber);font-weight:600}
-kbd{font:600 .85em "Segoe UI";color:var(--ink);background:#29292f;border:1px solid #ffffff24;border-bottom-width:3px;border-radius:7px;padding:2px 9px}
-section{min-height:clamp(310px,55vh,700px);padding:8vh 0;border-top:1px solid #ffffff22;position:relative;overflow:hidden}
-article{min-height:55vh;padding-bottom:50px}
-h2{font-size:clamp(30px,4.2vw,64px);letter-spacing:-.04em;font-weight:550;margin:12px 0}
-em{display:block;width:8px;height:8px;background:var(--amber);border-radius:50%;box-shadow:0 0 16px #ff873a60}
-aside{position:fixed;top:80px;bottom:65px;right:5vw;width:14px;background:repeating-linear-gradient(#ffffff44 0 1px,transparent 1px 14px)}
-aside em{position:absolute;left:-18px}
-output{font:15px Consolas,monospace;font-variant-numeric:tabular-nums}
-section:after{content:'';position:absolute;right:2%;top:23%;border-radius:50%;width:17vw;aspect-ratio:1;transform:rotate(var(--angle)) scaleY(.65);background:repeating-radial-gradient(circle at 45% 45%,transparent 0 8px,#ff893a75 9px 10px);z-index:-1}
-@media(max-width:850px){section:after{opacity:.2}footer span:last-of-type{display:none}}
-</style>
-<header><b><i></i>Imperio</b><small>Пробная страница · Локально</small></header>
-<aside><em></em></aside>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src file:">
+<title>Ночная обсерватория</title>
+<link rel="stylesheet" href="next_pages/reader.css">
+</head>
+<body class="night">
+<header><b><i></i>Imperio</b><span>Пробное окно</span><small>Путеводитель / 01</small></header>
+<aside aria-hidden="true"><em></em></aside>
 <main>
 <article>
-<strong>Голосовая навигация · Клавиша по умолчанию</strong>
-<h1>Удерживай <kbd>F8</kbd><br>и говори.</h1>
-<p>«Открой новую вкладку… Вернись на прошлую… Листай вниз… Ещё… Стоп… Чуть выше»</p>
+<div>
+<strong>Наука и космос</strong>
+<h1>Ночная обсерватория</h1>
+<p>Как устроены экскурсии на Лунном холме и что можно увидеть в телескоп в ясную ночь.</p>
+</div>
+<figure aria-hidden="true"><div></div><figcaption>Лунный холм · Купол 01</figcaption></figure>
 </article>
+<section>
+<strong>01 / 07</strong>
+<h2>Расписание экскурсий</h2>
+<p>Вечерние группы собираются по пятницам и субботам в 20:30 и 22:00. На осмотр купола и наблюдения отведено полтора часа.</p>
+<p>Двери открывают за четверть часа до начала. На первом этаже в это время работает выставка старых звёздных карт.</p>
+</section>
+<section>
+<strong>02 / 07</strong>
+<h2>Стоимость билетов</h2>
+<p>Взрослый билет стоит 48 zł, детский — 22 zł. Семейный билет на двоих взрослых и двоих детей стоит 120 zł.</p>
+<p>В стоимость входят рассказ астронома, подъём под купол и наблюдения у телескопа. Для школьной группы можно заказать отдельный сеанс.</p>
+</section>
+<section>
+<strong>03 / 07</strong>
+<h2>Как добраться</h2>
+<p>От площади Ратуши до подножия холма ходит автобус № 16. От остановки «Парк» начинается освещённая пешеходная дорожка.</p>
+<p>До входа в обсерваторию около десяти минут пешком. Велопарковка находится слева от главных дверей, парковка для машин — внизу, рядом с остановкой.</p>
+</section>
+<section>
+<strong>04 / 07</strong>
+<h2>Одежда для наблюдений</h2>
+<p>Под куполом поддерживают уличную температуру, чтобы тёплый воздух не искажал изображение. Даже летом пригодятся куртка и закрытая обувь.</p>
+<p>На смотровой площадке бывает ветрено. В гардеробе у входа можно оставить тяжёлый рюкзак и взять плед.</p>
+</section>
+<section>
+<strong>05 / 07</strong>
+<h2>Планеты и созвездия</h2>
+<p>В начале вечера астроном показывает на карте объекты, которые поднимутся над горизонтом. Выбор зависит от сезона и фазы Луны.</p>
+<p>В ясную ночь телескоп позволяет различить лунные кратеры. В подходящее время можно увидеть кольца Сатурна или четыре ярких спутника Юпитера.</p>
+</section>
+<section>
+<strong>06 / 07</strong>
+<h2>Фотосъёмка через телескоп</h2>
+<p>На площадке есть держатель для смартфона. После основной программы астроном поможет совместить камеру с окуляром и настроить резкость.</p>
+<p>Вспышка мешает другим посетителям. На время сеанса её отключают, а яркость экрана снижают до минимума.</p>
+</section>
+<section>
+<strong>07 / 07</strong>
+<h2>Если небо затянуто облаками</h2>
+<p>В пасмурную погоду встречу переносят в малый планетарий. На полусферическом экране показывают звёздное небо над холмом.</p>
+<p>Если хочется посмотреть именно в телескоп, билет можно перенести на другую дату в кассе у входа. Программа на экране длится около часа.</p>
+</section>
 </main>
-<footer><span><kbd>Esc</kbd> &nbsp;Остановить</span><span>Настройки и выход в системном трее</span><output>0 px</output></footer>
+<footer><span>Скажи, что найти. Клавиша по умолчанию <kbd>F8</kbd></span><span><kbd>Esc</kbd> Остановить</span><output>0%</output></footer>
 <script>
-const hints = [
- ['Листай вниз','Наблюдай за шкалой справа. Она показывает, как движется страница.'],
- ['Ещё','Продолжай держать клавишу и попроси пролистать дальше.'],
- ['Стоп','Произнеси «стоп» и проверь, что число внизу перестало меняться.'],
- ['Чуть выше','Попроси немного вернуться. Число справа внизу должно уменьшиться.'],
- ['В другую сторону','Попробуй «листай вверх». Отпусти клавишу, чтобы остановиться.'],
- ['Новая попытка','Можно снова зажать клавишу и сказать команду другими словами.']
-];
-for(let n=0;n<36;n++){
- const [heading,detail]=hints[n%hints.length], s=document.createElement('section');
- s.style.setProperty('--angle', (n*29+15)+'deg');
- s.innerHTML='<strong>'+String(n+1).padStart(2,'0')+'</strong><h2>'+heading+'</h2><p>'+detail+'</p>';
- document.querySelector('main').append(s);
-}
-function tick(){
- const y=Math.round(window.scrollY);
- document.title='Imperio · '+y;
- document.querySelector('output').textContent=y.toLocaleString('ru')+' px';
- document.querySelector('em').style.top=100*y/(document.documentElement.scrollHeight-innerHeight)+'%';
+const originalTitle = document.title;
+function tick() {
+    const y = Math.round(window.scrollY);
+    const limit = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+    const percent = limit ? Math.round(y * 100 / limit) : 0;
+    document.title = originalTitle + ' · ' + y + '/' + limit;
+    document.querySelector('output').textContent = percent + '%';
+    document.querySelector('em').style.top = percent + '%';
 }
 addEventListener('scroll', tick, {passive:true});
+addEventListener('resize', tick);
+addEventListener('load', tick);
 tick();
 </script>
+</body>
 </html>

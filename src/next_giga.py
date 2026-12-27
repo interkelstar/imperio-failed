@@ -1,5 +1,6 @@
 """GigaAM-v4 CPU backend. Load the Torch stack only in this private worker."""
 from pathlib import Path
+from contextlib import contextmanager
 import os
 import sys
 import time
@@ -34,9 +35,12 @@ def load():
 
 
 class Decoder:
-    def __init__(self, model, context=160):
+    def __init__(self, model, context=320):
         from modeling_gigaam import GigaAMStreaming
         self.stream = GigaAMStreaming(model, context)
+        # The host publishes the streaming raw transcript. Do not spend
+        # another recurrent pass computing the unused punctuated version.
+        self.stream._decoders.pop('e2e', None)
         self.text = ''
 
     def feed(self, pcm):
@@ -79,27 +83,40 @@ def serve():
             raise OSError('Speech worker is local only')
     sys.addaudithook(offline)
     model = load()
+    warm = Decoder(model)
+    for _ in range(12):
+        warm.feed(bytes(1280))
+    warm.finish()
+    del warm
     decoder = None
     print('ready', flush=True)
     while header := sys.stdin.buffer.read(4):
         size, = struct.unpack('<i', header)
+        if size < -1 or size > 1280 or size > 0 and size % 2:
+            raise ValueError('Invalid audio packet')
+        pcm = sys.stdin.buffer.read(size) if size > 0 else None
+        if size > 0 and len(pcm) != size:
+            return
+        started = time.perf_counter_ns()
         if size == -1:
             decoder = None
-            print('reset', flush=True)
+            text = 'reset'
         elif size == 0:
-            print(decoder.finish() if decoder else '', flush=True)
+            text = decoder.finish() if decoder else ''
             decoder = None
-        elif 0 < size <= 1280 and size % 2 == 0:
+        else:
             if decoder is None:
                 decoder = Decoder(model)
-            print(decoder.feed(sys.stdin.buffer.read(size)), flush=True)
-        else:
-            raise ValueError('Invalid audio packet')
+            text = decoder.feed(pcm)
+        elapsed = time.perf_counter_ns() - started
+        print(json.dumps((elapsed, text), ensure_ascii=False), flush=True)
+        del pcm, text
 
 
 class Worker:
     def __init__(self):
         self.lock = threading.Lock()
+        self.owner = None
         self.proc = subprocess.Popen(
             [str(LOCAL/'py/python.exe'), '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -115,13 +132,44 @@ class Worker:
         finally:
             timer.cancel()
 
-    def exchange(self, size, data=b''):
+    def exchange(self, size, data=b'', *, lock_ns=0, report=None):
+        started = time.perf_counter_ns()
         self.proc.stdin.write(struct.pack('<i', size) + data)
         self.proc.stdin.flush()
-        reply = self.proc.stdout.readline(8192)
+        reply = self.proc.stdout.readline(16384)
         if not reply.endswith(b'\n'):
             raise RuntimeError('Speech engine stopped')
-        return reply.decode('utf-8').strip()
+        compute_ns, text = json.loads(reply)
+        if report is not None:
+            wall_ns = time.perf_counter_ns() - started
+            report('decoder', dict(kind='feed' if size > 0 else 'reset' if size < 0 else 'finish',
+                                   giga_ms=compute_ns/1e6, ipc_ms=max(0, wall_ns-compute_ns)/1e6,
+                                   lock_ms=lock_ns/1e6))
+        return text.strip()
+
+    @contextmanager
+    def decoding(self, done, report=None):
+        """A new gesture can take the decoder after just one in-flight packet.
+
+        Never hold the transport lock while waiting for audio or publishing
+        text. A stale release must not flush or reset the new gesture.
+        """
+        token = object()
+
+        def fresh():
+            stream = Stream(self, token, done, report)
+            stream.request(-1)
+            return stream
+
+        try:
+            yield fresh
+        finally:
+            started = time.perf_counter_ns()
+            with self.lock:
+                if self.owner is token:
+                    self.owner = None
+                    if self.proc.poll() is None:
+                        self.exchange(-1, lock_ns=time.perf_counter_ns()-started, report=report)
 
     def close(self):
         if self.proc.poll() is None:
@@ -130,11 +178,31 @@ class Worker:
 
 
 class Stream:
-    def __init__(self, worker):
+    def __init__(self, worker, token=None, done=None, report=None):
         self.worker = worker
+        self.token, self.done, self.report = token, done, report
+
+    def request(self, size, data=b''):
+        if self.token is None:
+            return self.worker.exchange(size, data)
+        started = time.perf_counter_ns()
+        with self.worker.lock:
+            if self.done.is_set():
+                raise InterruptedError('Capture cancelled')
+            if size < 0:
+                self.worker.owner = self.token
+            elif self.worker.owner is not self.token:
+                raise InterruptedError('Superseded audio stream')
+            text = self.worker.exchange(size, data, lock_ns=time.perf_counter_ns()-started,
+                                        report=self.report)
+            if size == 0:
+                self.worker.owner = None
+            if self.done.is_set():
+                raise InterruptedError('Late decoder result')
+            return text
 
     def feed(self, pcm):
-        return self.worker.exchange(len(pcm), pcm) if pcm else self.worker.exchange(0)
+        return self.request(len(pcm), pcm) if pcm else self.request(0)
 
 
 if __name__ == '__main__':

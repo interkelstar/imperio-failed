@@ -1,5 +1,7 @@
-"""Disposable Chrome window. The only transport is two inherited, anonymous pipes."""
+"""One disposable browser, an observed document and reversible navigation."""
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import hashlib
 import json
 import msvcrt
 import os
@@ -18,11 +20,30 @@ from focus import foreground, owner
 
 
 @dataclass(frozen=True)
+class Element:
+    id: str
+    role: str
+    name: str
+    visible: bool
+    enabled: bool
+    top: int
+    bottom: int
+    left: int
+    right: int
+    state: str
+
+
+@dataclass(frozen=True)
 class Snapshot:
     selected: str
     tabs: tuple[str, ...]
     y: int
     previous: str | None
+    titles: tuple[str, ...]
+    max_y: int
+    viewport: int
+    elements: tuple[Element, ...]
+    version: str
 
 
 @dataclass(frozen=True)
@@ -31,6 +52,8 @@ class Oracle:
     count: int
     percent: float | None
     y: int | None
+    max_y: int | None
+    visible: tuple[str, ...]
 
 
 class ScopeError(RuntimeError):
@@ -118,18 +141,124 @@ class _Pipe:
             self.proc.wait()
 
 
-class Browser:
-    """Expose three operations only, bound to one window and its original documents."""
+# Fixed provider code in an isolated JS world. Only a typed operation and
+# already revalidated scene data can cross the dispatch boundary as arguments.
+_DOCUMENT = r"""function(op, argument, before) {
+    if (document.hidden) return null;
+    const body = document.body, root = document.scrollingElement;
+    if (!body || !root || !document.hasFocus() || document.activeElement !== body ||
+        document.querySelector('input,textarea,iframe,[contenteditable],[role=textbox]')) return false;
+    const height = innerHeight, width = innerWidth, y = Math.round(scrollY);
+    const maxY = Math.max(0, root.scrollHeight - root.clientHeight);
+    const ids = globalThis.__imperioIds ??= {map: new WeakMap(), serial: 0};
+    const nodes = document.querySelectorAll(
+        'h1,h2,h3,h4,h5,h6,button,a[href],summary,[role=heading],[role=link],' +
+        '[role=button],[role=tab],[role=checkbox],[role=switch],[role=menuitem]');
+    let elements = [];
+    for (const node of nodes) {
+        if (node.closest('[inert],[hidden],[aria-hidden=true]')) continue;
+        const b = node.getBoundingClientRect();
+        if (b.height <= 0 || b.width <= 0 || b.left >= width || b.right <= 0 ||
+            !node.checkVisibility({opacityProperty:true,visibilityProperty:true})) continue;
+        const role = node.getAttribute('role') ||
+            (/^H[1-6]$/.test(node.tagName) ? 'heading' : node.tagName === 'A' ? 'link' : 'button');
+        const centerX = (Math.max(0, b.left) + Math.min(width, b.right)) / 2;
+        const centerY = (b.top + b.bottom) / 2;
+        const visible = centerY > 0 && centerY < height &&
+            node.contains(document.elementFromPoint(centerX, centerY));
+        if (!visible && role !== 'heading') continue;
+        const references = (node.getAttribute('aria-labelledby') || '').trim().split(/\s+/);
+        const label = references.filter(Boolean).slice(0,8)
+            .map(id => document.getElementById(id)?.innerText || '').join(' ').trim();
+        const name = (label || node.getAttribute('aria-label') || node.innerText || node.title || '')
+            .trim().replace(/\s+/g,' ').slice(0,160);
+        if (!name) continue;
+        if (!ids.map.has(node)) ids.map.set(node, 'n' + (++ids.serial));
+        const state = ['selected','expanded','checked','current']
+            .filter(k => node.hasAttribute('aria-'+k))
+            .map(k => k + '=' + node.getAttribute('aria-'+k).slice(0,16)).join(' ');
+        elements.push({id:ids.map.get(node), role, name, visible, state,
+            enabled:!node.matches(':disabled') && !node.closest('[aria-disabled=true]'),
+            top:Math.round(b.top+scrollY), bottom:Math.round(b.bottom+scrollY),
+            left:Math.round(b.left), right:Math.round(b.right)});
+        if (elements.length > 128) return false;
+    }
+    const scene = {y, maxY, height, elements};
+    if (op === 'observe') return scene;
+    if (y !== before.y || height !== before.height || maxY !== before.maxY ||
+        elements.length !== before.elements.length ||
+        elements.some((el,i) => Object.keys(el).some(key => el[key] !== before.elements[i][key]))) return false;
+    let goal;
+    if (op === 'scroll') goal = y + argument;
+    else if (op === 'top') goal = 0;
+    else if (op === 'bottom') goal = maxY;
+    else if (op === 'reveal') {
+        const match = elements.find(e => e.id === argument && e.role === 'heading' && e.enabled);
+        if (!match) return false;
+        goal = match.top - Math.round(height * 0.21);
+    } else return false;
+    goal = Math.max(0, Math.min(maxY, goal));
+    if (goal !== y) window.scrollTo({top:goal, behavior:'instant'});
+    return goal;
+}"""
 
-    def __init__(self):
+
+def _strip(hwnd, pid):
+    """Read the real tab strip, including reorders, on a dedicated UIA thread."""
+    from perception import U, View
+    view = View(hwnd)
+    if view.pid != pid or not view.valid():
+        raise ScopeError('Focus changed')
+    root = view.api.ElementFromHandle(hwnd)
+    cond = view.api.CreatePropertyCondition(U.UIA_ControlTypePropertyId, U.UIA_TabItemControlTypeId)
+    rows = root.FindAllBuildCache(U.TreeScope_Descendants, cond, view.cache)
+    tabs = {}
+    for i in range(rows.Length):
+        row = rows.GetElement(i)
+        b = row.CachedBoundingRectangle
+        if row.CachedIsOffscreen or row.CachedIsPassword or b.left >= b.right or b.top >= b.bottom:
+            continue
+        tabs[b.left, b.top] = (
+            tuple(row.GetCachedPropertyValue(U.UIA_RuntimeIdPropertyId) or ()),
+            bool(row.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId)),
+            row.CurrentName or '')
+    if not view.valid():
+        raise ScopeError('Focus changed')
+    top = min((y for _, y in tabs), default=0)
+    return [value for (_, y), value in sorted(tabs.items()) if abs(y-top) <= 5]
+
+
+def _title(value):
+    # The disposable reader updates a trailing position counter as it scrolls.
+    # Exclude it from semantic identity while leaving real title changes visible.
+    return re.sub(r'\s+·\s+\d+/\d+$', '', ' '.join(value.split()))[:160]
+
+
+class Browser:
+    """Only address the exact, preselected local documents of this child process."""
+
+    def __init__(self, pages=None):
+        import comtypes
+        if pages is None:
+            base = Path(__file__).parent
+            pages = (base / 'next_page.html', base / 'next_pages/rail.html')
+        paths = tuple(Path(p).resolve(strict=True) for p in pages)
+        if not 1 <= len(paths) <= 10 or any(
+                p.drive.startswith('\\') or p.suffix.lower() not in ('.html', '.htm')
+                or not p.is_file() for p in paths):
+            raise ScopeError('Expected local trial pages')
         self._lock = threading.RLock()
         self._profile = tempfile.TemporaryDirectory(prefix='ImperioNext-', ignore_cleanup_errors=True)
         self._pipe = None
         self._pages = {}
         self._selected = self._previous = None
+        self._order = ()
+        self._identities = {}
+        self._strip_worker = ThreadPoolExecutor(1, initializer=comtypes.CoInitializeEx, initargs=(0,))
+        self._next_strip = 0.
         self.hwnd = 0
         try:
-            page = Path(__file__).with_name('next_page.html').resolve(strict=True).as_uri()
+            page = paths[0].as_uri()
             first = win32gui.GetForegroundWindow()
             self._pipe = _Pipe(self._profile.name, page)
             self.pid = self._pipe.proc.pid
@@ -144,16 +273,18 @@ class Browser:
                         windows.append(h)
 
                 win32gui.EnumWindows(collect, None)
-                if len(windows) == 1 and list(targets.values()) == [page]:
+                if len(windows) == 1 and len(targets) == 1 and next(iter(targets.values()))['url'] == page:
                     self.hwnd = windows[0]
                     break
                 time.sleep(.05)
             if not self.hwnd:
                 raise ScopeError('No isolated browser window')
-            self._attach(next(iter(targets)), page)
-            # An inert background tab makes the last visited tab distinct from the left neighbor.
-            background = self._pipe.call('Target.createTarget', dict(url='about:blank', background=True))
-            self._attach(background['targetId'], 'about:blank')
+            first_tab = next(iter(targets))
+            self._attach(first_tab, page)
+            for path in paths[1:]:
+                url = path.as_uri()
+                background = self._pipe.call('Target.createTarget', dict(url=url, background=True))
+                self._attach(background['targetId'], url)
             if not self.focused() and win32gui.GetForegroundWindow() == first:
                 from perception import View
                 view = View(self.hwnd)
@@ -161,7 +292,7 @@ class Browser:
                     view.api.ElementFromHandle(self.hwnd).SetFocus()
             while time.monotonic() < deadline:
                 try:
-                    if self.focused() and self.observe().selected == next(iter(targets)):
+                    if self.focused() and self.observe().selected == first_tab:
                         return
                 except ScopeError:
                     pass  # The foreground and document focus settle separately.
@@ -173,7 +304,7 @@ class Browser:
 
     def _targets(self):
         items = self._pipe.call('Target.getTargets')['targetInfos']
-        return {t['targetId']: t['url'] for t in items if t['type'] == 'page'}
+        return {t['targetId']: t for t in items if t['type'] == 'page'}
 
     def _attach(self, target, url):
         call = self._pipe.call
@@ -182,7 +313,7 @@ class Browser:
             raise ScopeError('Unexpected browser window')
         self._window = window
         session = call('Target.attachToTarget', dict(targetId=target, flatten=True))['sessionId']
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + 3
         while True:
             frame = call('Page.getFrameTree', session=session)['frameTree']['frame']
             if frame['url'] == url or time.monotonic() >= deadline:
@@ -192,12 +323,14 @@ class Browser:
             raise ScopeError('Unexpected document')
         context = call('Page.createIsolatedWorld', dict(frameId=frame['id']), session)
         self._pages[target] = (url, session, context['executionContextId'])
+        self._order += (target,)
+        self._next_strip = 0.
 
-    def _read(self, target, expression, valid=None):
+    def _document(self, target, op='observe', argument=None, before=None, valid=None):
         _, session, context = self._pages[target]
-        result = self._pipe.call('Runtime.evaluate',
-                                 dict(expression=expression, contextId=context, returnByValue=True),
-                                 session, valid)
+        result = self._pipe.call('Runtime.callFunctionOn', dict(
+            functionDeclaration=_DOCUMENT, executionContextId=context, returnByValue=True,
+            arguments=[{'value': v} for v in (op, argument, before)]), session, valid)
         if 'exceptionDetails' in result or 'value' not in result['result']:
             raise ScopeError('Document unavailable')
         return result['result']['value']
@@ -208,50 +341,103 @@ class Browser:
     def focused(self):
         return self.alive() and foreground(self.hwnd, self.pid)
 
+    def _ordered(self, selected, labels):
+        strip = self._strip_worker.submit(_strip, self.hwnd, self.pid).result(timeout=2.)
+        if len(strip) != len(labels) or sum(chosen for _, chosen, _ in strip) != 1:
+            raise ScopeError('Tab strip not ready')
+        # A renderer can report a tab switch slightly before Chrome updates
+        # the accessible strip. Never bind its new ID to the old selected row.
+        identity, _, caption = next(row for row in strip if row[1])
+        known = self._identities.get(identity)
+        if known is not None and known != selected:
+            raise ScopeError('Tab selection not settled')
+        if labels[selected] not in caption and any(label and label in caption for label in labels.values()):
+            raise ScopeError('Tab title not settled')
+        remaining = list(self._order)
+        result = []
+        for identity, chosen, caption in strip:
+            if chosen:
+                target = selected
+            elif self._identities.get(identity) in remaining and self._identities[identity] != selected:
+                target = self._identities[identity]
+            else:
+                candidates = [t for t in remaining if t != selected and labels[t] and labels[t] in caption]
+                if not candidates:
+                    candidates = [t for t in remaining if t != selected and self._pages[t][0] == 'about:blank']
+                if not candidates and len(labels) == 2:
+                    candidates = [t for t in remaining if t != selected]
+                if not candidates:
+                    raise ScopeError('Unidentified tab')
+                target = max(candidates, key=lambda t: len(labels[t]))
+            if target not in remaining:
+                raise ScopeError('Tab identity mismatch')
+            remaining.remove(target)
+            result.append(target)
+        self._identities = {row[0]: target for row, target in zip(strip, result) if row[0]}
+        self._order = tuple(result)
+        self._next_strip = time.monotonic() + .35
+
     def observe(self):
         with self._lock:
             if not self.focused():
                 raise ScopeError('Focus changed')
-            if self._targets() != {t: p[0] for t, p in self._pages.items()}:
+            targets = self._targets()
+            if {k: v['url'] for k, v in targets.items()} != {t: p[0] for t, p in self._pages.items()}:
                 raise ScopeError('Unexpected tab or navigation')
             active = []
             for target in self._pages:
-                state = self._read(target, """document.hidden ? null : [
-                    document.hasFocus() && document.activeElement === document.body &&
-                    !document.querySelector('input, textarea, iframe, [contenteditable]'),
-                    Math.round(window.scrollY)]""")
+                if not self.focused():
+                    raise ScopeError('Focus changed')
+                state = self._document(target)
                 if state is not None:
-                    active.append((target, *state))
+                    active.append((target, state))
             if len(active) != 1 or not active[0][1] or not self.focused():
                 raise ScopeError('Ambiguous or protected target')
-            target, _, y = active[0]
+            target, state = active[0]
+            labels = {key: _title(meta['title']) for key, meta in targets.items()}
+            if any(not label or label.startswith('file:') for key, label in labels.items()
+                   if self._pages[key][0] != 'about:blank'):
+                raise ScopeError('Missing document title')
+            if target != self._selected or time.monotonic() >= self._next_strip:
+                self._ordered(target, labels)
+            if not self.focused():
+                raise ScopeError('Focus changed')
             if target != self._selected:
                 self._previous, self._selected = self._selected, target
-            return Snapshot(target, tuple(self._pages), y, self._previous)
+            self._state = state
+            fields = (target, self._order, state['y'], self._previous,
+                      tuple(labels[key] for key in self._order), state['maxY'], state['height'],
+                      tuple(Element(**item) for item in state['elements']))
+            version = hashlib.sha256(repr(fields).encode('utf-8')).hexdigest()[:20]
+            return Snapshot(*fields, version)
 
     def perform(self, op, delta, before, valid):
         with self._lock:
             def guard():
                 return valid() and self.focused()
 
+            if op in ('new', 'select', 'previous'):
+                self._next_strip = 0.
             if not guard() or self.observe() != before:
                 raise ScopeError('Stale action')
             expected = before.selected
+            goal = None
             if op == 'new' and len(before.tabs) < 10:
                 created = self._pipe.call('Target.createTarget', dict(url='about:blank'), valid=guard)
                 expected = created['targetId']
                 self._attach(expected, 'about:blank')
-            elif op == 'previous' and before.previous in before.tabs:
-                expected = before.previous
-                self._pipe.call('Target.activateTarget', dict(targetId=expected), valid=guard)
-            elif op == 'scroll' and type(delta) is int and 0 < abs(delta) <= 1024:
-                moved = self._read(expected, f"""(() => {{
-                    if (!document.hasFocus() || document.activeElement !== document.body ||
-                        Math.round(window.scrollY) !== {before.y}) return false;
-                    window.scrollBy({{top: {delta}, behavior: 'instant'}});
-                    return true;
-                }})()""", guard)
-                if not moved:
+            elif op in ('select', 'previous'):
+                expected = before.previous if op == 'previous' else delta
+                if expected not in before.tabs:
+                    raise ScopeError('Tab unavailable')
+                if expected != before.selected:
+                    self._pipe.call('Target.activateTarget', dict(targetId=expected), valid=guard)
+            elif (op in ('top', 'bottom') or
+                  (op == 'scroll' and type(delta) is int and 0 < abs(delta) <= 1024) or
+                  (op == 'reveal' and any(e.id == delta and e.enabled and e.role == 'heading'
+                                          for e in before.elements))):
+                goal = self._document(expected, op, delta, self._state, guard)
+                if type(goal) is not int:
                     raise ScopeError('Scroll target changed')
             else:
                 raise ScopeError('Unavailable operation')
@@ -259,60 +445,96 @@ class Browser:
             while True:
                 try:
                     after = self.observe()
-                    if after.selected == expected or op == 'scroll':
+                    if after.selected == expected:
                         break
                 except ScopeError:
-                    if not self.focused() or op == 'scroll':
+                    if not self.focused() or goal is not None:
                         raise
                 if time.monotonic() >= deadline:
                     raise ScopeError('Target did not settle')
                 time.sleep(.02)
-            if (after.selected != expected or len(after.tabs) != len(before.tabs) + (op == 'new')
-                    or (op != 'scroll' and after.previous != before.selected)
-                    or (op == 'scroll' and (after.y - before.y) * delta <= 0)):
-                raise ScopeError('Effect unverified')
+            if set(after.tabs) != set(before.tabs) | {expected}:
+                raise ScopeError('Tab set changed')
+            if expected != before.selected and after.previous != before.selected:
+                raise ScopeError('Wrong previous tab')
+            if goal is not None:
+                if (abs(after.y-goal) > 1 or before.max_y != after.max_y or
+                        (op == 'top' and after.y != 0) or
+                        (op == 'bottom' and abs(after.max_y-after.y) > 1)):
+                    raise ScopeError('Scroll effect unverified')
+                if op == 'reveal':
+                    chosen = next(e for e in before.elements if e.id == delta)
+                    if not any(e.id == delta and e.role == 'heading' and
+                               e.visible and e.name == chosen.name for e in after.elements):
+                        raise ScopeError('Landmark not visible')
             return after
 
     def oracle(self):
-        """Synthetic checks only. Read Chrome's own tab strip and document over UIA."""
+        """Synthetic checks only. UIA selection, visible text and Win32 title telemetry."""
         from perception import View, U
         if not self.focused():
             raise ScopeError('Focus changed')
         view = View(self.hwnd)
+        if view.pid != self.pid or not view.valid():
+            raise ScopeError('Focus changed')
         api = view.api
         root = api.ElementFromHandle(self.hwnd)
-        condition = api.CreateOrCondition(*[
-            api.CreatePropertyCondition(U.UIA_ControlTypePropertyId, role)
-            for role in (U.UIA_TabItemControlTypeId, U.UIA_DocumentControlTypeId)])
+        conditions = [api.CreatePropertyCondition(U.UIA_ControlTypePropertyId, role)
+                      for role in (U.UIA_TabItemControlTypeId, U.UIA_DocumentControlTypeId,
+                                   U.UIA_TextControlTypeId)]
+        condition = api.CreateOrCondition(api.CreateOrCondition(*conditions[:2]), conditions[2])
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, condition, view.cache)
-        tabs, docs = [], []
+        tabs, docs, texts = [], [], []
         for i in range(rows.Length):
             row = rows.GetElement(i)
-            if row.CachedIsOffscreen:
+            if row.CachedIsOffscreen or row.CachedIsPassword:
+                continue
+            box = row.CachedBoundingRectangle
+            if box.right <= box.left or box.bottom <= box.top:
                 continue
             if row.CachedControlType == U.UIA_TabItemControlTypeId:
-                box = row.CachedBoundingRectangle
-                if box.right > box.left and box.bottom > box.top:
-                    tabs.append(((box.left, box.top, box.right, box.bottom),
-                                 bool(row.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId))))
-            elif (row.GetCachedPropertyValue(U.UIA_ScrollVerticallyScrollablePropertyId)
-                  and not row.CachedIsPassword and (row.CurrentName or '').startswith('Imperio')):
-                docs.append(row.GetCachedPropertyValue(U.UIA_ScrollVerticalScrollPercentPropertyId))
-        # A Chrome provider can expose one physical tab through two paths.
-        # Collapse only identical screen rectangles with the same state.
-        # Ignore tab-like controls in browser bubbles below the tab strip.
+                tabs.append(((box.left, box.top, box.right, box.bottom),
+                             bool(row.GetCachedPropertyValue(U.UIA_SelectionItemIsSelectedPropertyId))))
+            elif row.CachedControlType == U.UIA_DocumentControlTypeId:
+                value = (row.GetCachedPropertyValue(U.UIA_ScrollVerticalScrollPercentPropertyId)
+                         if row.GetCachedPropertyValue(U.UIA_ScrollVerticallyScrollablePropertyId)
+                         else None)
+                docs.append((box, value))
+            else:
+                texts.append((box, row))
         top = min((rect[1] for rect, _ in tabs), default=0)
         tabs = sorted({item for item in tabs if abs(item[0][1] - top) <= 5})
         selected = [i for i, (_, chosen) in enumerate(tabs) if chosen]
         if len(selected) != 1 or not self.focused():
-            raise ScopeError(f'Inconclusive independent check: {len(tabs)} tabs, '
-                             f'{len(selected)} selected, {len(docs)} scrollable documents: {tabs}')
-        title = re.match(r'Imperio · (\d+)', win32gui.GetWindowText(self.hwnd))
-        return Oracle(selected[0], len(tabs), docs[0] if len(docs)==1 else None, int(title[1]) if title else None)
+            raise ScopeError('Inconclusive independent check')
+        percent, visible = None, []
+        if docs:
+            document, percent = max(docs, key=lambda pair: pair[0].bottom-pair[0].top)
+            for box, row in texts:
+                if (document.top <= (box.top+box.bottom)/2 <= document.bottom and
+                        document.left <= (box.left+box.right)/2 <= document.right):
+                    name = ' '.join((row.CurrentName or '').split())
+                    if name:
+                        visible.append(name)
+        if not self.focused():
+            raise ScopeError('Focus changed')
+        title = re.search(r' · (\d+)(?:/(\d+))?(?:\s|$)', win32gui.GetWindowText(self.hwnd))
+        y = int(title[1]) if title else None
+        maximum = int(title[2]) if title and title[2] else None
+        return Oracle(selected[0], len(tabs), percent, y, maximum, tuple(visible))
 
     def close(self):
+        import comtypes
         with self._lock:
-            if self._pipe:
-                self._pipe.close()
-                self._pipe = None
-            self._profile.cleanup()
+            try:
+                if self._strip_worker:
+                    worker, self._strip_worker = self._strip_worker, None
+                    try:
+                        worker.submit(comtypes.CoUninitialize).result()
+                    finally:
+                        worker.shutdown()
+            finally:
+                if self._pipe:
+                    pipe, self._pipe = self._pipe, None
+                    pipe.close()
+                self._profile.cleanup()

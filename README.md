@@ -1,6 +1,6 @@
 # Imperio
 
-On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It starts a fresh Chrome profile and local speech models. Wait for the ready capsule, hold F8, and follow the Russian prompt. Esc cancels pending work. Close the trial window to quit.
+On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It loads GigaAM, a multilingual sentence encoder and local Qwen, then opens two Russian guides in temporary Chrome. Wait for the ready capsule, hold F8 and ask for a topic in your own words. Esc cancels pending work. Close the trial window to quit before starting Alpha.
 
 ## Preserved 0.1 Alpha
 

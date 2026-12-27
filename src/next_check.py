@@ -185,6 +185,9 @@ if __name__ == '__main__':
         sys.exit()
     from PySide6.QtWidgets import QApplication
     app = QApplication([])
+    if '--vosk' in sys.argv or 'controls' in sys.argv:
+        # Explicit historical diagnostics only. Never imported by the host.
+        from next_toggle_session import Models, Session
     models = Models(giga='--vosk' not in sys.argv)
     failures = []
     for case in [arg for arg in sys.argv[1:] if arg not in ('--verbose','--vosk')] or DEFAULT:

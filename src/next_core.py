@@ -1,94 +1,84 @@
-"""A bounded voice session. Qt, providers and capture do not own execution authority."""
-from dataclasses import dataclass
-from contextlib import contextmanager
-from queue import Empty, Full, Queue
+"""Interruptible voice navigation. Nothing except the executor sends effects."""
 import audioop
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from queue import Empty
 from threading import Event, Lock, Thread
 from time import monotonic as clock
 
-from next_intent import read, tokens, STOP, CANCEL, REVISE, DENY, paired_motion, DIRECTION
-from speech import Model, Decoder, ROOT
-from open_speech import Revision
+from next_audio import Ingress
+from next_browser import ScopeError
+from next_giga import Worker
+from next_intent import CANCEL, REVISE, STOP, tokens
+from next_plan import Planner, Proposal
 
 
 class Models:
-    def __init__(self, giga=False):
-        from next_giga import Worker
-        self.stream = Model('ru')
-        self.revision = Revision(ROOT / '.local/small')
-        self.worker = Worker() if giga else None
-        self.lock = Lock()
+    def __init__(self, giga=True):
+        if not giga:
+            raise ValueError('The Next host requires GigaAM')
         self.busy = Event()
+        self.lock = Lock()
+        with ThreadPoolExecutor(1) as pool:
+            worker = pool.submit(Worker)
+            try:
+                self.planner = Planner()
+            except Exception:
+                worker.result().close()
+                raise
+            try:
+                self.worker = worker.result()
+            except Exception:
+                self.planner.close()
+                raise
 
     def close(self):
-        if self.worker:
-            self.worker.close()
-
-    @contextmanager
-    def decoding(self):
-        if not self.worker:
-            yield lambda: Decoder(self.stream, True)
-            return
-        from next_giga import Stream
-        with self.worker.lock:
-            def fresh():
-                self.worker.exchange(-1)
-                return Stream(self.worker)
-            try:
-                yield fresh
-            finally:
-                if self.worker.proc.poll() is None:
-                    self.worker.exchange(-1)
-
-    def review(self, pcm):
-        self.busy.set()
-        try:
-            return self.revision.decode(pcm, 'ru', beam=2, preview=True)
-        finally:
-            self.busy.clear()
+        self.worker.close()
+        if self.planner:
+            self.planner.close()
 
 
 @dataclass(frozen=True)
-class Draft:
-    steps: tuple = ()
-    brake: bool = False
-    corrected: bool = False
-    changed: tuple = ()
-    unclear: bool = False
+class Effect:
+    op: str
+    target: str
+    version: str
 
 
-TABS = ('new', 'previous')
-SETS = ('on', 'off')
+@dataclass(frozen=True)
+class Request:
+    epoch: int
+    speech: str
+    inside: bool = False
+
+
+# Safety-only subset. A question word or an unfamiliar verb never gates search.
+QUOTED = set('напиши напечатай набери введи запиши прочитай слово слова фразу если например'.split())
 MOTION = ('up', 'down', 'more')
-CONFIRM = TABS + SETS
 
 
 class Session:
     def __init__(self, target, models, report=None):
         self.target, self.models = target, models
         self.report = report or (lambda event, detail: None)
-        self.released, self.cancelled, self.done = Event(), Event(), Event()
-        self.frames = Queue(30)
-        self.final = Event()
-        self.words = self.error = ''
-        self.draft = Draft()
+        self.released, self.cancelled, self.done, self.final = Event(), Event(), Event(), Event()
+        self.frames = Ingress(self)
+        self.words = self.error = self.notice = ''
         self.history = ()
         self.level = 0.
-        self.scene = self.expected = None
-        self.pending = None
-        self.check = None
-        self.generation = 0
-        self.motion = None
-        self.direction = None
-        self.until = self.close_by = float('inf')
-        self.last_frame = 0
-        self.review_at = 0
-        self.delivered = 0
+        self.status = 'wait'
+        self.scene = self.request = self.motion = None
+        self.epoch = self.direction = 0
+        self.onset = self.confirmed = 0
+        self.guard = Lock()
+        self.close_by = float('inf')
+        self.last_frame = clock()
+        self.voiced = False
+        self.quiet = 0
 
     def begin(self):
-        self.until = clock() + 120
+        self.until = clock()+120
         self.last_frame = clock()
-        # A focus watchdog must not wait on a provider or decoder lock.
         for worker in (self._watch, self._observe, self._listen, self._execute):
             Thread(target=self._run, args=(worker,), daemon=True).start()
 
@@ -98,19 +88,36 @@ class Session:
         except Exception as exc:
             if not self.done.is_set():
                 self.report('error', (worker.__name__, type(exc).__name__, str(exc)))
-                self.cancel('Не удалось проверить действие' if worker != self._listen else 'Ошибка распознавания')
+                self.cancel('Ошибка распознавания' if worker == self._listen
+                            else 'Не удалось проверить действие')
 
     def feed(self, pcm):
-        if self.released.is_set() or self.done.is_set():
+        if self.done.is_set() or self.released.is_set():
             return
-        try:
-            self.frames.put_nowait((clock(), pcm))
-        except Full:
-            self.cancel('Звук поступает с задержкой')
+        self.last_frame = clock()
+        if len(pcm) and not len(pcm) % 2:
+            level = audioop.rms(pcm, 2)
+            self.level = min(1., level/2300.)
+            if level > 150:
+                if not self.voiced:
+                    # Revoke an unfinished proposal at acoustic onset, before
+                    # the recognizer knows if the user will correct it.
+                    self.onset = self.last_frame
+                    self.epoch += 1
+                    self.request = self.motion = None
+                    self.notice = ''
+                    self.status = 'wait'
+                self.voiced = True
+                self.quiet = 0
+            elif self.voiced:
+                self.quiet += len(pcm)
+                if self.quiet >= 320*32:
+                    self.voiced = False
+        self.frames.put(pcm)
 
     def release(self):
         if not self.released.is_set():
-            self.close_by = clock() + 2.4
+            self.close_by = clock()+8
             self.released.set()
             self.motion = None
             self.level = 0.
@@ -119,9 +126,10 @@ class Session:
         self.cancelled.set()
         self.released.set()
         self.error = reason
-        self.motion = None
+        self.request = self.motion = None
         self.level = 0.
         self.done.set()
+        self.frames.discard()
 
     def _watch(self):
         while not self.done.wait(.012):
@@ -130,238 +138,216 @@ class Session:
             elif clock() >= min(self.close_by, self.until):
                 self.cancel('Время вышло')
             elif not self.released.is_set() and clock()-self.last_frame > 2.5:
-                self.cancel('Нет сигнала')
+                self.frames.fail('device')
 
     def _observe(self):
         while not self.done.is_set():
-            self.scene = self.target.observe()
-            if self.done.wait(.11):
-                return
-
-    def _publish(self, words, pcm=None):
-        if self.done.is_set():
-            return
-        self.words = words
-        heard = read(words, self.history)
-        if (self.models.worker and heard.unclear and not heard.brake and pcm and
-                len(pcm) <= 32000 * 4 and len(parts := tokens(words)) == 2 and parts[1] in DIRECTION):
-            # Keep the actual live transcript on the overlay. A damaged
-            # ending can only be repaired by an independent open decoder.
-            second = Decoder(self.models.stream, True)
-            other = second.feed(bytes(pcm))
-            heard = read(paired_motion(words, other), self.history)
-        old = self.draft
-        now = clock()
-        changed = tuple(old.changed[i] if old.steps[:i+1] == heard.steps[:i+1] else now
-                        for i in range(len(heard.steps)))
-        self.draft = Draft(heard.steps, heard.brake, heard.corrected, changed, heard.unclear)
-        self.report('speech', (words, tuple(a.op for a in heard.steps)))
-        if heard.brake or heard.steps[:len(self.history)] != self.history:
-            self.motion = None
+            with self.guard:
+                new = self.target.observe()
+                if self.scene is not None and new.version != self.scene.version:
+                    self.cancel('Содержимое окна изменилось')
+                    return
+                self.scene = new
+            self.done.wait(.11)
 
     def _listen(self):
-        with self.models.decoding() as fresh:
-            if not self.done.is_set():
-                self._decode(fresh)
-
-    def _decode(self, fresh):
-        decoder = fresh()
-        pcm = bytearray()
-        last = ''
-        while not self.done.is_set():
-            try:
-                received, frame = self.frames.get(timeout=.018)
-            except Empty:
-                if not self.released.is_set() or not self.frames.empty():
-                    continue
-                words = decoder.feed(None)
-                self._publish(words, pcm)
-                self._request(pcm, final=True)
-                self.final.set()
-                return
-            self.last_frame = received
-            if clock() - received > .85:
-                self.cancel('Звук поступает с задержкой')
-                return
-            self.level = min(1., audioop.rms(frame, 2)/4000)
-            pcm.extend(frame)
-            words = decoder.feed(frame)
-            if words != last:
-                self._publish(words, pcm)
-                last = words
-            self._request(pcm)
-            # Bound acoustic history. Only rotate on quiet, completed
-            # boundaries. Keep the last scroll direction in this window.
-            if len(pcm) > 32000*12 and self.level < .016 and not self.motion and not self.pending:
-                if self.history == self.draft.steps and self.history:
-                    self.generation += 1
-                    self.history, self.draft, self.check = (), Draft(), None
-                    decoder = fresh()
-                    pcm.clear()
-                    last = ''
-            if len(pcm) > 32000*24:
-                self.cancel('Сделай паузу и повтори')
-
-    def _request(self, pcm, final=False):
-        index = len(self.history)
-        d = self.draft
-        if self.pending or index >= len(d.steps) or d.steps[index].op not in CONFIRM:
-            return
-        key = (self.generation, self.history, d.steps[index], d.corrected)
-        if self.check == key or (not final and clock() < self.review_at):
-            return
-        if self.done.is_set() or len(pcm) > 32000*15:
-            return
-        # A single speculative acoustic check. It can corroborate an explicit
-        # command, never introduce one. A new generation ignores a late reply.
-        self.pending = key
-        self.review_at = clock() + .42
-        Thread(target=self._verify_words, args=(key, bytes(pcm)), daemon=True).start()
-
-    def _verify_words(self, key, audio):
-        try:
-            with self.models.lock:
-                if self.done.is_set():
+        with self.models.worker.decoding(self.done, self.report) as fresh:
+            decoder = fresh()
+            prefix, last = '', ''
+            active = False
+            quiet = 0
+            while not self.done.is_set():
+                try:
+                    received, frame = self.frames.get(timeout=.012)
+                except Empty:
+                    if not self.released.is_set() or not self.frames.empty():
+                        continue
+                    frame = None
+                if frame is not None:
+                    if audioop.rms(frame, 2) > 150:
+                        if not active:
+                            epoch = self.epoch if received >= self.onset else -1
+                            previewed = False
+                        active = True
+                        quiet = 0
+                    elif active:
+                        quiet += len(frame)
+                    text = decoder.feed(frame)
+                    if text and text != last:
+                        self.request = None
+                        self.words = (prefix+' '+text).strip()
+                        last = text
+                        self.report('speech', self.words)
+                        if set(tokens(text)) & (STOP | CANCEL | REVISE):
+                            self.motion = None
+                    if (active and not previewed and epoch == self.epoch and
+                            len(tokens(text)) >= 2):
+                        previewed = True
+                        self._submit(epoch, text, preview=True)
+                    if not active or quiet < 320*32:
+                        continue
+                text = decoder.feed(None)
+                if active and epoch == self.epoch:
+                    self.words = (prefix+' '+text).strip()
+                    self._submit(epoch, text)
+                if frame is None:
+                    self.final.set()
                     return
-                text = self.models.review(audio)
-            if self.done.is_set():
+                prefix = self.words
+                decoder = fresh()
+                active, last = False, ''
+
+    def _submit(self, epoch, text, preview=False):
+        parts = tokens(text)
+        quoted = bool(set(parts) & QUOTED)
+        cuts = [i for i, t in enumerate(parts) if t in REVISE or t in STOP]
+        if cuts:
+            parts = parts[cuts[-1]+1:]
+        if not parts or quoted or set(parts) & CANCEL:
+            self.request = None
+            if preview:
                 return
-            self.report('review', text)
-            generation, prefix, action, corrected = key
-            candidate = read(text, prefix)
-            n = len(prefix)
-            # The independent acoustic pass can end mid-word in the NEXT
-            # clause. It need only corroborate the complete streaming prefix.
-            # Never trim a veto, a correction or a quoted command.
-            parts = tokens(text)
-            if (action.op in TABS and candidate.unclear and not corrected and
-                    not set(parts) & (STOP | CANCEL | REVISE | DENY)):
-                for end in range(len(parts)-1, max(0, len(parts)-6), -1):
-                    partial = read(' '.join(parts[:end]), prefix)
-                    if not partial.unclear and partial.steps == prefix + (action,):
-                        candidate = partial
-                        break
-            if (generation == self.generation and self.history == prefix and
-                    candidate.steps[:n+1] == prefix + (action,) and not candidate.brake and
-                    corrected == candidate.corrected and self.draft.steps[:n+1] == prefix + (action,)):
-                self.check = key
-        except Exception:
-            self.cancel('Ошибка проверки речи')
-        finally:
-            self.pending = None
-
-    def _valid(self):
-        return (not self.done.is_set() and not self.cancelled.is_set() and
-                clock() < min(self.until, self.close_by) and self.target.focused())
-
-    def _next(self):
-        d, prefix = self.draft, self.history
-        n = len(prefix)
-        if d.steps[:n] != prefix or n >= len(d.steps):
-            return None
-        action = d.steps[n]
-        op = action.op
-        if op == 'stop':
-            return action
-        if d.brake:
-            return None
-        if op in CONFIRM:
-            if self.check != (self.generation, prefix, action, d.corrected):
-                return None
-            if op in SETS and not self.final.is_set():
-                return None
-        if self.released.is_set() and (op in MOTION or not self.final.is_set()):
-            return None
-        # Leave time for a spoken repair. A second complete intent can
-        # stabilize the first, without waiting for the whole recording.
-        stable = clock()-d.changed[n]
-        grace = .65 if op in TABS else .14
-        if not self.final.is_set() and stable < grace and n+1 == len(d.steps):
-            return None
-        return action
-
-    def _send(self, op, delta, authorized):
-        if not authorized():
-            return False
-        before = self.expected
-        if before is None:
-            return False
-        try:
-            after = self.target.perform(op, delta, before, authorized)
-        except Exception:
-            if not authorized():
-                return False
-            raise
-        self.expected = after
-        return True
+            self.status = 'blocked' if parts else 'wait'
+            self.notice = 'Действие отменено' if parts or cuts else 'Не слышу голос'
+            self.report('decision', dict(stage='safety', status=self.status, options=[],
+                                         speech=text, choice=self.status, ms=0))
+            return
+        candidate = Request(epoch, ' '.join(parts))
+        if self.request != candidate:
+            self.request = candidate
+        if not preview:
+            self.confirmed = epoch
 
     def _execute(self):
         while not self.done.wait(.012):
-            if not self._valid():
-                self.cancel()
-                return
-            if self.expected is None:
-                self.expected = self.scene
-                continue
-            action = self._next()
-            if action:
-                if self.delivered >= 24:
-                    self.cancel('Слишком много действий')
+            request, before = self.request, self.scene
+            if request is None:
+                if self.final.is_set() and self.request is None:
+                    self.done.set()
                     return
-                self._step(action)
-            elif self.motion:
-                self._tick()
-            elif self.final.is_set() and not self.pending:
-                self.done.set()
-                return
+                if self.motion:
+                    self._tick()
+                continue
+            if before is None:
+                continue
+            if request.epoch != self.epoch:
+                if self.request is request:
+                    self.request = None
+                continue
+            history = self.history
 
-    def _step(self, action):
-        op = action.op
-        prefix = self.history
-        valid = lambda: self._valid() and prefix == self.history and self._next() == action
-        self.motion = None
-        if op in TABS:
-            if not self._send(op, 0, valid):
-                return
-            self.direction = None
-        elif op in MOTION or op in ('nudge-up','nudge-down'):
-            sign = self.direction if op == 'more' else (-1 if op.endswith('up') else 1)
-            if not sign:
-                self.cancel('Сначала укажи направление')
-                return
-            small = op.startswith('nudge')
-            delta = sign * (112 if small else 52 if op == 'more' else 36)
-            if not self._send('scroll', delta, valid):
-                return
-            self.direction = sign
-            if not small and not self.released.is_set():
-                self.motion = (delta, clock()+4., clock()+.05)
-        elif op in SETS:
-            if not self._send('set', action, valid):
-                return
-        elif op != 'stop':
-            self.cancel('Команда недоступна')
+            def current():
+                return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
+                        and self.request is request and self.history is history
+                        and self.scene.version == before.version and self.target.focused())
+
+            planner = self.models.planner
+            if planner is None:
+                result = Proposal('unavailable', notice='Модель недоступна')
+            else:
+                with self.models.lock:
+                    if not current():
+                        continue
+                    self.models.busy.set()
+                    try:
+                        result = planner.decide(request.speech, before, history, request.inside,
+                                                current, self.report)
+                    except InterruptedError:
+                        continue
+                    finally:
+                        self.models.busy.clear()
+            # Exact reuse only. A preview must survive the final GigaAM
+            # reading of this clause, including a possible negation.
+            while current() and self.confirmed != request.epoch:
+                self.done.wait(.01)
+            with self.guard:
+                if not current():
+                    continue
+                self.request = None
+                self.status, self.notice = result.op, result.notice
+                if result.op in ('ask', 'absent', 'blocked', 'unavailable', 'wait'):
+                    continue
+                self._send(result, request, before)
+
+    def _send(self, result, request, before):
+        op, arg = result.op, result.target
+        continuous = op in MOTION
+        direction = self.direction if op == 'more' else (-1 if op.endswith('up') else 1)
+        if continuous and (not direction or self.released.is_set()):
+            self.status, self.notice = 'blocked', 'Прокрутка остановлена'
             return
-        self.history = prefix + (action,)
-        self.delivered += 1
+        if len(self.history) >= 10:
+            self.cancel('Предел действий за одно нажатие')
+            return
+        if op == 'select' and arg == before.selected:
+            if result.topic and not request.inside:
+                self.request = Request(request.epoch, request.speech, True)
+            else:
+                self.status, self.notice = 'done', 'Эта вкладка уже открыта'
+            return
+        if op == 'reveal' and any(e.id == arg and e.visible for e in before.elements):
+            self.status, self.notice = 'done', 'Раздел уже виден'
+            return
+        if (op == 'bottom' and before.y == before.max_y) or (op == 'top' and before.y == 0):
+            self.status, self.notice = 'done', 'Уже внизу' if op == 'bottom' else 'Уже вверху'
+            return
+        operation, delta = op, arg or 0
+        if continuous or op in ('nudge-down','nudge-up'):
+            operation, delta = 'scroll', direction * (64 if continuous else 112)
+        elif op not in ('select', 'previous', 'new', 'top', 'bottom', 'reveal'):
+            self.status, self.notice = 'blocked', 'Действие недоступно'
+            return
+
+        def valid():
+            return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
+                    and (not continuous or not self.released.is_set()))
+
+        try:
+            after = self.target.perform(operation, delta, before, valid)
+        except ScopeError:
+            if not valid():
+                return
+            raise
+        self.scene = after
+        if after == before:
+            self.status, self.notice = 'done', 'Дальше некуда'
+            return
+        self.history += (Effect(op, str(arg), after.version),)
         self.report('effect', op)
-        if op == 'stop':
-            self._publish(self.words)
+        if not valid():
+            return
+        self.status, self.notice = 'act', ''
+        if continuous:
+            self.direction = direction
+            self.motion = (request.epoch, clock()+10, clock()+.065)
+            self.report('tick', delta)
+        elif result.topic and not request.inside:
+            self.request = Request(request.epoch, request.speech, True)
 
     def _tick(self):
-        current = self.motion
-        if not current:
-            return
-        delta, until, due = current
-        if clock() < due:
-            return
-        def valid():
-            d = self.draft
-            return (self._valid() and not self.released.is_set() and self.motion is current
-                    and not d.brake and d.steps[:len(self.history)] == self.history and clock() < until)
-        if not valid():
-            self.motion = None
-            return
-        if self._send('scroll', delta, valid) and self.motion is current:
-            self.motion = (delta, until, clock()+.05)
+        with self.guard:
+            if not self.motion:
+                return
+            epoch, until, due = self.motion
+            if clock() < due:
+                return
+
+            def valid():
+                return (self.motion is not None and not self.done.is_set() and not self.cancelled.is_set() and
+                        not self.released.is_set() and epoch == self.epoch and clock() < until)
+
+            if not valid():
+                self.motion = None
+                return
+            before, delta = self.scene, self.direction*26
+            try:
+                self.scene = self.target.perform('scroll', delta, before, valid)
+            except ScopeError:
+                if not valid():
+                    return
+                raise
             self.report('tick', delta)
+            if self.scene == before or not valid():
+                self.motion = None
+            else:
+                self.motion = (epoch, until, clock()+.065)
