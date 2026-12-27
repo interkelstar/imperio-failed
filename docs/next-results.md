@@ -1,10 +1,235 @@
-# Next · Windows trial log, 27 December 2026
+# Next · Windows trial log, 27–28 December 2026
 
 This report covers automated trials on the configured HP. The owner has not tried the new build. All requests, PCM and pages used here are synthetic. No captures of the owner's speech or desktop are included.
 
-## Follow-up to 194bc77
+The [owner trial](next.md) uses the isolated Chrome window only. The latest build supports a limited two-clause interaction during speech and can reveal an answer passage on the supplied pages. Three-second first changes remain typical across the prior browser suites. Correct early selection varies between repetitions. Indirect questions, missing evidence and natural corrections remain open problems. The fast model and cache alternatives tested so far do not support replacing the current decision path. See the [NPU study](next-accel.md).
 
-**38/41 synthetic browser cases passed. Handoff remains blocked by an unexplained native startup crash.** The final two runs reproduced the original three misses, all clarifications with no action. The checks found no wrong route, extra effect or audio fault. First visible changes across 26 successful movements took 1,742–7,264 ms, median 3,074.5 ms. The longest interval includes the spoken correction. Of 29 trials expecting movement, 26 reached the expected state. Twelve more expected no movement. Ten cases ended in clarification, one reported a missing destination without moving and three deliberately disabled the planner. Nineteen other cases reported no supporting section after navigating. Navigation success is not evidence that the question was answered.
+For the detailed [evidence](next-evidence.md), runs 19, 23 and 26 are the first exposures to three independently authored sets on successive frozen runtimes. Runs 31–37 cover the complete series on e928fcf. Runs 38–39 and stress series 9 cover the subsequent observation fix. The early timing condition uses independent UIA observation throughout.
+
+## Runtime 85b7ad1
+
+The last change concerns observation and cancellation. The planner, grammar, recognizer, queue limits and model weights are unchanged from e928fcf. The full 75-case baseline below predates this change. The focused reruns are reported separately.
+
+The final Qt trial was ready after 22,813 ms and passed hold, tap, overlay, release, interruption and child cleanup. The last ordinary Try-Next.cmd run opened the local guide after 17.95 s and exited with its children. The Qt and launcher monitors collected 4,056 and 634 process TCP samples respectively, with no external endpoint, unexpected listener or unrelated loopback connection observed. The Qt Python audit denied no attempts. These are sample counts, with no coverage guarantee for transient connections or UDP.
+
+At 00:54 local time Windows Application Error events for the exact embedded python.exe path since 21:50 showed only the original crash and the two intentional reproductions at the same offset. No Python or FLM helper remained. The one matching temporary Chrome profile directory predated this iteration and was created two seconds before the original crash. It was left untouched.
+
+The session now allows one complete reread of the initial scene on a missing or incomplete UIA strip before any pending operation. The effect lock stays held. A focus or ownership error, an unexpected additional tab, a changed scene, a second failure or a missing strip while a proposal is pending still stops the gesture. The new synthetic diagnostic distinguishes exception type, row count and selection count. No dispatch or postcondition is retried. All 25 session and acquisition tests, four scoring checks and seven startup tests passed.
+
+In the separate fault test a disposable launcher window and real model sessions received synthetic PCM. The test removed results from actual UIA reads, never supplying a successful observation. With one missing initial read the session rechecked the window and made exactly one correct selection, independently observed after 2,898 ms. Two missing reads stopped the gesture. One missing read during generation stopped it without a retry. The two stopped gestures left the original tab and scroll position unchanged.
+
+### Real-time reruns
+
+The full flow suite passed **8/9**. The first five requests all produced only the requested selection followed by the bottom. Four passed the early UIA condition. The caption and UIA columns below are relative to the final voiced sample. Negative means early. The bottom delay has the same origin. All values are milliseconds. These are independent UI clocks, not measurements of pixel presentation.
+
+| Speech | Win32 caption | UIA selection | Bottom |
+| --- | ---: | ---: | ---: |
+| 0 ms | +90 | +168 | 2,012 |
+| 100 ms | −354 | −119 | 1,881 |
+| 200 ms | −267 | −17 | 1,655 |
+| 300 ms | −429 | −398 | 1,930 |
+| Single synthesis | −295 | −233 | 2,033 |
+
+The prohibition prevented movement. The correction without a gap reached only the replacement after 6,192 ms. The library tab appeared in 3,142 ms, with the supporting passage at 5,877 ms. With the answer removed the tab appeared after 3,048 ms and the view stayed at the top. Peak packet age was 297.8 ms.
+
+In five **additional** trials of the same 100 ms splice, only **2/5** passed the early criterion. UIA offsets were +615, +21, −260, +256 and −275 ms. The corresponding caption offsets were −135, −292, −323, −307 and −338 ms. All five reached both requested states with no extra action. Peak age was 244.9 ms. Across the two runs no unforced interruption, missing observation, retry or audio fault occurred. The earlier failure did not recur naturally. The fault injection establishes behavior on a missing read, not the underlying cause of a specific past UIA failure. Consistent in-speech execution remains unproven.
+
+### Stress and cancellation
+
+The focus, immediate replacement and cancellation checks interrupted inference at 2,203 ms in three separate trials. The selected tab and position stayed unchanged. Stress series 9 passed 22/22 ordinary gestures, five rapid cancellations and all three injected fault and recovery pairs. A new press at 2,505 ms revoked a complete request during generation. The original intent result was discarded. Only its replacement moved, reaching 3,370/3,370 px in 2,019 ms after speech. The 17 ordinary movements took 1,684–3,890 ms from the last voiced sample, median 2,023 ms. Model setup took 14,354 ms. See .local/next-stress-1798415408584487100.jsonl.
+
+| Stress series 9 | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Packet age, ms (1,740 packets) | 45.205 | 210.361 | 325.127 |
+| Queue depth, packets | 2 | 6 | 8 |
+| GigaAM compute, ms | 1.841 | 237.863 | 345.310 |
+| IPC overhead, ms | 0.266 | 0.503 | 2.692 |
+| Worker lock wait, ms | 0.004 | 0.009 | 0.221 |
+
+## Runtime e928fcf
+
+The complete browser series passed **65/75**. This includes regression fixtures, paired negative controls and timed trials. All seven files had the same runtime and harness hashes. No wrong route, extra action, inconclusive observation or audio fault was recorded. Of the ten failures, seven ended in clarification, two met their navigation goals too late for the early criterion and one ended on a UIA error before recognition. The UIA recovery change was made after these measurements.
+
+| Suite | Passed | What failed |
+| --- | ---: | --- |
+| Replay | 32/33 | Indirect hot water question |
+| Transfer | 8/8 | None |
+| Guides | 3/3 | None |
+| Flow | 7/9 | Late at zero added gap, interrupted observation at 100 ms |
+| Fresh | 3/5 | Similar competing titles and a late first change at 160 ms |
+| Field | 5/7 | Print quantity pair |
+| Novel | 7/10 | Altered verb and collection date pair |
+
+Across suites, 29/32 navigation-only tasks, 2/2 heading tasks, 6/8 exact passage tasks, 3/5 missing-answer controls and 5/8 timed chains passed. The missing-answer controls require reaching the correct source before withholding a reveal. All four model-off trials remained still and reported unavailability. Peak packet age was 418.3 ms. Fourteen stale results were discarded. Over 47 successful changes the median first delay was 3,130 ms from the end of the first spoken part. This mixed interval is sensitive to corrections and multipart speech.
+
+Two boundary conditions were reproduced outside the browser runs. Releasing during postcondition verification left the first operation in history but its status at wait. The dispatcher could lose a valid continuation. The new code checks eligibility immediately before dispatch, then records an already verified one-shot even if release arrived in between. The second clause still requires final speech and a verified first operation. A correction during the same interval preserves the recorded effect and blocks the continuation. The second condition involved a blocked speech child at exit. See the [startup report](next-startup.md). All 20 session tests and four scoring controls passed.
+
+### Lifetime, recovery and interruption
+
+The last ordinary launcher opened the first guide in 25.36 seconds. The Qt run reached readiness in 22,313 ms. Both exited with their children. The Qt run verified synthetic hold, tap, release, cancellation, overlay, the animal travel section and the document boundary. The 865 launcher and 4,050 Qt process observations showed no unexpected TCP endpoint, unrelated listener or other loopback service. There were no rejected Python attempts in the Qt run. This is sampled evidence only. The launch times varied considerably across runs.
+
+Seven startup and lifetime checks and five UI checks passed. The browser interruption suite passed all seven tests. Cancellation at 2,156 ms, replacement at 2,203 ms and focus loss at 2,234 ms during inference did not produce late actions. Negative and quoted requests stayed still. With 1,180 ms of synthetic voice the first verified sustained move occurred at 2,235 ms and the first independent change at 2,547 ms. Release at 3,047 ms left the document at 194 px. In a separate run programmatic braking at 2,797 ms left it at 168 px. A title sample can lag an already dispatched change.
+
+Stress series 8 passed 22/22 ordinary activations, five rapid cancellations and three fault/recovery pairs. An injected overflow, a stale packet and device loss each ended the affected gesture. Each next request succeeded. A new press at 2,552 ms replaced a complete request while inference was busy. The obsolete answer was discarded. Only the replacement moved, reaching the bottom 2,113 ms after speech. No unexplained interruption was observed. The 17 ordinary movements took 1,739–3,797 ms from the last voiced sample, median 2,012 ms. Model setup took 17,690 ms. See .local/next-stress-1798414303277994900.jsonl.
+
+| Stress series 8 | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Packet age, ms (1,740 packets) | 44.906 | 207.723 | 368.579 |
+| Queue depth, packets | 2 | 6 | 8 |
+| GigaAM compute, ms | 1.799 | 237.388 | 341.464 |
+| IPC overhead, ms | 0.256 | 0.490 | 1.949 |
+| Worker lock wait, ms | 0.004 | 0.009 | 0.092 |
+
+### Replay
+
+The original browser replay passed 32/33. The hot water question still led to clarification. No wrong destination, extra action, inconclusive observation or audio fault occurred. Peak packet age was 362.6 ms and eight stale decisions were discarded. The 23 successful first changes ranged from 1,630 to 7,202 ms, median 3,054 ms. For the 20 single-part changes the median was 3,042 ms.
+
+The two-tab request took 1,630 ms. The boundary request reached 4,209/4,209 px after 2,004 ms. Repeating it had no further effect. The library tab appeared in 3,404 ms and the heading in 6,169 ms. The negative control switched in 3,310 ms and stayed at the top. With the long 2,600 ms pause the first tab appeared 1,873 ms after the first part and the corrected tab 2,970 ms after the last voiced sample. With a 140 ms gap only the corrected destination appeared, after 3,212 ms. The long pause is a regression fixture.
+
+The transfer set returned to 8/8. The baggage question reached its intended source in 4,572 ms. The two regression sets together passed 40/41, with no incorrect routes, extra effects or audio faults. Peak packet age was 418.3 ms. The median for 28 successful first changes was 3,100.5 ms, compared with the historical 3,074.5 ms on 26 changes. The set of successes changed. General latency has not improved on this measure.
+
+### Questions on the ordinary launcher documents
+
+All three new questions in 60927f3 reached the exact supporting passage in a fresh default browser. Each test required visible UIA text, a matching target ID, the source scene and a positive evidence check. The sessions did not receive expected text or locations. These are known pages with newly authored questions. The earlier train heading test alone would not meet this criterion. Delays below start at the last voiced sample. The oldest audio packet was 329.4 ms.
+
+| Information sought | First visible tab change | Verified passage | Final position |
+| --- | ---: | ---: | ---: |
+| Where the excursion goes on an overcast day | Already on the source | 4,486 ms | 3,370 px |
+| Restaurant closing time on the train | 3,087 ms | 6,477 ms | 2,799 px |
+| Location of the bicycle compartment | 3,230 ms | 6,683 ms | 2,278 px |
+
+The recognizer distorted one word of the restaurant question. The correct answer was visible despite that error. The owner still needs to read the passage. No answer is spoken or independently verified against an external source.
+
+### Short pauses and the initial observation failure
+
+Flow passed 7/9. In the zero-gap case both actions occurred, but the caption was 12 ms late and UIA was 74 ms late. UIA observed early changes at 200 and 300 ms and in a single synthesis. The last of these led the speech endpoint by 295 ms. The correction reached only its replacement after 6,395 ms. The library question reached its passage in 5,799 ms. The paired negative stopped at the top after switching. The oldest packet in the suite was 246.0 ms.
+
+At 100 ms the session stopped 297 ms after activation. The observer reported ScopeError with “Tab strip not ready”. It had received only seven audio packets with maximum age 0.18 ms. No transcript, draft, decision or operation was published. The independent readings before and after the failure showed the same selected tab, tab count and scroll position. This was an ordinary-load interruption at UIA acquisition. The old diagnostic merged native read errors, missing rows and temporarily inconsistent selection. It cannot establish which underlying condition occurred.
+
+## Runtime e21ea0c
+
+The final runtime defers speculative work on a prepositional complement until more context, a boundary or quiet. It applies the existing semantic eligibility test before including current-page prose in the source prompt. No tab or heading is removed. When Qwen and E5 support the same source, a unique complete title in the spoken request can corroborate that choice despite weak MiniLM similarity. Neither a word match nor an inflection can create a candidate. The same two matrices prepared during recognition are reused when checking a short topic.
+
+The ordinary Try-Next.cmd launcher opened the local page in 18.75 s. A fresh Qt process reached readiness in 20,156 ms. The latter selected the train guide, exposed the requested heading at 3,241/3,633 px, returned to the first guide and reached 3,370/3,370 px. The synthetic hold, tap, overlay, release and Esc checks passed. Both processes exited with their children. The 687 launcher and 4,147 Qt process observations showed no unexpected TCP activity. The Qt audit denied no Python request. Sampling does not exclude short connections or UDP. There were 18 passing session tests and four passing negative and positive scoring controls.
+
+### First exposure on e21ea0c
+
+The five newly written cases in 6219b46 passed **3/5**. All prompts, layouts and requests were new. The pottery domain had appeared in the earlier collection question. This time the question asked about processing time. GigaAM rendered one noun as the English word “object” on both recordings. With the duration present the tab appeared after 1,910 ms and the exact passage after 4,645 ms. With only a description of the oven the same tab appeared after 1,754 ms and the view remained at the top. An ambiguous boat rental request led to clarification. Peak packet age was 228.7 ms.
+
+The two failures were different. Both encoders preferred the requested explanation of a natural phenomenon. Qwen selected a similar page on material composition and the ambiguity guard prevented a switch. For a coordinated request with a 160 ms gap both operations were correct. The caption changed at 3,516 ms and the last voiced sample was at 3,740 ms. UIA first recorded the selection at 3,812 ms. The early criterion failed by 72 ms. The bottom was visible 1,932 ms after speech.
+
+### Previously exposed cases on e21ea0c
+
+The mineral collection chain had no added pause. Its first draft was the complete clause at 1,890 ms. The boundary was confirmed at 2,765 ms and the single intent result arrived at 3,078 ms. The caption changed at 3,203 ms and UIA recorded selection at 3,531 ms. This was 937 ms earlier than the previous trial and only 49 ms before the utterance ended. The bottom became visible 2,357 ms after speech. This comparison illustrates the cost of speculative work on a fragment. It does not establish a repeatable timing margin.
+
+Field passed 5/7 with a maximum packet age of 270.5 ms. Only the replacement tab appeared in the correction trial, 4,820 ms after the end of the corrected request. The two print quantity trials remained misses. After filtering the irrelevant paragraph Qwen preferred the meeting room label. E5 still preferred the explicit source. A title mention cannot override this disagreement. Both cases stopped without movement.
+
+Novel passed 7/10 with a maximum packet age of 235.9 ms. The question about a deposit now reached the instrument rental page in 2,900 ms and the exact passage in 6,041 ms. The collection date after firing was still missed with both documents. The altered verb still led to clarification. On the polite ordinal chain with no added gap the first selection appeared 722 ms before the utterance ended. The bottom followed 2,262 ms after speech.
+
+Flow passed 7/9. All five chains reached the required positions. UIA saw selection before speech ended at 100, 200 and 300 ms. It was 215 ms late at zero gap and 33 ms late on a single synthesis. The captions led the last voiced samples by 113 and 311 ms respectively. The unpaused correction showed only its replacement but took 6,411 ms. The library question reached its paragraph in 5,846 ms. Its negative control stopped correctly. Peak age was 243.4 ms.
+
+Transfer passed 7/8. Reusing the prepared MiniLM title vectors for a second, reformulated query changed a decision on the baggage question. With identical recognized speech, Qwen label and topic, the similarity for the requested source fell from 0.479 to 0.453. Its competitor rose from 0.456 to 0.466. E5 gave identical scores to three decimal places. The guard stopped the action. The quantized encoder is sensitive to batch composition. The next revision restored joint encoding of the topic and titles for that check, retaining prepared E5 vectors. This was an unsuccessful optimization.
+
+## Runtime b3e034f
+
+This revision uses grammatical cues to defer speculative calls on fragments, flag ordinals to the intent model and selectively check the requested activity when both encoders favor a single tab. The last check can only veto an existing selection. The destination prompt on a page with prose now distinguishes the most likely source from a passage that already answers the question. No operation, sample route or named subject was added. The 560 ms speech endpoint, 850 ms packet-age limit and one native generation at a time remain.
+
+The host reached readiness in 19,203 ms in a fresh Qt process. The isolated window showed the animal travel section at 3,241/3,633 px, returned to the first guide and reached 3,370/3,370 px. The synthetic hold, tap, overlay, release and interruption during inference passed. The old native dependency stayed unloaded. The three children exited. The network monitor recorded 4,052 process observations with no external TCP endpoint, unexpected listener, unrelated loopback connection or rejected Python attempt. This does not cover UDP or every brief connection. All 15 session tests, four scoring controls, six lifetime tests and five UI checks passed.
+
+### Replay of novel
+
+The original 5/10 rose to **6/10** with four misses and no wrong or extra actions. Both layouts of the clothes workshop still worked. With the misrecognized verb the new activity check vetoed the shop. The correct workshop was still missed. The ordinal and following movement worked without a pause. The selection was visible to UIA at 4,531 ms from activation, 769 ms before the utterance ended. The bottom appeared 2,293 ms after speech. The three content cases still missed. For the kiln and instrument questions Qwen preferred the general current title. A second check rejected these suggestions. The instrument topic rewrite was unrelated to the question. Peak packet age was 258.7 ms.
+
+### Independent first exposure after b3e034f
+
+The seven cases in 88b48f7 passed **4/7** on first exposure. There were no wrong destinations, extra actions or audio faults. Peak packet age was 336.3 ms.
+
+| Request group | Observed outcome |
+| --- | --- |
+| Print quantity and the missing fact | Both missed. Qwen selected the printing office and E5 ranked it first. MiniLM gave it 0.277. The topic rewrite lost the named source, both encoders preferred another title and the planner asked for clarification. |
+| Transformation of a caterpillar | Both the unfamiliar label and the reworded, reordered alternative with a competing butterfly page worked. UIA delays were 3,013 and 3,295 ms. No answer was established. |
+| Two tournaments | Correct clarification with no movement. |
+| Mineral collection, zero added gap | Both effects occurred in order. The early condition failed. A fragment that parsed as a noun occupied the generation slot at 1,515 ms. The full request arrived at 1,812 ms. The obsolete answer returned at 2,703 ms. UIA saw selection at 4,468 ms, 888 ms after speech. |
+| Correction at 240 ms | Only the replacement tab appeared, 4,413 ms after the end of the corrected request. The scope and destination checks each took more than one second. |
+
+### Repeat timing on b3e034f
+
+The flow suite passed 7/9, with no route changes beyond the expected sequence. All five chains reached the bottom. Only the 100, 200 and 300 ms splices met the UIA timing criterion. At zero gap the caption changed at 3,532 ms, before the 3,660 ms endpoint, but the first UIA observation came at 4,266 ms. In one continuous synthesis the caption changed at 3,890 ms and UIA at 4,500 ms, around a 4,170 ms endpoint. The prohibition blocked both actions. A spoken correction without a pause showed only the new destination after 6,020 ms. The library tab appeared in 3,033 ms and the passage in 5,705 ms. The negative control stopped at the top after switching. The oldest packet was 538.1 ms. The 850 ms budget was unchanged.
+
+All 8/8 transfer tests passed again. The five successful movements took 2,065–4,729 ms, median 3,083 ms. The short heading was independently visible at 5,518 ms. There was one stale result and no audio fault. Peak audio age was 455.8 ms.
+
+## Runtime 2ea1a27
+
+The browser and model tests run sequentially on the configured Windows laptop. The runtime was committed before the independent requests in c89b9e3. These checks cover one synthetic Russian voice, two built-in guides and randomized local pages in isolated Chrome. No physical input trial has been performed.
+
+### Startup and service lifetime
+
+Two isolated processes reproduced the same access violation in CPython's cyclic collector at python312.dll+0x8bc47. Concurrent collection and import of win32ui sufficed in a process without Qt, models, audio, browser or COM. The [native investigation](next-startup.md) explains the evidence and its limits. Next now uses a small dedicated UIA client without that dependency. The host drains cancelled sessions, shuts down COM on the owning threads and closes the three private process jobs. Alpha and system protection policies are unchanged.
+
+The original path reached Qt readiness in 19,032 ms in a diagnostic rerun. The first revised Qt run reached readiness in 11,265 ms. It verified the animal travel section, the return tab, the end of the document and cancellation during inference. It also checked that win32ui was absent and all direct children exited. The network monitor sampled 4,047 process observations with no external TCP endpoint, unexpected listener, unrelated loopback connection or rejected Python attempt. This sampling does not exclude UDP or brief connections. Different cache states and load make these startup times unsuitable for a speed claim.
+
+### Interaction and recovery
+
+Stress series 7 used the normal motion optimization, tap and hold activation and one uninterrupted browser lifetime. All 22 ordinary activations achieved the expected state. Seventeen visible movements took 1,784–3,938 ms from the last voiced sample, median 2,114 ms. The previous series had a median of 2,065 ms. There is no demonstrated gain on this workload. Five rapid cancellations left the window still. Injected overflow, stale audio and device loss each stopped that gesture. The next request succeeded in all three cases. A new press at 2,512 ms replaced a complete tab request during inference. The old reply was discarded. Only the replacement moved, reaching the bottom 1,990 ms after speech.
+
+| Stress series 7 | Median | p95 | Maximum |
+| --- | --- | --- | --- |
+| Packet age, ms (1,740 packets) | 45.076 | 205.997 | 330.092 |
+| Queue depth, packets | 2 | 6 | 8 |
+| GigaAM compute, ms | 1.782 | 239.170 | 319.919 |
+| IPC overhead, ms | 0.251 | 0.494 | 2.855 |
+| Worker lock wait, ms | 0.004 | 0.009 | 0.097 |
+
+Model preparation in that fresh process took 13,057 ms. The 850 ms packet-age and 30-packet limits are unchanged. Timings are synthetic and include ordinary, recovery and replacement gestures. See .local/next-stress-1798411839306064000.jsonl.
+
+The separate interruption suite passed 7/7. Cancellation, immediate replacement and loss of focus during inference left the original tab and scroll position unchanged. The late decisions were discarded. Negative and quoted requests caused no movement. On the 1,180 ms continuous-scroll stimulus the first verified move occurred at 2,109 ms from activation. The independent reading changed at 2,343 ms. Release at 3,046 ms left the document at 220 px. Programmatic braking in a separate run left it at 168 px. The title can update after braking.
+
+### Development findings before freeze
+
+- An initial seven-case development subset passed all state checks. One section took 7,741 ms. Starting generation on a trailing fragment had occupied the only FLM slot until a stale result came back. Source files changed during this diagnostic run. The ordinary runtime now distinguishes quiet audio already processed by the decoder from packets waiting in the input queue.
+- On the first continuous suite only 4/9 passed. The two operations happened in order at all four trimmed gaps but all four first changes came too late. One continuous synthesis ended with no action. The trace showed an incomplete syllable recognized as a veto and an incomplete noun treated as ready for inference. The grammar check now looks for a direct object or adverb and local agreement. A partial veto still freezes work. A previously verified prefix cannot be replayed.
+- The second development run passed 7/9. UIA saw the first transition before the end of the utterance at 100 and 300 ms and in the single synthesis. Both 0 and 200 ms missed that timing condition despite reaching the correct final state. A content trial exposed the expected paragraph in 6,189 ms. Removing the fact kept the view at the top after the switch. On the earlier transfer set, 7/8 passed. A question reached the right tab but missed a short section label despite agreement between the two encoders and a correct contextual choice. A clear margin from both models can now admit a terse label to separate verification. The final runs below use the frozen code.
+- The [NPU timing study](next-accel.md) found no reusable tokens in 30 cache-enabled classification calls. A separate exact-prefix control reused 161 of 162 tokens but still took 1,092–1,141 ms per call. Prefix snapshots also retained dynamic input. The shipping FLM arguments leave them disabled. E5 and MiniLM still run on CPU. Screen vectors are prepared during recognition. No zero-shot command classifier based on embedding similarity alone was enabled. In a separate synthetic comparison both encoders ranked new-tab creation first for a request to switch to a different tab.
+
+### Frozen continuous trials
+
+**8/9 passed in the flow suite.** Five coordinated requests produced exactly one tab change followed by exactly one jump to the bottom. The early timing condition passed in four. The four spliced requests have a first voiced endpoint at 1,700 ms. Piper padding on both sides of each join was removed using 10 ms RMS blocks. The last row uses a single synthesizer call, with no added gap. All columns except the last are milliseconds from activation. The draft is speculative. Sealing means the recognizer has heard a second imperative with a following token. The last column measures the delay from the final voiced sample to the independently observed bottom.
+
+| Speech | First draft | Sealed | Win32 caption | UIA selection | Last voice | Bottom delay |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 ms | 2,234 | 3,078 | 3,562 | 3,890 | 3,660 | 1,902 |
+| 100 ms | 2,204 | 3,079 | 3,422 | 3,610 | 3,760 | 1,803 |
+| 200 ms | 2,203 | 3,422 | 3,500 | 3,547 | 3,860 | 2,546 |
+| 300 ms | 2,172 | 3,422 | 3,547 | 3,844 | 3,960 | 1,915 |
+| Single synthesis | 2,500 | 3,781 | 3,875 | 3,938 | 4,170 | 2,565 |
+
+With no inserted pause the Win32 title changed 98 ms before voice ended. UIA first recorded the selection 230 ms after the end. The stricter UIA check stayed a failure. Neither clock measures pixel presentation. Early selection does not imply the second operation finished during speech.
+
+A prohibition in the continuation moved nothing. With an unpaused spoken correction only the replacement tab appeared, 5,895 ms after the final voiced sample. The four successive speech, scope, destination and topic calls took 1,250, 1,047, 1,156 and 1,407 ms. This was slow. A question about a borrowing period reached the correct tab after 3,189 ms and the exact passage after 5,876 ms. Its paired negative reached the same tab, reported no supporting section and stayed at the top. The highest packet age in these nine trials was 233 ms.
+
+### Independent first exposure after 2ea1a27
+
+The ten cases in c89b9e3 passed **5/10** on first exposure. One incorrect destination and four misses occurred. There were no extra effects or audio faults. Peak packet age was 230 ms. These are first-exposure scores regardless of any later replay.
+
+| Request group | Observed outcome |
+| --- | --- |
+| Alterations, then reordered tabs | Both passes. The requested workshop appeared in position 2 and then 3, after 3,318 and 3,381 ms. The two pages offered no further evidence. |
+| Renamed workshop and a competing shop | Wrong. The recognizer changed «подшить» to «почить». Both encoders favored the shop by a wide margin. It appeared after 2,317 ms. No relevant section was found. |
+| Two competing work schedules | Asked for clarification and remained still. |
+| Unrelated tabs and disabled planner | Both remained still, with absence and explicit unavailability respectively. |
+| Collection after firing, then the fact removed | Both missed. The destination model selected no topic in the presence of unrelated text on the current page. Neither trial reached the pottery page. Even the negative control required a verified transition before checking the missing fact. |
+| Deposit for an instrument | Missed. The model chose no destination despite the relevant rental tab. The target paragraph stayed out of view. |
+| Two coordinated requests without a pause | Missed. The complete prefix contained an ordinal, but Qwen proposed the unspecified other tab. With three tabs the executor withheld both steps. |
+
+### Replay and transfer on 2ea1a27
+
+The original 33 and eight later transfer trials now passed 32/33 and 8/8. This is a regression comparison on known cases. The indirect request about hot water still led to clarification. Across these 41 trials there were no wrong destinations, extra actions, audio faults or incomplete observations. The maximum packet age was 436.1 ms. Seventeen stale model responses were discarded. The 28 correct first movements took 1,739–7,076 ms, median 3,003 ms. In the 25 single-part successes the median was 3,000 ms. The library tab appeared in 3,997 ms and its requested heading in 7,044 ms. With the heading absent the tab appeared in 4,169 ms and the view remained at the top. In transfer the swimming page appeared in 2,908 ms and the age heading in 5,705 ms. Neither heading test required an exact paragraph.
+
+The ordinary Try-Next.cmd launcher opened the local page in 18.77 s. The host and children exited after closing the temporary browser. The process monitor recorded 656 TCP samples without unexpected network activity. A further Qt trial reached readiness in 18,688 ms and passed the section, tab, bottom, interruption and child cleanup checks. There were 3,813 TCP samples with no unexpected activity.
+
+## Historical follow-up to 194bc77
+
+**38/41 synthetic browser cases passed. At this point the unresolved native crash blocked handoff.** The final two runs reproduced the original three misses, all clarifications with no action. The checks found no wrong route, extra effect or audio fault. First visible changes across 26 successful movements took 1,742–7,264 ms, median 3,074.5 ms. The longest interval includes the spoken correction. Of 29 trials expecting movement, 26 reached the expected state. Twelve more expected no movement. Ten cases ended in clarification, one reported a missing destination without moving and three deliberately disabled the planner. Nineteen other cases reported no supporting section after navigating. Navigation success is not evidence that the question was answered.
 
 | Final browser runs | Pass | Miss | Wrong route | Extra | Ask | Absent or unavailable | Audio faults | Peak packet age, ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
