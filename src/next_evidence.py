@@ -9,7 +9,7 @@ import sys
 
 
 LOCAL = Path(__file__).resolve().parents[1] / '.local'
-SUITES = ('dev', 'holdout', 'blind', 'replay', 'transfer', 'flow', 'novel')
+SUITES = ('dev', 'holdout', 'blind', 'replay', 'transfer', 'flow', 'novel', 'field')
 
 
 def sources():
@@ -71,6 +71,7 @@ def observed(row):
 
 def render(runs):
     summaries, attempts, decisions, options, timings = [], [], [], {}, []
+    chains = []
     versions = []
     for run, (path, data) in enumerate(runs.items(), 1):
         rows = data['attempts']
@@ -99,6 +100,16 @@ def render(runs):
                 timings.append((ref, row.get('first_voiced_end'), row.get('voiced_end'),
                                 row.get('latency_ms'), row['goal_latency_ms'],
                                 row.get('replacement_latency_ms'), row.get('ended')))
+            if row['request']['goal'] == 'chain' and 'voiced_end' in row:
+                def event_time(kind):
+                    return next((t for t, k, _ in row['events'] if k == kind), None)
+                origin = row['first_voiced_end']
+                last = row['voiced_end']
+                first, goal = row.get('latency_ms'), row['goal_latency_ms']
+                gap = row['request']['gap_ms'] if len(row['request']['parts']) > 1 else 'single'
+                chains.append((ref, gap, event_time('draft'), event_time('sealed'),
+                               row.get('first_caption_ms'), origin + first if first is not None else None,
+                               last, origin + goal - last if goal is not None else None))
             number = 0
             for time_ms, event, d in row.get('events', []):
                 if event != 'decision':
@@ -126,6 +137,12 @@ def render(runs):
               'no such change was expected or verified. New runs only.')
         table('Visible timing', ['ID', 'First end', 'Last end', 'First change',
                                  'Requested target', 'Replacement', 'Session end'], timings)
+    if chains:
+        print('\nFor coordinated requests, draft through last voice are absolute milliseconds '
+              'from activation. The final delay is relative to the last voiced sample. '
+              'A caption change cannot substitute for an early UIA observation.')
+        table('Continuous speech', ['ID', 'Gap', 'First draft', 'Sealed', 'Win32 title',
+                                    'UIA change', 'Last voice', 'Bottom delay'], chains)
     table('Decisions', ['ID', 'At', 'Stage', 'Recognized speech', 'Set', 'Choice',
                         'Status', 'Inference'], decisions)
     table('Options in model order', ['Set', 'Options'],
