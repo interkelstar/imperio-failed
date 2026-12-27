@@ -3,10 +3,12 @@ import unittest
 import subprocess
 import sys
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import psutil
 
 from next_core import ENDPOINT, PREVIEW, Session
+from next_browser import ScopeError, StripUnavailable
 from next_clause import Clauses
 from next_plan import Proposal, relevant
 from next_relevance import clear_winner
@@ -218,6 +220,47 @@ class SpeechBoundary(unittest.TestCase):
                        'найди сведения о деревьях и растениях в лесу',
                        'напиши переключись на другую вкладку и покажи конец страницы'):
             self.assertIsNone(self.grammar.split(phrase.split(), True), phrase)
+
+
+class Acquisition(unittest.TestCase):
+    def setUp(self):
+        self.target = Mock()
+        self.target.focused.return_value = True
+        self.session = Session(self.target, None)
+        self.addCleanup(self.session.cancel)
+        self.target.observe.side_effect = [StripUnavailable(), 'fresh', StripUnavailable()]
+
+    def test_only_one_complete_reread(self):
+        self.assertEqual(self.session._read_scene(), 'fresh')
+        with self.assertRaises(StripUnavailable):
+            self.session._read_scene()
+        self.assertEqual(self.target.observe.call_count, 3)
+
+    def test_missing_strip_with_pending_inference_cancels(self):
+        self.session.request = object()
+        self.session._observe()
+        self.assertTrue(self.session.cancelled.is_set())
+        self.assertIsNone(self.session.request)
+        self.assertEqual(self.target.observe.call_count, 1)
+
+    def test_focus_loss_stops_before_second_read(self):
+        self.target.focused.side_effect = [True, False]
+        self.session._observe()
+        self.assertTrue(self.session.cancelled.is_set())
+        self.assertEqual(self.target.observe.call_count, 1)
+
+    def test_retry_cannot_adopt_changed_scene(self):
+        self.session.scene = SimpleNamespace(version='one')
+        self.target.observe.side_effect = [StripUnavailable(), SimpleNamespace(version='two')]
+        self.session._observe()
+        self.assertTrue(self.session.cancelled.is_set())
+        self.assertEqual(self.session.scene.version, 'one')
+
+    def test_other_scope_error_never_retries(self):
+        self.target.observe.side_effect = ScopeError()
+        self.session._observe()
+        self.assertEqual(self.target.observe.call_count, 1)
+        self.assertTrue(self.session.cancelled.is_set())
 
 
 class Ranking(unittest.TestCase):

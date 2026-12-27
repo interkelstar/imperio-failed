@@ -61,7 +61,7 @@ def trial(browser, models, request):
 
     def report(event, detail):
         if event in ('decision', 'relevance', 'retrieval', 'effect', 'audio_fault', 'error',
-                     'draft', 'sealed', 'speech'):
+                     'draft', 'sealed', 'speech', 'strip_retry'):
             events.append((ms(), event, detail))
         if event == 'decoder':
             for name in ('lock_ms','ipc_ms','giga_ms'):

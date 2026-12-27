@@ -63,6 +63,10 @@ class ScopeError(RuntimeError):
     """The browser state no longer authorizes the operation."""
 
 
+class StripUnavailable(ScopeError):
+    """UIA could not supply a complete tab strip for this observation."""
+
+
 class _Pipe:
     """One serialized CDP client. Never advertise or accept a debugging socket."""
 
@@ -266,10 +270,12 @@ def _strip(hwnd, pid, initial=None):
         if not hasattr(_strip_context, 'view'):
             _strip_context.view = View(hwnd)
         return _read_strip(hwnd, pid, initial, _strip_context.view)
-    except Exception:
+    except ScopeError:
+        return 'scope'
+    except Exception as exc:
         # A Future holding a worker exception can otherwise release COM
         # pointers on another thread, possibly after CoUninitialize.
-        return None
+        return type(exc).__name__
 
 
 def _read_strip(hwnd, pid, initial, view=None):
@@ -417,8 +423,17 @@ class Browser:
 
     def _ordered(self, selected, labels):
         strip = self._strip_worker.submit(_strip, self.hwnd, self.pid).result(timeout=2.)
-        if not strip or len(strip) != len(labels) or sum(chosen for _, chosen, _ in strip) != 1:
-            raise ScopeError('Tab strip not ready')
+        if strip == 'scope' or not self.focused():
+            raise ScopeError('Strip owner or focus changed')
+        if isinstance(strip, str):
+            raise StripUnavailable('UIA read failed: '+strip)
+        if strip is None:
+            raise StripUnavailable('UIA returned no strip')
+        if len(strip) > len(labels):
+            raise ScopeError('Unexpected accessible tabs')
+        selected_count = sum(chosen for _, chosen, _ in strip)
+        if len(strip) != len(labels) or selected_count != 1:
+            raise StripUnavailable(f'UIA tabs {len(strip)}/{len(labels)}, selected {selected_count}')
         # A renderer can report a tab switch slightly before Chrome updates
         # the accessible strip. Never bind its new ID to the old selected row.
         identity, _, caption = next(row for row in strip if row[1])

@@ -7,7 +7,7 @@ from threading import Event, Lock, Thread
 from time import monotonic as clock
 
 from next_audio import Ingress
-from next_browser import ScopeError
+from next_browser import ScopeError, StripUnavailable
 from next_clause import Clauses
 from next_giga import Worker
 from next_intent import CANCEL, REVISE, STOP, ROLL, DIRECTION, tokens
@@ -87,6 +87,7 @@ class Session:
         self.head = self.tail = None
         self.head_state = ''
         self.index = None
+        self._strip_retried = False
 
     def begin(self):
         self.until = clock()+120
@@ -168,10 +169,34 @@ class Session:
             elif not self.released.is_set() and clock()-self.last_frame > 2.5:
                 self.frames.fail('device')
 
+    def _read_scene(self):
+        try:
+            return self.target.observe()
+        except StripUnavailable as exc:
+            # Only during acquisition, never on a dispatch or postcondition.
+            if (self._strip_retried or self.history or self.request or self.head or self.confirmed
+                    or self.motion or self.released.is_set() or not self.target.focused()):
+                raise
+            self._strip_retried = True
+            self.report('strip_retry', str(exc))
+        if self.done.wait(.04):
+            raise InterruptedError
+        if not self.target.focused():
+            raise ScopeError('Focus changed during acquisition')
+        return self.target.observe()
+
     def _observe(self):
         while not self.done.is_set():
             with self.guard:
-                new = self.target.observe()
+                try:
+                    new = self._read_scene()
+                except ScopeError as exc:
+                    # Invalidate outstanding proposals before releasing the
+                    # same lock the executor needs to enter dispatch.
+                    if not self.done.is_set():
+                        self.report('error', ('_observe', type(exc).__name__, str(exc)))
+                        self.cancel('Не удалось проверить действие')
+                    return
                 if self.scene is not None and new.version != self.scene.version:
                     self.cancel('Содержимое окна изменилось')
                     return
