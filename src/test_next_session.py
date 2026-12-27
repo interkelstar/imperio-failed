@@ -8,7 +8,7 @@ import psutil
 
 from next_core import ENDPOINT, PREVIEW, Session
 from next_clause import Clauses
-from next_plan import relevant
+from next_plan import Proposal, relevant
 from next_relevance import clear_winner
 
 
@@ -149,6 +149,54 @@ class SpeechBoundary(unittest.TestCase):
         self.assertNotEqual(s.confirmed, s.epoch)
         s._reading(s.epoch, head+' и покажи начало', False)
         self.assertEqual(s.confirmed, s.epoch)
+
+    def test_release_during_verified_operation_keeps_exact_continuation(self):
+        s = self.session
+        words = 'перейди на другую вкладку и прокрути страницу'
+        s._reading(s.epoch, words, False)
+        first = s.head
+        self.assertIsNotNone(first)
+        before = SimpleNamespace(selected='a', version='one')
+        after = SimpleNamespace(selected='b', version='two')
+
+        def finish(op, arg, snapshot, valid):
+            self.assertTrue(valid())
+            s.release()
+            self.assertFalse(valid())  # No new dispatch while flushing.
+            return after
+
+        s.target = SimpleNamespace(perform=finish)
+        s._send(Proposal('select', 'b'), first, before)
+        self.assertEqual(s.status, 'act')
+        self.assertEqual(len(s.history), 1)
+        self.assertIsNone(s.tail)
+        self.assertFalse(s.final.is_set())
+        s._complete(first)
+        self.assertIsNone(s.request)
+        s._reading(s.epoch, words+' в самый низ', True)
+        self.assertEqual(s.request.speech, 'прокрути страницу в самый низ')
+        self.assertIs(s.scene, after)
+
+    def test_revocation_during_verification_cannot_start_continuation(self):
+        s = self.session
+        words = 'перейди на другую вкладку и прокрути страницу'
+        s._reading(s.epoch, words, False)
+        first = s.head
+        before = SimpleNamespace(selected='a', version='one')
+
+        def finish(op, arg, snapshot, valid):
+            self.assertTrue(valid())
+            s._reading(s.epoch, words+' нет', False)
+            self.assertFalse(valid())
+            return SimpleNamespace(selected='b', version='two')
+
+        s.target = SimpleNamespace(perform=finish)
+        s._send(Proposal('select', 'b'), first, before)
+        s._complete(first)
+        s._reading(s.epoch, words+' нет', True)
+        self.assertEqual(len(s.history), 1)
+        self.assertEqual(s.status, 'blocked')
+        self.assertIsNone(s.request)
 
     def test_no_tail_without_verified_head(self):
         s = self.session

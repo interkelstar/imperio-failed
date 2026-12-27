@@ -327,9 +327,10 @@ class Planner:
                 raise InterruptedError
             if len(topic) < 3:
                 return ASK
-            # Only the query changed. Reuse the two independently prepared
-            # matrices bound to this exact screen version.
-            fit = page.mini[:len(scene.tabs)] @ self.ranker.encode([topic])[0]
+            # The quantized MiniLM graph is batch-sensitive. Keep the
+            # rewrite and titles in the same batch for this comparison.
+            concepts = self.ranker.encode([topic]+list(scene.titles))
+            fit = concepts[1:] @ concepts[0]
             report('relevance', [round(float(v), 3) for v in fit])
             semantic = page.e5[:len(scene.tabs)] @ self.retrieval.encode(['query: '+topic])[0]
             report('retrieval', [round(float(v), 3) for v in semantic])

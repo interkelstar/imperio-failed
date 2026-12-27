@@ -414,11 +414,14 @@ class Session:
                     self.status, self.notice = result.op, result.notice
                 elif self._send(result, request, before) is False:
                     continue
-                if self.request is request:
-                    self.request = None
-                    if self.head is request:
-                        self.head_state = 'verified' if self.status in ('act', 'done') else 'failed'
-                        self._advance()
+                self._complete(request)
+
+    def _complete(self, request):
+        if self.request is request:
+            self.request = None
+            if self.head is request:
+                self.head_state = 'verified' if self.status in ('act', 'done') else 'failed'
+                self._advance()
 
     def _send(self, result, request, before):
         op, arg = result.op, result.target
@@ -456,11 +459,14 @@ class Session:
             self.status, self.notice = 'blocked', 'Действие недоступно'
             return
 
-        def valid():
+        def current():
             return (not self.cancelled.is_set() and not self.done.is_set() and self.epoch == request.epoch
                     and self.request is request and self.confirmed == request.epoch
-                    and not (self.head is request and self.released.is_set() and not self.final.is_set())
                     and (not continuous or not self.released.is_set()))
+
+        def valid():
+            return (current() and not (self.head is request and self.released.is_set()
+                                       and not self.final.is_set()))
 
         try:
             after = self.target.perform(operation, delta, before, valid)
@@ -474,7 +480,10 @@ class Session:
             return
         self.history += (Effect(op, str(arg), after.version, before.version),)
         self.report('effect', op)
-        if not valid():
+        # Release can race postcondition verification. It blocks starting
+        # the prefix during flush, but cannot erase a verified one-shot.
+        # A correction or cancellation still disqualifies the continuation.
+        if not current():
             return
         self.status, self.notice = 'act', result.notice
         if continuous:
