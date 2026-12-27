@@ -25,7 +25,7 @@ class Models:
             worker = pool.submit(Worker)
             try:
                 self.clauses = Clauses()
-                self.planner = Planner()
+                self.planner = Planner(self.clauses)
             except Exception:
                 worker.result().close()
                 raise
@@ -207,7 +207,8 @@ class Session:
                             self._reading(epoch, text, False, quiet)
                         self.report('speech', self.words)
                     elif (active and epoch == self.epoch and quiet == 320*32
-                          and self.request is None and self.head is None and text):
+                          and self.request is None and self.head is None and text
+                          and self.models.clauses.plausible_end(tokens(text))):
                         # One whole streaming context since the last voiced
                         # packet, even when the CPU trails capture.
                         self._submit(epoch, text, preview=True)
@@ -232,7 +233,7 @@ class Session:
             self.motion = self.request = None
             self.confirmed = 0
         grammar = self.models.clauses
-        settled = min(decoded_quiet, self.quiet) >= PREVIEW
+        settled = min(decoded_quiet, self.quiet) >= PREVIEW and grammar.plausible_end(parts)
         split = grammar.split(parts, final)
         if epoch != self.epoch or self.done.is_set():
             return

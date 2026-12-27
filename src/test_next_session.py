@@ -114,6 +114,21 @@ class SpeechBoundary(unittest.TestCase):
         s._reading(s.epoch, 'где можно почита', False, decoded_quiet=0)
         self.assertIsNone(s.request)
 
+    def test_fragment_waits_for_flush_without_losing_names(self):
+        s = self.session
+        self.assertFalse(self.grammar.complete('покажи карту в'.split()))
+        for _ in range(PREVIEW // 1280):
+            s.feed(bytes(1280))
+        s._reading(s.epoch, 'что посмотреть в', False, decoded_quiet=PREVIEW)
+        self.assertIsNone(s.request)
+        s._reading(s.epoch, 'что посмотреть в хбзтр', True)
+        self.assertEqual(s.request.speech, 'что посмотреть в хбзтр')
+
+    def test_morphology_only_supplies_cues(self):
+        self.assertEqual(self.grammar.features('покажи пятую страницу'), (True, False))
+        self.assertEqual(self.grammar.features('где можно починить часы'), (False, True))
+        self.assertEqual(self.grammar.features('изменения курса'), (False, False))
+
     def test_no_tail_without_verified_head(self):
         s = self.session
         text = 'покажи другую вкладку и перейди в самый конец страницы'
