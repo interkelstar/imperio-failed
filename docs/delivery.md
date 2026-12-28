@@ -26,6 +26,22 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 19:22 local
+
+The [source and page experiments](../bench/engine/foreground.md)
+and [joint speaker and planner study](../bench/batched/coissue.md)
+are complete. No extension of the reader or direct call to a DLL
+in the product. [Destination checks](desktop-safety.md#correcting-one-destination)
+071d38e and c086aff include a revised reverse catalogue, corrections
+after a visible selection and provider freshness. 03dcaf0 waits for
+an observed document and its lagging browser caption to agree.
+411 development tests in 32 programs passed. Verify the last PCM
+replay in .local/independent/arrival21. The outgoing installation
+is 0.2.20. Verify the build against Git before any removal, verify
+the exact outgoing inventory first and check the new installation
+before the reserved first exposure. The existing reservation digest
+is in the 18:42 entry below. No acceptance or owner trial.
+
 ### 18:52 local
 
 The [referent and page tests](../bench/engine/foreground.md) ruled
