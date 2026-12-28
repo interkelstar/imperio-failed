@@ -26,6 +26,17 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 21:12 local
+
+The installed [0.2.23 evaluation](desktop-delivery-results.md#installed-0223)
+failed at 8/20. b720 showed a plausible answer from a different
+source after an exact transcript. The evaluator released resources.
+The paired title study now has exclusive access. Run the separate
+[source discrimination study](../bench/engine/external_source.md)
+after it releases the desktop. Then exercise the deployed system,
+including offline isolation, cross-application effects, model fault
+recovery, regressions, Start and idle lifecycle.
+
 ### 21:07 local
 
 The verified 0.2.23 [upgrade, removal and clean install](installation.md#installed-upgrade-removal-and-clean-install-of-0223)
