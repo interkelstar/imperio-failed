@@ -14,6 +14,8 @@ import threading
 LOCAL = Path(__file__).resolve().parents[1] / '.local'
 ASSETS = LOCAL / 'next-giga'
 SOURCE = 'dc0b2b56e98c55dddcce2ec6400ea8df3958883a700c153a869577bcf4f52db8'
+# Transport failure limit after startup. Audio ingress keeps its own 850 ms budget.
+DESKTOP_EXCHANGE_TIMEOUT = 2.5
 
 
 def load():
@@ -169,6 +171,8 @@ def serve(desktop=False):
 
 
 class Worker:
+    _clock = _monitor = None
+
     def __init__(self, *, cancelled=None, desktop=False):
         from next_child import keep_child_local
 
@@ -201,15 +205,60 @@ class Worker:
                 timer.join()
             if ready != b'ready' or self.proc.poll() is not None:
                 raise RuntimeError('Speech model unavailable')
+            if desktop:
+                self._clock = threading.Condition()
+                self._deadline = None
+                self._timed_out = False
+                monitor = threading.Thread(target=self._watch_exchange, name='Speech exchange', daemon=True)
+                monitor.start()
+                self._monitor = monitor
         except BaseException:
             self.close()
             raise
 
+    def _watch_exchange(self):
+        # Sleep indefinitely between requests. Never acquire the pipe owner's
+        # transport lock, even while terminating an unresponsive reader.
+        with self._clock:
+            while not self.stopping:
+                if self._deadline is None:
+                    self._clock.wait()
+                elif (left := self._deadline - time.monotonic()) > 0:
+                    self._clock.wait(left)
+                else:
+                    self._timed_out = self.stopping = True
+                    self._terminate()
+
+    def _arm(self):
+        with self._clock:
+            if self.stopping or self._deadline is not None:
+                raise RuntimeError('Speech engine unavailable')
+            self._deadline = time.monotonic() + DESKTOP_EXCHANGE_TIMEOUT
+            self._clock.notify()
+
+    def _disarm(self):
+        with self._clock:
+            # The reader can win the scheduling race after the deadline.
+            # Never publish a late reply or let this timer affect a new gesture.
+            if not self.stopping and time.monotonic() >= self._deadline:
+                self._timed_out = self.stopping = True
+                self._terminate()
+            self._deadline = None
+            self._clock.notify()
+            if self._timed_out:
+                raise TimeoutError('Speech worker did not respond')
+
     def exchange(self, size, data=b'', *, lock_ns=0, report=None):
         started = time.perf_counter_ns()
-        self.proc.stdin.write(struct.pack('<i', size) + data)
-        self.proc.stdin.flush()
-        reply = self.proc.stdout.readline(16384)
+        if self._clock is not None:
+            self._arm()
+        try:
+            self.proc.stdin.write(struct.pack('<i', size) + data)
+            self.proc.stdin.flush()
+            reply = self.proc.stdout.readline(16384)
+        finally:
+            if self._clock is not None:
+                self._disarm()
         if not reply.endswith(b'\n'):
             raise RuntimeError('Speech engine stopped')
         response = json.loads(reply)
@@ -249,7 +298,16 @@ class Worker:
 
     def interrupt(self):
         """Unblock pipe I/O without taking the lock held by its reader."""
+        if self._clock is not None:
+            with self._clock:
+                self.stopping = True
+                self._clock.notify()
+                self._terminate()
+            return
         self.stopping = True
+        self._terminate()
+
+    def _terminate(self):
         if self.proc.poll() is None:
             self.proc.terminate()
             self.proc.wait()
@@ -259,6 +317,8 @@ class Worker:
         try:
             self.interrupt()
         finally:
+            if self._monitor is not None:
+                self._monitor.join()
             with self.lock:
                 if self.job is not None:
                     self.job.Close()
