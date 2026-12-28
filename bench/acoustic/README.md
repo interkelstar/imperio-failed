@@ -1,5 +1,40 @@
 # Does the current audio already request a named tab?
 
+## Result
+
+The [implementation](study.py) was committed at b67ad3e before
+[held disclosure](held.py) in 78a71cd. The initial transfer loader
+expected audio for an Orbit follow-up that could not start because
+its prerequisite failed. The trial stopped before training. Commit
+4167c34 skips only such dependent rows. Repeating with --measure
+--single --transfer took 275.77 seconds. Four CPU threads, Torch
+2.16.0+cpu, 1,740 MiB peak process working set. The 72 single clips
+are identical to the [direct NPU comparison](../omni/README.md).
+
+| Held split speech | Pair before end / 12 | Within 300 ms / 12 | False pair / 48 | Premature pair | Persistent pair on repairs / 12 |
+|---|---:|---:|---:|---:|---:|
+| Current chunk, fixed | 12 | 5 | 43 | 9 | 12 |
+| Current chunk, strict | 1 | 0 | 0 | 0 | 0 |
+| GRU, fixed | 9 | 5 | 9 | 1 | 7 |
+| GRU, strict | 6 | 1 | 4 | 0 | 4 |
+
+The strict GRU head ran in 0.224 ms at p95, with 44.51 ms p95
+from packet arrival and 120.45 ms peak queue age on the held split
+clips. Only one positive pair arrived within 300 ms of the designated
+first clause. None did on two distinct growing transcripts in that
+interval. Median first positive delay among six hits 389.4 ms.
+False pairs included two mentions, another action and one unclear
+request. On the single renditions this same head gave 5/12 pairs
+and 4/48 false pairs. The fixed version gave 8/12 and 10/48.
+The strict GRU gave no timely positive in either Link or Orbit,
+with eight broad tab-first cases each. No false pairs there.
+
+The advance condition failed. These votes do not identify a target,
+prove a correction, or address confusion between speakers. There is
+no trained component in the installed app. Local log
+.local/d1-audio/acoustic-full.txt, SHA-256
+C6634B6F7357F6A70F60E6F0463A48AF412DDB83CA735301A81AB5036A44D1F0.
+
 Protocol fixed before receiving evaluation text, 28 December 2026.
 Development only. No desktop, input owner, runtime hooks in the product,
 screen contents, stored PCM, model download or UI operation. Never use a
