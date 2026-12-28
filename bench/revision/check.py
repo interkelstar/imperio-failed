@@ -131,6 +131,22 @@ class Effects(unittest.TestCase):
         self.assertEqual(session.scene.selected.uid, TABS[2].uid)
         self.assertEqual(session.outcome, 'done')
 
+    def test_origin_does_not_move_when_history_rolls_over(self):
+        from desk_ground import Memory, tab_rows
+        memory, current = Memory(), SCENE
+        for n in (1, 2, 1, 2, 1, 2, 1, 2):
+            after = select(TABS[n].uid)
+            memory.remember(current, Order('tab'), Result(after))
+            current = after
+        self.assertNotIn(TABS[0].uid, memory.tabs)
+        rows = tab_rows(current.tabs, memory)
+        self.assertIn('начальная', rows[0][0])
+        self.assertIn('предыдущая', rows[1][0])
+        self.assertNotIn('начальная', rows[1][0])
+        other = replace(current, window=replace(WINDOW, pid=6))
+        memory.remember(current, Order('switch'), Result(other))
+        self.assertEqual(memory.origin, ())
+
     def test_reconcile_positions_against_original_not_shifted_tab(self):
         for chosen, outcome in ((2, 'done'), (1, 'error')):
             session = Session(WINDOW, None, lambda: (None, None))

@@ -19,6 +19,7 @@ class Memory:
     when: float = 0
     target: tuple = ()
     departed: tuple = ()
+    origin: tuple = ()
 
     def remember(self, before, order, result, action=None):
         after = result.scene
@@ -38,8 +39,9 @@ class Memory:
                 self.target = (item.uid, hash((after.surface, item.role, item.name)))
         if before.window != after.window:
             self.previous = before.window
-            self.tabs = ()
+            self.tabs = self.origin = ()
         elif (before.selected and after.selected and before.selected.uid != after.selected.uid):
+            self.origin = self.origin or (self.tabs[0] if self.tabs else before.selected.uid)
             self.tabs = (*self.tabs[-4:], before.selected.uid)
             self.previous = None
         self.window, self.when = after.window, monotonic()
@@ -65,7 +67,7 @@ TAB_KIND = 'existing tab in order, by position, history or topic'
 def tab_rows(tabs, memory):
     def label(t):
         position = ' (active)' if t.selected else ''
-        if memory.tabs and t.uid == memory.tabs[0]:
+        if memory.tabs and t.uid == (memory.origin or memory.tabs[0]):
             position += ' (начальная вкладка сеанса)'
         if memory.tabs and t.uid == memory.tabs[-1]:
             position += ' (предыдущая по истории)'
