@@ -48,6 +48,17 @@ class Documents(unittest.TestCase):
         with self.assertRaises(Changed):
             self.session._document(self.stale, lambda:True, wait=True)
 
+    def test_scroll_retains_document_identity_despite_dynamic_heading(self):
+        starting = change(self.ready, 3, scroll=5.8, view=12., ops=frozenset({'Scroll'}))
+        action = Action('up', starting.documents[0])
+        key = relevant(starting, action)
+        retitled = change(change(starting, 3, name='Updated'), 2, name='Updated')
+        self.assertEqual(key, relevant(retitled, action))
+        for other in (change(starting, 3, uid=(8,)), change(starting, 3, scroll=6.),
+                      change(starting, 3, view=7.), change(starting, 2, uid=(10,)),
+                      change(starting, 3, visible=False)):
+            self.assertNotEqual(key, relevant(other, action))
+
     def test_scope_and_ordering(self):
         for op in ('reveal','inspect'):
             action = Action(op, self.ready.items[4])

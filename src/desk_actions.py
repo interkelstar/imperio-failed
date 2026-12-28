@@ -65,6 +65,18 @@ def guard(valid, window):
         raise InterruptedError
 
 
+SCROLLS = ('down', 'up', 'pageup', 'pagedown', 'bottom', 'top')
+
+
+def viewport(scene, row):
+    """Match the live document by provider identity and viewport, never by title alone."""
+    if (scene.window.browser and row and row.uid and scene.selected and scene.documents
+            and scene.documents[0] == row and row.role == 'Document'):
+        return (scene.window, scene.selected.uid, row.uid, row.box, row.scroll, row.view,
+                row.enabled, row.visible, row.ops, scene.incomplete)
+    return (scene.surface, row)
+
+
 def relevant(scene, action):
     """Fingerprint the actual choice set, without depending on unrelated animations."""
     if action.op in ('reveal', 'inspect') and scene.window.browser:
@@ -86,8 +98,8 @@ def relevant(scene, action):
                 scene.documents[0].uid if scene.documents else None, scene.by_id(action.item.uid))
     if action.op in ('tab', 'new'):
         return scene.surface[:3]
-    if action.op in ('up', 'down', 'bottom', 'top', 'pageup', 'pagedown'):
-        return scene.surface, scene.scrollable
+    if action.op in SCROLLS:
+        return viewport(scene, scene.scrollable)
     return scene.window, scene.title
 
 
@@ -141,7 +153,12 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         raise Changed()
     if action.item:
         item = now.by_id(action.item.uid)
-        if not item or item != action.item or not item.enabled:
+        if not item or not item.enabled:
+            raise Changed()
+        if op in SCROLLS:
+            if viewport(now, item) != viewport(before, action.item):
+                raise Changed()
+        elif item != action.item:
             raise Changed()
     if op == 'new':
         if not win.browser or not now.selected or now.incomplete or now.private:
@@ -160,7 +177,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         send = select.Select
         def observed(s):
             return s.selected and s.selected.uid == item.uid
-    elif op in ('down', 'up', 'bottom', 'top', 'pageup', 'pagedown'):
+    elif op in SCROLLS:
         if not item.visible or now.scrollable != item:
             raise Changed()
         target = scroll_at(item, op)
@@ -237,7 +254,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             raise Changed()
         after = access.snapshot(win)
         if observed(after):
-            if op in ('down', 'up', 'pageup', 'pagedown', 'bottom', 'top') and win.browser:
+            if op in SCROLLS and win.browser:
                 # The accessibility provider may move before the browser
                 # paints and updates the document's caption. Verify the
                 # viewport again after a presentation boundary. Never send
