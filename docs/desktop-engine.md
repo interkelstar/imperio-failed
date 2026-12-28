@@ -1,5 +1,35 @@
 # Desktop inference on the HP laptop
 
+## Prefix and execution timing · 05:24 local
+
+The [distinct prefix study](../bench/revision/distinct.py) changed only the
+names of eight reversible movement tools, moving the spatial difference to
+the beginning of each generated identifier. The same browser context,
+history metadata, GPU, output grammar structure and speech were used.
+
+| Mode | Additional 18 | Ordered 20 | Other 15 | Declines 25 | Median first tool by group (ms) |
+|---|---:|---:|---:|---:|---|
+| Current | 11 | 18 | 11 | 13 | 351, 436, 523, 529 |
+| Distinct start | 13 | 17 | 10 | 13 | 337, 359, 539, 541 |
+
+These are raw speech proposals, including cases with no dispatch permission.
+The second wording lost a follow-up scroll and reversed one scroll direction.
+Its advantage on the first two groups did not transfer to the second two.
+Keep the original browser schema.
+
+On five short tasks, with GigaAM and actual UI Automation running, the
+[profile probe](../bench/revision/profile.py) obtained 4/5 full results with
+no early successes on either backend. A stopped scroll series failed on
+both. Median first visible change relative to the first spoken part was
+about 2.91 seconds on Vulkan and 3.70 seconds on CPU. The system was under
+variable load. The first Vulkan diagnostic mixed clock origins for the
+last-voice field. Discard those offsets. Action latencies come from an
+independent single-origin observer. The CPU diagnostic used a consistent
+clock. The synthetic journals are .local/independent/continuous-1798431362890597900.jsonl
+and continuous-1798431446065107500.jsonl respectively. Separate speech-only
+prefix trials with four and six CPU threads had median first-token times
+of 382 and 431 ms and full durations of 656 and 763 ms. Keep Vulkan first.
+
 ## Shorter tool names · 04:24 local
 
 The [compact serialization trial](../bench/engine/compact.py) retained Gemma E4B

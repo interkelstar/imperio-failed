@@ -55,3 +55,29 @@ The isolated MiniLM and E5 probes used minimum cosine and lead pairs of (0.40, 0
 | E5 then FP32 | 0 | 8 | 2 | 2 |
 
 The compact model plus tokenizer would add 135,702,676 bytes. No files from this experiment enter the application. Preserve open candidate sets and independent checks of actual evidence, especially when answers differ by location, time, direction or negation.
+
+## Generative comparison on the same fixtures
+
+[targets.py](../bench/revision/targets.py) evaluates the installed model family on
+the 36 original episodes in batches with a volatile catalog slot. No action
+could occur. The base comparator used the actual visible-control catalog and
+the step SelectItem with raw labels. The alternatives put the request first and
+asked for the matching number, taking relations and exclusions into account.
+The menu variants add a numbered zero choice. This comparison omits the UI
+roles, layout, current focus, approval and second-stage ambiguity and evidence
+checks. A successful answer is the correct candidate on a positive episode or
+abstention when missing or ambiguous.
+
+| Method | Present / 24 | Absent or ambiguous / 12 | Wrong nonempty / 36 | Median ms |
+|---|---:|---:|---:|---:|
+| Original catalog | 10 | 2 | 24 | 597 |
+| Russian instruction | 17 | 1 | 17 | 746 |
+| Relations and exclusions | 20 | 3 | 12 | 683 |
+| Explicit zero first | 18 | 3 | 12 | 718 |
+| Explicit zero last | 19 | 4 | 11 | 717 |
+
+The strongest two variants both score 23/36, with one fewer wrong selection
+when zero appears last. On ambiguous episodes alone that version abstained
+only once in six. A ranking model's top result does not prove uniqueness,
+support a claim that evidence is present or authorize a click. Keep those
+checks and assess transfer at the actual PCM boundary.
