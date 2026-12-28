@@ -21,6 +21,19 @@ extra action, approval, timeout, fault or incomplete audio.
 Journal .local/independent/continuous-1798473446248403100.jsonl,
 SHA-256 64dead9814fb241fc15fb9f0c8bb2703ea98c58e1e17f7c85d23599b3104517d.
 
+The final source candidate da2ced4 added scroll and history checks.
+It passed 360 tests in 28 programs. On the ten development cases
+it gave the same nine complete successes and one incomplete stop
+and reversal, exit 1. This run showed c01, c02 and c09 before the
+end of speech by 127, 318 and 1,475 ms respectively. Median first
+visible change came 4,273 ms from activation, 2,611 ms after the
+first part and 1,644 ms after speech. Last change 2,455 ms after
+speech. Peak age 154 ms, no incomplete audio, fault, timeout, extra
+effect or scripted consent. The early count has varied even across
+similar runs. It cannot establish transfer to unfamiliar tasks.
+Journal .local/independent/continuous-1798473761575188400.jsonl,
+SHA-256 f806ef2fa8b0b9fd301c3da48ac677df0c919879c5f56c2d02ea361934c8dec2.
+
 ## Development replay after intermediate answer support
 
 At source 00967b9, the 28 test programs passed 350 checks. The

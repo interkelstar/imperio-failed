@@ -26,6 +26,18 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:05 local
+
+The replacement 0.2.18 media are building from da2ced4 in
+.local/delivery/release-wyohv5ci. Source passed 360 checks, a
+[tall document exercise](desktop-safety.md#large-documents-and-cross-gesture-scope)
+and nine of ten [voice regressions](desktop-latency.md#development-replay-for-0218).
+After successful media verification compare all 26 Python files
+with da2ced4 and hash all cabinets again. Audit 0.2.17, upgrade,
+audit the new installation and hand it exclusively to the evaluator.
+Then run the application, regression and lifecycle suite before
+making any acceptance decision.
+
 ### 17:01 local
 
 **Do not install release-tk6qj4yf from 436a65f.** It is the first

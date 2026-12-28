@@ -12,6 +12,16 @@ at UI Automation's cached precision. A relative step below the
 observable resolution is refused. No minimum displacement is added.
 All 24 tests in that module passed after the change.
 
+The [independent Chrome check](../bench/revision/tall.py) in fb3bed9
+uses a disposable 2,000,000 CSS pixel page. The caption reports
+scrollY, document and viewport heights, plus top and bottom element
+geometry independently of UI Automation. On source da2ced4 the
+viewport was 570 pixels. Both directions at 44% and 85% of that
+height stayed within 1.2 pixels of their requests. Both endpoints
+were reached exactly, including from 10.625 and 11.333 pixels away.
+Repetition at the edge did not send anything. All ten checks passed
+and the browser retired. No speech or planner was involved.
+
 Browser selection can precede the arrival of the new document.
 The earlier controller let the next gesture inherit tab history
 whenever the tab still matched even if it had never observed a
