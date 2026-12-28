@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 from threading import Event, Lock, Thread
-from time import perf_counter as clock, time_ns
+from time import perf_counter as clock, sleep, time_ns
 from unittest.mock import patch
 
 import psutil
@@ -66,6 +66,24 @@ def exclusive():
 def status(child):
     code = child.poll()
     return None if code is None else f'{code & 0xffffffff:08X}'
+
+
+def descendants_clear():
+    host = psutil.Process()
+    console = Path(os.environ['SystemRoot'])/'System32/conhost.exe'
+    deadline = clock()+4
+    while children := host.children(recursive=True):
+        for child in children:
+            try:
+                if Path(child.exe()) != console:
+                    return False
+            except psutil.NoSuchProcess:
+                pass
+        left = deadline-clock()
+        if left <= 0:
+            return False
+        sleep(min(.05, left))
+    return True
 
 
 class Trace:
@@ -202,10 +220,11 @@ class Trace:
             self.stop.set()
             t.join()
             codes = {name: status(p) for name, p in self.children}
+            clear = descendants_clear()
             self.log('closed', codes=codes, samples=self.samples, external=self.external,
-                     sample_error=self.error)
+                     sample_error=self.error, descendants_clear=clear)
             if (self.error or not self.samples or self.external or None in codes.values()
-                    or psutil.Process().children(recursive=True)):
+                    or not clear):
                 raise RuntimeError('Incomplete cleanup or endpoint audit')
             check_idle()
 
@@ -236,9 +255,11 @@ def main():
         modes = ['direct', 'resident'] if args.mode == 'both' else [args.mode]
         for i in range(args.attempts):
             for mode in (reversed(modes) if i % 2 else modes):
+                # Share the supervisor's console. CREATE_NO_WINDOW gives the
+                # probe its own conhost which cannot leave before the probe.
                 subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', HERE, mode],
-                               check=True, timeout=240, stdout=sys.stdout, stderr=sys.stderr,
-                               creationflags=subprocess.CREATE_NO_WINDOW)
+                               check=True, timeout=240, stdin=subprocess.DEVNULL,
+                               stdout=sys.stdout, stderr=sys.stderr)
         return
     with exclusive():
         import desk_resident as runtime
