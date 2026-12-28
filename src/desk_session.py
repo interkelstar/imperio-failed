@@ -570,18 +570,12 @@ class Session:
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
-        # A sentence boundary predicted by the punctuated acoustic head
-        # is independent of the language model. Only its first bounded
-        # reversible movement may benefit from it. Don't override disagreement.
-        endpoint = (not k and not bound.sealed and bound.formed and len(ops) == 1
-                    and bound.words.endswith(('.', '!')) and bound.words[-2:-1].isalpha()
-                    and (not prior or prior.orders in ((Order('wait'),), ops)))
         if order.op == 'tab' and not k and stable and not bound.sealed:
             target = self.tabs.match(before, prior.source.words, bound.words)
             if not target:
                 return
             action = Action('tab', target)
-        elif order.op in EARLY and (stable or endpoint):
+        elif order.op in EARLY and stable:
             if order.op == 'previous' and any(o.op in ('first', 'last', 'next', 'previous', 'tab', 'back')
                                               for o in completed):
                 # The final history check can change this to Back. A speculative
@@ -669,6 +663,8 @@ class Session:
                         self.detail = 'Остановлено'
                         self.checkpoint = bound
                         continue
+                    if bound.quoted:
+                        raise Refused('Уточни продолжение')
                     first_tab = None
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')

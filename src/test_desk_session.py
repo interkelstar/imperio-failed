@@ -364,7 +364,7 @@ class Guards(unittest.TestCase):
             s.speech = Speech(3, 'Немного ниже.', formed=7)
             s.draft = Proposal(s.speech, (Order('down'),))
             s._preview(s.draft, s.speech, [])
-            act.assert_called_once()
+            act.assert_not_called()
 
     def test_new_turn_discards_old_tail_despite_prior_steps(self):
         session = Session(WINDOW, None, lambda: (None, None))

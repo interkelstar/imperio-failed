@@ -203,11 +203,10 @@ def corroborate(engine, words, commands, current, *, interrupted=False):
     if interrupted:
         # A match to an abandoned action is insufficient. Verify the
         # remaining proposal specifically against the speaker's resumption.
-        prompt = ('The user interrupted an operation. Were ALL proposed steps '
-                  'explicitly requested for execution AFTER the final interruption? '
-                  'Choose NO if the speaker stopped without resuming, withdrew the '
-                  'request, quoted someone, dictated text or was unclear.\nUser: '+
-                  json.dumps(words, ensure_ascii=False)+'\nRemaining steps: '+
+        prompt = ('Given speech with an interruption, decide what the user wants NOW. '
+                  'YES only for a new explicit request to perform the proposed operation, '
+                  'NO for withdrawal, reported speech, examples or any ambiguity.\nUser: '+
+                  json.dumps(words, ensure_ascii=False)+'\nProposed: '+
                   ', '.join(NAMES[c.op] for c in commands)+'\nAnswer:')
     if engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) != 'YES':
         return False
