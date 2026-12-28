@@ -11,7 +11,7 @@ from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
-                         research_scope, sequence, BROWSER)
+                         research_scope, sequence)
 from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
@@ -49,10 +49,6 @@ class Proposal:
     orders: tuple
     prior: object = None
     complete: bool = True
-
-
-class ProjectionReady(Exception):
-    """Release the inference lease after one unambiguous scope token."""
 
 
 # This veto can only *withdraw* permission for speculative work. All requests
@@ -531,15 +527,13 @@ class Session:
     def _infer(self):
         """One producer. An incomplete JSON stream can never block observation."""
         previous = context = seen = segment = None
-        scoped = False
         history = (Order(self.memory.last),) if self.memory.last else ()
         while not self.done.is_set():
             self.intent.wait(.04)
             self.intent.clear()
             speech = self.speech
             key = speech.key
-            if (self.done.is_set() or not self.scene or not speech.words or speech.epoch != self.epoch
-                    or key == seen and not (speech.sealed and scoped)
+            if (self.done.is_set() or not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
                 continue
             if segment != speech.turn:
@@ -551,22 +545,11 @@ class Session:
                 turn_start = self.count
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 previous = None
-            # A request to open something can still refer to the current
-            # browser. Consult the separate speech-only scope projection.
-            # Only an existing tab can be suggested here, never a launch.
-            scoped = bool(context == BROWSER and previous and previous.orders
-                          and self.count == turn_start and not speech.sealed
-                          and previous.source.epoch == speech.epoch
-                          and speech.words.startswith(previous.source.words)
-                          and (previous.orders[0].op in ('new', 'open', 'switch')
-                               or scoped and previous.orders[0].op == 'tab')
-                          and not speech.quoted and not freeze(speech.words))
             seen = key
 
             def compatible():
                 fresh = self.speech
                 return (not self.done.is_set() and speech.epoch == self.epoch
-                        and not (scoped and fresh.sealed)
                         and speech.turn == fresh.turn and
                         (key == fresh.key or (
                             not fresh.sealed and not speech.sealed
@@ -610,13 +593,6 @@ class Session:
             def publish(orders, complete=False):
                 nonlocal streamed
                 if useful():
-                    if scoped:
-                        # Do not let a projection retire an utterance, plan
-                        # a second step or turn into a final plan on release.
-                        if orders == (Order('tab'),):
-                            streamed = self.draft = Proposal(speech, orders, previous, False)
-                            self.wake.set()
-                        raise ProjectionReady
                     streamed = self.draft = Proposal(speech, orders, previous, complete)
                     self.wake.set()
                     # The grammar already determines an entire tool name.
@@ -628,11 +604,7 @@ class Session:
 
             try:
                 engine, _ = self.intelligence()
-                commands = plan(engine, speech.words, history, useful, publish, context=context,
-                                location=location, scope=scoped)
-            except ProjectionReady:
-                previous = replace(streamed, prior=None) if streamed and compatible() else None
-                continue
+                commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
             except InterruptedError:
                 if not compatible():
                     previous = None
@@ -642,9 +614,6 @@ class Session:
                 continue
             except (ValueError, KeyError):
                 commands = ()
-            if scoped:
-                previous = None
-                continue
             if useful():
                 self.report('plan', tuple(map(str, commands)))
                 publish(commands, True)

@@ -110,10 +110,7 @@ def parse(text, tools=TOOLS):
     return tuple(Order(tools[name]) for name in parts)
 
 
-def plan(engine, words, history=(), current=None, progress=None, *, context='', location=None,
-         scope=False):
-    if scope and (context != BROWSER or location not in ('window', 'tab', 'none')):
-        raise ValueError('Browser context required')
+def plan(engine, words, history=(), current=None, progress=None, *, context='', location=None):
     if context in ('controls', 'list'):
         # A form with no tab strip has different affordances. Describe
         # desired states explicitly, including the direction of a toggle.
@@ -125,11 +122,10 @@ def plan(engine, words, history=(), current=None, progress=None, *, context='', 
             return tuple(Order(EFFECTS[part]) for part in parts)
         context = ''
     if context == BROWSER and location in ('window', 'tab', 'none'):
-        grammar, tools = (SCOPE_RULE, SCOPE_TOOLS) if scope else (BROWSER_RULE, BROWSER_TOOLS)
+        grammar, tools = BROWSER_RULE, BROWSER_TOOLS
         last = history[-1].op if history else ''
-        label = (SCOPE_NAMES if scope else BROWSER_NAMES).get(last, NAMES.get(last, 'none'))
-        prompt = (SCOPE_PRIME if scope else PRIME)+(
-            f'Previous location type: {location}. Last completed operation: {label}.\n')
+        label = BROWSER_NAMES.get(last, NAMES.get(last, 'none'))
+        prompt = PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
     else:
         grammar, tools = GRAMMAR, TOOLS
         prompt = SPEC
@@ -157,8 +153,7 @@ def plan(engine, words, history=(), current=None, progress=None, *, context='', 
                 if len(options) == 1:
                     announced = count+1
                     progress(parse('"'.join([*pieces[:-1], options[0]])+'"]', tools))
-    text = engine.ask(prompt, 84, grammar=grammar, current=current, on_token=show, prefix='["',
-                      **({'slot': 2} if scope else {}))
+    text = engine.ask(prompt, 84, grammar=grammar, current=current, on_token=show, prefix='["')
     return parse(text, tools)
 
 
