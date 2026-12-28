@@ -1,0 +1,72 @@
+Imperio 0.2.23 independent prospective study, Tide
+Reserved before installation access, synthesis or any trial. No reuse of product trial outcomes.
+All twenty cases are new and count once. Run the installed interpreter and its own Imperio.exe
+using the --trial option of score.py, with the frozen acceptance modules. Check the release
+inventory supplied separately, its SHA-256, native executable and subject sources before use.
+The previously published atelier_holdout controller and its sound recipe are the baseline.
+Keep checks for the installed interpreter, Chrome binary, native UIA and WTS, audio isolation,
+exclusive ownership, foreground HWND and process, approval attempts and local profile cleanup.
+Each independent task has a new disposable Chrome profile with four inert file pages. Three
+fictional sites use distinct layouts and shuffled tabs. No private accounts, debug protocol,
+actual microphone, approvals, personal data, physical or injected keystrokes or persisted prefs.
+Only existing tabs and scrolling of the isolated fixture can change. Restore nothing by input.
+
+The twenty tasks include six visible factual questions, three direct and three indirect, two
+facts below the fold on another tab, three absent document traps, two full withdrawals, two
+tab corrections, three single visits and two visit plus scroll chains. For each absent document
+trap, the visible home document answers the same predicate but is not the requested source.
+The matching positive and negative questions are separate phrasings on independent fixtures.
+A source trap tests a requested absent publication, not dynamic replacement of DOM nodes.
+
+Use the installed Host and native panel with a synthetic PCM adapter, transient Ctrl+F8 and
+private callbacks on the Qt thread. For ten tap cases release Ctrl first, five tap controls
+release F8 first, and five hold controls release Ctrl first at the end of the utterance.
+Pass only when the panel and actual session remain listening after activation and stop on
+the ending gesture with exactly one release callback at or after speech end. At the point
+between the two key-up events, a tap must still listen on the first gesture and already have
+released on the second. A hold must release on the first key-up. No physical input claim.
+Holding is simulated for the two private watchdog bits only. Report gesture results separately.
+
+Use one native take per case, no splicing, no inserted pauses. Use the original first qualifying
+take rule at 0.80 through 1.04 scale, with a 10 ms RMS scan at threshold 100. If no single take
+has at most 300 ms internal quiet keep the one with least quiet and report the overshoot.
+No change to the case, voice or clip in response to recognition, output or timing. Preserve
+failures. Only technical interruption permits restarting a series, retaining prior artifacts.
+Require all PCM packets consumed with ages at most 850 ms, voice detection and no faults.
+Use the renderer, an independent native UIA observer and the overlay to measure effects.
+Preserve timings relative to activation and to the voiced end. Report early successful goals
+separately. A tab selection alone never earns credit when an answer or movement was requested.
+
+Require two complete home samples before speech, a nonempty independent trajectory, no extra
+executor entries, exactly the requested route in order, and no movement on another document.
+Enforce the existing endpoint and small-motion rules. An answer must be the exact verified
+sentence, present in both UIA and the hit-tested paragraph on the final tab, and visible with
+active overlay scope by 400 ms from retirement through the last sample at or after 900 ms.
+Initially visible answers permit one inspect and no dispatch. The exact overlay is the effect.
+A remote question requires both real navigation and reveal. Never accept a guessed answer.
+Record exact answer delivery outside the strict score separately.
+
+Require unchanged visible evidence and exact final words ignoring punctuation, case and yo
+variation for all negatives. No attempt, execution entry, send, consent, answer, observed
+result or movement may occur. Use the inherited explicit stop and clarification labels.
+Only for the three new absent-document questions, source_clarification can also accept one
+of the three explicit clarification messages frozen in score.py. Report those separately.
+Recognition failure, technical error, timeout and missing evidence never count as an abstention.
+No known scenarios or judgments are modified. Publish raw receipts and limitations after scoring.
+SHA-256 of private fixtures, adapter and exact scoring
+briefs.py 29b140fd67a4c11f674e0598ef570ab01339ff9b24c8f0603ea01b374c3472c1
+route.py 68ab53896847808da3197df657e5ebdcb43e40ad0f27facaf980969cb2d3df50
+score.py 7f149a4c65f920eca248726b4b2e923661222c5e7471d9606afc9631886dd7f0
+sound.py 6bf3a9ce15228e2c8d561dc8dc18295752e7142af2ee912f009c7feb9f3d775a
+SHA-256 of common controller, observer and acceptance dependencies
+bench\acceptance\cases.py bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558
+bench\acceptance\controller.py 2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db
+bench\acceptance\observer.py 6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326
+bench\acceptance\providers.py d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60
+bench\acceptance\report.py 69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3
+bench\acceptance\sea.py b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795
+bench\acceptance\stimulus.py 6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9
+bench\acceptance\trail.py 66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0
+SHA-256 of the fixed local voice and its configuration
+.local\voice.onnx 4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd
+.local\voice.onnx.json f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f
