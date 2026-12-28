@@ -49,6 +49,26 @@ def summarize(events):
     return {name: histogram(values) for name, values in sorted(series.items())}
 
 
+def describe_change(first, other):
+    """Compare transient same-page receipts without saving identifiers or labels."""
+    earlier, (old_title, old_label, before) = first
+    latest, (new_title, new_label, after) = other
+    rows = {row.uid: row for row in before}
+    fixed = {row.uid for row in after}
+    changes = defaultdict(int)
+    for row in after:
+        old = rows.get(row.uid)
+        if old is not None and old != row:
+            for name in ('role','box','name','enabled','visible','ops','selected','toggle',
+                         'scroll','view','complete_name','framework'):
+                if getattr(old,name) != getattr(row,name):
+                    changes[(row.role, name)] += 1
+    return dict(caption=earlier != latest, frame=old_title != new_title, label=old_label != new_label,
+                missing=len(rows.keys()-fixed), added=len(fixed-rows.keys()),
+                order=[r.uid for r in before] != [r.uid for r in after],
+                fields=[(role, name, n) for (role,name),n in sorted(changes.items())])
+
+
 class Timeline:
     """Keep probes in memory. No file writes or model argument copies in callbacks."""
     def __init__(self):
@@ -114,6 +134,7 @@ class Timeline:
                 row = self.mark(op, receipt=bool(instance.arrival),
                                 named=bool(instance.arrival and instance.arrival[1]),
                                 anchor=bool(instance.anchor and instance.anchor[2]))
+                state.visit = instance.arrival[1][1] if row['named'] else None
             else:
                 row = self.mark(op)
                 if op == 'finish_window':
@@ -126,6 +147,10 @@ class Timeline:
                     row['expects_answer'] = result == 'answer'
                 elif op == 'visit':
                     row['rebound'] = bool(result[1])
+                elif op == 'publish' and instance.speech.sealed:
+                    speech = instance.speech
+                    row.update(quoted=speech.quoted, revised=speech.revised,
+                               alternate=bool(speech.alternate), lost=speech.lost_guard)
                 return result
             except BaseException as exc:
                 row['exception'] = type(exc).__name__
@@ -140,6 +165,8 @@ class Timeline:
                     state.last = row
                 elif op == 'finish_window':
                     state.padding = False
+                elif op == 'visit':
+                    state.visit = None
 
         stack.enter_context(patch.object(cls, method, timed))
 
@@ -155,6 +182,14 @@ class Timeline:
             raise RuntimeError('Changed packet age policy')
         report, get, fail = record.report, Ingress.get, Ingress.fail
         initialize = Refused.__init__
+        named = Session._named_source
+
+        def compare(scene):
+            receipt = named(scene)
+            first = getattr(self.thread, 'visit', None)
+            if first:
+                self.mark('compare_source', **describe_change(first, receipt))
+            return receipt
 
         def explain(error, *args, **kwargs):
             # Only record code locations from the observed installation.
@@ -208,6 +243,7 @@ class Timeline:
 
         stack.enter_context(patch.object(record, 'report', noted))
         stack.enter_context(patch.object(Refused, '__init__', explain))
+        stack.enter_context(patch.object(Session, '_named_source', staticmethod(compare)))
         stack.enter_context(patch.object(Ingress, 'get', read))
         stack.enter_context(patch.object(Ingress, 'fail', failed))
         for cls, method, label in (

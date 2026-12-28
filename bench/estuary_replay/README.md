@@ -87,6 +87,10 @@ its own origin. All live measurements are buffered until the gesture ends.
   Exceptions may be caught or translated before a final outcome.
   Compare the final receipt separately. This instrumentation runs only
   on the synthetic gesture inside the developer's replay harness.
+  The subsequent diagnostic also records four final speech flags,
+  caption-frame and label-frame changes, layout ordering, counts of
+  missing and new identities, and changed field counts by UIA role
+  during named source comparisons. It exports no labels or identifiers.
 * `ingress_failure` identifies the rejection side. A producer rejection
   samples the oldest queued packet just before cancellation without taking
   the queue lock. The sample can race the consumer. It is distinct from a

@@ -1,6 +1,7 @@
 """Inert protocol checks using only stand-ins. No installed imports or synthesis."""
 from collections import deque
 from contextlib import ExitStack
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 from time import perf_counter, perf_counter_ns
@@ -42,11 +43,26 @@ def verify():
         def fail(self, why):
             record.report('audio_fault', why)
 
+    @dataclass
+    class Item:
+        uid: tuple = (1,)
+        name: str = 'never retained'
+        role: str = 'TabItem'
+        box = ops = framework = view = scroll = toggle = None
+        enabled = selected = visible = complete_name = True
+
+    entry = Item()
+
     class Session:
         anchor = (None, (1,), (2,))
-        arrival = ((), ('synthetic', ))
+        arrival = ((), ('synthetic', ('never retained', ('a', 'b', (entry,)))))
+
+        @staticmethod
+        def _named_source(scene):
+            return ('new', ('a', 'c', (replace(entry, name='new'),)))
 
         def _visit_strip(self):
+            self._named_source(None)
             return (), True
 
         def feed(self, pcm):
@@ -115,6 +131,9 @@ def verify():
     assert [r['phase'] for r in events if r['op'] == 'exchange'] == ['pcm', 'pad', 'rescore']
     values = {r['op']: r for r in events}
     assert values['refusal']['sites'] == []
+    assert values['compare_source']['fields'] == [('TabItem', 'name', 1)]
+    assert values['compare_source']['caption'] and values['compare_source']['label']
+    assert not values['compare_source']['frame']
     assert values['visit_goal']['expects_answer'] and not values['visit_question']['expects_answer']
     assert all(values['visit'][n] for n in ('rebound','named','anchor','receipt'))
     assert values['ingress_failure']['side'] == 'put' and values['ingress_failure']['oldest_ms'] >= 850
