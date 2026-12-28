@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. Version 0.2.14 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. Version 0.2.15 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,17 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 14:58 local
+### Known state · 15:03 local
+
+The [0.2.15 upgrade](installation.md#installed-upgrade-to-0215)
+succeeded. Source e2c98b4. The independent evaluator has exclusive
+access to the desktop and all models for the reserved fifteenth
+series. Wait for explicit release of the resources. Then repeat
+the installed lifecycle, speech and independent replay checks below.
+Use release-z5_9xa8q as the Explorer inventory and installed audit
+source. Do not reclassify a known replay as a first exposure.
+
+### Previous work · 14:58 local
 
 Source e2c98b4 is frozen for 0.2.15 in release-z5_9xa8q.
 The installed version remains 0.2.14 until verification and upgrade.
