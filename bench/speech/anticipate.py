@@ -70,7 +70,8 @@ def speech(s, text, sealed, epoch, formed=None):
     if span and not sealed and span[0] and span[0] == text.strip() and (
             span[1].startswith(span[0]) and len(span[1])>len(span[0])):
         s.ahead = (epoch, s.turn, runtime.automatic_text(text), span[1])
-    else:
+    elif (sealed or not span or not getattr(s,'ahead',None)
+          or s.ahead[:3] != (epoch,s.turn,runtime.automatic_text(text))):
         s.ahead = None
     publish(s,text,sealed,epoch,formed)
 
