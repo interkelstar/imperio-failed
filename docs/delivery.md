@@ -26,6 +26,18 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:01 local
+
+**Do not install release-tk6qj4yf from 436a65f.** It is the first
+0.2.18 build, withdrawn before installation. The audited installation
+is still 0.2.17 from 53ea0ac. See [the review](desktop-safety.md).
+0c3ef4f binds both final transcripts and breaks rejected title matches.
+b746ee0 verifies endpoints and removes a percentage minimum on long
+documents. da2ced4 clears history if the previous tab selection did
+not establish the new document identity. Repeat verification before
+rebuilding, auditing and installing. The next independent set remains
+reserved under 44bf801cd090ebd4753affcec7148ed98db1d0f1227818a57f855b30d5815639.
+
 ### 16:52 local
 
 The installed version is still 0.2.17. Its Dusk replay matched all
