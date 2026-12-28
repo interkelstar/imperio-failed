@@ -20,6 +20,8 @@ LOCAL = ROOT / '.local'
 CACHE = LOCAL / 'delivery'
 PYTHON = '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3'
 MODULES = ('focus', 'raw', 'next_child', 'next_uia', 'next_audio', 'next_giga', 'next_relevance')
+# AUX is a reserved DOS device name. Never pass the development alias to MSI.
+SUPPORT = 'support'
 
 
 def spec(name):
@@ -70,7 +72,7 @@ def interpreter(app):
     for name in ('python312.dll', 'python3.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'):
         copy(runtime / name, win / name)
     runtime_paths = ('python312.zip', '.', 'win32', 'win32/lib', 'pywin32_system32')
-    (runtime / 'python312._pth').write_text('\n'.join((*runtime_paths, '../../src', '../aux', '')),
+    (runtime / 'python312._pth').write_text('\n'.join((*runtime_paths, '../../src', '../'+SUPPORT, '')),
                                            encoding='ascii')
     # import site would otherwise add the user's Python site-packages even
     # when _pth isolation is active. The private venv root must own bin/.
@@ -79,7 +81,7 @@ def interpreter(app):
     with zipfile.ZipFile(win / 'startup.zip', 'w') as package:
         package.write(HERE / 'sitecustomize.py', 'sitecustomize.py')
     (win / 'python312._pth').write_text(
-        '\n'.join(('startup.zip', *host_paths, '../src', '../.local/aux', 'import site', '')),
+        '\n'.join(('startup.zip', *host_paths, '../src', '../.local/'+SUPPORT, 'import site', '')),
         encoding='ascii')
 
 
@@ -108,7 +110,7 @@ def include(path):
 def wheels(app):
     for folder, packages in spec('runtime.json').items():
         src = LOCAL / folder
-        dest = app / '.local' / folder
+        dest = app / '.local' / (SUPPORT if folder == 'aux' else folder)
         for package in packages:
             metadata = src / (package + '.dist-info')
             with (metadata / 'RECORD').open(encoding='utf-8', newline='') as record:
@@ -128,8 +130,8 @@ def wheels(app):
     for name in ('UIAutomationClient.py', 'stdole.py',
                  '_00020430_0000_0000_C000_000000000046_0_2_0.py',
                  '_944DE083_8FB8_45CF_BCB7_C477ACB2F897_0_1_0.py'):
-        relative = Path('aux/comtypes/gen') / name
-        copy(LOCAL / relative, app / '.local' / relative)
+        relative = Path('comtypes/gen') / name
+        copy(LOCAL / 'aux' / relative, app / '.local' / SUPPORT / relative)
 
 
 def models(app):
@@ -154,7 +156,9 @@ def application(app, probe):
     copy(HERE / 'probe.py' if probe else src / entry, app / 'src' / entry)
     copy(HERE / 'uninstall.py', app / 'src/uninstall.py')
     copy(HERE / 'NOTICES.md', app / 'licenses/NOTICES.md')
-    copy(HERE / 'runtime.json', app / 'licenses/runtime.json')
+    runtime = spec('runtime.json')
+    runtime[SUPPORT] = runtime.pop('aux')
+    (app / 'licenses/runtime.json').write_text(json.dumps(runtime, indent=2), encoding='utf-8')
     for path in spec('build-assets.json'):
         if path.startswith('licenses/'):
             copy(CACHE / path, app / path)

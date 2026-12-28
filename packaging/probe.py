@@ -15,6 +15,8 @@ def inside():
     import pywin32_bootstrap
     import win32gui, win32api, win32con, win32job
     import psutil, comtypes, _sounddevice
+    for package in (psutil, comtypes):
+        assert Path(package.__file__).resolve().is_relative_to(app / '.local/support')
     from PySide6 import QtCore, QtGui, QtWidgets
     from next_uia import U
     assert U.UIA_NamePropertyId and 'win32ui' not in sys.modules

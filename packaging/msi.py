@@ -3,7 +3,7 @@ import ctypes
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
 import sys
@@ -62,6 +62,12 @@ def key(prefix, path):
     return prefix + hashlib.sha256(path.as_posix().lower().encode()).hexdigest()[:24]
 
 
+def check_name(name):
+    if (PureWindowsPath(name).is_reserved() or name.endswith(('.', ' '))
+            or any(c in name for c in '<>:"/\\|?*') or len(name) > 255):
+        raise ValueError(f'Unsupported Windows Installer name: {name}')
+
+
 def notice(path):
     text = ''.join(r'\par ' if c == '\n' else fr'\u{ord(c)}?' if ord(c) > 127 else c
                    for c in NOTICE)
@@ -113,6 +119,8 @@ def source(app, paths):
         return components[path]
 
     for fid, path in paths.items():
+        for segment in path.parts:
+            check_name(segment)
         if (app / path).stat().st_size >= 1600 * 1024**2:
             raise ValueError(f'Split this asset upstream before packaging: {path}')
         add(component(path.parent), 'File', Id=fid, Source=str(app / path), Name=path.name)
@@ -195,6 +203,10 @@ def digest(path):
 
 
 def verify(app, msi, paths, manifest):
+    for value, in query(msi, 'SELECT DefaultDir FROM Directory', 1):
+        for alias in value.split('|'):
+            if alias != '.':
+                check_name(alias)
     directory = {d: (parent, name.split('|')[-1]) for d, parent, name in query(
         msi, 'SELECT Directory, Directory_Parent, DefaultDir FROM Directory', 3)}
     if (directory['INSTALLDIR'] != ('Programs', 'Imperio')
@@ -203,6 +215,8 @@ def verify(app, msi, paths, manifest):
     locations = dict(query(msi, 'SELECT Component, Directory_ FROM Component', 2))
     files = {}
     for fid, group, name, size in query(msi, 'SELECT File, Component_, FileName, FileSize FROM File', 4):
+        for alias in name.split('|'):
+            check_name(alias)
         relative = Path(name.split('|')[-1])
         folder = locations[group]
         while folder != 'INSTALLDIR':

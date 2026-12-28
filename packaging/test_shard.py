@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from msi import MODELS, split
+from msi import MODELS, check_name, split
 from shard import run
 
 
@@ -26,6 +26,13 @@ class Shards(unittest.TestCase):
 
     def apply(self, operation):
         run(self.app, operation, self.manifest)
+
+    def test_reserved_installer_names(self):
+        for name in ('aux', 'CoN.txt', 'AUX.dll', 'LPT3', 'COM1', 'file.', 'end ', 'a:b'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                check_name(name)
+        for name in ('.local', 'support', 'auxfuncs.py', 'console.py'):
+            check_name(name)
 
     def test_round_trip_and_repeated_install(self):
         self.apply('install')
