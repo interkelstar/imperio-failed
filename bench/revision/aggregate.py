@@ -18,7 +18,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = {ROOT/'.local'/folder: suite for folder, suite in (
     ('independent', 'acceptance'), ('portability', 'portability'),
-    ('third_holdout', 'conversation'), ('continuity_holdout', 'continuity_holdout'))}
+    ('third_holdout', 'conversation'), ('continuity_holdout', 'continuity_holdout'),
+    ('flow_holdout', 'flow_holdout'))}
 FOLDERS.update({ROOT/'bench'/suite/'evidence': suite for suite in FOLDERS.values()})
 # Identity of the first blind journal in each closed suite, independent of
 # the selection of input files. The first legacy run predates manifests.
@@ -27,6 +28,7 @@ BLIND = {
     'portability': ('trial-1798427937875655700', 'a52a8f07262cabd2c96a1a02b235f65180a9f18f9d58b4edfb39a0176478638e'),
     'conversation': ('trial-1798430287493193000', '3b603086a50d21d34610b74c0629a120d3a2feed3b3ebc2f76e88acf7dff8b57'),
     'continuity_holdout': ('trial-1798433028019654300', '62177b38cf60703bcc72c81a1aca8a05c6b5c57b60be4111a3f1e61a3538da9b'),
+    'flow_holdout': ('trial-1798435722184183200', '87b17b1f371ccb525281ed437caaadffcaf45ed3c501e26492c43794daf19b1d'),
 }
 CONTINUOUS = [f'c{i:02}' for i in range(1, 11)]
 
