@@ -1,5 +1,51 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.21
+
+These are repeated development requests with synthetic speech. Each
+execution used fresh browser fixtures and the full desktop recognition
+and model stack. The [destination checks](desktop-safety.md#correcting-one-destination)
+changed between the first two runs. The last adds synchronization with
+the native title after selecting a tab. All 411 inert and offscreen
+checks in 32 programs passed for that source.
+
+| Runtime | Complete | First from activation | From first part | From speech end | Last from end | Peak age | Failed |
+|---|---:|---:|---:|---:|---:|---:|---|
+| cb0edce | 8/10 | 5,035 | 3,277 | 1,635 | 2,868 | 161 | c06 c07 |
+| 071d38e | 8/10 | 5,005 | 3,316 | 1,685 | 3,017 | 217 | c03 c06 |
+| 03dcaf0 | 9/10 | 5,038 | 3,369 | 1,903 | 3,071 | 244 | c06 |
+
+Medians in ms over complete positive tasks. Peak age covers all ten.
+All three runs exited 1. No early input, early visible effect, additional
+operation, approval, lost audio, internal fault or timeout. All refused
+the negative case. None completed the repeated movement, stop and
+reversal. The ordinal correction in c07 worked after preserving physical
+indices. The return in c03 was blocked after the selection in the second
+run. The pre-dispatch observation was visible in the log, but there was
+no second completed effect.
+
+Two rapid Chrome trials without speech reproduced a changed window
+title between preflight checks, with the tab strip and document intact.
+In the first, the immediate return failed and 31 of 32 selections
+were verified. In a separate eight-step diagnostic the title initially
+lacked the selected document name and then acquired it between reads.
+The [provider regression](../bench/revision/strip_race.py) failed
+four cases before the fix. 03dcaf0 reconciles lagging document captions
+after Select before publishing the next scene. All 32 rapid selections
+were then verified, the first needing two additional reads. Logs in
+.local/independent/ordinal21/stripcheck.txt and stripafter.txt. These
+two probes observed the internal result only. [strip_live.py](../bench/revision/strip_live.py)
+also checks external window captions for the installed trial.
+
+Journals under .local/independent, in order
+
+* continuous-1798481535979415300.jsonl, SHA-256
+  90fbcca22cedebfd10ed74fc1b64b31934f2b6661f7446ba3b61ee956c86a09e.
+* continuous-1798481861085598600.jsonl, SHA-256
+  c3fc56b3cfc2936ea0aecf5a147f6b15627fe18ac6a433311872a03cd405f115.
+* continuous-1798482081916962200.jsonl, SHA-256
+  ad4784f4923850928a97ad0cf143ed0f4b5b2c91a6564865e7c8bd50c4395fd8.
+
 ## Development replay for 0.2.20
 
 The [visible answer change](desktop-safety.md#who-requested-an-already-visible-fact)
