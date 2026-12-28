@@ -17,7 +17,34 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 12:26 local
+### Known state · 12:55 local
+
+The installed release remains 0.2.13. Its Garden replay rose to
+12/24 with no b203 switch and Astronomy to 10/20 with b184 fixed
+but late. No early effects. The [D1 audio study](../bench/omni/README.md)
+and [acoustic head](../bench/acoustic/README.md) were both measured.
+Neither passed transfer. The first proposed improvement for 0.2.14
+in 825b53a checks the remaining goal after a verified visit and
+binds pending answers to speech. See [measurements](desktop-ranking.md).
+
+The [paired test](../bench/revision/after_visit.py) was disclosed in
+069759a after the source freeze. Both original launches stopped on a
+changed test viewport before scoring. The separate [fixture setup](../bench/revision/visit_setup.py)
+in 458dee7 normalizes page geometry before activation without changing
+the judge. The installed control completed 7/12 and scrolled the
+wrong competing tab in case 5. The paired source run and test battery
+are in progress. Inspect .local/independent/visit-13-prepared.jsonl
+and visit-14-prepared.jsonl. Evaluate bf60d7f on a fresh competition
+set before authorizing a release.
+
+The fourteenth independent reservation remains sealed, SHA-256
+a3f9fd9d2f2183510ca2b0bb19eb203289ae48850cf4cd0c85742ea7f19d6065.
+Give it to the independent evaluator only after an installed audit.
+The installed test matrix including native windows, prior regressions,
+normal launch and a full idle unload is still required. One model
+workload or input owner at a time. Never use physical audio.
+
+### Previous work · 12:26 local
 
 The [independent acceptance](desktop-marquee-holdout.md) of installed
 0.2.13 failed at 16/24, with just six unassisted positive completions
