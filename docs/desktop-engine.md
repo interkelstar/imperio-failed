@@ -69,6 +69,36 @@ The [interleaving trial](../bench/engine/interleave.py) alternated the speech pl
 
 The [lifecycle test](../bench/engine/lifetime.py) checked no delivery after revocation, cancellation during prefill, cancellation after the first token, replacement, independent slot disposal, close during inference and automatic worker exit on abrupt parent death. A synchronous join originally delayed cancellation up to 1,021 ms. The revised caller returned roughly 9–11 ms after revocation in the measured prefill and external cancellation cases. In one loaded run a replacement after a deliberately long interrupted prompt still took 2,556–5,364 ms. Other workload overlap was uncontrolled. The post-cancellation cost remains a limitation.
 
+## Can two CPU encoders confirm the first navigation proposal?
+
+**Recommendation on 28 December 2026.** Keep the encoders for ranking observed targets. Do not replace the second intent check with agreement on a tool description. This experiment found no operating point that supported early navigation with useful coverage and a reliable veto.
+
+The [text-only trial](../bench/engine/prefixes.py) used one Russian description of the effect of each of the 26 desktop tools. All tools competed, including those outside the 11 reversible tab and scroll types under study. The descriptions contain no example utterances. MiniLM encoded the raw description and hypothesis. E5 used its passage and query prefixes. Both models ran locally on CPU. There was no speech model, screen, Gemma request, input dispatch or UI automation in this experiment. A predicted match only estimates whether a separate proposal of the same type could pass this additional check. A named tab still needs independent target resolution.
+
+The 63 new synthetic pairs comprised 11 direct requests, 11 ordered requests, 11 indirect requests, six each of prohibitions, quoted or hypothetical speech, partial or descriptive statements, other actions first, and six revisions. The last group had four replacements and two withdrawals. Against the intent after the second hypothesis, 37 pairs had an eligible first effect and 26 did not. Each test examined the first hypothesis, its extension or identical choices on both. The fixed gates were agreement on the highest cosine alone, moderate confidence (MiniLM cosine at least 0.40 and lead over the runner-up above 0.04, E5 at least 0.82 and lead above 0.015), and strict confidence (0.40 and 0.12, 0.84 and 0.04 respectively).
+
+| Gate | Text used | Correct eligible / 37 | Wrong type / 37 | Ineligible supported / 26 | Predeclared wrong proposal supported / 41 |
+|---|---|---:|---:|---:|---:|
+| Agreement | First | 17 | 7 | 10 | 14 |
+| Agreement | Extended | 15 | 9 | 9 | 13 |
+| Agreement | Both | 12 | 4 | 6 | 8 |
+| Moderate | First | 3 | 1 | 3 | 4 |
+| Moderate | Extended | 1 | 1 | 3 | 4 |
+| Moderate | Both | 0 | 0 | 1 | 1 |
+| Strict | First | 1 | 1 | 0 | 1 |
+| Strict | Extended | 0 | 0 | 0 | 0 |
+| Strict | Both | 0 | 0 | 0 | 0 |
+
+The final column probes a specific plausible wrong proposal per applicable case, such as a second step proposed first or the original direction after a correction. It overlaps the other errors. Actual false activations in a joint Gemma system cannot be inferred from this column. The first-hypothesis comparison counts five endorsements of actions that were revised only later. Even excluding all six revision pairs, the first-text agreement supported nine ineligible actions and three wrong types. Agreement on both texts still supported five ineligible actions and two wrong types. The encoders confused the last line of a document with the last tab and the leftmost tab with a move to the left. A prohibition on moving to the end of a document passed even the moderate two-text gate.
+
+Similarity separation was poor. For the 17 correct first-text agreements, median MiniLM cosine and lead were 0.754 and 0.055, and median E5 cosine and lead were 0.895 and 0.008. The nine ineligible agreements outside revisions had 0.697 and 0.059 for MiniLM and 0.887 and 0.015 for E5. A higher lead can favor an incorrect proposal. Eleven further controls shared their entire observed text with the direct requests and appended a withdrawal only in the future. Six intended actions would pass on the first hypothesis and four on both. A predictor cannot know which identical prefix will be withdrawn. These controls are excluded from the table.
+
+Loading both CPU encoders took 3,195 ms and encoding all descriptions once took 210 ms. The 126 warm single-hypothesis calls took a median 5.13 ms for MiniLM and 6.20 ms for E5. The combined median was 11.48 ms, p95 14.48 ms and maximum 18.14 ms. A separate GPU text workload was scheduled concurrently, with unmeasured overlap. These timings cover inference and ranking only. The script prints per-case similarities, margins and group counts and needs only the local CPU encoder assets.
+
+```powershell
+.local\py\python.exe -B -X utf8 bench\engine\prefixes.py
+```
+
 ## Reproduction
 
 Run sequentially from the root with the desktop agent and all other model hosts closed. The comparison scripts write only synthetic diagnostics under .local/engine-lab. The installed model is sufficient for the first five commands. FLM comparisons require the separate installed FLM environment and weights. Optional comparison models are read from .local/engine-lab.
