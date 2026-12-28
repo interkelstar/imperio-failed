@@ -1,4 +1,4 @@
-"""Replay growing synthetic speech through the actual desktop planner prompt."""
+"""Replay growing synthetic speech through the frozen ordered-action prompt."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -10,10 +10,10 @@ from time import perf_counter as clock
 
 sys.path.insert(0, str(Path(__file__).parent))
 from compare import BenchEngine, LAB
-from desk_intent import SPEC, GRAMMAR, parse
+from ordered import GRAMMAR, HEADER, TOOLS
 
 
-FIXED = SPEC+'History: none\nSpeech: "'
+FIXED = HEADER+'"'
 REVISIONS = (
     'не мог бы ты',
     'не мог бы ты показать',
@@ -65,8 +65,8 @@ def run(backend, name, mode, count):
                 engine._tail = '\nPlan: '
             if mode.startswith('closed'):
                 engine._tail = '<|im_end|>\n'
-            grammar = ('root ::= (plain | named " " [^"\\\\\\n\\r]{1,70}) "\\"" '
-                       '("," " "? step){0,7} "]"\n'+GRAMMAR.split('\n', 1)[1])
+        else:
+            grammar = GRAMMAR.replace('root ::= op', r'root ::= "[\"" op')
         for i, words in enumerate(REVISIONS[:count]):
             times = []
             started = clock()
@@ -77,7 +77,9 @@ def run(backend, name, mode, count):
             reply = engine.ask(FIXED+words+'"', limit=1 if mode.endswith('first') else 64,
                                grammar=grammar, on_token=progress, prefix=prefix)
             try:
-                complete = bool(parse(reply))
+                parts = json.loads(reply)
+                complete = (isinstance(parts, list) and 1 <= len(parts) <= 8
+                            and all(name in TOOLS.split() for name in parts))
             except ValueError:
                 complete = False
             rows.append(dict(i=i, chunks=times, ms=engine.ms, ttft=engine.ttft_ms, complete=complete,

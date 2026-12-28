@@ -41,27 +41,30 @@ foreach ($file in ('ggml.dll','ggml-base.dll','ggml-cpu-*.dll','ggml-vulkan.dll'
     }
 }
 Copy-Item -LiteralPath "$tools\LICENSE-LLVM-OpenMP" -Destination "$licenses\LLVM-OpenMP.txt"
-Copy-Item -LiteralPath "$PSScriptRoot\NOTICE.txt" -Destination $licenses
+# Preserve the packaged bytes when Git autocrlf expands the source on checkout.
+$notice = [IO.File]::ReadAllText("$PSScriptRoot\NOTICE.txt").Replace("`r`n", "`n")
+[IO.File]::WriteAllText("$licenses\NOTICE.txt", $notice, [Text.Encoding]::ASCII)
+Confirm-EngineFile "$licenses\NOTICE.txt" 'aa1edb333ca1c2e91842d480045fc8960cff9a719103e665462428bd08556d0b'
 Get-EngineFile "$raw/LICENSE" "$licenses\llama-LICENSE.txt" '94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d'
 Get-EngineFile "$raw/licenses/LICENSE-jsonhpp" "$licenses\llama-LICENSE-jsonhpp.txt" 'c0d068392ea65358b798b8c165103560f06e9e3b38c4ab4e2d8810a7b931af86'
 Get-EngineFile "$raw/licenses/LICENSE-shaderc" "$licenses\llama-LICENSE-shaderc.txt" '41441f1c0fbb0da00f21c706a4a7ef1bc1e83327161520d59f7ae75eaef3b256'
-Get-EngineFile "$hub/Qwen/Qwen3-4B-Instruct-2507/resolve/cdbee75f17c01a7cc42f958dc650907174af0554/LICENSE" "$licenses\Qwen-Apache-2.0.txt" '832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e'
+Get-EngineFile "https://www.apache.org/licenses/LICENSE-2.0.txt" "$licenses\Gemma-Apache-2.0.txt" 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
 
-$base = 'Qwen3-4B-Instruct-2507-Q4_K_M'
-$first = Join-Path $models "$base-00001-of-00002.gguf"
-$second = Join-Path $models "$base-00002-of-00002.gguf"
-if (-not (Test-Path -LiteralPath $first) -and -not (Test-Path -LiteralPath $second)) {
-    $digest = '8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc'
+$base = 'gemma-4-E4B_q4_0-it'
+if (-not (Get-ChildItem -LiteralPath $models -File -Filter '*.gguf')) {
+    $digest = '676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee'
     if ($SourceModel) {
         Confirm-EngineFile $SourceModel $digest
     } else {
         $SourceModel = Join-Path $lab "$base.gguf"
-        $url = "$hub/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/resolve/4edb920b6f14e3b9284d4502a6485103d72cde05"
+        $url = "$hub/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c"
         Get-EngineFile "$url/$base.gguf" $SourceModel $digest
     }
     & "$tools\llama-gguf-split.exe" --split-max-size 1500M $SourceModel (Join-Path $models $base)
     if ($LASTEXITCODE) {throw 'GGUF split failed'}
 }
-Confirm-EngineFile $first '323020f7ffa560341cdf3eab3b5e77527090c819d02154377a48af76274fa74f'
-Confirm-EngineFile $second '6cc07f546eaaf0369124594eb75e82093f991f056620e18c16f317df7da38c7b'
+Confirm-EngineFile "$models\$base-00001-of-00004.gguf" 'd4e10ee0a4373451e4f25ec0e52a7e58e9450fc062cabf320bc4f11e4f79ca5d'
+Confirm-EngineFile "$models\$base-00002-of-00004.gguf" 'cda9fbd36b950cc4bdbd10f0d99828da217125b0a5ea5800d0eb833f786eb7ea'
+Confirm-EngineFile "$models\$base-00003-of-00004.gguf" 'ccfc7483eadb57d698b2a7f0dbb3f0e07fc3cb49638a8c50af2bb0b5d37f2043'
+Confirm-EngineFile "$models\$base-00004-of-00004.gguf" '778e8da0b8827092c2cf8b401a4891e7bd1995a3cafd386046d320214655b24d'
 Write-Output 'Local engine payload ready'

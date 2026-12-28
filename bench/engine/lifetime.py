@@ -3,8 +3,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from threading import Event, Thread
+from threading import Event, Thread, Timer
 from time import perf_counter as clock, sleep
+from unittest.mock import patch
 
 import psutil
 from desk_engine import Engine
@@ -12,6 +13,58 @@ from desk_engine import Engine
 
 HEADER = 'Choose one option and output only its letter. A for fruit, B for transport.\nUser: '
 RULE = 'root ::= "A" | "B"'
+
+
+def during_startup(backend):
+    stop = Event()
+    before = set(psutil.Process().children())
+    timer = Timer(.16, stop.set)
+    timer.start()
+    t = clock()
+    try:
+        with Engine(backend=backend, cancelled=stop.is_set):
+            raise AssertionError('Cancelled startup still became ready')
+    except InterruptedError:
+        print('Startup interruption ms', round(1000*(clock()-t)), flush=True)
+    finally:
+        timer.cancel()
+        timer.join()
+    assert not set(psutil.Process().children()) - before
+    stop.clear()
+    with Engine(backend=backend, cancelled=stop.is_set) as engine:
+        timer = Timer(.08, stop.set)
+        timer.start()
+        t = clock()
+        try:
+            engine.prime(HEADER*18)
+            raise AssertionError('Cancelled prefill still became ready')
+        except InterruptedError:
+            print('Prime interruption ms', round(1000*(clock()-t)), flush=True)
+        finally:
+            timer.cancel()
+            timer.join()
+        assert engine.proc.poll() is not None
+
+
+def missing_adapter():
+    popen = subprocess.Popen
+    children = []
+
+    def offline(args, **kw):
+        if 'Vulkan0' in args:
+            args[args.index('Vulkan0')] = 'Vulkan9999'
+        if children:
+            assert children[-1].poll() is not None
+        child = popen(args, **kw)
+        children.append(child)
+        return child
+
+    with patch.object(subprocess, 'Popen', offline), Engine() as engine:
+        assert len(children) == 2 and engine.backend == 'cpu'
+        engine.prime(HEADER)
+        assert engine.ask(HEADER+'яблоко', limit=2, grammar=RULE) == 'A'
+    assert all(child.poll() is not None for child in children)
+    print('Local CPU fallback and exclusive model lifetime verified', flush=True)
 
 
 def verify(backend):
@@ -85,8 +138,10 @@ def verify(backend):
             print(action, 'cancelled after ms', round(1000*(cancelled[0]-requested)),
                   'chunks', len(seen), flush=True)
             if action != 'close':
+                replacement = clock()
                 assert engine.ask(HEADER+'автобус', limit=2, grammar=RULE) == 'B'
-                print('recovery ms', engine.ms, flush=True)
+                print('recovery ms', round(1000*(clock()-replacement)), 'inference ms', engine.ms,
+                      flush=True)
         assert engine.proc.poll() is not None
         assert not proc.is_running()
     print('Explicit shutdown verified', flush=True)
@@ -117,5 +172,8 @@ if __name__ == '__main__':
         print(worker.proc.pid, flush=True)
         sleep(.4)
         os._exit(23)
-    verify(sys.argv[1] if len(sys.argv) > 1 else 'vulkan')
+    backend = sys.argv[1] if len(sys.argv) > 1 else 'vulkan'
+    during_startup(backend)
+    verify(backend)
+    missing_adapter()
     abrupt()

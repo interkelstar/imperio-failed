@@ -1,5 +1,6 @@
 """Private local text inference. Model output has no execution authority."""
 import http.client
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ import psutil
 from next_child import keep_child_local
 
 ROOT = Path(__file__).resolve().parents[1] / '.local' / 'desk-engine'
-MODELS = {'q4b': 'Qwen3-4B-Instruct-2507-Q4_K_M-00001-of-00002.gguf'}
+MODELS = {'e4': 'gemma-4-E4B_q4_0-it-00001-of-00004.gguf'}
 BACKENDS = ('auto', 'cpu', 'vulkan')
 LOOPBACK = '127.0.0.1'
 
@@ -39,18 +40,23 @@ def _interrupt(channel):
             pass
 
 
+class _BackendUnavailable(RuntimeError):
+    """The local worker exited before model readiness."""
+
+
 class Engine:
     """One active request. Speech and screen ranking have separate volatile KV slots."""
 
     supports_grammar = True
 
-    def __init__(self, backend='auto', model='auto'):
-        self.model = 'q4b' if model == 'auto' else model
+    def __init__(self, backend='auto', model='auto', *, cancelled=None):
+        self.model = 'e4' if model == 'auto' else model
         if self.model not in MODELS or backend not in BACKENDS:
             raise ValueError('Unknown engine setting')
         self.backend = 'vulkan' if backend == 'auto' else backend
         self.proc = self._job = self._socket = self._reader = None
         self._closed = Event()
+        self._cancelled = cancelled
         self._guard = Lock()
         self._lease = Lock()
         self._epoch = 0
@@ -59,7 +65,53 @@ class Engine:
         self._token = secrets.token_urlsafe(32)
         self.ms = self.ttft_ms = 0
         self.usage = {}
-        self._launch(ROOT/'runtime/llama-server.exe', ROOT/'models'/MODELS[self.model])
+        with self._interruptible():
+            files = ROOT/'runtime/llama-server.exe', ROOT/'models'/MODELS[self.model]
+            try:
+                self._launch(*files)
+            except _BackendUnavailable:
+                if backend != 'auto' or self._stopping():
+                    raise
+                # Retry startup only, after the failed worker is gone. Never
+                # resubmit a speech request after an inference failure.
+                self.backend = 'cpu'
+                self._launch(*files)
+
+    def _stopping(self):
+        return self._closed.is_set() or (self._cancelled is not None and self._cancelled())
+
+    @contextmanager
+    def _interruptible(self):
+        """Bound shutdown even in a blocking readiness poll or a long prefill."""
+        if self._stopping():
+            self.close()
+            raise InterruptedError('Engine shutdown')
+        if self._cancelled is None:
+            yield
+            return
+        finished = Event()
+        interrupted = Event()
+
+        def watch():
+            while not finished.wait(.02):
+                if self._cancelled():
+                    interrupted.set()
+                    # The owner thread alone releases the lifetime handle.
+                    # Terminating our own helper unblocks the synchronous HTTP read.
+                    if self.proc is not None and self.proc.poll() is None:
+                        self.proc.terminate()
+                    return
+
+        monitor = Thread(target=watch, name='Imperio model startup', daemon=True)
+        monitor.start()
+        try:
+            yield
+        finally:
+            finished.set()
+            monitor.join()
+            if interrupted.is_set() or self._cancelled():
+                self.close()
+                raise InterruptedError('Engine shutdown') from None
 
     def _launch(self, executable, weights):
         if not (weights.is_file() and executable.is_file()):
@@ -87,8 +139,10 @@ class Engine:
             self._job = keep_child_local(self.proc)
             deadline = monotonic() + 55
             while monotonic() < deadline:
+                if self._stopping():
+                    raise InterruptedError('Engine shutdown')
                 if self.proc.poll() is not None:
-                    raise RuntimeError('Inference worker exited during startup')
+                    raise _BackendUnavailable('Inference worker exited during startup')
                 if self._listening():
                     try:
                         if self._post('GET', '/health', timeout=1).get('status') == 'ok':
@@ -115,7 +169,7 @@ class Engine:
                 raise RuntimeError('Unsupported local prompt template')
             self._head, self._tail = rendered.split(marker)
         except BaseException:
-            self.close()
+            self._reap()
             raise
 
     def _listening(self):
@@ -209,7 +263,7 @@ class Engine:
             epoch = self._epoch
 
         def check():
-            if (self._closed.is_set() or epoch != self._epoch or
+            if (self._stopping() or epoch != self._epoch or
                     (current is not None and not current())):
                 raise InterruptedError('Inference cancelled')
 
@@ -277,7 +331,7 @@ class Engine:
 
     def prime(self, prefix):
         """Replace prior inputs with a static, public instruction and an empty scene."""
-        with self._lease:
+        with self._interruptible(), self._lease:
             if not self._closed.is_set():
                 try:
                     if self._reader:
@@ -307,6 +361,9 @@ class Engine:
     def close(self):
         self._closed.set()
         self.cancel()
+        self._reap()
+
+    def _reap(self):
         if self.proc is not None:
             try:
                 if self.proc.poll() is None:

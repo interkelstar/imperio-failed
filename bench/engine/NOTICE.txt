@@ -5,10 +5,10 @@ https://github.com/ggml-org/llama.cpp/releases/tag/b13368
 The unmodified server and its runtime libraries are included under
 the accompanying MIT, LLVM OpenMP, shaderc and json.hpp notices.
 
-Qwen3-4B-Instruct-2507 by Qwen, Apache License 2.0.
-https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
-The bundled GGUF model is the Q4_K_M quantization from
-https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF
-revision 4edb920b6f14e3b9284d4502a6485103d72cde05. Imperio repackaged the
-quantized model as two GGUF shards with llama-gguf-split for Windows
-Installer. No fine-tuning or changes to the tensor values were made.
+Gemma 4 E4B IT QAT Q4_0 by Google, Apache License 2.0.
+https://ai.google.dev/gemma/docs/gemma_4_license
+https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf
+Revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c.
+Imperio repackaged gemma-4-E4B_q4_0-it.gguf as four GGUF shards with
+llama-gguf-split for Windows Installer. No fine-tuning or changes to
+the tensor values were made. The multimodal projector is excluded.

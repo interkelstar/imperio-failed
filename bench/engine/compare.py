@@ -65,14 +65,16 @@ ARRAY_PREFIX = ("""Возвращай самый короткий JSON-масс�
 
 
 def weights(name):
-    if name == 'q4b':
+    if name == 'e4':
         return local.ROOT/'models'/local.MODELS[name]
+    if name == 'q4b':
+        return LAB/'legacy-q4b'/'Qwen3-4B-Instruct-2507-Q4_K_M-00001-of-00002.gguf'
     return LAB/{'qwen': 'Qwen3VL-2B-Instruct-Q4_K_M.gguf',
                 'lfm': 'LFM3-1.7B-Q4_K_M.gguf',
                 'q35': 'Qwen3.5-4B-Q4_K_M.gguf',
                 'q17': 'Qwen3-1.7B-Q8_0.gguf',
                 'vl4': 'Qwen3VL-4B-Instruct-Q4_K_M.gguf',
-                'e2': 'gemma-4-E2B_q4_0-it.gguf', 'e4': 'gemma-4-E4B_q4_0-it.gguf',
+                'e2': 'gemma-4-E2B_q4_0-it.gguf',
                 'small': 'Qwen3.5-0.8B-Q8_0.gguf'}[name]
 
 
