@@ -4,8 +4,20 @@
 
 ## Decision
 
-The [0.2.24 upgrade](installation.md#installed-upgrade-to-0224) is under
-independent evaluation. The decision below applies to its predecessor.
+**0.2.24 failed independent acceptance.** The installed
+[upgrade](installation.md#installed-upgrade-to-0224) completed only
+6/18 positive tasks and 4/6 strict negatives on
+[Estuary](../bench/estuary_holdout/results.md). This is 10/24 with
+either accounting for the repeated first exposure. One dependent
+return was not played and counts as failed. No early operation and
+no observed unintended action. Median first effect on the six complete
+positive requests was 10,272 ms after activation and 7,792 ms after
+speech ended. Median completion came 9,753 ms after speech.
+Two visits reached retitled pages but neither fulfilled the second
+step. One of four find-after-visit tasks completed. An ordinary
+question was interrupted by stale audio. See the [failure trace](desktop-speech.md)
+and the [backend diagnosis](desktop-engine.md). The accepted CPU
+fallback did not meet the interaction requirements.
 
 **Outcome B. Imperio 0.2.23 failed daily-use acceptance.**
 The first exposure on the clean installation completed 6/15 positive

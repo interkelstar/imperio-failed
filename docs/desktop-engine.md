@@ -1,5 +1,50 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.24 device selection
+
+Estuary recorded CPU. Windows Code Integrity reported both 3033
+and [3077](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations)
+on the installed server loading the unsigned ggml-vulkan.dll. The
+3077 events include 23:02:02, 23:02:04, 23:08:10 and 23:08:11 local,
+matching both real Host launches. No Windows settings or signing
+policy were changed. Do not copy a development installation over a
+refused component. Require a supported distribution and test its
+actual installed path.
+
+The [startup monitor](../bench/revision/startup_trace.py) reproduced
+the failure at 23:21:29. The child exited 1 after about 406 ms,
+before HTTP readiness. There were 7,164 MiB of remaining system commit
+at exit. CPU readiness at 23.66 seconds. No unexpected endpoint in
+183 samples. The supervisor initially counted its own console as an
+orphan even after all three process handles had exited. Preserve the
+failed run in `.local/startup-trace-1798496475191843500.jsonl`.
+1e2cd2c separates that console from the tested helpers. In four
+offline device-list probes, changing the working directory did not
+change the result. The installed binary reported no devices twice.
+The development tree reported Radeon twice. All 23 corresponding
+runtime files matched by SHA-256. Neither a DLL inventory nor a
+development launch establishes installed placement.
+
+## CPU reuse
+
+At 36a59d6 the [CPU replay](../bench/engine/processor_pool.py)
+performed two action and two read chains in order, first with two
+contexts, then a 20,480-token shared pool. The initial CPU prefill
+covered only the planner. First action 7,382 vs 7,065 ms and first
+read 10,217 vs 10,093 ms. Second action 6,788 vs 3,051 ms and second
+read 8,385 vs 2,983 ms. These exclude resets, which took 247–286
+vs 400–822 ms. All 25 prompts and replies matched the previous
+Vulkan control on both CPU layouts. Private worker memory after
+the last chain was 2,820 vs 3,783 MiB. The small ordered comparison
+cannot establish causal or end-to-end latency. Local record
+`.local/engine-lab/processor-802132191.jsonl`.
+
+daba97e uses shared policy contexts on CPU. Defer the other public
+prefixes only for a fresh process. Even a cancelled first attempt at
+dynamic use permanently disqualifies that worker from this exception.
+An explicit compact engine still has two contexts. Never replay a
+dynamic request on device failure.
+
 ## Concurrent requests through the pinned service
 
 The [burst test](../bench/engine/dispatch_batch.py) runs 18 synthetic

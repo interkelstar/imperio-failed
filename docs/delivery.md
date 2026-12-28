@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 28 December 2026
 
-**0.2.24 is installed for independent testing. Daily use is unproven.** Start with the
+**0.2.24 is installed and failed independent acceptance.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -26,7 +26,29 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 23:11 local · 0.2.24 remains the installed subject
+### 23:31 local · 0.2.24 remains the installed subject
+
+The [Estuary result](../bench/estuary_holdout/results.md) at da24a36
+was 10/24 including 6/18 positives, no visible movement during speech.
+The installed Vulkan provider was refused by Windows Code Integrity
+3077 at both launches. This is separate from the previous python312
+incident. Inspect the [engine record](desktop-engine.md) before any
+further installation. Do not change Windows policy. The signed
+upstream b13219 executable is under evaluation in
+[signed_worker.py](../bench/engine/signed_worker.py).
+
+The [speech investigation](desktop-speech.md) reproduced stale
+input again on installed CPU with b853. The first six-case journal
+is in `.local/estuary-replay-_ly_233q`. 22dd700 fixes a separate
+release race. daba97e makes CPU policy reuse lazy and d54bc4a uses
+two ASR threads in the desktop product. Test those together with
+the [matched replay](../bench/estuary_replay/development.md).
+New development files are not installed. One exclusive host at a time.
+Do not disclose the next 100 source pairs. Both calibrated vetoes
+failed the existing transfer gate. Concurrent policy calls changed
+a speaker verdict, so inference remains serial in the product.
+
+### First exposure and browser changes
 
 The [first acoustic preparation](../bench/estuary_holdout/acoustic/)
 had a 340–420 ms pause on one item and failed before opening the Host.
@@ -34,8 +56,8 @@ The evaluator pinned a new qualifying one-take signal for that item,
 preserving all other waveforms. The initial first-task observer then
 failed on an active Chrome label. Count that task as a first-exposure
 failure. The corrected [separate run](../bench/estuary_holdout/acoustic/correction.md)
-started after a dwell check on all four sites. It still owns the
-desktop and models. Keep the two results distinct. Do not mix the
+started after a dwell check on all four sites. Its Host and profiles
+retired at 23:13. Keep the two results distinct. Do not mix the
 following **development** changes with the installed version.
 
 * 19f3a2c allows the ordinary observation apartment to do the first

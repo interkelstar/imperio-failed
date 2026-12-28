@@ -1,5 +1,49 @@
 # Desktop speech recognition experiment
 
+## Estuary packet-age failure on the installed CPU path
+
+On 0.2.24, b858 stopped on input attempt 52 after 29 dequeues.
+Given the 40 ms cadence, at 2,080 ms the oldest outstanding packet
+was about 880 ms old. The producer counts attempts. The original
+receipt lacks decoder timings and excludes the refused packet's age.
+The [instrumented replay](../bench/estuary_replay/README.md) at
+db33a8a kept the original Host, UIA observer and PCM. All four b858
+repeats completed, peak queued ages 286, 386, 371 and 520 ms. b863
+failed semantically. **b853 reproduced the interruption** at 860 ms
+on dequeue after release. See `.local/estuary-replay-_ly_233q`.
+
+The first three expensive recognition calls on b853 took 213, 310
+and 577 ms in the child for 160 ms windows. The third exchange spent
+1.39 ms in transport and 0.002 ms waiting for the lock. All three
+overlapped the optional language-model scene prefill. The client
+abandoned that prefill at 1,179 ms and the receiver retired at
+1,889 ms. Wall times include descheduling. They locate this repeated
+failure inside growing decoder work, but cannot reconstruct the
+original b858 spike. The queue limit remains 850 ms.
+
+The [unpaced comparison](../bench/speech/headroom.py) at 8ad27cb
+regenerated 24 exact waveforms and included every partial, lexical
+position, word boundary, end padding and final in the output hashes.
+Four threads took 21.04 s with 82.27 s of process CPU, two took
+20.91 s with 41.03 s CPU. No differing hash. Under continuous CPU
+planning (142 proposals), the two-thread comparison took 58.21 s,
+34 compute calls exceeded 160 ms and the worst live utterance ratio
+was 0.933. No differing hash. This was a stress experiment with
+development activity, without a desktop session. Local records
+`.local/engine-lab/headroom-802210110.jsonl` and the six-clip pilot
+`.local/engine-lab/headroom-801787157.jsonl`. Lowering the planner
+process priority alone did not consistently improve the pilot.
+d54bc4a limits only the desktop decoder to two threads.
+
+Separately, [two inert tests](../bench/revision/capture_race.py)
+reproduced loss of a final packet when release overtook insertion
+and failed PortAudio refresh after an initialization error. In
+22dd700 normal release is serialized with packet acceptance. Esc
+and focus loss can still cancel a blocked producer. A failed
+reinitialization is retried directly on the next enumeration.
+Both tests passed without physical devices. Neither race explains
+the earlier mid-utterance cancellation.
+
 ## What blocks affirmative repairs
 
 [Released decoder replay](../bench/edits/acoustic.py) at 1253ede
