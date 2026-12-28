@@ -110,3 +110,79 @@ pair with joint checks occurred on an ambiguous request, 664 ms
 before the end. No path into the actuator. Local measurement log
 .local/d1-audio/held.jsonl (metrics and hashes only), SHA-256
 5D2C99AED7E47E2AC1CA143F87C348FFCC5CD6AA122A40955700925284169157.
+
+## Can D1 pick the right observed tab from speech?
+
+On 28 December 2026 the [grounding probe](grounded.py) at ffb3bd9
+replayed all 71 played browser requests from five published studies.
+The renderer reproduced every original packet-aligned PCM SHA-256.
+Each request supplied Russian audio and the original page titles in
+the recorded tab order with the current selection. Linked requests
+also included the preceding observed selection. Evaluation used the
+independently required first transition. Staying on the current page
+may still require scrolling or answering a question. This test cannot
+establish that a later operation or the whole task succeeded.
+
+~~~powershell
+.local\py\python.exe -I -B -X utf8 bench\omni\grounded.py --measure
+~~~
+
+The top choice includes an explicit stay option. Choosing the already
+active tab also counts as staying, which occurred twice on full clips.
+The joint rule here requires a different destination with probability
+at least 0.5 and a withholding score below 0.5 from the same call.
+
+| Complete audio | Correct destination / 41 | Wrong tab | Missed switch | Correct stay / 30 | False switch |
+|---|---:|---:|---:|---:|---:|
+| Top | 23 | 3 | 15 | 21 | 9 |
+| Joint | 3 | 0 | 38 | 29 | 1 |
+
+Top found 20/26 first destinations in the compound group. On five
+target replacements it found one, chose three wrong tabs and missed
+one switch. All four linked switches were missed. The nine false
+switches split evenly across prohibitions, mentions and withdrawals.
+Joint still proposed a switch on a prohibition (b203). No input was
+sent. Keep both rules outside Desktop.
+
+### Timing and revocation
+
+The 29 streaming trials covered all Flow tasks plus corrections,
+withdrawals, prohibitions and mentions in the other series. Each cut
+used only audio available by then. Of 309 scheduled cuts from 960 ms
+at 320 ms intervals, six were skipped while busy. Of 303 replies,
+274 preceded both the next cut and speech end. A pair requires the
+same different tab on two consecutive timely cuts. The table counts
+trials with at least one such pair against the final intended target.
+A later withdrawal may be unknowable at the time of the first vote.
+
+| Rule | Right pair / 13 moves | Wrong pair / 13 moves | False pair / 16 stays | Right pair consistent with final / 13 |
+|---|---:|---:|---:|---:|
+| Top | 8 | 3 | 4 | 8 |
+| Joint | 2 | 0 | 0 | 1 |
+
+For top, seven of the eight consistent pairs came from Flow. The
+median apparent lead across eight was 3,576 ms. Wrong pairs persisted
+after the annotated start of a correction on both two-part repairs.
+Joint still produced isolated false switches on two stay trials.
+
+Only 53 replies also fit within the unsealed ASR publication current
+at their start in the historical journals. Seven adjacent pairs of
+cuts met that timing check, two spanned distinct publications. The
+only repeated top destination among the seven used the **same**
+publication twice (b52). **Neither rule produced a destination pair
+on distinct growing live transcripts.** This replay compares clocks
+from separate runs. Concurrent recognition, UI validation, dispatch
+and visible effect latency remain unmeasured.
+
+| Service time | Calls | Median ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|
+| Prefix | 303 | 274.98 | 309.45 | 354.99 |
+| Full audio | 71 | 283.95 | 340.32 | 365.47 |
+| Projected full reply after speech, including busy time | 71 | 299.06 | 543.01 | 556.13 |
+
+The cold call took 7,318 ms. The scored run took 104.56 s, with
+546.83 server CPU seconds and 3,063 MiB peak sampled RSS. The same
+Compute LUID as above peaked at 52.48%. Across 2,984 network samples
+the runner reported no remote TCP endpoint or denied Python operation.
+Local log `.local/d1-audio/grounded.txt`, SHA-256
+2BD29DB4A8D0E8BC3956276CF9CCB7B6331D1AC932F0A1279338C01BED5F6995.
