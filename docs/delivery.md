@@ -26,6 +26,27 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 20:48 local
+
+[0.2.22 did not pass](desktop-delivery-results.md#installed-0222).
+The evaluator released the desktop after 9/26 complete, no unexpected
+effect and zero early effects. The paired recordings had 5/26 and
+3/21 complete. Two correct answers to requests without question
+marks still entered a tool that can scroll. Neither moved the page.
+
+The new source at 7e1041a discards the movement capability for
+visible text after the original attribution and withdrawal votes.
+The source check also covers declarative direct lookups. The
+[shortcut review](desktop-ux-review.md) identified a release-order
+issue in explicit tap mode. 6c5062f fixes it with no change to the
+physical mappings. 451 inert checks passed in 34 programs after
+supplying source votes in two scripted fixtures. The currently
+installed package is still 0.2.22. The next independent set was
+reserved before the freeze under SHA-256
+57e1ccc40dd7305757945b5b17c0296119d7d4d18992ab4005ccb0d7aff8eb33.
+Keep that run separate from the paired developer study of whether
+updating the caption during measurement changes the outcome.
+
 ### 20:33 local
 
 Verified [0.2.22](installation.md#installed-upgrade-to-0222) is installed.
