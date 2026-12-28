@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.18. Its local medium is
-`.local/delivery/release-wyohv5ci/setup/Imperio.msi`. Independent
+The installed build is 0.2.19. Its local medium is
+`.local/delivery/release-bmdmkk7e/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -438,6 +438,31 @@ shortcut and application icon. Windows Installer returned 1605 for
 the previous ProductCode and 0 for the new one with version 0.2.17.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
+
+## Installed upgrade to 0.2.19
+
+The local package under .local/delivery/release-bmdmkk7e matches
+1b96f13 for all 26 Python files. Staging took 27.5 seconds, generation
+151.2 seconds and validation 104.3 seconds. Model assembly and removal
+passed in the builder. All seven setup hashes were checked against
+the manifest. The setup folder occupies 6,995,941,535 bytes.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{B5ED59D9-305C-460A-9F5E-25EFC5FCC429}` |
+| Imperio.msi SHA-256 | `e8114c616c40b9a47f9508568ebf5c5efa22aa1caddfb02c8ec5aa931e9f95aa` |
+| installed.json SHA-256 | `434da6e9be9d615038f5c6933be8da9b27c77f7b6310397add96ea07dde3c941` |
+
+After a successful preflight audit of installed 0.2.18, Windows
+Installer returned zero at 17:45:29, 145 seconds after the upgrade
+started. The new product registration returned 0.2.19, the old one
+returned 1605. The independent installed audit verified 9,427 files,
+6,992,485,727 bytes, the model receipt, Start shortcut and icon.
+Get-StartApps confirmed Imperio. The settings file SHA-256 stayed
+4da586e19e00091cb73a98e42d80be57878c547b99e3193f250ae1647e88ce23.
+The installed build is under evaluation for unintended actions and
+missed requests. This upgrade is distinct from the earlier full
+uninstall and reinstall test.
 
 ## Installed upgrade to 0.2.18
 

@@ -26,6 +26,18 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:46 local
+
+Installed and verified [0.2.19](installation.md#installed-upgrade-to-0219)
+from 1b96f13, release-bmdmkk7e. The evaluator owns the desktop and
+all model resources for the nineteenth independent trial. Wait for
+explicit release before any other trials. Recheck earlier failures
+by matching PCM digests and actual observed outcomes. Also check the
+new form, ordinary Start and executable launch, idle behavior, offline
+inference, controlled Windows actions, application restarts, errors
+and process retirement. A separate [one-token comparison](../bench/batched/README.md)
+at 5c66820 is a lab alternative, outside the installed application.
+
 ### 17:38 local
 
 The [paired source comparison](desktop-latency.md#development-replay-for-0219)
