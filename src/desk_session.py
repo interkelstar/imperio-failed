@@ -29,7 +29,7 @@ class Speech:
         # A terminal full stop can be appended by the acoustic flush.
         # Never erase questions, ellipses, quote changes or word revisions.
         text = self.words
-        if self.sealed and text.endswith('.') and len(text)>1 and text[-2].isalpha():
+        if text.endswith('.') and len(text)>1 and text[-2].isalpha():
             text = text[:-1]
         return (self.epoch, text, self.quoted, self.turn)
 
@@ -199,7 +199,7 @@ class Session:
 
     def _publish(self, transcript, sealed, epoch):
         words = automatic_text(transcript)
-        quoted = any(c in transcript for c in '"«»„“”')
+        quoted = any(c in transcript for c in '"«»„“”') or ': ' in transcript
         if not words or self.done.is_set():
             return
         old = self.speech
@@ -300,22 +300,29 @@ class Session:
                 return
 
     def _rank(self):
-        if not self.seen_scene.wait(1.5) or self.done.is_set():
-            return
-        scene = self.scene
-        items = scene.tabs
-        if not items:
-            return
-
-        def current():
-            return (not self.done.is_set() and not self.released.is_set()
-                    and self.scene.window == scene.window and self.scene.tabs == items)
-
-        try:
-            _, retrieval = self.intelligence()
-            self.tabs.run(scene, retrieval, current, self.wake.set)
-        except Exception as exc:
-            self.report('ranking', type(exc).__name__)
+        last = None
+        while not self.done.is_set() and not self.released.is_set():
+            scene = self.scene
+            items = scene.tabs if scene else ()
+            key = (scene.window, items) if items and not scene.private and not scene.incomplete else None
+            if not key or key == last:
+                last = key
+                self.done.wait(.055)
+                continue
+            last = key
+            def current():
+                live = self.scene
+                return (not self.done.is_set() and not self.released.is_set()
+                        and not live.private and not live.incomplete
+                        and (live.window, live.tabs) == key)
+            try:
+                _, retrieval = self.intelligence()
+                # The previous worker retires its scores on a surface change.
+                # Replay only current speech against the new set of candidates.
+                self.tabs.offer(self.speech.words)
+                self.tabs.run(scene, retrieval, current, self.wake.set)
+            except Exception as exc:
+                self.report('ranking', type(exc).__name__)
 
     def _apartment(self, access):
         misses = 0
@@ -424,6 +431,7 @@ class Session:
                 context = context_for(self.scene)
                 location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
                 segment = speech.turn
+                turn_start = self.count
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 previous = None
             seen = key
@@ -449,7 +457,7 @@ class Session:
                     # If the user has said more, spend the next token budget
                     # on the new speech instead of decoding this old tail.
                     if (not complete and self.speech.key != key
-                            and len(orders) > self.count):
+                            and len(orders) > self.count - turn_start):
                         raise InterruptedError
 
             try:
@@ -493,16 +501,25 @@ class Session:
         """Perform at most one corroborated reversible operation, outside inference."""
         source, prior, ops = draft.source, draft.prior, draft.orders
         k = len(completed)
+        # A growing transcript may still retain the entire old command when
+        # the speaker has already replaced it. Cached proposals are useful
+        # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
-                self.released.is_set() or source.sealed or source.epoch != bound.epoch
-                or bound.quoted or source.quoted or freeze(bound.words)
-                or not bound.words.startswith(source.words) or len(bound.words)-len(source.words) >= 48):
+                source != bound or source.sealed or bound.quoted or freeze(bound.words)
+                or any(c.op in ('stop', 'wait') for c in ops)):
             return
         before = self.scene
         def valid():
+            latest = self.draft
             return (not self.done.is_set() and self.speech == bound and self.epoch == bound.epoch
-                    and not self.released.is_set() and self.draft.orders[:k+1] == ops[:k+1])
-        stable = (prior and prior.source.epoch == bound.epoch and not prior.source.quoted
+                    and not self.released.is_set() and latest and latest.source == bound
+                    and latest.orders[:k+1] == ops[:k+1]
+                    and all(c.op not in ('stop', 'wait') for c in latest.orders))
+        if not valid():
+            return
+        stable = (prior and prior.source.epoch == bound.epoch and prior.source.turn == bound.turn
+                  and not prior.source.quoted and not freeze(prior.source.words)
+                  and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
         if order.op == 'tab' and not k:
@@ -522,12 +539,15 @@ class Session:
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
             return
+        if not valid():
+            return
         result = self._apply(action, before, valid)
         self.report('observed', (order.op, result.verified, result.detail))
         if not result.verified:
             self.cancel(result.detail)
             return
         self.memory.remember(before, order, result, action)
+        self.detail = result.detail
         self.count += 1
         completed.append(order)
         if action.op == 'tab' and k == 0:
@@ -594,6 +614,8 @@ class Session:
                         self.checkpoint = bound
                         continue
                     first_tab = None
+                if any(c.op == 'wait' for c in commands):
+                    raise Refused('Уточни просьбу')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
                         freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
@@ -663,12 +685,6 @@ class Session:
                 for i, order in enumerate(commands[shared:], shared):
                     if not current():
                         raise InterruptedError
-                    if order.op in ('stop', 'wait'):
-                        if order.op == 'wait' and not completed:
-                            final_error = 'Уточни просьбу'
-                        if order.op == 'stop':
-                            self.detail = 'Остановлено'
-                        continue
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
                     before = self.scene
@@ -693,8 +709,9 @@ class Session:
                     self.memory.remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)
-                    if result.detail:
-                        self.detail = result.detail
+                    # Do not carry private evidence from one surface onto
+                    # another window after a subsequent verified action.
+                    self.detail = result.detail
                     final_error = ''
                 if current() and not final_error:
                     self.checkpoint = bound

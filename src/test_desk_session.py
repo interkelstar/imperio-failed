@@ -237,6 +237,62 @@ class Guards(unittest.TestCase):
             s._publish('Alpha beta, нет', False, 0)
             self.assertFalse(act.call_args.args[2]())
 
+    def test_already_visible_repair_and_streamed_veto_revoke_prior_effect(self):
+        session = Session(WINDOW, None, None)
+        session.scene = SCENE
+        prefix = Speech(1, 'Перейди на первую')
+        complete = Speech(2, prefix.words+' вкладку')
+        repair = Speech(3, complete.words+', точнее на последнюю')
+        prior = Proposal(prefix, (Order('first'),))
+        draft = Proposal(complete, prior.orders, prior, False)
+        with patch.object(session, '_apply', return_value=Result(SCENE)) as act, \
+                patch('desk_session.ground', return_value=Action('tab', BUTTON)):
+            session.speech, session.draft = repair, draft
+            session._preview(draft, repair, [])
+            act.assert_not_called()
+            session.speech = complete
+            session._preview(draft, complete, [])
+            approved = act.call_args.args[2]
+            self.assertTrue(approved())
+            for name in ('wait', 'stop'):
+                session.draft = Proposal(complete, (*draft.orders, Order(name)), prior)
+                self.assertFalse(approved())
+                session._preview(session.draft, complete, [])
+                self.assertEqual(act.call_count, 1)
+
+    def test_unknown_tail_never_claims_previous_verified_step(self):
+        for ops in (('wait',), ('down','wait'), ('wait','up')):
+            session = Session(WINDOW, None, lambda: (None, None))
+            session.scene = SCENE
+            session.count = 1
+            session._publish('Пожалуйста, а дальше', True, 0)
+            session.draft = Proposal(session.speech, tuple(map(Order, ops)))
+            session.release()
+            session.flushed.set()
+            with patch.object(session, '_apply') as act:
+                session._decide()
+            act.assert_not_called()
+            self.assertIsNone(session.checkpoint)
+            self.assertEqual(session.outcome, 'error')
+
+    def test_new_turn_discards_old_tail_despite_prior_steps(self):
+        session = Session(WINDOW, None, lambda: (None, None))
+        session.scene = SCENE
+        session.count, session.turn = 5, 2
+        session._publish('Пожалуйста, ниже', False, 0)
+        seen = []
+        def infer(engine, words, history, useful, progress, **kwargs):
+            if seen:
+                session.cancel()
+                return ()
+            session._publish(words+' ещё', False, 0)
+            seen.append(words)
+            progress((Order('down'),))
+            self.fail('outdated generation continued into a subsequent turn')
+        with patch('desk_session.plan', infer):
+            session._infer()
+        self.assertEqual(seen, ['Пожалуйста, ниже'])
+
     def test_failed_dispatch_after_verified_noop_is_terminal(self):
         s = Session(WINDOW, None, None)
         s.count = 1
