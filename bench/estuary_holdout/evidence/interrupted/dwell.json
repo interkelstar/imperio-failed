@@ -1,0 +1,61 @@
+{
+  "identity": {
+    "inventory": "90cd2990701d5a0003c81d7d02485826854e590dde5a8d62fb232c700408c5b6",
+    "version": "0.2.24",
+    "product": "{CF31D192-7BEB-4424-B8B5-377F0041DA2E}",
+    "host": "d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681",
+    "verified_files": 42
+  },
+  "html": {
+    "home": "95dacba50faa42d304c120b9cc3569f7cfc4ae820f0c519fe008e0f7e61e7e6e",
+    "pond": "02c0f5b80c4935b70978294e88fe61b9fb8a8fccdb7129de1cbae5719ec73a6a",
+    "palms": "bc48e375042d8197fbe7ed3d74e73e1c7c9e17b1d27db722536da8c56e92fab0",
+    "ferns": "cafc2f4e5fa0029c771501e6962d76ef8edbc17ef0380bcb22186214c8c376a5"
+  },
+  "observations": [
+    {
+      "ms": 32,
+      "ok": true,
+      "available": true,
+      "branches": {
+        "line 141": 1
+      }
+    },
+    {
+      "ms": 516,
+      "ok": true,
+      "available": true,
+      "branches": {
+        "line 141": 1
+      }
+    },
+    {
+      "ms": 1000,
+      "ok": true,
+      "available": true,
+      "branches": {
+        "line 141": 1
+      }
+    },
+    {
+      "ms": 4454,
+      "ok": false,
+      "available": false,
+      "branches": {
+        "line 101": 44,
+        "index 0": 44,
+        "label offset 9": 44
+      }
+    },
+    {
+      "ms": 7907,
+      "ok": false,
+      "available": false,
+      "branches": {
+        "line 101": 46,
+        "index 0": 46,
+        "label offset 9": 46
+      }
+    }
+  ]
+}
