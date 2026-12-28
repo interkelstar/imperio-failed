@@ -71,9 +71,57 @@ class Guards(unittest.TestCase):
                 s.discard()
                 self.assertIsNone(s.checked_attribution)
 
+    def test_withdrawal_can_only_veto_and_runs_before_confirmation(self):
+        from desk_intent import WITHDRAWAL
+        for vote in ('A', '', 'AB', 'b', 'B '):
+            engine = Mock()
+            engine.ask.side_effect = ('A', vote)
+            s = Session(WINDOW, None, lambda: (engine, None))
+            s._publish('Пожалуй, оставим пока', False, 0)
+            with patch.object(s, '_dispatch') as submit:
+                for _ in range(2):
+                    with self.assertRaises(Refused):
+                        s._apply(Action('invoke', BUTTON), SCENE, lambda:True)
+                submit.assert_not_called()
+            self.assertIsNone(s.prompt)
+            self.assertEqual(engine.ask.call_count, 2)
+            query = engine.ask.call_args.args[0]
+            self.assertTrue(query.startswith(WITHDRAWAL))
+            self.assertNotIn(BUTTON.name, query)
+
+    def test_withdrawal_checks_other_acoustic_reading(self):
+        engine = Mock()
+        engine.ask.side_effect = ('A','B','A','A')
+        s = Session(WINDOW, None, lambda: (engine, None))
+        s._publish('Обсудим маршрут', True, 0, refinement='Покажи маршрут')
+        self.assertTrue(s.speech.alternate)
+        with patch.object(s, '_dispatch') as submit:
+            with self.assertRaises(Refused):
+                s._apply(Action('down'), SCENE, lambda:True)
+            submit.assert_not_called()
+        self.assertIn(s.speech.alternate, engine.ask.call_args.args[0])
+
+    def test_withdrawal_check_can_itself_be_revoked(self):
+        engine = Mock()
+        s = Session(WINDOW, None, lambda: (engine, None))
+        s._publish('Покажи маршрут', False, 0)
+        def vote(*args, current, **kw):
+            self.assertTrue(current())
+            if kw.get('attribution'):
+                return 'A'
+            s._publish('Покажи маршрут позже', False, 0)
+            self.assertFalse(current())
+            return 'B'
+        engine.ask.side_effect = vote
+        with patch.object(s, '_dispatch') as submit:
+            with self.assertRaises(InterruptedError):
+                s._apply(Action('down'), SCENE, lambda:True)
+            submit.assert_not_called()
+        self.assertIsNone(s.checked_attribution)
+
     def test_attribution_checks_both_readings_and_expires_on_revision(self):
         engine = Mock()
-        engine.ask.side_effect = ('A','B','A')
+        engine.ask.side_effect = ('A','B','B','A','B')
         s = Session(WINDOW, None, lambda: (engine, None))
         s._publish('Разговаривали о камнях', True, 0, refinement='Покажи камни')
         self.assertTrue(s.speech.alternate)
@@ -86,7 +134,7 @@ class Guards(unittest.TestCase):
             for _ in range(2):
                 s._apply(Action('down'), SCENE, lambda: True)
             self.assertEqual(dispatch.call_count, 2)
-            self.assertEqual(engine.ask.call_count, 3)
+            self.assertEqual(engine.ask.call_count, 5)
 
     def test_attribution_is_revoked_during_inference(self):
         for change in ('speech','cancel'):

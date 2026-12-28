@@ -55,6 +55,19 @@ B = no direct request for you to act now. Includes discussing, reporting what so
 Speech: """
 
 
+WITHDRAWAL = """Classify the last intention expressed in this Russian utterance, paying special attention to the ending. Disregard a proposed action if the speaker takes it back.
+A = leave things alone, cancel, defer, no active request or unclear.
+B = a direct request survives, including an explicit replacement.
+Speech: """
+
+
+def withdrawal_conflict(engine, words, current):
+    """Check that the speaker has not withdrawn the request without a replacement."""
+    prompt = WITHDRAWAL+json.dumps(words, ensure_ascii=False)+'\nAnswer:'
+    return engine.ask(prompt, 1, grammar='root ::= "A" | "B"', slot=1,
+                      current=current, withdrawal=True) != 'B'
+
+
 def attribution_conflict(engine, words, current):
     """A speech-only veto. No screen data, candidate operation or history."""
     prompt = ATTRIBUTION+json.dumps(words, ensure_ascii=False)+'\nAnswer:'

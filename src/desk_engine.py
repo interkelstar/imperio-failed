@@ -275,19 +275,19 @@ class Engine:
             return False
 
     def ask(self, prompt, limit=96, *, current=None, on_token=None, grammar=None,
-            stop=None, prefix='', slot=0, attribution=False):
+            stop=None, prefix='', slot=0, attribution=False, withdrawal=False):
         with self._guard:
             self._demand += 1
         try:
             return self._infer(prompt, limit, current=current, on_token=on_token,
                                grammar=grammar, stop=stop, prefix=prefix, slot=slot,
-                               attribution=attribution)
+                               attribution=attribution, withdrawal=withdrawal)
         finally:
             with self._guard:
                 self._demand -= 1
 
     def _infer(self, prompt, limit, *, current=None, on_token=None, grammar=None,
-               stop=None, prefix='', slot=0, warm=False, attribution=False):
+               stop=None, prefix='', slot=0, warm=False, attribution=False, withdrawal=False):
         """Check the caller's revision on its own thread, including during prefill."""
         if not isinstance(prompt, str) or not 0 < len(prompt) <= 16384:
             raise ValueError('Invalid prompt length')
@@ -302,6 +302,11 @@ class Engine:
             if (limit != 1 or slot != 2 or prefix or stop or on_token
                     or grammar != 'root ::= "A" | "B"' or not prompt.startswith(ATTRIBUTION)):
                 raise ValueError('Unexpected attribution request')
+        if withdrawal:
+            from desk_intent import WITHDRAWAL
+            if (limit != 1 or slot != 1 or prefix or stop or on_token or warm or attribution
+                    or grammar != 'root ::= "A" | "B"' or not prompt.startswith(WITHDRAWAL)):
+                raise ValueError('Unexpected withdrawal request')
         with self._guard:
             self._retry_prime = False
             epoch = self._epoch
@@ -359,6 +364,10 @@ class Engine:
                 # on 44 direct calibration examples, rounded to three decimals.
                 # No sampling or probability data outside the model worker.
                 body['logit_bias'] = [['A', 4.596]]
+            if withdrawal:
+                # Require the same strong (~99:1) margin as attribution.
+                # This veto can only stop a previously corroborated request.
+                body['logit_bias'] = [['B', 4.596]]
             if stop:
                 body['stop'] = [stop] if isinstance(stop, str) else list(stop)
             replies = SimpleQueue()

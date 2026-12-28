@@ -14,6 +14,7 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope, different_distances, resolve_distances,
+                         withdrawal_conflict,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
@@ -672,6 +673,10 @@ class Session:
                 denied = conflict(engine, words, exact)
                 if not exact():
                     raise InterruptedError
+                if not passive and not denied:
+                    denied = withdrawal_conflict(engine, words, exact)
+                    if not exact():
+                        raise InterruptedError
                 if denied:
                     break
             check = self.checked_attribution = bound, denied, passive

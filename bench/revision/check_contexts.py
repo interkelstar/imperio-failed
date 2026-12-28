@@ -63,6 +63,31 @@ class Checks(unittest.TestCase):
                 self.assertIn(slot,[k for k,_ in engine.cleared])
                 self.assertNotIn('synthetic speech',str(engine.cleared))
 
+    def test_withdrawal_bias_cannot_apply_to_attribution_or_screen_content(self):
+        from desk_intent import WITHDRAWAL, withdrawal_conflict
+        for backend in ('vulkan','cpu'):
+            with Inert(backend) as engine:
+                engine.prime(PRIME)
+                engine.cleared.clear()
+                calls = []
+                def collect(body, epoch, replies, abandon):
+                    calls.append(body)
+                    replies.put('B')
+                    replies.put({})
+                engine._receive = collect
+                self.assertFalse(withdrawal_conflict(engine,'synthetic speech',lambda:True))
+                engine.ask('fresh task',slot=1)
+                for prompt,slot in ((WITHDRAWAL,0),(WITHDRAWAL,2),(ATTRIBUTION,1),('other',1)):
+                    with self.assertRaises(ValueError):
+                        engine.ask(prompt,1,grammar='root ::= "A" | "B"',slot=slot,withdrawal=True)
+                self.assertEqual(len(calls),2)
+                self.assertEqual(calls[0]['id_slot'],1)
+                self.assertEqual(calls[0]['logit_bias'],[['B',4.596]])
+                self.assertNotIn('logit_bias',calls[1])
+                engine.forget()
+                self.assertIn(1,[k for k,_ in engine.cleared])
+                self.assertNotIn('synthetic speech',str(engine.cleared))
+
     def test_cancelled_check_cannot_survive_reset(self):
         with Inert() as engine:
             engine.prime(PRIME)

@@ -132,3 +132,34 @@ more than one in ten new affirmative requests or previously successful
 gestures, or fails to stop a majority of new withdrawals. Publish
 even failed comparisons. The additional reserved 75 texts have digest
 dff2273cbe90d8a4df97027b2b0bb2ea0175842bcee869cbe61bdc4440eb3247.
+
+| Group | Raw withdrawals blocked | Calibrated | Raw active requests lost | Calibrated |
+|---|---:|---:|---:|---:|
+| Practice | 16/16 | 16/16 | 3/64 | 1/64 |
+| First | 24/24 | 23/24 | 11/48 | 4/48 |
+| Second | 22/24 | 20/24 | 13/48 | 5/48 |
+| Earlier successes | — | — | 9/141 | 1/141 |
+| Family test | 25/25 | 24/25 | 9/50 | 3/50 |
+| [New](odds_test.py) | 24/25 | 23/25 | 16/50 | 6/50 |
+
+Both versions detected the known withdrawal and its transcript.
+Calibration produced bias 3.342 on 152 positive examples. The new
+set exceeded the valid loss limit by one, so reject both variants.
+Median 255 ms on new texts. Peak RSS 7,083 MiB, GPU compute 100%,
+no unexpected endpoints over 1,184 samples. Log under
+.local/independent/last22/revlast.txt.
+
+[Strict margin](margin.py) uses the same magnitude as the previous
+attribution check, a fixed logit bias of 4.596 in the opposite
+direction. This corresponds to requiring roughly 99 to 1 model
+odds, not an estimate of correctness in the field. No calibrated
+scores are used at runtime. Run the actual greedy check against
+an independently authored reservation of 90 texts, the two incident
+forms and the same 141 previous successes. Keep the veto if it
+catches both forms, a majority of new withdrawals and retains at
+least 90% of the affirmative requests in each of the two groups.
+No search over the new data. Do not waive speaker or document
+checks. A denial on either final acoustic reading or on a live
+revision blocks that request before confirmation or input. An
+answer restricted to already visible text retains its separate
+speech check and cannot cause input.
