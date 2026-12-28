@@ -1,5 +1,37 @@
 # Desktop safety measurements
 
+## Changed evidence and native editors
+
+Revision 48f621c preserves the ordered passage identities, roles, names
+and completeness flags through a reveal and the last read on release.
+Any new, removed, reordered or reworded alternative invalidates the
+answer. A change to viewport coordinates alone need not. The guard
+rejects an incomplete tree before ranking. A native button, link or
+list label also needs an explicit evidence verdict for Find. All six
+[inert reproductions](../bench/revision/answer_changes.py) failed before
+the change and passed afterwards. The source also passed 12 paint
+checks and 37 session checks.
+
+The [mutation test](../bench/revision/mutate.py) opens four isolated
+Chrome documents. On two pages an earlier paragraph adds a correction
+to the fact when the target scrolls into view. The selected quote is
+still visible and unchanged in all four cases. Installed 0.2.10 returned
+the quote in both conflicting cases. Source withheld it in both and
+returned it in the two static controls. On four separate pages where
+only the browser caption could change, all four results survived.
+These probes use the real local UIA executor without any language model.
+This does not prove relevance or continuous freshness after presentation.
+
+In 3254e25 native windows exclude descendants of Edit controls before
+exposing candidates to ranking. UIA can still populate a transient COM
+cache. The selected element must trace to the same foreground window
+without a password, editor, nested window, repeated identity or missing
+parent. Metadata sampling and final verification are separate calls.
+They cannot guarantee an atomic snapshot of a changing application.
+The [Win32 probe](../bench/revision/native_ancestry.py) observed one
+real child inside an editor. The public scene omitted that child and
+the adjacent label and button both passed their ancestry checks.
+
 ## Changed operation scope
 
 In the ninth independent study a proposed new tab became an existing
