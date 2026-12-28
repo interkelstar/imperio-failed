@@ -6,6 +6,55 @@ from desk_ground import tab_rows, catalog, comparable, TAB_KIND
 from next_relevance import Encoder, clear_winner
 
 
+class EvidenceIndex:
+    """Gesture-local passage representations. No private text or vectors survive discard."""
+    def __init__(self):
+        self._rows = {}
+        self._encoder = None
+        self._query = None
+
+    def prepare(self, scene, encoder, current):
+        # Warm only a bounded part of an already authorized document. The
+        # foreground resolver still considers every candidate in fresh order.
+        if (scene.private or not scene.window.browser or not scene.documents
+                or not current()):
+            return
+        names = list(dict.fromkeys(i.name[:200] for i in scene.body
+                                   if i.name and (i.visible or 'ScrollItem' in i.ops)))
+        if len(names) <= 24 and sum(map(len, names)) <= 3300:
+            return
+        if encoder is not self._encoder:
+            self._encoder, self._rows, self._query = encoder, {}, None
+        names = [name for name in names if name not in self._rows]
+        limit = 192-len(self._rows)
+        for start in range(0, min(limit, len(names)), 8):
+            if not current():
+                return
+            batch = names[start:min(start+8, limit)]
+            features = encoder.encode(['passage: '+name for name in batch])
+            if not current():
+                return
+            # One background writer. Foreground queries never wait on it.
+            self._rows.update(zip(batch, features))
+
+    def for_request(self, encoder):
+        return self if encoder is not None and encoder is self._encoder else encoder
+
+    def scores(self, words, names):
+        encoder = self._encoder
+        import numpy as np
+        cached = self._rows.copy()
+        missing = list(dict.fromkeys(n for n in names if n not in cached))
+        query = self._query
+        if query is None or query[0] != words:
+            matrix = encoder.encode(['query: '+words]+['passage: '+n for n in missing])
+            self._query = query = (words, matrix[0])
+            cached.update(zip(missing, matrix[1:]))
+        elif missing:
+            cached.update(zip(missing, encoder.encode(['passage: '+n for n in missing])))
+        return np.stack([cached[n] for n in names]) @ query[1]
+
+
 @dataclass
 class TabIndex:
     items: tuple

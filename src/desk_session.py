@@ -11,7 +11,7 @@ from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action
 from desk_ground import Memory, SCROLL, ground
 from desk_intent import plan, context_for, corroborate, research_scope, sequence
-from desk_match import TabTracker, prefix
+from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
 
@@ -94,6 +94,7 @@ class Session:
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
         self.tabs = TabTracker()
+        self.evidence = EvidenceIndex()
         self.intent = Event()
         self.draft = None
         self.checkpoint = None
@@ -136,6 +137,7 @@ class Session:
 
     def discard(self):
         """Only after all owners retire. Break callbacks and drop transient data."""
+        self.evidence = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = ''
@@ -264,22 +266,37 @@ class Session:
             comtypes.CoUninitialize()
 
     def _prepare(self):
-        # Never populate a slot from an idle or background window. The
-        # foreground check in _apply is still required on every cache hit.
-        if not self.seen_scene.wait(.6) or self.done.is_set() or self.speech.words:
-            return
-        scene = self.scene
-        if not scene.tabs or scene.private or scene.incomplete:
-            return
-        def current():
-            return (not self.done.is_set() and not self.released.is_set() and self.focused() and
-                    self.scene.window == scene.window and self.scene.tabs == scene.tabs)
-        try:
-            engine, retrieval = self.intelligence()
-            if not self.speech.words and current():
-                engine.prepare(prefix(scene, self.memory), current)
-        except Exception as e:
-            self.report('preparation', type(e).__name__)
+        # This worker exists only inside an active gesture. Warm the catalog
+        # on the initial surface, then the open-set page candidates. Never
+        # give a vector or a cached prompt permission to dispatch.
+        while not self.done.is_set() and not self.released.is_set():
+            if self.seen_scene.wait(.1):
+                break
+        visited = set()
+        while not self.done.is_set() and not self.released.is_set():
+            scene = self.scene
+            if (not scene or scene.private or scene.incomplete or scene.surface in visited
+                    or not scene.tabs and not scene.documents):
+                self.done.wait(.09)
+                continue
+            def current():
+                return (not self.done.is_set() and not self.released.is_set() and self.focused()
+                        and not self.scene.private and not self.scene.incomplete
+                        and self.scene.surface == scene.surface)
+            try:
+                engine, retrieval = self.intelligence()
+                if not current():
+                    continue
+                if not visited and not self.speech.words and scene.tabs:
+                    engine.prepare(prefix(scene, self.memory), current)
+                if current():
+                    self.evidence.prepare(scene, retrieval, current)
+            except Exception as e:
+                self.report('preparation', type(e).__name__)
+                return
+            visited.add(scene.surface)
+            if len(visited) >= 8:
+                return
 
     def _rank(self):
         if not self.seen_scene.wait(1.5) or self.done.is_set():
@@ -565,6 +582,7 @@ class Session:
                 if not commands:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
+                retrieval = self.evidence.for_request(retrieval)
                 commands = sequence(engine, bound.words, commands, current)
                 if any(c.op == 'stop' for c in commands):
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
