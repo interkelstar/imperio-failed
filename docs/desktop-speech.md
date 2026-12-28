@@ -1,5 +1,31 @@
 # Desktop speech recognition experiment
 
+## What blocks affirmative repairs
+
+[Released decoder replay](../bench/edits/acoustic.py) at 1253ede
+regenerated and checked the PCM digests of 134 single-utterance
+recordings from Marquee through Loom. The desktop worker received
+the original 40 ms frames without pacing. This test always requests
+the additional right context and full-context pass at release.
+It cannot reproduce the timing-dependent eligibility decision of
+the real controller. The final publication matched 131 journals
+exactly, two more except for terminal punctuation and one differed
+lexically (b230). See .local/independent/gate17/acoustic5.txt.
+
+Thirteen pairs of interpretations conflicted under the existing
+withdrawal protection, eight on positive tasks and five on deliberate
+abstentions. None lost a protected token from the last live revision
+or from the unpublished end padding relative to the primary transcript.
+The conflict was in the comparison to bidirectional recognition.
+All three early refusals on corrections in Loom reproduced this way.
+Two readings of q345 retained the desired target with just a small
+inflection change in the preceding word. In b338 they disagreed on
+the old target. Both readings of b341 distorted the destination.
+In b280 a reading dropped the correction itself. It would be unsafe
+to accept lexical differences simply because one recognition looks
+more fluent. The remaining Loom correction, b329, had two identical
+readings and reached planning. See the [proposal checks](desktop-safety.md).
+
 ## Multiple hypotheses over the same streaming frames
 
 The [bounded RNN-T comparison](../bench/nbest/README.md) at 441bb80

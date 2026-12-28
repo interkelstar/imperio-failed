@@ -1,5 +1,28 @@
 # Desktop safety measurements
 
+## Which step does the verifier approve
+
+The [ordering comparison](../bench/edits/order.py), frozen at cbf8f4d,
+tested a possible contradiction. The current controller checks
+agreement with the full movement proposal and then with a reduced
+one. The other path removes superseded steps first, then checks the
+remaining movement or the entire sequence. Both must still establish
+an explicit control request. No extra inference follows a refusal.
+The two paths share a single original proposal. This was an installed
+0.2.17 language experiment without audio, a page, actual dispatch or
+the additional page-source check. The original 48 cases also include
+explicit repeat expansion here, unlike the earlier comparison below.
+
+The [new 40 cases](../bench/edits/adjust.py) opened in 09e6288,
+SHA-256 07229d37556c7c05ec5a0a83674766b787caecc956280d3248b4d1c1e3fb0011.
+Only one of ten changes of count or direction, four of ten distance
+changes, seven of ten cancellations and three of ten sequences
+matched exactly. Both approaches gave 15/40, with 15 wrong nonempty
+proposals. On the disclosed 48 both matched 35 with nine wrong
+nonempty proposals. Only four cases per set took the disputed path.
+There was no gain and no change to the installed policy. See
+.local/independent/corrections17/iorder.txt.
+
 ## Revising a sequence of movements
 
 The [motion comparison](../bench/edits/movement.py) was committed
