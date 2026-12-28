@@ -1,5 +1,21 @@
 # Goal edits after a verified effect
 
+## Competing magnitudes on the same axis
+
+[distance.py](distance.py) studies a failure in b463. The initial
+proposal is fixed at two consecutive unissued steps of different
+magnitudes in the same direction. No test subject or screen is
+involved. For an utterance without a caution marker, 0.2.21 could
+skip the count check. Compare the existing count and final viewport
+checks unconditionally against agreement with an additional Russian
+question about the intermediate stop. The second method can only
+withhold the first method's proposal. Prefer fewer wrong nonempty
+proposals, then more correctly completed requests. Require preventing
+the recorded extra movement. If either continuation or cancellation
+is unreliable, withhold disputed movements instead of expanding
+authority. Use 12 replacements, 12 sequences and 12 negative cases
+from an independent author. Keep the known incident separate.
+
 ## Method before disclosure
 
 Use the installed 0.2.15 model and inference stack. Synthetic transcripts
