@@ -367,6 +367,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     # A provider lookup or dispatch observer can cross a rebind or interruption.
     if action.item:
         guard(valid, win)
+        if op == 'invoke':
+            access.require_invoke(win, item)
         access.revalidate(item, original)
     guard(valid, win)
     send()

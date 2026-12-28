@@ -57,16 +57,57 @@ class Element:
             GetCachedPropertyValue=props.get)
 
 
+class Metadata:
+    def AddProperty(self, prop):
+        if prop not in (U.UIA_ControlTypePropertyId, U.UIA_LandmarkTypePropertyId,
+                        U.UIA_IsPasswordPropertyId, U.UIA_IsValuePatternAvailablePropertyId,
+                        U.UIA_ValueIsReadOnlyPropertyId):
+            raise AssertionError('Unexpected field property')
+
+
+class Node:
+    def __init__(self, parent, role, landmark=0, readonly=False, available=True,
+                 enabled=True, hidden=False, password=False):
+        self.parent = parent
+        self.children = []
+        if parent:
+            parent.children.append(self)
+        self.CachedIsPassword = password
+        self.CachedControlType = role
+        self.props = {U.UIA_ControlTypePropertyId: role, U.UIA_LandmarkTypePropertyId: landmark,
+                      U.UIA_ValueIsReadOnlyPropertyId: readonly, U.UIA_IsValuePatternAvailablePropertyId: available,
+                      U.UIA_IsEnabledPropertyId: enabled, U.UIA_IsOffscreenPropertyId: hidden}
+
+    def GetCachedPropertyValue(self, prop):
+        return self.props[prop]
+
+    def descendants(self):
+        for node in self.children:
+            yield node
+            yield from node.descendants()
+
+    def FindAllBuildCache(self, scope, match, request):
+        result = [n for n in self.descendants() if match(n)]
+        return SimpleNamespace(Length=len(result), GetElement=result.__getitem__)
+
+
 class Rebinding(unittest.TestCase):
     def setUp(self):
         self.valid = self.enterContext(patch.object(Window, 'valid', return_value=True))
         self.access = Access.__new__(Access)
         self.access.cache = object()
         self.access.api = Mock()
-        self.access.api.CompareElements.side_effect = lambda a, b: a is b or b.source is a
+        api = self.access.api
+        api.CompareElements.side_effect = lambda a, b: a is b or getattr(b, 'source', None) is a
+        api.CreateCacheRequest.side_effect = Metadata
+        api.CreatePropertyCondition.side_effect = lambda k, v: lambda node: node.props[k] == v
+        api.CreateAndCondition.side_effect = lambda x, y: lambda node: x(node) and y(node)
+        api.RawViewWalker.GetParentElementBuildCache.side_effect = lambda node, meta: node.parent
 
     def prepare(self, item):
         self.el = Element(item)
+        self.el.parent = self.root = Node(None, U.UIA_WindowControlTypeId)
+        self.access.api.ElementFromHandle.return_value = self.root
         self.access.refs = {item.uid: self.el}
         self.before = Scene(WIN, 'Fixture', (item,), 0.)
         self.access.snapshot = Mock(return_value=self.before)
@@ -119,6 +160,68 @@ class Rebinding(unittest.TestCase):
         def issued():
             self.el.refresh = lambda: setattr(self.valid, 'return_value', False)
         self.rejected(issued)
+
+    def preflight(self):
+        self.access.require_invoke(WIN, BUTTON)
+
+    def test_explicit_form_covers_separate_button_group(self):
+        self.prepare(BUTTON)
+        doc = Node(self.root, U.UIA_DocumentControlTypeId)
+        form = Node(doc, U.UIA_GroupControlTypeId, U.UIA_FormLandmarkTypeId)
+        self.el.parent = Node(form, U.UIA_GroupControlTypeId)
+        Node(Node(form, U.UIA_GroupControlTypeId), U.UIA_EditControlTypeId)
+        with self.assertRaisesRegex(Refused, 'вручную'):
+            self.preflight()
+        self.rejected()
+
+    def test_edit_appearing_after_approval_or_pattern_resolution(self):
+        for phase in ('resolve', 'issued'):
+            with self.subTest(phase=phase):
+                self.prepare(BUTTON)
+                self.preflight()
+                def add_field():
+                    Node(self.root, U.UIA_EditControlTypeId)
+                if phase == 'resolve':
+                    self.el.resolve = add_field
+                    self.rejected()
+                else:
+                    self.rejected(add_field)
+
+    def test_only_visible_enabled_provably_readonly_fields_can_be_ignored(self):
+        self.prepare(BUTTON)
+        for flags in ({'enabled': False}, {'hidden': True}, {'readonly': True}):
+            Node(self.root, U.UIA_EditControlTypeId, **flags)
+        self.preflight()
+        Node(self.root, U.UIA_EditControlTypeId, readonly=True, available=False)
+        with self.assertRaisesRegex(Refused, 'вручную'):
+            self.preflight()
+
+    def test_unrelated_chrome_group_and_navigation_do_not_block(self):
+        self.prepare(BUTTON)
+        Node(Node(self.root, U.UIA_ToolBarControlTypeId), U.UIA_EditControlTypeId)
+        self.preflight()
+        doc = Node(self.root, U.UIA_DocumentControlTypeId)
+        self.el.parent = doc
+        Node(self.root, U.UIA_EditControlTypeId)
+        Node(Node(doc, U.UIA_GroupControlTypeId, U.UIA_NavigationLandmarkTypeId), U.UIA_EditControlTypeId)
+        self.preflight()
+        self.el.parent = Node(doc, U.UIA_GroupControlTypeId)
+        Node(Node(doc, U.UIA_GroupControlTypeId), U.UIA_EditControlTypeId)
+        self.preflight()
+
+    def test_incomplete_or_private_context_refused(self):
+        self.prepare(BUTTON)
+        self.el.parent = None
+        with self.assertRaisesRegex(Refused, 'границы'):
+            self.preflight()
+        self.prepare(BUTTON)
+        Node(self.root, U.UIA_EditControlTypeId, password=True)
+        with self.assertRaisesRegex(Refused, 'Защищённое'):
+            self.preflight()
+        self.prepare(BUTTON)
+        self.root.FindAllBuildCache = Mock(side_effect=OSError('provider failed'))
+        with self.assertRaisesRegex(Refused, 'проверить поля'):
+            self.preflight()
 
     def test_unchanged_control_dispatched_once(self):
         for target, after, method in ((BUTTON, replace(BUTTON, enabled=False), 'Invoke'),

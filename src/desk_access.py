@@ -9,6 +9,7 @@ from unicodedata import category
 import pywin32_bootstrap
 import win32gui
 import psutil
+from comtypes import COMError
 from comtypes.client import CreateObject
 
 from focus import foreground, owner, user
@@ -218,6 +219,71 @@ def cached_item(el):
                 (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '')
 
 
+def check_fields(api, window, target):
+    """Only inspect structure and flags. No edit names, text or values."""
+    root = api.ElementFromHandle(window.hwnd)
+    walker = api.RawViewWalker
+    meta = api.CreateCacheRequest()
+    for prop in (U.UIA_ControlTypePropertyId, U.UIA_LandmarkTypePropertyId,
+                 U.UIA_IsPasswordPropertyId):
+        meta.AddProperty(prop)
+
+    def parents(element, boundary):
+        chain = []
+        for _ in range(48):
+            element = walker.GetParentElementBuildCache(element, meta)
+            if not element:
+                break
+            if element.CachedIsPassword:
+                raise Refused('Защищённое окно')
+            if api.CompareElements(element, boundary):
+                return chain
+            role = element.CachedControlType
+            if role == U.UIA_WindowControlTypeId:
+                break
+            landmark = element.GetCachedPropertyValue(U.UIA_LandmarkTypePropertyId)
+            navigation = (role == U.UIA_ToolBarControlTypeId or landmark == U.UIA_NavigationLandmarkTypeId)
+            chain.append((element, role, landmark, navigation))
+        raise Refused('Не удалось проверить границы формы')
+
+    # A real form owns even nested button groups. Otherwise keep a nearby
+    # group or the document itself, excluding unrelated browser chrome.
+    scope, form = root, False
+    for parent, role, landmark, navigation in parents(target, root):
+        if landmark == U.UIA_FormLandmarkTypeId:
+            scope, form = parent, True
+            break
+        if role == U.UIA_DocumentControlTypeId:
+            if scope is root:
+                scope = parent
+            break
+        if scope is root and (role == U.UIA_GroupControlTypeId or navigation):
+            scope = parent
+
+    condition = api.CreatePropertyCondition
+    visible = api.CreateAndCondition(condition(U.UIA_IsEnabledPropertyId, True),
+                                     condition(U.UIA_IsOffscreenPropertyId, False))
+    edits = api.CreateAndCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId), visible)
+    fields = api.CreateCacheRequest()
+    for prop in (U.UIA_IsPasswordPropertyId, U.UIA_IsValuePatternAvailablePropertyId,
+                 U.UIA_ValueIsReadOnlyPropertyId):
+        fields.AddProperty(prop)
+    rows = scope.FindAllBuildCache(U.TreeScope_Descendants, edits, fields)
+    if rows.Length > 64:
+        raise Refused('Слишком много полей для проверки')
+    for n in range(rows.Length):
+        edit = rows.GetElement(n)
+        if edit.CachedIsPassword:
+            raise Refused('Защищённое окно')
+        get = edit.GetCachedPropertyValue
+        if (get(U.UIA_IsValuePatternAvailablePropertyId) is True
+                and get(U.UIA_ValueIsReadOnlyPropertyId) is True):
+            continue
+        if not form and any(navigation for _, _, _, navigation in parents(edit, scope)):
+            continue
+        raise Refused('Проверь поля формы и нажми вручную')
+
+
 class Access:
     """Lifetime is bounded by the calling MTA worker. Never use a global element."""
     def __init__(self):
@@ -272,6 +338,19 @@ class Access:
         fresh = original.BuildUpdatedCache(self.cache)
         if (not fresh or not self.api.CompareElements(original, fresh)
                 or cached_item(fresh) != item):
+            raise Changed()
+
+    def require_invoke(self, window, item):
+        """A button's label cannot bind mutable contents of an editable form."""
+        if not window.valid() or 'Invoke' not in item.ops:
+            raise Changed()
+        try:
+            target = self.refs.get(item.uid)
+            self.revalidate(item, target)
+            check_fields(self.api, window, target)
+        except (COMError, OSError, AttributeError, TypeError, ValueError):
+            raise Refused('Не удалось проверить поля ввода') from None
+        if not window.valid():
             raise Changed()
 
     def pattern(self, item, name):
