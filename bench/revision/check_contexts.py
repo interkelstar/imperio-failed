@@ -1,7 +1,8 @@
 """Local public-prefix restoration. Never open a socket or load a model."""
 import unittest
 
-from desk_engine import Engine
+from desk_engine import CHECK_BUDGET, Engine
+import desk_intent as api
 from desk_intent import (AFTER_VISIT, PRIME, SCROLL_SOURCE, ATTRIBUTION,
                          attribution_conflict, scroll_here, visit_goal)
 
@@ -34,7 +35,10 @@ class Checks(unittest.TestCase):
         with Inert() as engine:
             engine.prime(PRIME)
             first = [(0,'public:'+PRIME),(2,'public:'+ATTRIBUTION)]
-            self.assertEqual(engine.cleared,first+[(3,'public:'+AFTER_VISIT),(4,'public:'+SCROLL_SOURCE)])
+            checks = (AFTER_VISIT, SCROLL_SOURCE, api.WITHDRAWAL, api.BYLINE, api.INQUIRY,
+                      api.ANSWER_PROMPT, api.LINE_PROOF, api.CURRENT_FACT, api.AFTER_QUESTION,
+                      api.DOCUMENT_POSITION, api.REQUESTS_EVIDENCE, api.RESEARCH_SCOPE)
+            self.assertEqual(engine.cleared,first+[(i,'public:'+s) for i,s in enumerate(checks,3)])
             engine.cleared.clear()
             engine.forget()
             self.assertEqual(engine.cleared,first)
@@ -81,12 +85,53 @@ class Checks(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         engine.ask(prompt,1,grammar='root ::= "A" | "B"',slot=slot,withdrawal=True)
                 self.assertEqual(len(calls),2)
-                self.assertEqual(calls[0]['id_slot'],1)
+                self.assertEqual(calls[0]['id_slot'],5 if backend=='vulkan' else 1)
                 self.assertEqual(calls[0]['logit_bias'],[['B',4.596]])
                 self.assertNotIn('logit_bias',calls[1])
                 engine.forget()
                 self.assertIn(1,[k for k,_ in engine.cleared])
+                self.assertEqual(5 in [k for k,_ in engine.cleared],backend=='vulkan')
                 self.assertNotIn('synthetic speech',str(engine.cleared))
+
+    def test_pool_exhaustion_routes_entire_input_to_scratch(self):
+        with Inert() as engine:
+            engine.prime(PRIME)
+            original = dict(engine._reserved)
+            engine.cleared.clear()
+            sent = []
+            def receive(body, epoch, replies, abandon):
+                sent.append(body)
+                replies.put({})
+            engine._receive = receive
+            for slot, instruction in engine._checks.items():
+                with self.assertRaises(ValueError):
+                    engine.ask(instruction,slot=slot+20)
+                prompt = instruction+'я'*1100
+                engine.ask(prompt,slot=slot if slot<=4 else 1)
+                self.assertEqual(sent[-1]['prompt'],engine._head+prompt+engine._tail)
+                self.assertLessEqual(sum(engine._reserved.values()),CHECK_BUDGET)
+            self.assertEqual(sent[0]['id_slot'],3)
+            self.assertEqual(sent[-1]['id_slot'],1)
+            self.assertGreater(sum(engine._reserved.values()),sum(original.values()))
+            engine.forget()
+            self.assertEqual(engine._reserved,original)
+            self.assertEqual({k for k,_ in engine.cleared},{0,2}|{b['id_slot'] for b in sent})
+            self.assertNotIn('яяя',str(engine.cleared))
+
+    def test_interrupted_implicit_slot_and_scene_prepare(self):
+        with Inert() as engine:
+            engine.prime(PRIME)
+            engine.cleared.clear()
+            self.assertTrue(engine.prepare(api.WITHDRAWAL))
+            for slot in range(5,15):
+                with self.assertRaises(ValueError):
+                    engine.ask(engine._checks[slot],slot=slot)
+                with self.assertRaises(InterruptedError):
+                    engine.ask(engine._checks[slot]+'sample',slot=1,on_token=lambda _:engine.cancel())
+            self.assertEqual(engine.decoded,[1,*range(5,15)])
+            engine.forget()
+            self.assertEqual([k for k,_ in engine.cleared],[1,0,2,*range(5,15)])
+            self.assertNotIn('sample',str(engine.cleared))
 
     def test_cancelled_check_cannot_survive_reset(self):
         with Inert() as engine:

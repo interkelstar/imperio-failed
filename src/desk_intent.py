@@ -524,12 +524,15 @@ def line_permits(engine, words, title, passage, current):
     return engine.ask(prompt, 1, grammar='root ::= "A" | "B"', slot=1, current=current) == 'A'
 
 
+RESEARCH_SCOPE = ('Is the user explicitly identifying a source page by subject or name '
+                  'AND asking for a specific piece of information there? Return SOURCE only '
+                  'if both are present. Return HERE if asking about the current page or '
+                  'no specific source is given.\nUser: ')
+
+
 def research_scope(engine, words, current):
     """Only explicit source references allow a search to cross a tab boundary."""
-    prompt = ('Is the user explicitly identifying a source page by subject or name '
-              'AND asking for a specific piece of information there? Return SOURCE only '
-              'if both are present. Return HERE if asking about the current page or '
-              'no specific source is given.\nUser: '+json.dumps(words, ensure_ascii=False))
+    prompt = RESEARCH_SCOPE+json.dumps(words, ensure_ascii=False)
     return engine.ask(prompt, 5, grammar='root ::= "HERE" | "SOURCE"', current=current,
                       slot=2) == 'SOURCE'
 
@@ -543,12 +546,14 @@ def reported(engine, words, current):
     return engine.ask(prompt, 6, grammar='root ::= "нет" | "да"', current=current, slot=2) != 'нет'
 
 
+REQUESTS_EVIDENCE = ('Какова цель говорящего? YES только если он сам просит найти конкретные сведения '
+                     'или элемент на странице прямо сейчас. NO для цитаты, примера, обсуждения слов, '
+                     'отказа от поиска, неопределённости или только перехода без поиска.\nUser: ')
+
+
 def requests_evidence(engine, words, current):
     """A read-only question is different from permission to control a window."""
-    prompt = ('Какова цель говорящего? YES только если он сам просит найти конкретные сведения '
-              'или элемент на странице прямо сейчас. NO для цитаты, примера, обсуждения слов, '
-              'отказа от поиска, неопределённости или только перехода без поиска.\nUser: '+
-              json.dumps(words, ensure_ascii=False)+'\nAnswer:')
+    prompt = REQUESTS_EVIDENCE+json.dumps(words, ensure_ascii=False)+'\nAnswer:'
     return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=2) == 'YES'
 
 

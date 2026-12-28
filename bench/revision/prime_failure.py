@@ -48,6 +48,10 @@ class PrimeFailure(unittest.TestCase):
                 previous.job.Close.assert_called_once()
             child = Mock()
             child.slots = int(args[args.index('--parallel')+1])
+            self.assertEqual(int(args[args.index('--ctx-size')+1]),20480 if child.slots == 15 else 8192)
+            self.assertEqual('--kv-unified' in args,child.slots == 15)
+            if child.slots == 15:
+                self.assertEqual(args[args.index('--kv-unified-per-slot')+1],'4096')
             child.poll.return_value = 1 if self.exit_on_launch and not self.children else None
             child.terminate.side_effect = lambda: setattr(child.poll, 'return_value', 1)
             self.children.append(child)
@@ -97,7 +101,7 @@ class PrimeFailure(unittest.TestCase):
         engine.prime(PRIME)
         self.assertEqual(len(pauses), 6)
         child.terminate.assert_not_called()
-        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 2])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
 
     def test_cancel_during_exit_check_aborts_fallback(self):
@@ -112,10 +116,10 @@ class PrimeFailure(unittest.TestCase):
 
     def test_exit_during_last_public_context_restarts_with_cpu_template(self):
         engine = self.engine()
-        engine.failure = lambda slot: self.crash(slot) if slot == 4 else {'stop': True}
+        engine.failure = lambda slot: self.crash(slot) if slot == 14 else {'stop': True}
         engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [5, 2])
-        self.assertEqual([s for _, s, _ in engine.sent], [0, 2, 3, 4, 0])
+        self.assertEqual([p.slots for p in self.children], [15, 2])
+        self.assertEqual([s for _, s, _ in engine.sent], [0, *range(2, 15), 0])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
         self.assertEqual(engine._checks, {})
         self.assertEqual(engine._used, set())
@@ -151,13 +155,13 @@ class PrimeFailure(unittest.TestCase):
         engine = self.engine()
 
         def finish(slot):
-            if slot == 4:
+            if slot == 14:
                 engine.proc.poll.return_value = 1
             return {'stop': True}
 
         engine.failure = finish
         engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 2])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
 
     def test_worker_dead_before_prime_is_outside_retry_window(self):
@@ -173,7 +177,7 @@ class PrimeFailure(unittest.TestCase):
         engine.failure = self.crash
         with self.assertRaises(http.client.RemoteDisconnected):
             engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 2])
         self.assertTrue(engine._closed.is_set())
 
     def test_no_retry_after_cpu_prefill_failure(self):

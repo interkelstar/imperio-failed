@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1] / '.local' / 'desk-engine'
 MODELS = {'e4': 'gemma-4-E4B_q4_0-it-00001-of-00004.gguf'}
 BACKENDS = ('auto', 'cpu', 'vulkan')
 LOOPBACK = '127.0.0.1'
+CONTEXT = 4096
+CHECK_BUDGET = 3*CONTEXT
 
 
 def _environment(token):
@@ -64,6 +66,7 @@ class Engine:
         self._public = ''
         self._policy = policy_cache and self.model == 'e4'
         self._checks = {}
+        self._reserved = {}
         self._used = set()
         self._screen = False
         self._token = secrets.token_urlsafe(32)
@@ -128,6 +131,7 @@ class Engine:
         self._checks = self._check_prefixes() if self._policy else {}
         self._used = set(self._checks)
         contexts = 3 + len(self._checks) if self._policy else 2
+        shared = contexts > 5
         args = [str(executable), '--model', str(weights), '--alias', 'imperio',
                 '--host', LOOPBACK, '--port', str(self.port),
                 '--offline', '--log-disable', '--no-webui', '--no-agent',
@@ -135,7 +139,9 @@ class Engine:
                 '--cache-ram', '0', '--no-cache-idle-slots', '--no-context-shift',
                 '--parallel', str(contexts), '--threads-http', '2', '--timeout', '25',
                 '--threads', '4', '--threads-batch', '4', '--poll', '0',
-                '--ctx-size', str(4096*contexts), '--fit', 'off']
+                '--ctx-size', str(CONTEXT*min(5, contexts)), '--fit', 'off']
+        if shared:
+            args += ['--kv-unified', '--kv-unified-per-slot', str(CONTEXT)]
         if self.backend == 'vulkan':
             # With the target Gemma model the rolling checkpoint cache loses
             # prefix tokens on successive short updates. Keep the full local
@@ -180,14 +186,50 @@ class Engine:
             if rendered.count(marker) != 1:
                 raise RuntimeError('Unsupported local prompt template')
             self._head, self._tail = rendered.split(marker)
+            self._reserve_public()
         except BaseException:
             self._reap()
             raise
 
     @staticmethod
     def _check_prefixes():
-        from desk_intent import AFTER_VISIT, SCROLL_SOURCE
-        return {3: AFTER_VISIT, 4: SCROLL_SOURCE}
+        import desk_intent as api
+        return dict(enumerate((
+            api.AFTER_VISIT, api.SCROLL_SOURCE, api.WITHDRAWAL, api.BYLINE,
+            api.INQUIRY, api.ANSWER_PROMPT, api.LINE_PROOF, api.CURRENT_FACT,
+            api.AFTER_QUESTION, api.DOCUMENT_POSITION, api.REQUESTS_EVIDENCE,
+            api.RESEARCH_SCOPE), 3))
+
+    def _reserve_public(self):
+        self._reserved = {}
+        if len(self._checks) > 2:
+            from desk_intent import ATTRIBUTION
+            for slot, instruction in [(2, ATTRIBUTION), *self._checks.items()]:
+                self._reserved[slot] = len((self._head+instruction).encode())+32
+            if max(self._reserved.values()) > CONTEXT or sum(self._reserved.values()) > CHECK_BUDGET:
+                raise RuntimeError('Public instructions exceed local context pool')
+
+    def _route(self, slot, formatted, limit):
+        """Under the lease, bound shared KV even if a partial request is cancelled."""
+        if not self._reserved or slot == 0:
+            return slot
+        if slot in (1, 2):
+            for physical, instruction in self._checks.items():
+                if physical >= 5 and formatted.startswith(self._head+instruction):
+                    slot = physical
+                    break
+        if slot == 1:
+            return slot
+        # Reserve full 4096-token windows for planning and scratch. Charge
+        # checks one token per UTF-8 byte plus template margin and generation,
+        # retaining their high-water marks until a successful public reset.
+        used = self._reserved[slot]
+        size = min(CONTEXT, len(formatted.encode())+limit+32)
+        if size > used:
+            if sum(self._reserved.values())-used+size > CHECK_BUDGET:
+                return 1  # Same request, no shortening or skipped checks.
+            self._reserved[slot] = size
+        return slot
 
     def _listening(self):
         if self.proc.poll() is not None:
@@ -349,12 +391,15 @@ class Engine:
                 self.usage = {}
             # Reserve the token delimiters for the model's own template.
             clean = prompt.replace('<|', '‹|').replace('|>', '|›')
+            formatted = self._head+clean+('' if warm else self._tail+prefix)
+            if not warm:
+                slot = self._route(slot, formatted, limit)
             self._screen |= slot == 1
             # Mark before handing data to the reader. A cancelled request
             # may still have placed a partial suffix in the model cache.
             if slot in self._checks:
                 self._used.add(slot)
-            body = dict(prompt=self._head+clean+('' if warm else self._tail+prefix),
+            body = dict(prompt=formatted,
                         temperature=0, n_predict=limit,
                         stream=True, id_slot=slot, cache_prompt=True, seed=0)
             if grammar is not None:
@@ -486,6 +531,7 @@ class Engine:
                         if self.proc.poll() is not None:
                             raise _BackendUnavailable('CPU worker exited during initial prefill')
                     self._public = prefix
+                    self._reserve_public()
                     self._screen = False
                     self._used.clear()
                 except BaseException:

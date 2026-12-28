@@ -38,11 +38,19 @@ def instructions():
 
 
 class Subject(BenchEngine):
+    def _check_prefixes(self):
+        if self.mode=='runtime':
+            return super()._check_prefixes()
+        return {3:api.AFTER_VISIT,4:api.SCROLL_SOURCE}
+
     def __init__(self, mode):
         self.mode=mode
-        self.extra = {} if mode=='base' else dict(enumerate(instructions(),5))
+        self.extra = dict(enumerate(instructions(),5)) if mode=='pool' else {}
         self.pending=set(self.extra)
         self.trace=[]
+        if mode=='runtime':
+            super().__init__('vulkan','e4')
+            return
         popen=subprocess.Popen
         def launch(args,**kw):
             cmd=list(args)
@@ -57,7 +65,7 @@ class Subject(BenchEngine):
 
     def _request(self,conn,method,path,body):
         if path=='/completion' and body.get('stream'):
-            slot=body['id_slot']
+            slot=self.logical
             for k, ins in self.extra.items():
                 if body['prompt'].startswith(self._head+ins):
                     assert slot in (1,2)
@@ -78,6 +86,7 @@ class Subject(BenchEngine):
         self.pending.clear()
 
     def ask(self,prompt,*args,**kw):
+        self.logical=kw.get('slot',0)
         answer=super().ask(prompt,*args,**kw)
         self.trace[-1].update(answer=checksum(answer),ms=self.ms,ttft=self.ttft_ms,**self.usage)
         return answer
@@ -131,7 +140,8 @@ def trial(engine,kind,data):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('order',choices=['pool','mirror'])
+    parser.add_argument('order',choices=['pool','mirror','runtime'])
+    parser.add_argument('--baseline',type=Path)
     args=parser.parse_args()
     assert sys.flags.isolated and sys.flags.dont_write_bytecode
     from win32event import CreateMutex
@@ -142,7 +152,15 @@ def main():
     name=LAB/f'pool-{int(clock()*1000)}.jsonl'
     print(name,flush=True)
     reference={}
-    schedule=['pool'] if args.order=='pool' else ['base','pool','pool','base']
+    if args.order=='runtime':
+        baseline=args.baseline.read_bytes()
+        assert sha256(baseline).hexdigest()=='bb8c6434e99d3426c0043a408e07a8f5731d245c01e8cbdfd97d67ea95373d14'
+        reference={r['i']:r['signature'] for r in map(json.loads,baseline.splitlines())
+                   if r['index']==0 and 'i' in r}
+        expected={r['i']:[c['slot'] for c in r['calls']] for r in map(json.loads,baseline.splitlines())
+                  if r['index']==1 and 'i' in r}
+        assert len(reference)==8
+    schedule=['base','pool','pool','base'] if args.order=='mirror' else [args.order]
     with name.open('x') as out:
         for index,arm in enumerate(schedule):
             if any(p.info['name'].lower() in ('llama-server.exe','flm.exe','imperio.exe')
@@ -157,7 +175,7 @@ def main():
                 prime=ms(t)
                 slots=e._post('GET','/slots')
                 sizes=[slot['n_ctx'] for slot in slots]
-                assert len(sizes)==5+len(e.extra) and min(sizes)>=4096, sizes
+                assert len(sizes)==3+len(e._checks)+len(e.extra) and min(sizes)>=4096, sizes
                 emit(out,arm=arm,index=index,load=startup,prime=prime,slots=sizes)
                 print(arm,'load',startup,'prime',prime,'contexts',sizes,flush=True)
                 for i,(tag,data) in enumerate(tasks()):
@@ -166,6 +184,9 @@ def main():
                     emit(out,arm=arm,index=index,i=i,same=same,**row)
                     print(arm,i,tag,same,row['active'],row['reset'],
                         [c['cache_n'] for c in row['calls']],flush=True)
+                    if arm=='runtime':
+                        assert same and not e._used and not e._screen
+                        assert [c['slot'] for c in row['calls']]==expected[i]
                     if args.order=='pool' and i==1:
                         break
             emit(out,arm=arm,index=index,resources=info)
