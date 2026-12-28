@@ -1,5 +1,33 @@
 # Desktop inference on the HP laptop
 
+## Concurrent requests through the pinned service
+
+The [burst test](../bench/engine/dispatch_batch.py) runs 18 synthetic
+text revisions with explicit planning, speaker and withdrawal slots.
+The first two smoke runs stopped on unassigned intermediate frames.
+After c8c8cad all three smoke cases had matching signatures. Require
+the explicit physical slot on the terminal receipt and accept −1 only
+on partials. The full run exited 2 with **one changed veto**.
+
+| Median ms | First tool | Tool and both votes | All terminal replies |
+|---|---:|---:|---:|
+| Serial | 227 | 777 | 777 |
+| Two votes together after the plan | 199 | 655 | 655 |
+| Plan and votes together | 411 | 411 | 626 |
+
+The original speaker check returned A on revision 16, an incomplete
+utterance. Two concurrent votes gave B and all three together gave A.
+All 18 plans and withdrawal votes agreed. These comparisons used the
+same request bodies, including bias, with rotated order. They do not
+isolate rounding from cache effects. Do not substitute concurrent
+votes on the strength of the speed difference. The first public
+prefill after displacement took 5,597 and 5,368 ms serial versus
+4,581 and 4,833 ms in groups of four. Restoring three slots took
+244 ms serial and 161 ms parallel on alternating examples. No
+observed nonlocal TCP in 492 samples. Peak worker RSS 7,205 MiB.
+See `.local/engine-lab/dispatch-801700179.jsonl`. No observation,
+audio, authority or movement in these figures.
+
 ## Keeping the common checks hot in a fixed-size pool
 
 The [development study](../bench/engine/slot_pool.py) at 953c017

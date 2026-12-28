@@ -1,5 +1,17 @@
 # Can another negative-only check prevent cross-source answers?
 
+## Conditional second opinion
+
+The [calibrated vetoes](conditional_veto.py) frozen at a28c8fd both failed.
+The same 239 public examples include 111 mismatches of which the
+existing title check accepts 13. A conditional E5 veto left six
+mismatches while keeping 41/43 direct, 34/39 current and 25/32 correct
+named admissions. The alternative with the shared pair features kept
+41, 35 and 29 respectively and left eight mismatches. Neither passes
+the zero-mismatch gate. Keep the next 100 topics sealed. Neither
+adjustment enters the product. Local synthetic decision record
+`.local/engine-lab/conditional-801629704.json`.
+
 ## Revision after 0.2.23
 
 [Three-way scope](origin_relation.py) at 953c017 used all 167
