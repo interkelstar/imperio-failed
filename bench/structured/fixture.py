@@ -35,7 +35,7 @@ class Page:
     def oracle(self, scene):
         # Match the entire expected accessible text stream, including
         # repeated values, against the independently flattened snapshot.
-        texts = tuple(i for i in scene.body if i.role == 'Text' and i.name)
+        texts = tuple(i for i in scene.body if i.role in ('Text', 'DataItem') and i.name)
         if texts and texts[0].name == self.title and len(texts) == len(self.cells)+1:
             texts = texts[1:]
         if len(texts) != len(self.cells):
@@ -100,14 +100,14 @@ addEventListener('load', () => {
         const tmp = a.textContent
         a.textContent = b.textContent
         b.textContent = tmp
-    }, 2500)
+    }, 4200)
     setTimeout(() => {
         const rows = [...box.children].map(c => c.cloneNode(true))
         box.replaceChildren(...rows.reverse())
-    }, 4800)
+    }, 6500)
     setTimeout(() => {
         box.children[box.children.length-2].remove()
-    }, 7100)
+    }, 8800)
 })
 </script>
 """

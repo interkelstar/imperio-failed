@@ -46,6 +46,13 @@ class Scope:
             self.check()
             self.title = b.title()
             require(' · 0/0' in self.title, 'viewport does not fit')
+            # Chrome adds a tab annotation shortly after first paint. Start
+            # the paired trial only after that initialization, keeping exact
+            # equality of surface (including tab name) throughout each read.
+            settle = monotonic()+2.45
+            while monotonic() < settle:
+                self.check()
+                sleep(.06)
             return self
         except BaseException:
             self.browser.close()
@@ -92,7 +99,7 @@ class Scope:
         raise FixtureError('fixture text stream missing or incomplete')
 
     def structure(self, scene):
-        """Only immutable structure and existing complete Text evidence enter the join."""
+        """Only immutable structure and existing complete leaf evidence enter the join."""
         self.guard(scene)
         api = self.access.api
         cache = api.CreateCacheRequest()
@@ -106,14 +113,14 @@ class Scope:
         for prop in props.values():
             cache.AddProperty(prop)
         seen = set()
-        leaves = {i.uid: i for i in scene.body if i.role == 'Text'}
+        leaves = {i.uid: i for i in scene.body if i.role in ('Text', 'DataItem')}
         doc, = scene.documents
         source = self.access.refs.get(doc.uid)
         need(source is not None and doc.uid, 'document identity')
         tree = source.BuildUpdatedCache(cache)
         self.check()
 
-        def copy(node, depth):
+        def copy(node, depth, bound=False):
             need(depth <= 18 and len(seen) < 280, 'tree limits')
             get = lambda key: node.GetCachedPropertyValue(props[key])
             uid = tuple(get('RuntimeId') or ())
@@ -129,7 +136,13 @@ class Scope:
             if get('IsGridPatternAvailable'):
                 size = get('GridRowCount'), get('GridColumnCount')
             name = ''
-            if role == 'Text':
+            # Chrome exposes named grid cells as DataItems and their text
+            # again as raw-only children, also below the heading. Consume
+            # only independently observed visible leaves from the flat cache.
+            if role == 'Text' and uid not in leaves:
+                need(bound, 'unbound raw text')
+            elif role == 'Text' or role == 'DataItem' and (grid or aria in (
+                    'columnheader', 'cell', 'gridcell')):
                 item = leaves.pop(uid, None)
                 need(item and uid in self.access.refs and not node.CachedIsOffscreen
                      and item.enabled and item.visible and item.complete_name, 'unusable text')
@@ -137,7 +150,8 @@ class Scope:
             kids = node.GetCachedChildren()
             count = kids.Length if kids else 0
             need(count <= 100, 'child count')
-            children = tuple(copy(kids.GetElement(i), depth+1) for i in range(count))
+            children = tuple(copy(kids.GetElement(i), depth+1, bound or bool(name))
+                             for i in range(count))
             return Node(uid, role, aria, children, name, grid, size)
 
         result = copy(tree, 0)
