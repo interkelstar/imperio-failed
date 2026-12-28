@@ -75,6 +75,58 @@ It gives no permission to reuse a superseded decision.
   operating controls and outstanding work. [Startup diagnosis](next-startup.md)
   documents the native failure in the earlier implementation.
 
+## Installed regressions on 0.2.6
+
+These are known synthetic cases. The reports use the package-private
+modules frozen at 6a3d2b2, with no microphone or owner data.
+
+| Replay | Complete | Positive goals | Deliberate refusals | Early visible | First after first part | First after all speech | Last after all speech | Peak packet age |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Short, including 0–300 ms joins | 9/10 | 8/9 | 1/1 | 2 | 3,111 ms | 1,341 ms | 1,561 ms | 185 ms |
+| Original Chrome and Qt | 17/20 | 13/16 | 4/4 | 0 | 1,548 ms | 1,548 ms | 1,548 ms | 185 ms |
+
+Times are medians on completed positive goals. In the short series,
+the repeated movement, stop and reversal did not complete. In the
+original series, five positive goals used scripted consent, q03 and b09
+were declined and the frozen evaluator refused the updated list click
+description in q05. A separate installed native row probe with explicit
+scripted approval showed the requested selection, current index, focus
+and verified state. This does not change q05. Local journals under
+.local/independent are continuous-1798439483038305400.jsonl and
+trial-1798439639066165600.jsonl.
+
+An independent synthetic Explorer document selection took 5,953 ms
+from capture for 3,660 ms of speech, one scripted approval and one
+effect. The cross-app trial minimized Chrome, launched Calculator,
+returned to the owned Chrome instance and maximized it. The two
+interrupt probes saw a 15 ms cancellation before dispatch and under
+one clock tick after dispatch, with only the already sent tab change
+visible. All eleven inert native form cases and five scope changes
+passed. The stalled-provider comparison drained the UIA apartment
+5,643 ms after cancellation in the old client and 1,013 ms in the
+new one. The new client recovered in 42 ms.
+
+The windowed host ran 17 effects with a generated capture device and
+simulated hold callbacks. It took 20.047 seconds to reach ready, peak
+packet age on the successful turns was 57 ms. The callback for Esc
+returned within a clock tick. Queue, device and child-termination
+recovery passed. Shutdown during work took 3,188 ms and left no child
+processes. In the application-level offline exercise 297 rounds of
+socket sampling included 257 loopback listener observations. Switch,
+bottom, return and shutdown passed. No operating-system network or
+security setting was altered. This is not a trace of every native call
+or a physical disconnection.
+
+Chrome showed the correct matching text on a synthetic page 8,484 ms
+after capture and no answer on its missing-fact counterpart. This
+measurement did not verify the overlay. Three subsequent native trials
+failed its 900 ms display check after the correct paragraph became
+visible. Two scoped traces with and without an early independent UIA
+read showed the exact answer followed by an EVENT_OBJECT_NAMECHANGE
+on the browser frame. The first sampled view preceded invalidation
+by 109 ms in both trials. The installed candidate can hide the answer
+too soon after revealing an off-screen paragraph.
+
 ## Limits of the evidence
 
 This is an offline Windows UI Automation agent with a bounded set of
