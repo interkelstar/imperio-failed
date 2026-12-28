@@ -90,6 +90,21 @@ POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
+def agreement(proposal):
+    """Keep one witness across subword updates agreeing on the same initial movement."""
+    earlier = proposal.prior
+    words = proposal.source
+    if (proposal.orders and proposal.orders[0].op in EARLY and earlier
+            and earlier.orders == proposal.orders
+            and not any(op.op in ('stop', 'wait') for op in proposal.orders)
+            and not (words.quoted or earlier.source.quoted or words.sealed or earlier.source.sealed)
+            and words.epoch == earlier.source.epoch and words.turn == earlier.source.turn
+            and not freeze(words.words) and not freeze(earlier.source.words)
+            and '?' not in words.words and words.words.startswith(earlier.source.words)):
+        return earlier
+    return replace(proposal, prior=None)
+
+
 class Session:
     def __init__(self, window, worker, intelligence, mic='', memory=None, report=None):
         self.window, self.worker = window, worker
@@ -543,7 +558,7 @@ class Session:
                 commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
             except InterruptedError:
                 if streamed and compatible():
-                    previous = Proposal(speech, streamed.orders, complete=False)
+                    previous = agreement(streamed)
                 seen = None
                 continue
             except (ValueError, KeyError):
@@ -551,7 +566,7 @@ class Session:
             if useful():
                 self.report('plan', tuple(map(str, commands)))
                 publish(commands, True)
-                previous = Proposal(speech, commands)
+                previous = agreement(Proposal(speech, commands, previous))
 
     def _document(self, scene, valid, *, wait):
         """Do not act on the departing tab's still-visible document."""

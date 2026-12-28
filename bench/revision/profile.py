@@ -53,6 +53,7 @@ if __name__ == '__main__':
     p.add_argument('--cpu', action='store_true')
     p.add_argument('--quiet', action='store_true')
     p.add_argument('--no-gpu-menu', action='store_true')
+    p.add_argument('--first-token', choices=('tabs', 'moves'))
     group = p.add_mutually_exclusive_group()
     group.add_argument('--swa-full', action='store_true')
     group.add_argument('--no-checkpoints', action='store_true')
@@ -75,6 +76,16 @@ if __name__ == '__main__':
 
     print('Synthetic timing configuration', vars(args), flush=True)
     with ExitStack() as stack:
+        if args.first_token:
+            sys.path.insert(0, str(Path(__file__).parent))
+            import distinct
+            import desk_intent
+            names = distinct.RENAME.copy()
+            if args.first_token == 'tabs':
+                names = {k:v for k,v in names.items() if k in ('next','previous','first','last')}
+            with patch.object(distinct, 'RENAME', names):
+                settings = distinct.alternative()
+            stack.enter_context(patch.multiple(desk_intent, **settings))
         if not args.quiet:
             stack.enter_context(patch.object(desk_session.Session, '_publish', observed))
             stack.enter_context(patch.object(desk_session, 'plan', timed))

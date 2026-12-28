@@ -10,7 +10,7 @@ from desk_access import Scene, Item, Refused, Window, label
 from desk_actions import Action, Order, execute, Result
 from desk_ground import Memory, ground
 from desk_intent import parse
-from desk_session import Session, Speech, Proposal, freeze, embedded_text
+from desk_session import Session, Speech, Proposal, freeze, embedded_text, agreement
 
 WINDOW = Window(3, 5, 'test.exe', 'Fixture')
 BUTTON = Item((2,), 'CheckBox', 'First', (5, 6, 40, 60), True, True, frozenset({'Toggle'}), toggle=1)
@@ -309,6 +309,20 @@ class Guards(unittest.TestCase):
             self.assertTrue(act.call_args.args[2]())
             s._publish('Alpha beta, нет', False, 0)
             self.assertFalse(act.call_args.args[2]())
+
+    def test_subword_chains_keep_only_an_unbroken_movement_witness(self):
+        from dataclasses import replace
+        initial = Proposal(Speech(1, 'Alpha'), (Order('down'),))
+        p = Proposal(Speech(2, 'Alpha be'), initial.orders, initial)
+        self.assertIs(agreement(p), initial)
+        for conflict in (replace(p, source=Speech(2, 'Alpha другой', epoch=1)),
+                         replace(p, source=Speech(2, 'Alpha нет')),
+                         replace(p, source=Speech(2, 'Alpha beta', quoted=True)),
+                         replace(p, source=Speech(2, 'Alpha beta', turn=1)),
+                         replace(p, source=Speech(2, 'Beta')), replace(p, orders=(Order('up'),)),
+                         replace(p, orders=(Order('wait'),))):
+            self.assertIsNone(agreement(conflict).prior)
+            self.assertEqual(agreement(conflict).source, conflict.source)
 
     def test_alignment_only_cannot_create_a_second_semantic_revision(self):
         from dataclasses import replace
