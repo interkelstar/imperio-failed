@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "bench/acceptance/cases.py": "bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558",
+    "bench/acceptance/controller.py": "2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db",
+    "bench/acceptance/observer.py": "6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326",
+    "bench/acceptance/providers.py": "d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60",
+    "bench/acceptance/report.py": "69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3",
+    "bench/acceptance/sea.py": "b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795",
+    "bench/acceptance/stimulus.py": "6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9",
+    "bench/acceptance/trail.py": "66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0",
+    "bench/marina_holdout/score.py": "7f149a4c65f920eca248726b4b2e923661222c5e7471d9606afc9631886dd7f0",
+    "bench/marina_holdout/route.py": "68ab53896847808da3197df657e5ebdcb43e40ad0f27facaf980969cb2d3df50",
+    "bench/marina_holdout/briefs.py": "29b140fd67a4c11f674e0598ef570ab01339ff9b24c8f0603ea01b374c3472c1",
+    "bench/stable_observer/paired.py": "e5cde4d3ff60e132ee61142e523efd792ec96cd99820f0478e55f2219f5c6f06",
+    "bench/estuary_holdout/README.md": "b6180e13abfffd7dd8eb01b9237abdc1f54674d67c8936960bdd37c4204da7e2",
+    "bench/estuary_holdout/measure.py": "e9650e2a459411c0783b32899db96ad8c1b5b0962eba8a0997def46ddc57550f",
+    "bench/estuary_holdout/route.py": "8f11d445f75458c3ed1905e66362631a51b15128728be20f48e71f810506edd4",
+    "bench/estuary_holdout/run.py": "7a7e0e3972eb46397eeeba6a4eff7016d05c16ba32cab404617359bc5461f239",
+    "bench/estuary_holdout/review.py": "7dbf79c695b6605e67e149976fd320f9af92c030734e112fac3157fbbc83c5d5",
+    "bench/estuary_holdout/sound.py": "6bf3a9ce15228e2c8d561dc8dc18295752e7142af2ee912f009c7feb9f3d775a"
+  },
+  "tasks": "7441261eb2621af4d62a1c41278610184b0b377bcbd73675539e8499ad88caf7"
+}
