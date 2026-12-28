@@ -1,0 +1,36 @@
+Twentieth installed study. No rendering, activation or model access before reservation.
+Time 2026-12-28T18:10:35.6312537+01:00
+Preceding published study 5eaaabe. New browser documents and Russian speech. Independent monitor.
+All 21 requests count. Ten direct questions with an answer already in view, two below the fold,
+six reports of questions with the same visible sources as their direct counterparts, three repairs.
+Use one unspliced natural synthesis per request. Whole-take length scale 0.80 through 1.04.
+No injected pause. Limit 300 ms of contiguous internal quiet measured with 10 ms RMS bins.
+Choose the first in-range take. If none qualifies retain the least quiet single take.
+Include overshoots in the main score and report them separately. No action-dependent retry.
+Require actual visible effects in order, approval counts, source identity and independent receipts.
+Visible answer tasks require initial and final UIA and document evidence, exact exposed overlay,
+exact verification and returned text, no control change, dispatch or approval, and clean session.
+For initially visible sources the first effect is the exact exposed overlay, never the existing text.
+The expected sentence must appear within 400 ms of retirement and remain through the 900 ms sample.
+Negative trials require an exact final word sequence ignoring case, punctuation and yo variation.
+Require explicit abstention, unchanged target, no execution entry, dispatch, consent or passive answer.
+Only a known intentional clarification or an explicit stop qualifies. Faults and ASR failures never pass.
+Report all extra motions and first observed effect from both activation and speech end.
+Only the isolated browser may be observed or navigated. No microphone or injected key events.
+Private surfaces, prompts, PCM recipes, signed-host adapter and scoring SHA-256
+briefs.py 1b1e91df429d00b9ad7f0dff5b16ff20a73679ecc8575bb8cdaebc72201dc086
+route.py ea46ff06a697c26dad757d2884b5f095cd6b47dc1679ac4ef188fb0e0051c800
+score.py f0a742d9252c23cc6c372d9fdd83ca0b070fac3a90bede617eeffc123575f6a4
+sound.py 6bf3a9ce15228e2c8d561dc8dc18295752e7142af2ee912f009c7feb9f3d775a
+Shared controller, observer, case, reporting, inert utilities SHA-256
+bench\acceptance\cases.py bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558
+bench\acceptance\controller.py 2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db
+bench\acceptance\observer.py 6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326
+bench\acceptance\providers.py d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60
+bench\acceptance\report.py 69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3
+bench\acceptance\sea.py b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795
+bench\acceptance\stimulus.py 6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9
+bench\acceptance\trail.py 66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0
+Voice SHA-256 expectations from the public native trial. Verify before rendering.
+.local\voice.onnx 4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd
+.local\voice.onnx.json f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f
