@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.24. Its local medium is
-`.local/delivery/release-svjotd46/setup/Imperio.msi`. Independent
+The installed build is 0.2.25. Its local medium is
+`.local/delivery/release-c7fvjb1u/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -15,13 +15,38 @@ Exit from the tray before replacing or removing the application. Windows Install
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
 
+## Corrected 0.2.25 package
+
+Only `.local/delivery/release-c7fvjb1u/setup/Imperio.msi` corresponds
+to the corrected c124413 runtime. Do not install the initial same-version
+build in release-o0269mn7. See [the document handoff](desktop-safety.md).
+The rebuild took 278.3 s including independent extraction checks and
+assembly and removal of the local model. 9,404 transport files. A
+second pass matched all seven checksums and 26 scripts against Git.
+The installer and six cabinets total 6,993,553,545 bytes. The entire
+directory including SHA256SUMS.txt occupies 6,993,554,080 bytes.
+
+* ProductCode `{42A41581-59D8-4471-8201-C7F05C355F0D}`.
+* MSI SHA-256 `23369524ba6dc37270fb3c254a89fdd3d8b0e3d7a5e143b2092b63c17e370c17`.
+* Inventory beside setup, SHA-256 `99571e33b4fb8c56ec935b437c91e076105eebb4c496f3b42ea2b443db62c5f4`.
+
+The 0.2.24 audit ended at 00:01:57 on 29 December 2026. Windows
+Installer returned zero after the upgrade at 00:02:00–00:04:32.
+The installed file and registration audit passed at 00:04:48,
+including Start and icon. The installed 9,403 files account for
+6,990,118,355 bytes plus a separate ownership receipt. The previous
+product returned 1605 and the new query returned version 0.2.25.
+Settings remained byte-identical and startup remained disabled.
+Application behavior and acceptance are separate checks.
+
 ## Installed upgrade to 0.2.24
 
 The offline build from 1842f38 took 151.2 s. The verifier extracted
 all six cabinets, checked 9,428 transport entries and exercised model
 assembly and removal. A separate check validated the installer, all
 six cabinet digests and 26 application scripts against the freeze.
-The seven files total 6,995,973,242 bytes. Keep the whole setup folder.
+The seven files total 6,995,972,707 bytes, or 6,995,973,242 with the
+checksum list. Keep the whole setup folder.
 
 * ProductCode `{CF31D192-7BEB-4424-B8B5-377F0041DA2E}`.
 * MSI SHA-256 `206cda35d603b0a16866bbdece3aabf943868f82ac2b43e58ce0761da01872ab`.

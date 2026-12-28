@@ -14,9 +14,9 @@ The laptop reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip
 14-kc0xxx, Ryzen AI 7 445 with six cores and twelve threads, Radeon 840M,
 NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
-## Current state · 28 December 2026
+## Current state · 29 December 2026
 
-**0.2.24 is installed and failed independent acceptance.** Start with the
+**0.2.25 is installed. Independent acceptance pending.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -26,7 +26,21 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 23:50 local · superseded package
+### 00:05 local · corrected c124413
+
+Only release-c7fvjb1u has the corrected runtime. The [installer and
+inventory](installation.md) passed verification and the 0.2.24 audit
+ended at 00:01:57 before the MSI started. Installation returned zero.
+Per-user ownership, hashes, registration, Start and settings passed
+at 00:04:48. Test the installed runtime,
+including the independent [Lantern](../bench/lantern_holdout/)
+evaluation, replay of the audio stalls and ordinary starts. Never
+read the next reservation before execution. See [the latest desktop
+timings](desktop-latency.md). [E4B on AMD](../bench/rai_e4b/) worked
+with a new generator per request, but was slower and sometimes wrong.
+Model experiments must not overlap any desktop test or installer.
+
+### 28 December · 23:50 local · superseded package
 
 **Do not install release-o0269mn7.** All seven hashes and 26 sources
 passed inspection, but [a separate review](../bench/revision/guard25.py)
