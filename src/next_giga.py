@@ -152,6 +152,10 @@ def serve(desktop=False):
         if event in ('socket.connect', 'socket.sendto', 'socket.getaddrinfo'):
             raise OSError('Speech worker is local only')
     sys.addaudithook(offline)
+    if desktop:
+        # This private process imports NumPy through Torch. Reserve a
+        # single BLAS worker independently of Torch's inference threads.
+        os.environ['OPENBLAS_NUM_THREADS'] = '1'
     model = load()
     if desktop:
         # The pinned CPU build supports dynamic INT8 for the linear layers

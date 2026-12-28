@@ -1,12 +1,26 @@
 """One owner for cold start, recovery, slot erasure and idle release outside Qt."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 from queue import Queue
 from threading import Event, Lock, Thread
 
 from desk_engine import Engine
 from desk_intent import PRIME
 from next_giga import Worker
-from next_relevance import Encoder, Retrieval
+
+# The desktop loads its CPU encoders before starting worker threads.
+# NumPy's BLAS pools reserve hundreds of MiB even for tiny dot products.
+# Keep ONNX Runtime's own inference threads and the caller's environment.
+_blas = os.environ.get('OPENBLAS_NUM_THREADS')
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
+try:
+    from next_relevance import Encoder, Retrieval
+finally:
+    if _blas is None:
+        os.environ.pop('OPENBLAS_NUM_THREADS', None)
+    else:
+        os.environ['OPENBLAS_NUM_THREADS'] = _blas
+    del _blas
 
 
 def screen_models():
