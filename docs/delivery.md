@@ -17,7 +17,34 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 12:55 local
+### Known state · 13:09 local
+
+Installed version still 0.2.13. Source application at f3d2f54
+adds a negative-only resolution of [competing destinations](desktop-ranking.md)
+following two incorrect choices in the post-visit comparison.
+The selective check prevented two of seven incorrect selections
+on 48 new requests. An unconditional recheck prevented six at
+785 ms extra median per binding. There were 298 successful inert
+checks in 25 programs on the revised source. The first run of the
+predecessor failed one mock which omitted the UIA apartment's
+postcondition publication. Keep the independent judge unchanged.
+
+The [CPU and NPU overlap study](../bench/omni/HYBRID.md) found
+four timely CPU pairs among 13 intended moves without a false pair
+on the 16 controls. A head trained independently of the test used
+14.14 ms including ranking. Only one choice was also correct after
+the end of speech. Adding actual D1 replies cut the intersection
+from 145 to 22 ms. Test the [new 48 and original 72](../bench/omni/FRESH.md)
+and [concurrent Gemma witness](../bench/omni/current_tab.py)
+before deciding whether any new live path is justified. The two
+probes were frozen in 2c8fac8 and 35c1ef5 before 90b73e8.
+
+Previous setup media are being [archived](installation.md) in
+reconstructible form. Leave release-htcwrq7r/setup and the installed
+release-j77ipu19/setup intact. The fourteenth independent reservation
+below is still sealed. Pending full installed checks remain the same.
+
+### Previous work · 12:55 local
 
 The installed release remains 0.2.13. Its Garden replay rose to
 12/24 with no b203 switch and Astronomy to 10/20 with b184 fixed

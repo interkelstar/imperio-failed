@@ -343,6 +343,44 @@ tested on earlier builds.
 
 ## Build evidence and limits
 
+### Space used by historical local packages
+
+The [development archive](../packaging/cab_delta.py) is entirely outside
+the application and installer. Never use a partial setup directory as
+installation media. The reference for the historical cabinet archives
+is .local/delivery/release-htcwrq7r/setup. Keep all six of those CABs,
+their SHA256SUMS.txt and the checksums in each archived setup. They
+are required to reconstitute earlier packages. No delta is used for
+the current installer.
+
+The archive preserves original header bytes, references identical
+cabinet blocks or file extents and compresses the remaining bytes.
+WiX can reference the same extent more than once. The first attempt
+rejected that layout and published no file. Commit 5008ed8 added
+support for exact aliases and kept the rejection of other overlaps.
+Twelve synthetic checks passed. An early batch preflight also refused
+to replace an existing delta. The successful run verified all 78
+reconstituted digests on 13 generated historical releases against
+their original manifests in a separate pass. These 90,924,853,961
+bytes were represented by 9,753,973 bytes in addition to the base.
+An independent restore to a fresh directory reproduced the full
+321,250,362-byte sixth cabinet of release-5knkr39u, SHA-256
+887A07A753345C0E3C03DCFDB92B8C731F139C81E861BEF1F12F1EA31CB65CFA.
+
+For a maintainer restoring a historical package, give the tool
+the individual .cab.delta paths under the appropriate setup folder.
+The following example checks a single older release. Replace verify
+with restore to create the absent cabinet files, preserving existing
+ones. The tool refuses overwrites.
+
+~~~powershell
+$folder = '.local\delivery\release-5knkr39u\setup'
+$records = 1..6 | ForEach-Object { Join-Path $folder "imp$_.cab.delta" }
+.local\py\python.exe -I -B -X utf8 packaging\cab_delta.py verify @records
+~~~
+
+### Packaging history
+
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.
 
 An intermediate inert MSI with two earlier candidate language models contained 9,418 files across five cabinets. All extracted bytes matched staging. A subsequent small MSI verified the runtime prerequisite, per-user metadata and uninstall action sequencing. The actual oversized Gemma shard passed an isolated assembly and removal trial using the signed embedded Python host. Splitting took 4.8 s. Copying, assembling, independently rehashing and removing took 12.2 s. Five synthetic tests cover idempotence, corruption, unowned identical files, same-size changes and identical replacements. These trials did not exercise the microphone, input ownership, actual Start shortcuts or registry installation.
