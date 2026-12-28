@@ -43,6 +43,14 @@ class Chain(C.Structure):
     _fields_ = [('no_perf', B)]
 
 
+class Candidate(C.Structure):
+    _fields_ = [('id', I), ('logit', F), ('p', F)]
+
+
+class Candidates(C.Structure):
+    _fields_ = [('data', C.POINTER(Candidate)), ('size', Z), ('selected', C.c_int64), ('sorted', B)]
+
+
 # b13368 include/llama.h and ggml/include/ggml-backend.h, cdecl. Structures by value.
 LLAMA = {
     'log_set': (None, LOG, P), 'backend_init': (None,), 'backend_free': (None,),
@@ -59,6 +67,7 @@ LLAMA = {
     'sampler_chain_default_params': (Chain,), 'sampler_chain_init': (P, Chain),
     'sampler_chain_add': (None, P, P), 'sampler_init_grammar': (P, P, S, S),
     'sampler_init_greedy': (P,), 'sampler_sample': (I, P, P, I), 'sampler_free': (None, P),
+    'sampler_apply': (None, P, C.POINTER(Candidates)), 'sampler_accept': (None, P, I),
 }
 GGML = {'load_all_from_path': (None, S), 'dev_by_name': (P, S)}
 LIBS = {'llama.dll': ('llama_', LLAMA), 'ggml.dll': ('ggml_backend_', GGML),
@@ -100,10 +109,11 @@ def exports(data):
 
 def verify(weights=False):
     require(os.name == 'nt' and C.sizeof(P) == 8, 'Native Windows x64 required')
-    sizes = [C.sizeof(t) for t in (Model, Context, Chain)]
+    sizes = [C.sizeof(t) for t in (Model, Context, Chain, Candidate, Candidates)]
     offsets = [Model.tensor_split.offset, Model.vocab_only.offset, Context.cb_eval.offset,
                Context.swa_full.offset, Context.samplers.offset]
-    require(sizes == [80, 176, 1] and offsets == [40, 72, 88, 148, 152], 'Wrong struct layout')
+    require(sizes == [80, 176, 1, 12, 32] and offsets == [40, 72, 88, 148, 152] and
+            Candidates.sorted.offset == 24, 'Wrong struct layout')
     pins = dict(s.split() for s in (HERE/'runtime.sha256').read_text('ascii').splitlines())
     require(set(p.name for p in RUNTIME.iterdir()) == set(pins), 'Unexpected runtime contents')
     for name, digest in pins.items():

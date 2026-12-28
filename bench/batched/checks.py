@@ -56,6 +56,25 @@ class Table:
 
 
 def run_tests():
+    from abi import C, Candidates
+    from native import Native
+    from unittest.mock import Mock, call
+
+    sampler = Native.__new__(Native)
+    sampler.ctx, sampler.api = 7, Mock()
+    sampler.accepted = sampler.fallback = 0
+    sampler.api.sampler_sample.side_effect = (31, 41, 43)
+    require(sampler.sample((1, 2, 3), 9) == 31, 'Legal argmax was lost')
+
+    def forbid(gate, array):
+        require(gate == 2, 'Wrong grammar')
+        C.cast(array, C.POINTER(Candidates)).contents.data[0].logit = -float('inf')
+    sampler.api.sampler_apply.side_effect = forbid
+    require(sampler.sample((1, 2, 3), 10) == 43, 'Illegal argmax bypassed the grammar')
+    sampler.api.sampler_accept.assert_called_once_with(1, 31)
+    require(sampler.api.sampler_sample.call_args_list == [call(3, 7, 9), call(3, 7, 10), call(1, 7, 10)]
+            and sampler.accepted == sampler.fallback == 1, 'Wrong selection state')
+
     require([shared(*pair) for pair in (([], [1]), ([1, 2], [1, 2]), ([1, 2, 3], [1, 2]),
                                         ([1, 2, 3], [1, 2, 4]))] == [0, 1, 1, 2], 'LCP error')
     sim = Table()

@@ -3,7 +3,7 @@ from contextlib import contextmanager, ExitStack
 from types import SimpleNamespace
 import re
 
-from abi import BATCH, WINDOW, C, I, P, LIBS, LOG, RUNTIME, WEIGHTS, require, os
+from abi import BATCH, WINDOW, C, I, P, LIBS, LOG, RUNTIME, WEIGHTS, Candidate, Candidates, require, os
 
 
 def checked(value, field):
@@ -12,7 +12,9 @@ def checked(value, field):
 
 
 class Native:
-    def __init__(self, stack):
+    def __init__(self, stack, singleton):
+        self.singleton = singleton
+        self.accepted = self.fallback = 0
         stack.enter_context(os.add_dll_directory(str(RUNTIME)))
         lib = SimpleNamespace()
         self.api = lib
@@ -82,13 +84,19 @@ class Native:
     def sampler(self, grammar):
         lib = self.api
         chain = checked(lib.sampler_chain_init(lib.sampler_chain_default_params()), 'chain')
+        gate = greedy = None
         try:
             if grammar:
                 gate = lib.sampler_init_grammar(self.vocab, grammar.encode(), b'root')
                 lib.sampler_chain_add(chain, checked(gate, 'grammar'))
             lib.sampler_chain_add(chain, checked(lib.sampler_init_greedy(), 'greedy'))
-            yield chain
+            if self.singleton and gate:
+                # This stateless argmax never advances the grammar by itself.
+                greedy = checked(lib.sampler_init_greedy(), 'unconstrained greedy')
+            yield chain, gate, greedy
         finally:
+            if greedy:
+                lib.sampler_free(greedy)
             lib.sampler_free(chain)
 
     def clear(self):
@@ -110,14 +118,30 @@ class Native:
         require(status == 0, f'llama_process error {status}')
         lib.synchronize(self.ctx)
 
-    def sample(self, chain, index):
+    def sample(self, sampler, index):
         require(self.api.get_logits_ith(self.ctx, index), 'Unmapped logits')
+        chain, gate, greedy = sampler
+        if greedy:
+            # b13368 common/sampling.cpp: check the best ID in isolation.
+            # The incoming logits and the grammar state both remain untouched
+            # on rejection, so fallback still sees the entire vocabulary.
+            token = self.api.sampler_sample(greedy, self.ctx, index)
+            require(token >= 0, 'Invalid proposal')
+            item = Candidate(token, 1., 0.)
+            single = Candidates(C.pointer(item), 1, -1, False)
+            self.api.sampler_apply(gate, C.byref(single))
+            require(single.size == 1 and single.data[0].id == token, 'Invalid grammar response')
+            if single.data[0].logit == 1.:
+                self.api.sampler_accept(chain, token)
+                self.accepted += 1
+                return token
+            self.fallback += 1
         token = self.api.sampler_sample(chain, self.ctx, index)  # Also accepts it into this grammar.
         require(token >= 0, 'Invalid sampled token')
         return token
 
 
 @contextmanager
-def open_native():
+def open_native(singleton=False):
     with ExitStack() as stack:
-        yield Native(stack)
+        yield Native(stack, singleton)

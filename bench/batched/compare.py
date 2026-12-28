@@ -110,15 +110,16 @@ def live(args):
             baseline = measure('http', server, args, examples)
     require(server.proc is None or server.proc.poll() is not None, 'Server did not exit')
     load = now()
-    with open_native() as native:
-        emit(group='direct', load_ms=round(now()-load), **native.placement)
+    with open_native(args.singleton) as native:
+        emit(group='direct', load_ms=round(now()-load), singleton=args.singleton, **native.placement)
         require(native.tokens(sample) == ids, 'Tokenizer mismatch')
         layers, total = native.placement.get('layers', (0, 0))
         require(layers == total and layers > 0, 'Cannot attest complete layer offload')
         with observe(os.getpid()):
             for mode in args.modes:
                 measure(mode, Decoder(native, head, tail), args, examples, baseline)
-    emit(group='done', elapsed_ms=round(now()-started))
+    emit(group='done', elapsed_ms=round(now()-started),
+         singleton_accepted=native.accepted, singleton_fallback=native.fallback)
 
 
 def launch(args):
@@ -155,6 +156,7 @@ def main():
     parser.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--smoke', action='store_true', help='Only two fixed requests, no replay')
     parser.add_argument('--details', action='store_true')
+    parser.add_argument('--singleton', action='store_true', help='Check argmax before full grammar')
     parser.add_argument('--modes', nargs='+', choices=('serial', 'draft', 'fused'),
                         default=('serial', 'draft', 'fused'))
     parser.add_argument('--cases', nargs='+', choices=(*handoff.DEFAULT, 'b97'),
