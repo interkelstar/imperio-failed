@@ -503,6 +503,7 @@ class Session:
 
     def _decide(self):
         completed = []
+        bindings = {}
         seen = first_tab = segment = None
         final_error = ''
         while not self.done.is_set():
@@ -521,6 +522,7 @@ class Session:
                 continue
             if segment != bound.turn:
                 completed.clear()
+                bindings.clear()
                 segment = bound.turn
                 self.detail = final_error = ''
                 first_tab = None
@@ -587,8 +589,23 @@ class Session:
                                     or not self.scene.selected or self.scene.selected.uid != old_target.uid):
                                 raise Changed()
                             completed.clear()
+                            bindings.clear()
                             shared = 0
                     first_tab = old_scene, old_target, bound.words
+                for number in range(shared):
+                    if number not in bindings or bindings[number] == bound.words:
+                        continue
+                    # A read-only answer can be looked up again against the
+                    # current page. Never transfer an old approval or report
+                    # an old operand as success for different speech.
+                    self.detail = ''
+                    if (number == len(completed)-1
+                            and commands[number].op in ('read', 'find')):
+                        completed.pop()
+                        bindings.pop(number)
+                        shared -= 1
+                        break
+                    raise Refused('Уточни продолжение')
                 if shared < len(completed):
                     # Revisions may replace an already observed result. Never
                     # replay any prior effect or roll it back implicitly.
@@ -621,6 +638,9 @@ class Session:
                     # proposal was sealed when dispatch started.
                     if order.op == 'tab' and not completed:
                         first_tab = before, action.item, bound.words
+                    elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
+                                      'select', 'press', 'check', 'uncheck'):
+                        bindings[len(completed)] = bound.words
                     self.memory.remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)

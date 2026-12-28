@@ -61,6 +61,8 @@ def guard(valid, window):
         raise InterruptedError
     if not window.valid():
         raise Changed()
+    if not valid():
+        raise InterruptedError
 
 
 def relevant(scene, action):
