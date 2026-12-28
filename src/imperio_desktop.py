@@ -111,6 +111,14 @@ class Host:
                     s.discard()
             self.draining = pending
 
+    def _check_speech(self):
+        worker = self.pool.worker
+        if worker and worker.proc.poll() is None:
+            return True
+        self.panel.enabled = False
+        self.panel.model_state('error', 'Распознавание остановлено. Нажмите «Повторить».')
+        return False
+
     def refresh(self):
         if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:
             self.panel.configure()
@@ -120,6 +128,12 @@ class Host:
                 state, text = self.pool.status.get_nowait()
             except Empty:
                 break
+            # Language setup or standby can finish after the recognizer has
+            # exited. Only a live speech-ready event can end that failure.
+            if state in ('ready', 'off') and not self.panel.enabled:
+                continue
+            if state in ('asr', 'ready', 'off') and not self._check_speech():
+                continue
             if state == 'asr':
                 self.panel.ready()
             else:
@@ -135,10 +149,9 @@ class Host:
             if (idle and self.panel.state == 'ready' and not self.draining
                     and monotonic()-self.last > idle):
                 self.models(False)
-            if self.panel.enabled and self.pool.worker and self.pool.worker.proc.poll() is not None:
-                self.panel.enabled = False
-                self.panel.model_state('error', 'Распознавание остановлено. Нажмите «Повторить».')
-            elif self.panel.state == 'ready' and not self.pool.available():
+            if self.panel.enabled and not self._check_speech():
+                return
+            if self.panel.state == 'ready' and not self.pool.available():
                 self.panel.model_state('error', 'Модель остановлена. Нажмите «Повторить».')
             return
         if s.done.is_set():
