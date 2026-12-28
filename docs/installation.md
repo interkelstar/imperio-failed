@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.22. Its local medium is
-`.local/delivery/release-wnncg1z1/setup/Imperio.msi`. Independent
+The installed build is 0.2.23. Its local medium is
+`.local/delivery/release-17gcnvvq/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -439,6 +439,42 @@ the previous ProductCode and 0 for the new one with version 0.2.17.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
 
+## Installed upgrade, removal and clean install of 0.2.23
+
+The local release in .local/delivery/release-17gcnvvq matches
+3e5a3bf for all 26 Python files. Staging took 52.5 seconds,
+generation 386.5 seconds and verification 136.0 seconds. Model
+assembly, removal and extraction checks passed for all six cabinets.
+The setup directory occupies 6,995,965,681 bytes. All seven hashes
+and packaged sources matched before both installations.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{95917EB6-68B8-4DED-8016-FDE921DC4AD4}` |
+| Imperio.msi SHA-256 | `43643cebaf3f9d316ff2b8eb02b7d00760d510e76c6af915dead49cfb78ba9c3` |
+| installed.json SHA-256 | `2b9684c3bc328e01640755537edddfcdee848c3d0fed7490d118e60d890bc92a` |
+
+1. The outgoing installation passed directory ownership, hard-link,
+   reparse point, registration, Start and file checks before the
+   upgrade. Windows Installer upgraded 0.2.22 between 21:00:50 and
+   21:03:19, exit 0. The prior registration returned 1605. The new
+   one reported 0.2.23. Two separate audits of 0.2.23 passed.
+2. Windows Installer removed the exact registered ProductCode
+   between 21:03:49 and 21:04:41, exit 0. At 21:04:46 both codes
+   returned 1605. The application directory, per-user Start shortcut
+   and Start app entry were absent. The preferences file retained
+   its previous SHA-256. Sign-in was off throughout.
+3. A clean installation from the same package ran from 21:05:00 to
+   21:06:13, exit 0. The post-install checks verified registration,
+   icon, Start shortcut, all 9,427 installed files totaling
+   6,992,509,865 bytes and the model ownership receipt. No extra
+   files, hard links or reparse points. Get-StartApps listed Imperio
+   and the settings SHA-256 was unchanged. This clean installation
+   is the one handed to the independent evaluator.
+
+All three operations used Windows Installer in quiet mode. The normal
+interactive setup and maintenance dialogs were not exercised here.
+
 ## Installed upgrade to 0.2.22
 
 The local release in .local/delivery/release-wnncg1z1 matches fa00cdc
@@ -462,8 +498,7 @@ or reparse points. The previous registration returned 1605 and the new
 one reported 0.2.22. The per-user registration, icon and shortcut
 passed and Get-StartApps listed Imperio. The settings file matched
 its prior SHA-256 and no sign-in shortcut appeared. The installed
-product remains available for acceptance. This installation exercised
-the upgrade path. The most recent clean removal was on 0.2.20 below.
+product was subsequently replaced by 0.2.23.
 
 ## Package 0.2.21 and removal of 0.2.20
 

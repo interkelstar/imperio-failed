@@ -26,6 +26,15 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 21:07 local
+
+The verified 0.2.23 [upgrade, removal and clean install](installation.md#installed-upgrade-removal-and-clean-install-of-0223)
+all passed. The independent evaluator now owns the desktop and
+accelerators for the first exposure of the new set. Wait for
+exclusive release before the [paired observation experiment](../bench/stable_observer/README.md)
+and other installed checks. Retain the current setup directory and
+the .12 archive reference. No daily use clearance.
+
 ### 20:51 local
 
 0.2.23 frozen at 3e5a3bf. The offline build started at 20:50:37
