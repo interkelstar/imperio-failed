@@ -59,6 +59,12 @@ been demonstrated. Keep the tested safeguards. Neither repeating
 known examples nor discounting correct visits with missing results
 establishes readiness.
 
+At 22:35 the [historical package archive](installation.md#space-used-by-historical-local-packages)
+passed the separate reconstruction check after duplicate removal.
+Keep release-htcwrq7r/setup as the shared reference. The two most
+recent setup directories remain complete. The test cache and three
+temporary folders reported in that section are outside the installation.
+
 ### Earlier activity log
 
 All time-stamped entries below describe work in progress at the time.

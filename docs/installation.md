@@ -700,6 +700,28 @@ An independent restore to a fresh directory reproduced the full
 321,250,362-byte sixth cabinet of release-5knkr39u, SHA-256
 887A07A753345C0E3C03DCFDB92B8C731F139C81E861BEF1F12F1EA31CB65CFA.
 
+At 22:35 on 28 December, the second archive covered 11 generated
+media sets from 0.2.13 through 0.2.21, including two withdrawn
+candidates. Their 66 original cabinets occupied 76,937,594,203
+bytes. The deltas occupy 4,073,624 bytes in addition to the same
+0.2.12 base. All original, delta and base hashes matched both
+receipts. Each cabinet and delta was checked again before removing
+the individual duplicate cabinet. Replaying all 66 after removal
+produced the identical verification receipt in
+.local/delivery/saved-through-021/after.jsonl, SHA-256
+6cd2a3cbf4295128cc59672df6e7ec88a8433be6ab312f3cb9b3a34d80825454.
+Together the two archives represent 167,862,448,164 bytes with
+13,827,597 additional bytes. No change to the reference cabinets,
+the complete 0.2.22 and 0.2.23 setup media or the installed tree.
+This accounting excludes filesystem overhead and receipts.
+
+Automatic approval review also rejected recursive cleanup of an old
+synthetic Brave cache and a disposable Explorer fixture as blocked
+by policy. The cache under .local/portability/trial-o0tqtd6y and
+three synthetic Explorer folders remain. Their names under TEMP are
+Imperio-2624312a95-67m2_aj0, Imperio-af8d2a185d-424mprg9 and
+Imperio-3cbc899bfa-4o7oosqh. These are unrelated to MSI removal.
+
 For a maintainer restoring a historical package, give the tool
 the individual .cab.delta paths under the appropriate setup folder.
 The following example checks a single older release. Replace verify
