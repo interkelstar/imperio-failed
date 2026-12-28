@@ -45,6 +45,45 @@ total. Successful changes sometimes required scripted consent.
 | [Minerals, Qt and native windows](desktop-slopes-holdout.md) | Installed 0.2.19 | 17/28 | 0 | Two failed corrections and two missed follow-ups |
 | [Factual and reported inquiries in Chrome](desktop-counter-holdout.md) | Installed 0.2.20 | 4/21 | 0 | Chose a superseded tab after an accurate correction, ten unanswered direct questions |
 | [Three new Chrome sites](desktop-atelier-holdout.md) | Installed 0.2.21 | 6/26 | 0 | Selected a cancelled tab and made an extra movement before an endpoint |
+| [Three new sites, partial and full withdrawals](desktop-steps-holdout.md) | Installed 0.2.22 | 9/26 | 0 | No revised destinations completed, no answers after a switch |
+
+### Installed 0.2.22
+
+The [twenty-second evaluation](desktop-steps-holdout.md) delivered
+1,868 packets with a peak age of 379 ms. Internal quiet ranged from
+0 to 290 ms, median 55 ms. There was no attempted operation, approval
+or answer on any of seven withdrawals or two reports. Four of nine
+met the full abstention rule. Five of seventeen positive requests
+succeeded. Median first successful effect was 5,286 ms from activation
+and 2,326 ms past speech. The correct bottom replacement in b515
+had no extra movement. All four corrected destinations failed.
+One of two visible facts and neither of two distant facts passed.
+In b523 the correct tab was selected but the fee was never returned.
+The instrumented caption and layout changed. The trace cannot
+identify which check stopped the request.
+
+**Previously disclosed recordings.** The installed GUI replayed all
+47 matching waveforms from the two previous studies. No early effect,
+negative execution, missing audio or approval in either replay.
+
+| Study | Strict score, original to replay | Positive | First from activation / end, ms | Peak packet age, ms |
+|---|---:|---:|---:|---:|
+| Atelier | 6/26 to 5/26 | 4/21 | 4,331 / 2,378 | 162 |
+| Counter | 4/21 to 3/21 | 1/15 | 7,479 / 5,739 | 246 |
+
+The cancelled tab in b449, the obsolete destination in b420 and both
+movements in b463 were withheld. b458 lost the required movement after
+the correct switch. b455 still lacked the duration. Both b450 and
+b423 showed the correct sentence without dispatch but entered a
+reveal-capable operation for visible text. Three more exact overlay
+answers in Counter failed the initial independent visibility check
+(b416, b417 and b421). The stricter setup in the two later studies
+requires two complete observations before activation. Keep all these
+as failures under their original rules.
+
+Local regression receipts from [paired.py](../bench/revision/paired.py)
+are under .local/atelier-a1a6b479-df0f-4caa-bcaa-77926fa37711
+and .local/counter-2e316723-5509-423a-bacc-a5675f40cb76 in paired.txt.
 
 ### Installed 0.2.21
 
