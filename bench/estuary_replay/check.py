@@ -43,6 +43,12 @@ def verify():
             record.report('audio_fault', why)
 
     class Session:
+        anchor = (None, (1,), (2,))
+        arrival = ((), ('synthetic', ))
+
+        def _visit_strip(self):
+            return (), True
+
         def feed(self, pcm):
             if pcm:
                 Ingress().fail('stale')
@@ -74,7 +80,12 @@ def verify():
         def _receive(self, body):
             pass
 
-    standins = dict(desk_session=SimpleNamespace(Session=Session),
+    class Refused(Exception):
+        pass
+
+    standins = dict(desk_session=SimpleNamespace(Session=Session, visit_goal=lambda _: 'answer',
+                                                visit_question=lambda _: False),
+                    desk_access=SimpleNamespace(Refused=Refused),
                     desk_engine=SimpleNamespace(Engine=Engine),
                     next_audio=SimpleNamespace(Ingress=Ingress, MAX_AGE=.85),
                     next_giga=SimpleNamespace(Worker=Worker, Stream=Stream))
@@ -82,6 +93,10 @@ def verify():
         trace = Timeline()
         trace.attach(stack, record)
         t0 = perf_counter_ns()
+        assert str(Refused('never retained')) == 'never retained'
+        assert Session()._visit_strip() == ((), True)
+        assert standins['desk_session'].visit_goal(None) == 'answer'
+        assert not standins['desk_session'].visit_question(None)
         Session().feed(b'')
         Ingress().get()
         assert Stream().feed(b'pcm') == 3
@@ -99,6 +114,9 @@ def verify():
     assert len(received) == 6 and 'never retained' not in str(snapshot)
     assert [r['phase'] for r in events if r['op'] == 'exchange'] == ['pcm', 'pad', 'rescore']
     values = {r['op']: r for r in events}
+    assert values['refusal']['sites'] == []
+    assert values['visit_goal']['expects_answer'] and not values['visit_question']['expects_answer']
+    assert all(values['visit'][n] for n in ('rebound','named','anchor','receipt'))
     assert values['ingress_failure']['side'] == 'put' and values['ingress_failure']['oldest_ms'] >= 850
     assert values['ask']['exception'] == 'InterruptedError' and values['receive']['slot'] == 3
     assert values['feed']['before_feed_ms'] >= 0 and values['feed']['after_feed_ms'] >= 0

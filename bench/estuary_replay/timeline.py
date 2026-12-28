@@ -3,6 +3,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from functools import wraps
 from math import ceil
+import sys
 from threading import local
 from time import perf_counter, perf_counter_ns
 from unittest.mock import patch
@@ -109,12 +110,23 @@ class Timeline:
                 row = self.mark(op, slot=args[0]['id_slot'], limit=args[0]['n_predict'])
             elif op in ('launch', 'restore'):
                 row = self.mark(op, backend=instance.backend)
+            elif op == 'visit':
+                row = self.mark(op, receipt=bool(instance.arrival),
+                                named=bool(instance.arrival and instance.arrival[1]),
+                                anchor=bool(instance.anchor and instance.anchor[2]))
             else:
                 row = self.mark(op)
                 if op == 'finish_window':
                     state.padding = True
             try:
-                return original(instance, *args, **kwargs)
+                result = original(instance, *args, **kwargs)
+                if op == 'visit_question' and type(result) is bool:
+                    row['expects_answer'] = result
+                elif op == 'visit_goal' and type(result) is str:
+                    row['expects_answer'] = result == 'answer'
+                elif op == 'visit':
+                    row['rebound'] = bool(result[1])
+                return result
             except BaseException as exc:
                 row['exception'] = type(exc).__name__
                 raise
@@ -133,6 +145,8 @@ class Timeline:
 
     def attach(self, stack, record):
         # Enter only after the installed Host has loaded and verified all modules.
+        import desk_session
+        from desk_access import Refused
         from desk_session import Session
         from desk_engine import Engine
         from next_audio import Ingress, MAX_AGE
@@ -140,6 +154,26 @@ class Timeline:
         if MAX_AGE != .85:
             raise RuntimeError('Changed packet age policy')
         report, get, fail = record.report, Ingress.get, Ingress.fail
+        initialize = Refused.__init__
+
+        def explain(error, *args, **kwargs):
+            # Only record code locations from the observed installation.
+            # Never include arguments, provider values, source text or paths.
+            frame = sys._getframe(1)
+            try:
+                sites = []
+                for _ in range(6):
+                    if frame is None:
+                        break
+                    module = frame.f_globals.get('__name__')
+                    if module in ('desk_access', 'desk_session', 'desk_ground',
+                                  'desk_intent', 'desk_actions'):
+                        sites.append((module, frame.f_lineno))
+                    frame = frame.f_back
+                self.mark('refusal', sites=sites)
+            finally:
+                del frame
+            return initialize(error, *args, **kwargs)
 
         def noted(event, data):
             self.report(event, data)
@@ -173,6 +207,7 @@ class Timeline:
             return fail(queue, code)
 
         stack.enter_context(patch.object(record, 'report', noted))
+        stack.enter_context(patch.object(Refused, '__init__', explain))
         stack.enter_context(patch.object(Ingress, 'get', read))
         stack.enter_context(patch.object(Ingress, 'fail', failed))
         for cls, method, label in (
@@ -180,6 +215,8 @@ class Timeline:
             (Stream, 'feed', 'feed'), (Stream, 'finish_window', 'finish_window'),
             (Worker, 'exchange', 'exchange'), (Engine, 'ask', 'ask'),
             (Engine, 'prepare', 'prepare'), (Engine, '_receive', 'receive'),
+            (Session, '_visit_strip', 'visit'), (desk_session, 'visit_goal', 'visit_goal'),
+            (desk_session, 'visit_question', 'visit_question'),
         ):
             self.watch(stack, cls, method, label)
 
