@@ -13,7 +13,7 @@ import uuid
 from xml.etree import ElementTree as xml
 
 
-VERSION = '0.2.16'
+VERSION = '0.2.17'
 UPGRADE = uuid.UUID('c7a36143-174a-45b4-9bc5-e36cdbd09489')
 NOTICE = """Установка Imperio
 
