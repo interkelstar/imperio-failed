@@ -17,7 +17,42 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 12:05 local
+### Known state · 12:26 local
+
+The [independent acceptance](desktop-marquee-holdout.md) of installed
+0.2.13 failed at 16/24, with just six unassisted positive completions
+and no visible effect before end of speech. Code freeze 29e2a5b,
+directory .local/delivery/release-j77ipu19. Read the
+[tests and failures](desktop-delivery-results.md) including the
+unexplained single missed movement after intentional model termination
+and the Chrome memory annotation timing. The recovery repeat passed
+17/17 and an extended repeat with four additional restarts passed
+25/25. The 48-sentence [arrival](desktop-ranking.md) test recovered
+too few residual requests. The second method in 5709e40 has yet to
+run against 16ba9b1. Run bench/postconditions/residual.py.
+
+The [omni](../bench/omni/README.md) and [acoustic](../bench/acoustic/README.md)
+studies are frozen and the 72-item evaluation set was unsealed in
+78a71cd. The smoke probe succeeded on this NPU. At 12:25 the full
+evaluation started, followed in sequence by acoustic/study.py
+--measure --single --transfer. Check .local/d1-audio/held.jsonl
+and acoustic.txt. Never run another model alongside these studies.
+After evaluation run the installed Arbor, Orbit, short continuous,
+evidence, original acceptance and earlier regression groups. Still
+required are ordinary direct and shortcut launches with a five-minute
+background unload, final content audit and release decision.
+
+The automatic approval review rejected recursive removal of generated
+staging and test folders. Leave unmatched data alone. Only exact
+file-by-file duplicate model copies under older generated app stages
+were retired after validation, including SHA-256 against retained
+bytes. Two passes retired 81 and 45 files, respectively 76,878,572,706
+and 42,710,318,170 bytes. No recursive cleanup or removal of installation
+media. Disc space recovered to 63.9 GB free during the last check.
+Keep the remaining release directories, inventories and setup media
+separate from the installed application.
+
+### Previous work · 12:05 local
 
 0.2.13 is installed and [verified](installation.md). The thirteenth
 independent study has exclusive ownership of all desktop, input and

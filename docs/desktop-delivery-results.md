@@ -102,6 +102,16 @@ microphone use. Device fault, queue overflow and device overflow
 all withheld input. Each was followed by successful top and bottom
 motions. The repeated test does not erase the first failure.
 
+With the same installed EXE the [extended test](../src/check_desktop_host.py)
+at e42a161 repeated the language-worker failure and recovery four
+more times. It completed all 25 externally checked movements.
+Readiness took 20,438 ms and shutdown 3,141 ms. Peak packet age
+76 ms. No remaining child or physical microphone use. Its local log
+.local/d1-audio/restarts.txt has SHA-256
+3E88626883C30555C92A6771143E56DB673BCE5BB1A6A3F1AA003C40F65395B2.
+This included five language recoveries and a speech-worker restart,
+all deliberately triggered in the same process.
+
 ### Installed 0.2.12
 
 The [twelfth independent study](desktop-arbor-holdout.md) recorded
