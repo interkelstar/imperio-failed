@@ -389,8 +389,18 @@ def arrived_tab(access, before, after, active):
         sleep(.025)
 
 
-def recheck_strip(access, now, item, original, valid):
-    """Keep the original SelectionItem bound across a final catalog read."""
+def check_departure(before, observed):
+    """Keep the exact document identities that history will need to exclude."""
+    if not before.window.browser:
+        return
+    expected = tuple(d.uid for d in before.documents)
+    if (not all(expected) or len(set(expected)) != len(expected)
+            or tuple(d.uid for d in observed.documents) != expected):
+        raise Changed()
+
+
+def recheck_departure(access, now, valid):
+    """Recheck the departing catalog after any dispatch observer."""
     win = now.window
     guard(valid, win)
     latest = access.snapshot(win, navigation=True) if win.browser else access.snapshot(win)
@@ -401,7 +411,13 @@ def recheck_strip(access, now, item, original, valid):
     if (latest.private or latest.incomplete or latest.surface != now.surface
             or latest.tabs != now.tabs):
         raise Changed()
-    recheck_provider(access, win, item, original, valid)
+    check_departure(now, latest)
+
+
+def recheck_strip(access, now, item, original, valid):
+    """Keep the original SelectionItem bound across a final catalog read."""
+    recheck_departure(access, now, valid)
+    recheck_provider(access, now.window, item, original, valid)
 
 
 def recheck_provider(access, win, item, original, valid):
@@ -481,7 +497,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
             raise TabAnnotationChanged()
         raise Changed()
-    if op not in ('new', 'tab'):
+    if op in ('new', 'tab'):
+        check_departure(before, now)
+    else:
         same_content(before, now)
     if action.item:
         item = now.by_id(action.item.uid)
@@ -616,6 +634,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     if issued:
         issued()
     # A provider lookup or dispatch observer can cross a rebind or interruption.
+    if op == 'new':
+        recheck_departure(access, now, valid)
     if action.item:
         guard(valid, win)
         if op == 'invoke':

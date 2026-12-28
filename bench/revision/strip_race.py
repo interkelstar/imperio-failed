@@ -78,6 +78,34 @@ class StripRace(unittest.TestCase):
     def setUp(self):
         self.focus = self.enterContext(patch.object(Window, 'valid', return_value=True))
 
+    def test_departing_document_identity_is_fixed_from_grounding_through_final_read(self):
+        swapped = replace(START,items=(*START.tabs,replace(DOC,uid=(99,))))
+        child = replace(DOC,uid=(9,),box=(10,60,30,80))
+        nested = replace(START,items=(*START.items,child))
+        for value in ('','history','after-scroll'):
+            for change in (swapped,nested):
+                with self.subTest(value=value,change=change.documents):
+                    f = Fixture()
+                    f.live = change
+                    with self.assertRaises(Changed):
+                        f.run(value)
+                    self.assertFalse(f.events)
+                    f = Fixture()
+                    f.observe = lambda: setattr(f,'live',change)
+                    self.reject(f,value=value)
+
+    def test_creation_rechecks_departing_catalog_after_observer_without_real_input(self):
+        swapped = replace(START,items=(*START.tabs,replace(DOC,uid=(99,))))
+        with patch('desk_actions.new_tab') as send:
+            for final in (swapped,replace(START,private=True),
+                          replace(START,items=(SOURCE,TARGET,DOC))):
+                access = Mock()
+                access.snapshot.side_effect = (START,final)
+                with self.assertRaises(Changed):
+                    execute(access,START,Action('new'),lambda:True,lambda:True)
+                send.assert_not_called()
+                self.assertEqual(access.snapshot.call_count,2)
+
     def reject(self, fixture, reason=Changed, value=''):
         with self.assertRaises(reason) as error:
             fixture.run(value)
