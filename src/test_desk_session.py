@@ -10,7 +10,7 @@ from desk_access import Scene, Item, Refused, Window, label
 from desk_actions import Action, Order, execute, Result
 from desk_ground import Memory, ground
 from desk_intent import parse
-from desk_session import Session, Speech, Proposal, freeze
+from desk_session import Session, Speech, Proposal, freeze, embedded_text
 
 WINDOW = Window(3, 5, 'test.exe', 'Fixture')
 BUTTON = Item((2,), 'CheckBox', 'First', (5, 6, 40, 60), True, True, frozenset({'Toggle'}), toggle=1)
@@ -19,6 +19,20 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_denial_of_text_does_not_authorize_embedded_tools(self):
+        self.assertFalse(embedded_text('Открой вкладку про набережную'))
+        self.assertFalse(embedded_text('Найди описание печатных изданий'))
+        for q in ('Напишите следующее, сверни окно', 'Запиши, пожалуйста, открой настройки'):
+            s = Session(WINDOW, None, None)
+            s.scene = SCENE
+            s._publish(q, True, 0)
+            s.draft = Proposal(s.speech, (Order('minimize'),))
+            s.release()
+            s.flushed.set()
+            s._decide()
+            self.assertEqual(s.sent, 0)
+            self.assertEqual(s.outcome, 'error')
+
     def test_punctuation_and_turn_scope(self):
         prefix = Speech(1, 'Word')
         self.assertEqual(prefix.key, Speech(2, 'Word.', True).key)

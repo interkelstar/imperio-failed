@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan, context_for, corroborate, research_scope
+from desk_intent import plan, context_for, corroborate, research_scope, sequence
 from desk_match import TabTracker, prefix
 from next_audio import Ingress
 
@@ -44,11 +44,27 @@ class Proposal:
 
 # This veto can only *withdraw* permission for speculative work. All requests
 # still go through the semantic model, including corrections and continuation.
-def freeze(words):
+def caution(words):
     return not {'нет', 'не', 'стоп', 'стой', 'подожди', 'отмена', 'постой', 'погоди',
                 'отмени', 'хотя', 'передумал', 'вместо', 'перестань', 'если', 'бы',
-                'сказал', 'скажи', 'слова', 'напиши', 'напечатай', 'пример'}.isdisjoint(
+                'сказал', 'скажи', 'слова', 'пример'}.isdisjoint(
                     word.strip('.,?!—«»"') for word in words.casefold().split())
+
+
+def embedded_text(words):
+    # A speech-only denial, never a dispatch rule. Imperio does not currently
+    # provide text entry or dictation. A request to insert, quote or record
+    # text must never transfer permission to the text itself.
+    # Match complete tokens only. A partial homonym or the name of a
+    # document is not by itself evidence that this is dictation.
+    markers = {'диктую', 'продиктую', 'цитирую', 'процитируй', 'напечатай', 'печатай',
+               'запиши', 'напиши', 'вставь', 'надиктую', 'набери'}
+    return any(word.strip('.,?!—«»"').removesuffix('те') in markers
+               for word in words.casefold().split())
+
+
+def freeze(words):
+    return caution(words) or embedded_text(words)
 
 
 def extension(old, new):
@@ -483,6 +499,10 @@ class Session:
                 except (Refused, InterruptedError):
                     pass
                 continue
+            if embedded_text(bound.words):
+                final_error = 'Диктовка текста недоступна'
+                seen = bound
+                continue
             source = draft.source
             if not draft.complete or source.key != bound.key:
                 continue
@@ -499,6 +519,7 @@ class Session:
                 if not commands:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
+                commands = sequence(engine, bound.words, commands, current)
                 if any(c.op == 'stop' for c in commands):
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
                     commands = commands[cut+1:]

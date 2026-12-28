@@ -107,6 +107,30 @@ def context_for(scene):
     return 'Current interface: native window with '+', '.join(roles) if roles else ''
 
 
+def sequence(engine, words, commands, current):
+    """Resolve competing interpretations only for the corresponding tab tools."""
+    nav = {'tab', 'first', 'last', 'next', 'previous', 'back'}
+    if len(commands) < 2:
+        return commands
+
+    def ask(prompt, left, right):
+        question = (prompt+'\nA. '+left+'\nB. '+right+'\nРечь: '+
+                    json.dumps(words, ensure_ascii=False)+'\nОтвет:')
+        return engine.ask(question,4,grammar='root ::= "A" | "B"',current=current,slot=1)
+
+    # With a prior selection, spatial and historical destinations may
+    # differ. Neither an unobserved window nor a new operation is a choice.
+    if (commands[-1].op == 'previous' and any(o.op in nav for o in commands[:-1])
+            and ask('Какая вкладка нужна в итоге?', 'соседняя слева или справа по порядку',
+                    'вернуться туда где были раньше') == 'B'):
+        return (*commands[:-1], Order('back'))
+    if (commands[0].op == commands[1].op == 'tab'
+            and ask('Что пользователь имеет в виду? Различай самоисправление и последовательные шаги.',
+                    'нужно выполнить оба действия', 'передумал, нужна только последняя цель') == 'B'):
+        return commands[1:]
+    return commands
+
+
 def research_scope(engine, words, current):
     """Only explicit source references allow a search to cross a tab boundary."""
     prompt = ('Is the user explicitly identifying a source page by subject or name '

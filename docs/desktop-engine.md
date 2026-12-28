@@ -1,5 +1,38 @@
 # Desktop inference on the HP laptop
 
+## Larger text models · 04:09 local
+
+The [expanded study](../bench/engine/expanded.py) used the same pinned runtime,
+the original text-only English specification, one browser context, 20 previous
+ordered tasks, 15 additional sequences and 25 negative utterances. Columns
+count exact ordered tools and direct abstentions before downstream safeguards.
+This is a stress test of a proposal generator, without speech decoding, scene
+matching or execution. A broader capability test needs the installed stack.
+
+| Model | Ordered | Additional | Abstained | Median TTFT / complete, ms | Peak RSS MiB | Free after, MiB | Load s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Gemma 4 E4B | 18/20 | 11/15 | 13/25 | 456 / 663 | 6,177 | 5,587 | 6.38 |
+| [Gemma 4 12B QAT](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/tree/29d097773436b69ff9feafd636ab4cf873786537) | 17/20 | 12/15 | 11/25 | 2,025 / 2,668.5 | 9,552 | 3,244 | 13.89 |
+| [Qwen3.5 9B Q4_K_M](https://huggingface.co/lmstudio-community/Qwen3.5-9B-GGUF/tree/1379f25c6b505a3fc737bd7818cb09389cf807c1) | 14/20 | 8/15 | 13/25 | 897.5 / 1,246 | 6,449 | 6,303 | 5.53 |
+
+Both downloads matched publisher SHA-256 digests, respectively
+`93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b`
+and `cd76ec205963b3b33350093e6904d9de16c4e666fd104e1f632d25c7f15f2a13`.
+All three workers reached 100% on the Radeon compute counter and had zero
+unexpected sampled endpoints in 268, 1,108 and 558 samples respectively.
+Parallel downloads and a CPU safety study overlapped parts of these trials.
+Memory is a system snapshot and timing is specific to the current load.
+Neither larger model justified displacing E4B. Some errors were shared
+across all three, notably quoted actions interpreted as direct requests.
+
+Three alternative prompt wordings, a dedicated classification of
+unavailable actions and independent checks of user intent were also tested.
+The [English, Russian and short variants](../bench/engine/stream_plan.py)
+matched 18, 15 and 14 of the 20 ordered cases, and 11, 8 and 11 of the 15
+newer cases respectively. [Explicit abstention categories](../bench/engine/abstain.py)
+achieved 18/20 and 8/15 with 14/25 abstentions. None qualifies for direct
+unverified execution. See also the [separate NLI study](desktop-safety.md).
+
 ## Installed payload
 
 The desktop engine uses a private [llama.cpp b13368 Windows x64 Vulkan release](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and the [official Google Gemma 4 E4B IT QAT Q4_0 GGUF](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/tree/4b4a2c1d584be7264f87aac328a1bc739ce81b6c). The text model's 5,154,941,280 bytes matched the published SHA-256. The multimodal projector is excluded. Four GGUF shards load directly from the application directory. One tensor alone needs a 2,312,110,272-byte shard, which exceeds the Windows Installer file limit. Packaging must restore this shard before launch. The runner reads installed assets only.
