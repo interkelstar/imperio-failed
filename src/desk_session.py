@@ -889,7 +889,7 @@ class Session:
         # A named tab is an operand, not just a tool type. A later plan may
         # still say "select, scroll" but now refer to a different document.
         # Rebind against the original strip in the full decision below.
-        if k and completed[0].op == 'tab' and (not first_tab or not first_tab[2].same_input(bound)):
+        if k and completed[0].op in POSITION and (not first_tab or not first_tab[2].same_input(bound)):
             return
         # A later named target or a reviewed control has no independent
         # preview binding. Only the full reconciler can validate that prefix.
@@ -933,7 +933,7 @@ class Session:
                 if not k:
                     self._check_source(before, bound, valid, single=len(ops) == 1)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
-            if k == 1 and completed[0].op == 'tab' and action.op in SCROLL:
+            if k == 1 and completed[0].op in POSITION and action.op in SCROLL:
                 if strip_signature(first_tab[0]) != strip_signature(before):
                     raise Changed()
                 action = replace(action, value='source-check')
@@ -1033,6 +1033,7 @@ class Session:
                 continue
             self.busy = True
             seen, commands, final_error = bound, draft.orders, ''
+            corrected = None
             try:
                 # A different second reading of the same captured samples
                 # cannot replace an already executed step with another one.
@@ -1129,10 +1130,9 @@ class Session:
                     commands = expanded
                 self._scope(self.scene)
                 shared = 0
-                corrected = None
                 initial_strip = None
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
-                        and not first_tab[2].same_input(bound)):
+                        and (not first_tab[2].same_input(bound) or len(commands) > 1)):
                     initial_strip = strip_signature(first_tab[0])
                     if strip_signature(self.scene) != initial_strip:
                         raise Changed()
@@ -1170,11 +1170,10 @@ class Session:
                                     or not self.scene.by_id(revised.item.uid)
                                     or not self.scene.selected or self.scene.selected.uid != old_target.uid):
                                 raise Changed()
-                            completed.clear()
-                            bindings.clear()
                             corrected = revised.item.uid
                             shared = 0
-                    first_tab = old_scene, old_target, bound
+                    if corrected is None:
+                        first_tab = old_scene, old_target, bound
                 for number in range(shared):
                     if number not in bindings or bindings[number] == bound.words:
                         continue
@@ -1189,13 +1188,13 @@ class Session:
                         shared -= 1
                         break
                     raise Refused('Уточни продолжение')
-                if shared < len(completed):
+                if corrected is None and shared < len(completed):
                     # Revisions may replace an already observed result. Never
                     # replay any prior effect or roll it back implicitly.
                     if any(c in completed or c.op in ('back', 'repeat') for c in commands[shared:]):
                         raise Refused('Уточни продолжение')
                 proposed = None
-                if not completed:
+                if not completed or corrected is not None:
                     proposed = bind_tabs(engine, current, bound.words, commands, self.scene, self.memory)
                 # Only after an independently verified visit may a second
                 # reading of speech recover a dropped factual question.
@@ -1331,6 +1330,13 @@ class Session:
                     # A correction can arrive during verification, before the
                     # turn retires. Preserve the actual target even if the
                     # proposal was sealed when dispatch started.
+                    if corrected is not None and not i:
+                        # Commit a replacement only after its effect was
+                        # observed. Until then retain the original prefix
+                        # and source scene, including across interruptions.
+                        completed.clear()
+                        bindings.clear()
+                        corrected = None
                     if order.op in POSITION and not completed:
                         first_tab = before, action.item, bound
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
@@ -1346,7 +1352,11 @@ class Session:
                 if current() and not final_error:
                     self.checkpoint = bound
             except InterruptedError:
-                if self.released.is_set() and self.speech.sealed and not self.done.is_set():
+                if corrected is not None and self.speech == bound:
+                    # The second opinion was interrupted. Trying again
+                    # could silently replace the first choice on release.
+                    final_error = 'Уточни, на какую вкладку перейти'
+                elif self.released.is_set() and self.speech.sealed and not self.done.is_set():
                     seen = None
                 continue
             except FocusLost as exc:

@@ -23,7 +23,7 @@ def page(selected):
 
 
 def followup(*, interrupted=False, drift=False, refined=False, disagreement=False, rival=False,
-             confirmed=False):
+             confirmed=False, release_midway=False):
     # Script only the approved plan, target score and observed browser effects.
     # Exercise the actual early preview, completion bookkeeping and final binding.
     engine = Mock()
@@ -69,6 +69,19 @@ def followup(*, interrupted=False, drift=False, refined=False, disagreement=Fals
         s.draft = Proposal(s.speech, tuple(map(Order, ops)))
         # A non-correction still refers to the same initial destination.
         engine.ask.return_value = '3' if interrupted else '2'
+        if release_midway:
+            # The recognizer sealed a sentence before release. Losing the
+            # handoff during the second binding must not forget the first.
+            votes = iter(('3', '1', None, '1', '3', '1', '3'))
+            def choose(*args, **kwargs):
+                reply = next(votes)
+                if reply is None:
+                    s.release()
+                    s.flushed.set()
+                    raise InterruptedError
+                return reply
+            engine.ask.side_effect = choose
+            return
         if disagreement:
             # The correction binds the third item on the original strip.
             # A second lookup on the new selection now proposes the first.
@@ -229,6 +242,26 @@ class Boundaries(unittest.TestCase):
 
     def test_changed_competitor_after_early_selection_blocks_the_tail(self):
         self.assertEqual(followup(rival=True), ([('tab', 1)], 'error'))
+
+    def test_release_during_rebinding_does_not_forget_a_correction(self):
+        self.assertEqual(followup(interrupted=True, release_midway=True), ([('tab', 1)], 'error'))
+
+    def test_reordered_neighbour_blocks_preview_scroll(self):
+        s = Session(WIN, None, lambda: (Mock(), None))
+        origin, target = page(0), page(1)
+        a,b,c,doc = target.items
+        s.scene = replace(target, items=(a,replace(c,box=b.box),replace(b,box=c.box),doc))
+        self.assertEqual([t.uid for t in s.scene.tabs], [(0,), (2,), (1,)])
+        s.speech = Speech(2, 'Перейди на соседнюю вкладку и прокрути вниз')
+        ops = Order('next'), Order('down')
+        s.draft = Proposal(s.speech, ops, Proposal(Speech(1, 'Перейди на соседнюю вкладку'),ops))
+        s._apply = Mock(return_value=Result(s.scene))
+        with patch('desk_session.visit_goal', return_value='partial'):
+            try:
+                s._preview(s.draft, s.speech, [ops[0]], (origin, origin.tabs[1], s.speech))
+            except Refused:
+                pass
+        s._apply.assert_not_called()
 
     def test_foreground_loss_during_shortcut_preparation(self):
         scene, access = page(0), Mock()
