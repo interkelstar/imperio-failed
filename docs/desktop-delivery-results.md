@@ -42,6 +42,77 @@ total. Successful changes sometimes required scripted consent.
 | [Second voice on new Chrome pages](../bench/dusk_holdout/RESULTS.md) | Installed 0.2.16 | 10/14 | 0 | No successful corrections, one missed answer on the current page |
 | [Fabrics, Qt and native windows](desktop-loom-holdout.md) | Installed 0.2.17 | 15/26 | 0 | Scrolled on reported speech, no successful corrections |
 | [Bakery, Qt and native windows](desktop-crust-holdout.md) | Installed 0.2.18 | 17/28 | 0 | Unintended scroll and unsolicited search on reported speech |
+| [Minerals, Qt and native windows](desktop-slopes-holdout.md) | Installed 0.2.19 | 17/28 | 0 | Two failed corrections and two missed follow-ups |
+
+### Installed 0.2.19
+
+[Slopes](desktop-slopes-holdout.md) completed 13 of 20 requests for
+effects. Eleven were unassisted. Two had scripted consent. None of the
+eight negative cases reached execution or a passive answer. Four lost
+credit for word errors. One clip contained 320 ms of quiet. Among the
+other 27 the result was 16/27. One of three spoken corrections and one
+of three follow-ups completed. All 1,844 audio packets arrived with
+maximum age 151.2 ms. No early effect. Median first effect on successful
+positive trials was 6,281 ms from activation and 3,927 ms after speech.
+These results do not meet the interaction goal.
+
+All three available facts were returned. A matched pair used identical
+audio and 160 ms maximum internal quiet. The same correct tab switch
+was followed by a verified answer when the text was present and a
+refusal when it was absent. The positive overlay was first observed
+6,477 ms after speech. This proves an ability on these cases only.
+
+Separate installed checks in .local/independent/installed19 found both
+marked draft rows using the old flat query. Neither reached the new
+browser snapshot or reference map. Eight full reads took 72.4 ms
+median and 82.6 ms maximum. Eight navigation reads took 62.4 and
+68.9 ms. The two-million-pixel page passed all geometry checks. All
+four [intermediate reading trials](../bench/handoff/README.md)
+passed. The terminal answer with an actual recorded synthetic request
+on the packaged host took 10,172 ms until ready to display and cleared
+in 32 ms. No claim of natural timing follows.
+
+The [passive reader](../bench/revision/passive.py) uses a forced Wait
+proposal, sealed speech and separate browser profiles. In the first
+mock run a document identity changed during startup. The independent
+observer rejected it. A separate settled run passed all four cases.
+With a settled page and actual Gemma replies, the new attribution
+veto blocked a direct question about the minimum age after the
+reader selected and verified the right passage. The other three
+cases passed. The two hidden answers did not trigger a scroll.
+
+In the isolated [interrupt check](../bench/revision/interrupt.py)
+the Esc callback at the pre-dispatch boundary took 31 ms and left the
+original tab selected. At the second boundary it returned within a clock
+tick. The already delivered switch remained and no scroll followed.
+An injected provider stall raised the UIA timeout at 1,218 ms. Cancellation
+returned in 0.04 ms and the pending work drained in 1,017 ms. A subsequent
+read succeeded. A reviewed Explorer selection used synthetic audio
+of 3,660 ms. The independent check observed the correct file at
+6,672 ms with one scripted consent and one effect.
+
+The installed long host test showed readiness at 25,859 ms, 17 completed
+turns with peak packet age 101 ms and recovery after the injected
+device, queue and worker failures. Shutdown during work took 3,141 ms
+and left no children. The offline exercise observed 276 sampling
+rounds, 249 loopback listeners and no detected remote endpoint. Switch,
+bottom, return and shutdown passed. This is application-level isolation
+with sampled socket checks. Windows network settings were unchanged.
+A forced exit during the initial GPU prefill recovered on CPU in 12.18 s.
+
+The cross-window test failed twice in Explorer setup, before feeding
+any speech. No effect trial was counted. A separate exact name, process,
+thread creation, file set and single-view check allowed closing only
+the two generated windows. The folders Imperio-af8d2a185d-424mprg9 and
+Imperio-3cbc899bfa-4o7oosqh remain under TEMP with three empty test
+files each. 1503a41 tracks the new window even in the background,
+requires it in the foreground before use and permits setup focus only
+from the approved test browser. In the next run the independent observer
+confirmed all four effects from three synthetic recordings. Chrome
+minimized, Calculator launched in the foreground, the same browser
+regained focus and it maximized. The optional setup focus was not
+needed. See .local/independent/focus19/cross.txt. This does not resolve
+all foreground acquisition races.
 
 ### Installed 0.2.18
 

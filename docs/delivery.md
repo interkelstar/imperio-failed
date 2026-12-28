@@ -26,6 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:02 local
+
+The [nineteenth trial](desktop-slopes-holdout.md) scored 17/28 with
+13/20 positive, no adverse effects on the eight negative trials and no
+early changes. The [installed checks](desktop-delivery-results.md#installed-0219)
+include a false refusal on a passive factual question. Compare the
+frozen CPU and prompt alternatives in a2e7ff0 and 3738eaf with the
+new questions released at 67acfe7. The first two cross-application
+fixture launches could not verify foreground before speech. Only
+the exact generated test windows were closed. 1503a41 improves
+ownership tracking and permits initial focus from the owned browser.
+Finish paired adverse-case regression, lifecycle, startup, idle and
+the 5c66820 direct inference comparison before the delivery decision.
+
 ### 17:46 local
 
 Installed and verified [0.2.19](installation.md#installed-upgrade-to-0219)
