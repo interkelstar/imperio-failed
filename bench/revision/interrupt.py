@@ -30,7 +30,7 @@ def subject(root, folder, pid):
     target = desk_access.Window.active()
     assert target.pid == pid and target.browser
     clip = (folder/'input.raw').read_bytes()
-    issued, parked, resume = Event(), Event(), Event()
+    issued, attempted, parked, resume = Event(), Event(), Event(), Event()
     execute = desk_session.execute
     snapshot = desk_access.Access.snapshot
     effects = []
@@ -49,9 +49,18 @@ def subject(root, folder, pid):
                 pause()
         observed = kwargs['issued']
         kwargs['issued'] = dispatch
+        entering = kwargs['attempting']
+        def attempt():
+            entering()
+            attempted.set()
+        kwargs['attempting'] = attempt
         return execute(access, before, action, *args, **kwargs)
     def watch(self, window, *args, **kwargs):
-        if phase == 'after' and issued.is_set() and not parked.is_set():
+        # A fresh strip snapshot now separates the issued notification
+        # from Select. Only the first read after attempting is post-input.
+        if not parked.is_set() and (
+                phase == 'recheck' and issued.is_set() and not attempted.is_set()
+                or phase == 'after' and attempted.is_set()):
             pause()
         return snapshot(self, window, *args, **kwargs)
     def source(session):
@@ -76,9 +85,9 @@ def subject(root, folder, pid):
         host = Host(app, source=source, native=False, prefs=Choices(activation='hold'))
         try:
             spin(lambda: host.panel.state == 'ready', 60)
-            for phase in ('before', 'after'):
+            for phase in ('before', 'recheck', 'after'):
                 effects.clear()
-                for event in (issued, parked, resume):
+                for event in (issued, attempted, parked, resume):
                     event.clear()
                 (folder/phase).touch()
                 host.panel.key(F8, True)
@@ -97,7 +106,8 @@ def subject(root, folder, pid):
                 until = now()+.75
                 spin(lambda: now() >= until, 2)
                 assert effects == ['tab'] and not mic.called
-                (folder/(phase+'.json')).write_text(json.dumps([effects, elapsed]))
+                assert attempted.is_set() == (phase=='after')
+                (folder/(phase+'.json')).write_text(json.dumps([effects, elapsed, session.sent]))
         finally:
             resume.set()
             host.close()
@@ -126,7 +136,7 @@ def run(root):
                 sleep(.01)
             print('Observed', seen)
             assert p.returncode == 0
-            for phase in ('before', 'after'):
+            for phase in ('before', 'recheck', 'after'):
                 print('At boundary, Esc callback ms', phase, (folder/(phase+'.json')).read_text())
             assert all(t == first for k, t in seen if k == 'before')
             assert len(seen) == 2 and seen[-1][0] == 'after'
