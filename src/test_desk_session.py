@@ -52,6 +52,34 @@ class Guards(unittest.TestCase):
         self.assertEqual(s.detail, 'Остановлено')
         self.assertTrue(s.done.is_set())
 
+    def test_evidence_permission_cannot_scroll_switch_or_click(self):
+        from dataclasses import replace
+        window = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+        tab = replace(BUTTON, role='TabItem', selected=True, ops=frozenset({'SelectionItem'}))
+        second = replace(tab, uid=(8,), box=(45, 6, 90, 60), selected=False)
+        doc = replace(BUTTON, uid=(9,), role='Document', box=(5, 65, 900, 600))
+        answer = replace(BUTTON, uid=(10,), name='Evidence', role='Text', box=(5, 90, 300, 135))
+        scene = Scene(window, 'Browser', (tab, second, doc, answer), now())
+        self.assertEqual(len(scene.tabs), 2)
+        for action, crosses, expected in (
+                (Action('inspect', answer), False, 1),
+                (Action('inspect', answer), True, 0),
+                (Action('invoke', answer), False, 0),
+                (Action('reveal', replace(answer, visible=False)), False, 0)):
+            s = Session(window, None, lambda: (None, None))
+            s.scene = scene
+            s._publish('Какова продолжительность?', True, 0)
+            s.draft = Proposal(s.speech, (Order('read'),))
+            s.release()
+            s.flushed.set()
+            with patch('desk_session.requests_evidence', return_value=True), \
+                    patch('desk_session.research_scope', return_value=crosses), \
+                    patch('desk_session.ground', return_value=action), \
+                    patch.object(s, '_apply', return_value=Result(scene, 'Evidence', False)) as apply:
+                s._decide()
+            self.assertEqual(apply.call_count, expected)
+            self.assertEqual(s.outcome, 'done' if expected else 'error')
+
     def test_incomplete_or_disguised_label_cannot_reach_review(self):
         from dataclasses import replace
         for value in ('A'*150+'B', 'before\u202eafter', 'hidden\x00tail'):

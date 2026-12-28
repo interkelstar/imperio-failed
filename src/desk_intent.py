@@ -191,6 +191,15 @@ def research_scope(engine, words, current):
                       slot=1) == 'SOURCE'
 
 
+def requests_evidence(engine, words, current):
+    """A read-only question is different from permission to control a window."""
+    prompt = ('Какова цель говорящего? YES только если он сам просит найти конкретные сведения '
+              'или элемент на странице прямо сейчас. NO для цитаты, примера, обсуждения слов, '
+              'отказа от поиска, неопределённости или только перехода без поиска.\nUser: '+
+              json.dumps(words, ensure_ascii=False)+'\nAnswer:')
+    return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) == 'YES'
+
+
 def corroborate(engine, words, commands, current, *, interrupted=False):
     """A second independent speech-only veto. No screen data or action substitutions."""
     prompt = ('Decide whether this proposed action list matches ONLY what the speaker ultimately wants. '

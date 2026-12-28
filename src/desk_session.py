@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, Result
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan, context_for, corroborate, research_scope, sequence
+from desk_intent import plan, context_for, corroborate, requests_evidence, research_scope, sequence
 from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
@@ -696,7 +696,13 @@ class Session:
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                if effects and (
+                question = (len(commands) == 1 and commands[0].op in ('read', 'find')
+                            and '?' in bound.words and self.scene.window.browser
+                            and not interrupted and not bound.quoted and not freeze(bound.words))
+                if question:
+                    if not requests_evidence(engine, bound.words, current):
+                        raise Refused('Уточни вопрос')
+                elif effects and (
                         interrupted or freeze(bound.words) or '?' in bound.words
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
@@ -705,6 +711,9 @@ class Session:
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser
                         and len(self.scene.tabs) > 1 and
                         research_scope(engine, bound.words, current)):
+                    if question:
+                        # The evidence check itself cannot authorize changing tabs.
+                        raise Refused('Уточни, на какую вкладку перейти')
                     commands = (Order('tab'), *commands)
                 shared = 0
                 for a, b in zip(commands, completed):
@@ -773,6 +782,9 @@ class Session:
                         before = self._document(before, current, wait=True)
                     action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
                                     commands=commands, index=i)
+                    if question and (action.op not in ('inspect', 'reveal')
+                                     or not action.item or not action.item.visible):
+                        raise Refused('Не вижу ответа на экране')
                     result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
