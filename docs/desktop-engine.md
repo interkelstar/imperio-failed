@@ -1,5 +1,45 @@
 # Desktop inference on the HP laptop
 
+## Dedicated checks after a visit and before the first scroll
+
+The [mirror-order comparison](../bench/revision/slot_cost.md)
+at d218ba3 used the same eight public synthetic chains, four
+requiring the post-visit projection and four requiring the
+scroll-source check. No real visits, input or ASR. The experiment
+measured the original post-visit question, not a new long-distance
+estimate. Local run stored in .local/slot-cost.txt. No changes in
+logical requests, replies, target identities or control flow in the
+six runs. This does not establish that the outputs were correct.
+
+| Order and contexts | Public prefill s | Eight cycles s | Reset included s | Max cycle s | Peak worker MiB |
+|---|---:|---:|---:|---:|---:|
+| ABD · 3 | 1.94 | 25.35 | 5.79 | 4.45 | 6,648 |
+| ABD · 4 | 2.46 | 24.92 | 6.11 | 4.81 | 6,875 |
+| ABD · 5 | 3.37 | 20.96 | 3.00 | 3.54 | 7,103 |
+| DBA · 5 | 2.79 | 20.64 | 2.94 | 3.55 | 7,105 |
+| DBA · 4 | 2.42 | 23.68 | 5.92 | 4.21 | 6,875 |
+| DBA · 3 | 1.94 | 24.89 | 5.73 | 4.39 | 6,648 |
+
+Five vs three contexts reduced the paired median visit cycle by
+213 and 222 ms and the scroll-source cycle by 895 and 992 ms.
+An extra 149 and 76 tokens respectively came from cache. The
+visit check itself saved 352 and 326 ms, the source check saved
+228 and 209 ms. After a visit the cost through the next response's
+first token rose by 135 and 79 ms. After a source check it fell
+by 698 and 758 ms because the shared policy instruction remained
+intact. These medians include four affected chains per path or
+fewer for the consecutive responses. RSS excludes CPU encoders.
+
+Use the five volatile contexts only on Vulkan E4B. Continue to
+serialize inference. The new slots take only their public prefix
+families. The first request marks a slot for reset before the
+transport starts. Restore public instructions even after a
+cancellation and close the server on incomplete restoration.
+The [inert checks](../bench/revision/check_contexts.py) include
+mid-reply cancellation, shutdown on failed restoration and CPU
+fallback retaining two contexts. The comparison overrides the
+extra slot map for its original three-slot control.
+
 See the [page and title measurements](desktop-ranking.md) for the
 shared page context, full-transcript ranking and live timing evidence.
 

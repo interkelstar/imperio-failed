@@ -94,6 +94,11 @@ def engine_type(api):
     from desk_engine import Engine
 
     class Probe(Engine):
+        @staticmethod
+        def _check_prefixes():
+            # Route the two checks below, including in the three-slot arm.
+            return {}
+
         def __init__(self, arm):
             instructions = dict(visit=api.AFTER_VISIT, source=api.SCROLL_SOURCE)
             self.extra = {i: instructions[k] for i, k in enumerate(LAYOUT[arm], 3)}

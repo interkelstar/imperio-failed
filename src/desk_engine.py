@@ -63,6 +63,8 @@ class Engine:
         self._epoch = 0
         self._public = ''
         self._policy = policy_cache and self.model == 'e4'
+        self._checks = {}
+        self._used = set()
         self._screen = False
         self._token = secrets.token_urlsafe(32)
         self.ms = self.ttft_ms = 0
@@ -122,7 +124,9 @@ class Engine:
             sock.bind((LOOPBACK, 0))
             self.port = sock.getsockname()[1]
         self._policy = self._policy and self.backend == 'vulkan'
-        contexts = 3 if self._policy else 2
+        self._checks = self._check_prefixes() if self._policy else {}
+        self._used = set(self._checks)
+        contexts = 3 + len(self._checks) if self._policy else 2
         args = [str(executable), '--model', str(weights), '--alias', 'imperio',
                 '--host', LOOPBACK, '--port', str(self.port),
                 '--offline', '--log-disable', '--no-webui', '--no-agent',
@@ -178,6 +182,11 @@ class Engine:
         except BaseException:
             self._reap()
             raise
+
+    @staticmethod
+    def _check_prefixes():
+        from desk_intent import AFTER_VISIT, SCROLL_SOURCE
+        return {3: AFTER_VISIT, 4: SCROLL_SOURCE}
 
     def _listening(self):
         if self.proc.poll() is not None:
@@ -284,8 +293,13 @@ class Engine:
             raise ValueError('Invalid generation limit')
         if not isinstance(prefix, str) or len(prefix) > 64 or '<|' in prefix:
             raise ValueError('Invalid response prefix')
-        if type(slot) is not int or slot not in (0, 1, 2):
+        if type(slot) is not int or slot not in (0, 1, 2, 3, 4):
             raise ValueError('Invalid context slot')
+        if slot in self._checks:
+            if not prompt.startswith(self._checks[slot]):
+                raise ValueError('Unexpected check prefix')
+        elif slot >= 3:
+            slot = 1 if slot == 3 else 2
         if slot == 2 and not self._policy:
             slot = 1
         with self._guard:
@@ -322,6 +336,10 @@ class Engine:
             # Reserve the token delimiters for the model's own template.
             clean = prompt.replace('<|', '‹|').replace('|>', '|›')
             self._screen |= slot == 1
+            # Mark before handing data to the reader. A cancelled request
+            # may still have placed a partial suffix in the model cache.
+            if slot in self._checks:
+                self._used.add(slot)
             body = dict(prompt=self._head+clean+('' if warm else self._tail+prefix),
                         temperature=0, n_predict=limit,
                         stream=True, id_slot=slot, cache_prompt=True, seed=0)
@@ -387,6 +405,8 @@ class Engine:
                     if self._policy:
                         from desk_intent import PRIME, SCOPE_PRIME
                         restore.append((2, SCOPE_PRIME if prefix == PRIME else ''))
+                        reset = self._checks if prefix != self._public else self._used
+                        restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
                     for slot, instruction in restore:
                         keep = bool(instruction)
                         result = self._post('POST', '/completion', dict(
@@ -396,6 +416,7 @@ class Engine:
                             raise RuntimeError('Slot did not clear')
                     self._public = prefix
                     self._screen = False
+                    self._used.clear()
                 except BaseException:
                     self.close()
                     raise

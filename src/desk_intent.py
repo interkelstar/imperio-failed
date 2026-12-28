@@ -246,7 +246,7 @@ def scroll_here(engine, words, current):
     """Negative evidence only. A different page cannot authorize navigation."""
     prompt = SCROLL_SOURCE+json.dumps(words, ensure_ascii=False)
     return engine.ask(prompt, 6, grammar='root ::= "HERE" | "OTHER"',
-                      current=current, slot=2) == 'HERE'
+                      current=current, slot=4) == 'HERE'
 
 
 SOURCE_CHECK = """Check only the source of the first scroll requested in this Russian speech.
@@ -324,7 +324,7 @@ User: """
 def visit_goal(engine, words, current):
     """Classify the remaining goal without seeing a proposed step or a page."""
     prompt = AFTER_VISIT+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
-    key = engine.ask(prompt, 15, grammar='root ::= '+choices(DEMANDS), current=current, slot=1)
+    key = engine.ask(prompt, 15, grammar='root ::= '+choices(DEMANDS), current=current, slot=3)
     if not current():
         raise InterruptedError
     return DEMANDS[key]
