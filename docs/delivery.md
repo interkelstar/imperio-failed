@@ -17,7 +17,25 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 14:38 local
+### Known state · 14:53 local
+
+The installed version is still 0.2.14. The new
+[motion and subject tests](desktop-ranking.md) and
+[cache and admission changes](desktop-engine.md) are local.
+The source Chrome replay after a visit improved from 6 to 7/12.
+The first source short replay must be discarded because the model
+owner module changed in the working tree during capture. Repeat
+after the engine fixes. Controlled drift, redirect, caption change
+and answer handoff checks passed in .local/independent/candidate15.
+The 28 unit programs passed after adjusting an old cold-start fixture
+for the two new contexts. Stopping the real private Vulkan helper
+during prefill exposed a failure to switch to CPU. WinError 10054
+preceded the process exit signal. Fix and retry that exact test,
+then repeat the unit and paced short runs and build 0.2.15.
+Keep the reserved series hidden until installation and full audit.
+The reservation and build procedure below remain valid.
+
+### Previous work · 14:38 local
 
 The independent 0.2.15 series remains hidden under the reservation
 below. Installed version 0.2.14 from 51acaa9 is still in place.

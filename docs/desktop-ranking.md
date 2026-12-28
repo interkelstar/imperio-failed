@@ -178,6 +178,16 @@ after speech and retirement 2,805 ms after speech, versus 1,756 and
 This exercised real pacing, recognition, decisions, UIA and Chrome,
 with a controller outside the normal tray host. It is a regression.
 
+The same checks and 12 PCM hashes on the development motion changes
+in 8b10780 produced 7/12 (.local/independent/visit-15-validation.jsonl).
+Case 7 now reached the requested end. The other successes were
+unchanged. No early visible action. All five failures withheld all
+dispatches, including both missed prices. Median observed target
+1,684.5 ms after speech, retirement 2,989 ms after speech for the
+six completed positive requests. Peak age 98.6 ms. These are source
+results only. The worker in that process predates the new automatic
+prefill recovery. The journal includes hashes of the loaded modules.
+
 ## Competing destinations
 
 [Method bf60d7f](../bench/relations/competition.py) preceded disclosure
