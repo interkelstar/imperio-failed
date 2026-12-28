@@ -1,5 +1,70 @@
 # First movement during installed synthetic speech
 
+## Can an encoder identify an evolving request before the next word?
+
+The [span study](../bench/spans/README.md) trained the last two of 22
+RuModernBERT layers and a token-level pointer on 136 manually written
+requests and prefixes derived from them. No fixture labels, app names,
+example actions from acceptance tests or automatic phrase substitutions.
+The pointer marks an initial explicit existing-tab request by subject.
+Offset zero is abstention. The fit, including 282 training texts,
+32 separate calibration cases and the procedure, was frozen in c5d3ae8.
+Another evaluator released [120 held requests](../bench/spans/held.py)
+in e29f8e8 after committing to SHA-256
+d77daa831ed7121087f0d313a2f0b5e6f512ee55ffc53746f889e61bf3d34dc8.
+The two-thread CPU test completed in 323.14 seconds, 1,513 MiB peak.
+Weights existed only in memory. Journal .local/engine-lab/spans.txt.
+
+| Speech revisions | Threshold | Correct endpoint pair on positives | Wrong pair on positives | Wrong pair on negatives | Median / p95 ms |
+|---|---:|---:|---:|---:|---:|
+| 2,068 held | 0.5 | 20/48 | 4/48 | 10/72 | 67.27 / 91.59 |
+| Same | 0.97248 | 6/48 | 1/48 | 1/72 | 67.27 / 91.59 |
+| 879 previous browser ASR updates | 0.5 | 11/24 | 1/24 | 5/29 | 69.80 / 95.05 |
+| Same | 0.97248 | 3/24 | 0/24 | 1/29 | 69.80 / 95.05 |
+| 406 eighth and ninth study ASR updates | 0.5 | 2/9 | 0/9 | 1/21 | 65.35 / 100.87 |
+| Same | 0.97248 | 0/9 | 0/9 | 0/21 | 65.35 / 100.87 |
+
+Two timely votes on growing text can repeat the same error.
+Positive and false pairs can coexist within a single utterance.
+The strict threshold exceeded every observed wrong calibration score
+by requiring a strict inequality. It abstained on all 72 held negative
+finals but four had an incorrect timely live vote. On positives, six
+of 48 final spans were correct and one was incorrect. No actual input
+was sent. The historical tests include withdrawals where future speech
+would revise a plausible earlier request. None of these trials included
+concurrent ASR or target grounding. The detector is excluded from Desktop.
+
+## Speculative acoustic endings
+
+[Forecast](../bench/speech/forecast.py) deep-copies both incremental
+states and the leftover audio of the INT8 GigaAM stream every 160 ms
+after onset. The clone is flushed using only available PCM. The original
+stream continues. On the [16 synthetic clips](desktop-speech.md)
+its revisions and final text were identical with and without branching.
+Of 236 distinct live forecasts, 97 exactly anticipated one of 216
+eligible unsealed revisions. The lead on matches had a median 205 ms,
+63 exceeded 200 ms. Median branch compute 40.55 ms, maximum 88.44 ms.
+CPU use for 61.74 s of PCM rose from 62.86 to 119.47 processor seconds.
+Projected peak queue age rose from 64 to 104 ms. Across all eligible
+revisions the median projected saving was only 11.87 ms.
+
+An optimistic model with 228 ms to the first tool and 100 ms of checks
+would fit 98 live intervals versus 25 without precomputation on the
+same branched stream. This calculation assumes a new idle inference
+lane for every revision. None of these opportunities establishes
+intent, authorization or an observed effect. See .local/engine-lab/forecast.txt.
+
+In the first [serial implementation](../bench/speech/anticipate.py)
+the actual short PCM trial passed 9/10 with three early successes.
+All three scheduled forecasts expired, so the ordinary pipeline
+produced the early effects. Median first and last effects after speech
+1,442 and 1,677 ms, peak packet age 400 ms. The stop and reversal
+case had no movement. See continuous-1798449039699371800.jsonl.
+The harness overlays a separate development scheduler and decoder.
+The source digest does not include that instrumentation.
+
+## Earlier studies through installed 0.2.7
+
 The six published installed studies through 0.2.7 recorded **zero
 pre-end attempts and zero pre-end external changes**. Among 24 successful
 requests with visible changes only nine had a separate, unretracted
