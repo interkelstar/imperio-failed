@@ -1,0 +1,172 @@
+"""Inert transition tests. No desktop enumeration, activation or model startup."""
+from contextlib import ExitStack
+from pathlib import Path
+import unittest
+from unittest.mock import Mock, patch
+
+import desk_windows as bridge
+from desk_actions import Action
+from desk_access import Changed, Refused, Scene, U, Window
+
+
+class Transitions(unittest.TestCase):
+    def setUp(self):
+        context = ExitStack()
+        self.addCleanup(context.close)
+
+        def fake(name):
+            return context.enter_context(patch.object(bridge, name))
+        self.user, self.gui = fake('user'), fake('win32gui')
+        self.launch = fake('launch')
+        self.candidates = fake('candidates')
+        self.inventory = fake('inventory')
+        self.identity = fake('identity')
+        self.identity.return_value = False
+        self.owner = fake('owner')
+        self.markers = fake('markers')
+        self.index = fake('settings_index')
+        self.now = 0.
+        fake('monotonic').side_effect = lambda: self.now
+        fake('sleep').side_effect = self.advance
+        self.source = Window(1, 100, 'notes.exe', 'Fixture')
+        self.target = Window(2, 200, 'calculatorapp.exe', 'Fixture')
+        self.other = Window(3, 300, 'calculatorapp.exe', 'Fixture')
+        self.windows = {v.hwnd: v for v in (self.source, self.target, self.other)}
+        self.owner.side_effect = lambda h: self.windows[h].pid
+        context.enter_context(patch.object(Window, 'identify', side_effect=self.windows.__getitem__))
+        context.enter_context(patch.object(Window, 'valid', return_value=True))
+        self.gui.GetWindowText.side_effect = {1: 'Source', 2: 'Target', 3: 'Other'}.__getitem__
+        self.gui.GetWindowLong.return_value = 0x30000
+        self.gui.IsIconic.return_value = False
+        self.user.GetForegroundWindow.return_value = 2
+        self.inventory.return_value = [(self.target, 'Target')]
+        self.before = Scene(self.source, 'Source', (), 0.)
+        self.access = Mock()
+        self.access.snapshot.side_effect = lambda win: Scene(win, 'Verified', (), self.now)
+        self.valid = Mock(return_value=True)
+        self.active = Mock(return_value=True)
+        self.transition = Mock()
+        self.issued = Mock()
+
+    def advance(self, seconds):
+        self.now += seconds
+
+    def run_action(self, op, arg='', window=None):
+        return bridge.operate(self.access, self.before, Action(op, value=arg, window=window),
+                              self.valid, self.active, self.transition, self.issued)
+
+    def test_unknown_launch_cannot_dispatch(self):
+        with self.assertRaises(Refused):
+            self.run_action('launch', 'Something from a page')
+        self.launch.assert_not_called()
+        self.issued.assert_not_called()
+
+    def test_previous_window_of_same_application_is_not_a_postcondition(self):
+        self.source = Window(1, 120, 'calculatorapp.exe', 'Fixture')
+        self.before = Scene(self.source, 'Source', (), 0.)
+        self.launch.return_value = 200
+        self.candidates.side_effect = [{self.source}, {self.target}]
+        self.user.GetForegroundWindow.side_effect = [1, 1, 2]
+        result = self.run_action('launch', 'Calculator')
+        self.assertEqual(self.target, result.scene.window)
+        self.access.snapshot.assert_called_once_with(self.target)
+        self.candidates.assert_called_with('calculatorapp.exe', 200)
+        self.transition.assert_called_once_with(True)
+
+    def test_matching_name_in_foreign_process_rejected_before_observation(self):
+        self.launch.return_value = 200
+        self.candidates.side_effect = [set(), {self.target}]
+        self.user.GetForegroundWindow.return_value = 3
+        with self.assertRaises(Changed):
+            self.run_action('launch', 'Calculator')
+        self.access.snapshot.assert_not_called()
+
+    def test_two_destinations_or_existing_folder_are_not_unique(self):
+        pair = {self.target, self.other}
+        self.assertIsNone(bridge.destination(set(), pair, 'notepad.exe'))
+        self.assertIsNone(bridge.destination(pair, pair, 'notepad.exe'))
+        self.assertIsNone(bridge.destination({self.target}, {self.target}, 'explorer.exe'))
+        self.assertEqual(self.other, bridge.destination({self.target}, pair, 'notepad.exe'))
+
+    def test_cancel_during_provider_lookup_blocks_focus_fallback(self):
+        self.user.GetForegroundWindow.return_value = 1
+        element = Mock()
+
+        def lookup(_):
+            self.valid.return_value = False
+            return element
+        self.access.api.ElementFromHandle.side_effect = lookup
+        with self.assertRaises(InterruptedError):
+            self.run_action('switch', 'Target', self.target)
+        element.SetFocus.assert_not_called()
+        self.access.snapshot.assert_not_called()
+
+    def test_no_read_after_cancel_while_waiting_for_foreground(self):
+        self.active.side_effect = [True, False]
+        with self.assertRaises(InterruptedError):
+            self.run_action('switch', 'Target', self.target)
+        self.access.snapshot.assert_not_called()
+
+    def test_switch_rechecks_identity_and_title(self):
+        self.gui.GetWindowText.side_effect = ['Source', 'Replaced']
+        with self.assertRaises(Changed):
+            self.run_action('switch', 'Target', self.target)
+        self.access.snapshot.assert_not_called()
+
+    def test_minimize_keeps_os_successor_opaque(self):
+        self.gui.IsIconic.return_value = True
+        result = self.run_action('minimize')
+        self.assertEqual(self.target, result.scene.window)
+        self.assertFalse(result.scene.items or result.scene.title)
+        self.access.snapshot.assert_not_called()
+
+    def test_settings_foreground_without_page_evidence_is_unverified(self):
+        self.candidates.return_value = {self.target}
+        self.index.return_value = ({'sound': {'SettingsPageAudio'}}, {})
+        self.markers.return_value = [('SomeSoundLink', U.UIA_HyperlinkControlTypeId, False)]
+        result = self.run_action('launch', 'Settings / sound')
+        self.assertFalse(result.verified)
+
+    def test_settings_confirmation_needs_unique_resources_on_the_right_page(self):
+        page = {'SettingsPageAudio'}
+        self.index.return_value = ({'sound': page, 'apps-volume': page},
+                                   {'Control1': page, 'Control2': page})
+        link = ('SettingsPageAudio', U.UIA_HyperlinkControlTypeId, False)
+        slider = ('Control1', U.UIA_SliderControlTypeId, False)
+        check = ('Control2', U.UIA_CheckBoxControlTypeId, False)
+        self.assertFalse(bridge.page_matches('sound', [link, slider, slider]))
+        self.assertTrue(bridge.page_matches('sound', [slider, check]))
+        self.assertFalse(bridge.page_matches('apps-volume', [slider, check]))
+        self.assertFalse(bridge.page_matches('missing', [slider, check]))
+
+
+class Identities(unittest.TestCase):
+    def test_activation_is_bound_to_static_application_and_returned_pid(self):
+        with patch.object(bridge, 'CoCreateInstance') as manager:
+            activate = manager.return_value.ActivateApplication
+            activate.return_value = 42
+            self.assertEqual(bridge.launch('Paint'), 42)
+            activate.assert_called_once_with('Microsoft.Paint_8wekyb3d8bbwe!App', None, 0)
+
+    def test_foreign_image_or_package_cannot_pass_by_basename(self):
+        with patch.object(bridge.psutil, 'Process') as proc, patch.object(bridge, 'package') as package:
+            proc.return_value.exe.return_value = str(Path('X:/Elsewhere/SystemSettings.exe'))
+            self.assertFalse(bridge.identity(10, 'systemsettings.exe'))
+            proc.return_value.exe.return_value = str(Path('X:/Elsewhere/Time.exe'))
+            package.return_value = 'OtherPackage'
+            self.assertFalse(bridge.identity(10, 'time.exe'))
+            package.return_value = bridge.FAMILIES['time.exe']
+            self.assertTrue(bridge.identity(10, 'time.exe'))
+
+    def test_packaged_frame_must_contain_the_activated_child(self):
+        frame = Window(1, 300, 'applicationframehost.exe', 'ApplicationFrameWindow')
+        with (patch.object(bridge, 'identity', return_value=True),
+              patch.object(bridge, 'owner', return_value=400),
+              patch.object(bridge, 'win32gui') as gui):
+            gui.EnumChildWindows.side_effect = lambda h, callback, data: callback(2, data)
+            self.assertFalse(bridge.hosts(frame, 'calculatorapp.exe', 555))
+            self.assertTrue(bridge.hosts(frame, 'calculatorapp.exe', 400))
+
+
+if __name__ == '__main__':
+    unittest.main()
