@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.13. Its local medium is
-`.local/delivery/release-j77ipu19/setup/Imperio.msi`. Independent
+The installed build is 0.2.14. Its local medium is
+`.local/delivery/release-w5g2o4j5/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -340,6 +340,29 @@ returns 0 with version 0.2.13. Get-StartApps found Imperio and
 the preferences digest was unchanged. Keep this release's full
 setup directory for repair. Removal and fresh installation were
 tested on earlier builds.
+
+## Installed upgrade to 0.2.14
+
+The offline build from 51acaa9 used .local/delivery/release-w5g2o4j5.
+Staging took 25.0 seconds, MSI generation 34.1 seconds and verification
+44.6 seconds. All 25 Python sources in app/src matched the commit.
+All seven media hashes matched the setup manifest. Keep this release's
+six complete cabinets beside the MSI. The setup directory including
+the manifest occupies 6,995,904,607 bytes.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{646F99C2-D994-4F1F-A8A2-9718134B30D4}` |
+| Imperio.msi SHA-256 | `47d2217faf7af68c53f2fbbd7e90529a72c0d0b7a5453218872b158131c0459b` |
+| installed.json SHA-256 | `c17fcadcd50ce01f58366bde4eda4dc448c07f6c375f22070b9d0dee638ebc1e` |
+
+After an audit of 0.2.13, the per-user upgrade ran from 13:32:44 to
+13:34:55 and returned zero. At 13:35:02 the audit verified 9,426
+files and 6,992,448,893 bytes, per-user registration, the Start
+shortcut and icon. The old ProductCode returned 1605, the new one
+returned 0 and version 0.2.14. Get-StartApps found Imperio. The
+preferences digest stayed the same. The clean uninstall and reinstall
+exercise below the earlier version headings remains separate evidence.
 
 ## Build evidence and limits
 
