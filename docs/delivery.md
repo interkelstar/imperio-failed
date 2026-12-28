@@ -26,7 +26,22 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 23:39 local · 0.2.25 freeze
+### 23:50 local · superseded package
+
+**Do not install release-o0269mn7.** All seven hashes and 26 sources
+passed inspection, but [a separate review](../bench/revision/guard25.py)
+reproduced execution on the departing browser document even after it
+was assigned a different UIA ID. Three failures, one positive control.
+This was an inert replay of the actual decision and execution chain,
+without physical inputs or a model. Establishing when the bug first
+appeared is separate from rejecting this package. The correction must
+pass the browser checks before a new package can go to Lantern.
+
+The [E4B experiment](../bench/rai_e4b/) has the model window. It
+observed mixed execution and one native fault on generator reuse.
+Do not run competing models or change Windows protection settings.
+
+### 23:39 local · initial 0.2.25 freeze
 
 The runtime is frozen at f5a02c4. The build directory is
 `.local/delivery/release-o0269mn7`. Verify every cabinet and staged
