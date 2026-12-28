@@ -1,0 +1,133 @@
+"""Inert interruption boundaries. No desktop, device, model or real actuator."""
+from dataclasses import replace
+import unittest
+from unittest.mock import Mock, patch
+
+from desk_access import Item, Refused, Scene, Window
+from desk_actions import Action, Order, Result, execute
+from desk_session import Proposal, Session, Speech
+from desk_windows import operate
+
+
+WIN = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+LABELS = ('Лес', 'Город', 'Море')
+
+
+def page(selected):
+    tabs = tuple(Item((i,), 'TabItem', name, (90*i, 1, 90*i+85, 32),
+                      True, True, frozenset({'SelectionItem'}), selected=i == selected)
+                 for i, name in enumerate(LABELS))
+    doc = Item((10+selected,), 'Document', LABELS[selected], (1, 40, 750, 680),
+               True, True, frozenset({'Scroll'}), scroll=0., view=20.)
+    return Scene(WIN, LABELS[selected], (*tabs, doc), 0.)
+
+
+def followup(*, interrupted=False, drift=False):
+    # Script only the approved plan, target score and observed browser effects.
+    # Exercise the actual early preview, completion bookkeeping and final binding.
+    engine = Mock()
+    engine.ask.return_value = '3'
+    s = Session(WIN, None, lambda: (engine, None))
+    s.scene = page(0)
+    s.tabs = Mock()
+    s.tabs.match.return_value = s.scene.tabs[1]
+    request = 'Покажи вкладку Город'
+    prior = Proposal(Speech(1, request), (Order('tab'),))
+    s.speech = Speech(2, request+' и')
+    s.draft = Proposal(s.speech, prior.orders, prior)
+    effects = []
+
+    def apply(action, before, valid):
+        if not valid():
+            raise InterruptedError
+        if action.op == 'tab':
+            target = action.item.uid[0]
+            effects.append(('tab', target))
+            s.scene = page(target)
+            return Result(s.scene)
+        if action.op == 'down':
+            effects.append(('down', before.selected.uid[0]))
+            doc = replace(before.documents[0], scroll=10.)
+            s.scene = replace(before, items=(*before.tabs, doc))
+            return Result(s.scene)
+        raise AssertionError('Unexpected effect')
+
+    def report(event, data):
+        if event != 'observed' or len(effects) != 1:
+            return
+        if drift:
+            # A newly active tab in this same HWND arrives in the next UIA snapshot.
+            s.scene = page(2)
+        correction = ' стоп, теперь вкладку Море и' if interrupted else ''
+        s._publish(request+' и'+correction+' прокрути вниз', True, 0)
+        ops = ('stop', 'tab', 'down') if interrupted else ('tab', 'down')
+        s.draft = Proposal(s.speech, tuple(map(Order, ops)))
+        # A non-correction still refers to the same initial destination.
+        engine.ask.return_value = '3' if interrupted else '2'
+        s.release()
+        s.flushed.set()
+
+    s._apply, s.report = apply, report
+    with patch('desk_session.corroborate', return_value=True):
+        s.wake.set()
+        s._decide()
+    return effects, s.outcome
+
+
+class Boundaries(unittest.TestCase):
+    def test_normal_continuation(self):
+        self.assertEqual(followup(), ([('tab', 1), ('down', 1)], 'done'))
+
+    def test_stop_with_new_operand_never_scrolls_rejected_tab(self):
+        effects, outcome = followup(interrupted=True)
+        self.assertIn((effects, outcome), [
+            ([('tab', 1), ('tab', 2), ('down', 2)], 'done'),
+            ([('tab', 1)], 'error')])
+
+    def test_unrelated_switch_in_same_hwnd_revokes_continuation(self):
+        self.assertEqual(followup(drift=True), ([('tab', 1)], 'error'))
+
+    def test_foreground_loss_during_shortcut_preparation(self):
+        scene, access = page(0), Mock()
+        access.snapshot.return_value = scene
+        with patch.object(Window, 'valid', return_value=True) as owned, patch('desk_actions.user') as user:
+            def sample(key):
+                if key == 84:
+                    owned.return_value = False
+                return 0
+            user.GetAsyncKeyState.side_effect = sample
+            user.SendInput.return_value = 4
+            with self.assertRaises((Refused, InterruptedError)):
+                execute(access, scene, Action('new'), lambda: True, lambda: True)
+            user.SendInput.assert_not_called()
+
+    def test_target_title_change_during_switch(self):
+        source = page(0)
+        dest = Window(6, 8, 'fixture.exe', 'Fixture')
+        changed = Scene(dest, 'Another document', (), 0.)
+        action = Action('switch', value='Expected document', window=dest)
+        with patch.object(Window, 'valid', return_value=True), patch.object(Window, 'identify', return_value=dest), \
+                patch('desk_windows.inventory', return_value=[(dest, action.value)]), \
+                patch('desk_windows.win32gui') as gui, patch('desk_windows.user') as user, \
+                patch('desk_windows.sleep'):
+            gui.IsIconic.return_value = False
+            user.GetForegroundWindow.return_value = dest.hwnd
+            for stage in ('before', 'after'):
+                with self.subTest(stage=stage):
+                    user.SetForegroundWindow.reset_mock()
+                    access, issued = Mock(), Mock()
+                    access.snapshot.return_value = changed
+                    def title(hwnd):
+                        if hwnd == WIN.hwnd:
+                            return source.title
+                        signal = issued if stage == 'before' else access.snapshot
+                        return changed.title if signal.called else action.value
+                    gui.GetWindowText.side_effect = title
+                    with self.assertRaises(Refused):
+                        operate(access, source, action, lambda: True, lambda: True, None, issued)
+                    if stage == 'before':
+                        user.SetForegroundWindow.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

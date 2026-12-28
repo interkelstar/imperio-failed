@@ -12,7 +12,7 @@ import win32gui
 import psutil
 from comtypes import COMMETHOD, GUID, IUnknown, CoCreateInstance
 
-from desk_access import Window, Changed, Refused, Scene, U, user, owner, clean
+from desk_access import Window, Changed, Refused, Scene, U, user, owner, clean, label
 from desk_actions import Result, guard
 
 # Operating-system capabilities, identified by Windows names. Deliberately
@@ -127,8 +127,8 @@ def inventory():
             win = Window.identify(h)
         except Refused:
             return
-        name = clean(win32gui.GetWindowText(h), 112)
-        if name:
+        name, complete = label(win32gui.GetWindowText(h), 192)
+        if name and complete:
             rows.append((win, name))
     win32gui.EnumWindows(visit, None)
     return rows
@@ -290,7 +290,7 @@ def try_focus(access, dest, source, valid, title='', *, shell=False):
     guard(valid, source)
     element = access.api.ElementFromHandle(dest.hwnd)
     if (Window.identify(dest.hwnd) != dest or shell and not explorer_home(dest) or
-            title and clean(win32gui.GetWindowText(dest.hwnd), 112) != title):
+            title and label(win32gui.GetWindowText(dest.hwnd), 192) != (title, True)):
         raise Changed()
     guard(valid, source)
     element.SetFocus()
@@ -332,7 +332,12 @@ def operate(access, before, action, valid, active, transition, issued):
         except OSError:
             raise Refused('Не удалось запустить приложение') from None
     elif op == 'switch':
-        if win32gui.IsIconic(dest.hwnd):
+        iconic = win32gui.IsIconic(dest.hwnd)
+        if (Window.identify(dest.hwnd) != dest
+                or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)):
+            raise Changed()
+        guard(valid, win)
+        if iconic:
             user.ShowWindowAsync(w.HWND(dest.hwnd), 9)
         else:
             user.SetForegroundWindow(w.HWND(dest.hwnd))
@@ -374,7 +379,7 @@ def operate(access, before, action, valid, active, transition, issued):
             continue
         focus = Window.identify(h)
         if op == 'switch':
-            if dest != focus or clean(win32gui.GetWindowText(h), 112) != kind:
+            if dest != focus or label(win32gui.GetWindowText(h), 192) != (kind, True):
                 raise Changed()
         else:
             if focus != destination(previous, candidates(exe, pid), exe):
@@ -390,6 +395,10 @@ def operate(access, before, action, valid, active, transition, issued):
         if not active() or not focus.valid():
             raise Changed()
         scene = access.snapshot(focus)
+        if op == 'switch' and (scene.window != dest or scene.title != kind or
+                Window.identify(h) != dest or label(win32gui.GetWindowText(h), 192) != (kind, True)
+                or not active() or not focus.valid()):
+            raise Changed()
         if shell and (not explorer_home(focus) or not active() or not focus.valid()):
             raise Changed()
         if page:
