@@ -1,0 +1,4 @@
+{"group":"inventory","reserve":"591963121d5ab622df2c54886b684bc225156c70ef4a6e1af881c09a4de2899a","inventory":"1931c7103650e8625c41ea81bf83ed73ef1760760f38a2852f3ec1b245367e66","binary_count":23,"sizes":[80,176,1,12,32],"offsets":[40,72,88,148,152],"exports":38,"weights":true}
+{"group":"placement","runtime":"http","errors":[],"elapsed_ms":1943,"cpu_ms":1891,"samples":11,"peak_engine_pct":100.0,"peak_rss_mib":7208,"unexpected_tcp":0,"pdh_errors":0}
+{"group":"model","adapter":"AMD Radeon(TM) 840M Graphics","layers":[43,43],"vulkan_model_mib":2696.04,"context_per_slot":20480,"sequences":5}
+{"group":"placement","runtime":"dll","errors":[],"elapsed_ms":27392,"cpu_ms":20188,"samples":177,"peak_engine_pct":100.0,"peak_rss_mib":9888,"unexpected_tcp":0,"pdh_errors":0}

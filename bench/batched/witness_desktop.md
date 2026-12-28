@@ -79,3 +79,17 @@ $log = ".local\dry-$([guid]::NewGuid().ToString('N')).jsonl"
 if ($LASTEXITCODE -ne 0) { throw 'Incomplete study' }
 & .\.local\py\python.exe -I -B -S -X utf8 bench\batched\witness_desktop.py --audit $log
 ~~~
+
+## Initial technical failure
+
+The first attempt on a6e960a with d9be64e exited 1. The equality
+assertion in `check_frame` at line 254 failed when the first trial
+returned to the observer at line 239. The same fixture had passed
+the initial check. The code compared the window, caption, ordered
+tab identities, labels, selected flags and visible document identity
+and name. The assertion did not identify which field changed. The
+[incomplete journal](evidence/dry-startup.jsonl) is preserved with
+SHA-256 `4bb1484099e2eeefaabfef2c473279a2a57e9a666fbc1e15eea8078de88babe2`.
+It contains only inventory, placement and model metadata. No scored
+trials or calibration records were emitted. It cannot be used to
+claim either success or absence of adverse opportunities.
