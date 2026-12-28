@@ -20,12 +20,16 @@ DOC = Item((4,), 'Document', 'Alpha', (0, 30, 600, 500), True, True, frozenset()
 START = Scene(WIN, 'Alpha', (SOURCE, TARGET, RIVAL, DOC), 0.)
 END = replace(START, items=(replace(SOURCE, selected=False), replace(TARGET, selected=True),
                             RIVAL, replace(DOC, uid=(5,), name='Bravo')), title='Bravo')
+TAGGED = replace(END, items=(END.tabs[0], replace(END.selected, name='Bravo · additional detail'),
+                             RIVAL, END.documents[0]))
 
 
 class Fixture:
-    def __init__(self):
-        self.live = START
-        self.valid = self.same = True
+    def __init__(self, before=START, target=TARGET, destination=END):
+        self.before = self.live = before
+        self.target, self.destination = target, destination
+        self.valid = self.same = self.active = True
+        self.arrivals = ()
         self.reads, self.events = [], []
         self.access = Access.__new__(Access)
         self.access.cache = object()
@@ -43,9 +47,11 @@ class Fixture:
 
     def snapshot(self, window, *, navigation=False):
         assert window == WIN and navigation == (len(self.reads) < 2)
+        if self.arrivals and len(self.reads) >= 2:
+            self.live = self.arrivals[len(self.reads) - 2]
         self.access.refs.clear()
         self.access.refs.update((t.uid, Element(t)) for t in self.live.tabs)
-        el = self.access.refs[TARGET.uid]
+        el = self.access.refs.get(self.target.uid)
         self.reads.append(el)
         if len(self.reads) == 1:
             el.resolve = self.lookup
@@ -61,11 +67,11 @@ class Fixture:
 
     def select(self):
         self.events.append('select')
-        self.live = END
+        self.live = self.destination
 
     def run(self, value=''):
-        return execute(self.access, START, Action('tab', TARGET, value), lambda: self.valid,
-                       lambda: True, issued=self.issued, attempting=lambda: self.events.append('attempt'))
+        return execute(self.access, self.before, Action('tab', self.target, value), lambda: self.valid,
+                       lambda: self.active, issued=self.issued, attempting=lambda: self.events.append('attempt'))
 
 
 class StripRace(unittest.TestCase):
@@ -117,7 +123,88 @@ class StripRace(unittest.TestCase):
                         f.run()
                 self.assertEqual(f.events.count('attempt'),1)
                 self.assertEqual(f.events.count('select'),1)
-                self.assertEqual(len(f.reads),4)
+                self.assertEqual(len(f.reads), 5 if final == END else 4)
+
+    def test_only_a_lagging_caption_needs_a_settled_catalog_for_the_next_step(self):
+        for first, last in ((END, TAGGED), (TAGGED, END), (END, END)):
+            with self.subTest(first=first.selected.name, last=last.selected.name):
+                f = Fixture()
+                fresh = replace(last, captured=2.)
+                f.arrivals = (replace(first, title='Loading'), first, fresh)
+                with patch('desk_actions.sleep') as wait:
+                    result = f.run()
+                wait.assert_not_called()
+                self.assertIs(result.scene, fresh)
+                self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
+                self.assertEqual(len(f.reads), 5)
+                f.reads[0].Select.assert_called_once_with()
+
+    def test_immediate_return_uses_the_new_snapshot_without_bypassing_preflight(self):
+        previous = Fixture()
+        previous.arrivals = (replace(END, title='Loading'), END, TAGGED)
+        arrived = previous.run().scene
+        for before in (END, arrived):
+            f = Fixture(before, before.tabs[0], START)
+            f.live = TAGGED
+            if before is END:
+                # The stale scene from the previous behavior still refuses.
+                with self.assertRaises(TabAnnotationChanged):
+                    f.run()
+                self.assertEqual(f.events, [])
+                continue
+            self.assertIs(f.run().scene, START)
+            self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
+            self.assertEqual(len(f.reads), 3)
+        self.assertIs(arrived, TAGGED)
+
+    def test_settling_does_not_restart_the_caption_deadline(self):
+        f = Fixture()
+        f.arrivals = (replace(END, title='Loading'), END)
+        with patch('desk_actions.monotonic', side_effect=(0., 0., .66)):
+            with self.assertRaises(Changed):
+                f.run()
+        self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
+        self.assertEqual(len(f.reads), 4)
+
+    def test_a_late_annotation_cannot_hide_a_different_choice_or_document(self):
+        old, selected, rival, doc = TAGGED.items
+        for changed in (
+                replace(TAGGED, items=(old, replace(selected, uid=(7,)), rival, doc)),
+                replace(TAGGED, items=(old, replace(selected, name='Different'), rival, doc)),
+                replace(TAGGED, items=(old, replace(selected, complete_name=False), rival, doc)),
+                replace(TAGGED, items=(old, selected, replace(rival, name=selected.name), doc)),
+                replace(TAGGED, items=(old, selected, doc)),
+                replace(TAGGED, items=(old, selected, rival, replace(doc, uid=(8,)))),
+                replace(END, items=(*END.tabs, replace(doc, name='Renamed'))),
+                replace(END, title='Loading'), replace(END, window=replace(WIN, pid=6)),
+                replace(END, private=True), replace(END, incomplete=True), START):
+            with self.subTest(changed=changed):
+                f = Fixture()
+                f.arrivals = (replace(END, title='Loading'), END, changed)
+                with self.assertRaises(Changed) as error:
+                    f.run()
+                self.assertNotIsInstance(error.exception, TabAnnotationChanged)
+                self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
+                self.assertEqual(len(f.reads), 5)
+
+    def test_focus_and_cancellation_during_the_settling_read(self):
+        for failure in (FocusLost, InterruptedError):
+            with self.subTest(failure=failure):
+                f = Fixture()
+                f.arrivals = (replace(END, title='Loading'), END, TAGGED)
+                def interrupt(*args, **kwargs):
+                    frame = f.snapshot(*args, **kwargs)
+                    if len(f.reads) == 5:
+                        if failure is FocusLost:
+                            self.focus.return_value = False
+                        else:
+                            f.active = False
+                    return frame
+                f.access.snapshot = interrupt
+                with self.assertRaises(failure):
+                    f.run()
+                self.focus.return_value = True
+                self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
 
     def test_truncated_rival_at_first_read_cannot_inherit_a_complete_label(self):
         rival = replace(RIVAL, name='C' * 150)

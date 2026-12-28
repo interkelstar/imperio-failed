@@ -351,7 +351,20 @@ def arrived_tab(access, before, after, active):
                 or not frame.documents[0].complete_name):
             raise Changed()
         if new.name in frame.title:
-            return frame
+            # The native caption can catch up one observation before the
+            # selected label gains or loses its annotation. Only settle a
+            # delayed arrival. Publish the fresh catalog for the next step
+            # without changing the preflight rules or repeating Select.
+            if monotonic() >= deadline:
+                raise Changed()
+            guard(active, before.window)
+            settled = access.snapshot(before.window)
+            guard(active, before.window)
+            if (settled.private or settled.incomplete or settled.window != frame.window
+                    or settled.title != frame.title or settled.documents != frame.documents
+                    or (settled.tabs != frame.tabs and not annotation_changed(frame, settled))):
+                raise Changed()
+            return settled
         if monotonic() >= deadline:
             raise Changed()
         sleep(.025)
