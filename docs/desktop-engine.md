@@ -1,5 +1,30 @@
 # Desktop inference on the HP laptop
 
+## Reusing speech context · 05:49 local
+
+The [cache study](../bench/revision/cache.py) measured the installed
+model on the Radeon 840M with the existing ordered tool grammar. A frozen
+set of 18 successive speech revisions was followed by an intentionally
+long continuation exceeding the 512-token local attention window, then
+a return to two short requests. These are preparation and output costs.
+The comparison does not imply recognition accuracy or observed response
+time. The two repeated requests returned the same tools as earlier within
+each run. The three modes agreed on all 18 short plans, including errors.
+
+| Runtime mode | Median cached / new tokens | Median first token / first tool / plan, ms | Peak worker RSS MiB |
+|---|---:|---:|---:|
+| Original | 228.5 / 28 | 272 / 282 / 486 | 6,269 |
+| No context checkpoints | 0 / 256 | 799 / 807 / 997.5 | 6,156 |
+| Full sliding window cache | 247 / 9 | 172 / 174.5 / 364 | 6,405 |
+
+The normal checkpoint policy lost part of the common prefix even on
+growing speech. Removing checkpoints dropped reuse entirely. With
+`--swa-full` the long continuation reused 251 tokens. The worker reused
+242 and 250 when returning to the short requests. The two first-token
+delays were 164 and 176 ms versus 320 and 307 in the original mode. Even
+the faster variant took 3,908 ms for the long prefill. Never put this in
+the capture callback. Synthetic log .local/engine-lab/cache-study.jsonl.
+
 ## Prefix and execution timing · 05:24 local
 
 The [distinct prefix study](../bench/revision/distinct.py) changed only the
