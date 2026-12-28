@@ -1,5 +1,43 @@
 # Desktop speech recognition experiment
 
+## Installed 0.2.25 · matched interruption replays
+
+The [synthetic Estuary replay](../bench/estuary_replay/) at 77e377b
+used the verified installed EXE with one new resident host per arm,
+the original PCM hashes and a disposable Chrome fixture per request.
+These are previously disclosed tasks. Each arm started with the
+same four inputs in the same order. Automatic selected Vulkan.
+The second used the CPU preference for language decisions only.
+Both used the same two-thread CPU speech model. The action column
+shows the time from activation to independent observation in ms.
+
+| Input | Frames per arm | Max age GPU / CPU ms | Observed GPU / CPU ms |
+|---|---:|---:|---:|
+| b853 | 46 | 46 / 128 | 3,546 / 6,902 |
+| b858 | 57 | 75 / 417 | 5,675 / 19,233 |
+| b858 | 57 | 53 / 218 | 5,857 / 12,029 |
+| b853 | 46 | 154 / 270 | 3,720 / 5,019 |
+
+All eight requests passed with every frame received, no audio fault,
+no stale interruption and no claim that the problem can never recur.
+In the slowest CPU exchange GigaAM took 450 ms, IPC 1.89 ms. The
+corresponding 417 ms peak age is below the unmodified 850 ms budget.
+This replay cannot isolate the effect of decoder priority from changes
+in service time, worker state or external load.
+
+Two further Vulkan tasks failed despite complete audio. b844 showed
+the requested tab but no answer and did not ask the additional
+after-visit question. b859 had a signed-off initial page identity
+and a named receipt, then refused the next operation after the
+page changed. The trace identifies the comparison in desk_session.py
+line 1042. Both are incomplete, with no unsolicited dispatch observed.
+
+The two ignored ledgers are diagnostics.jsonl in the following
+local directories, with their SHA-256 digests
+
+* .local/estuary-replay-9tvg6b_x · 6d63dfbe428b4c104a1113b63c7ce0fd5696836af40c3052abc9c151fccf806d
+* .local/estuary-replay-413vnipi · a4ef920589b2f0d9f89f332a73f0c9b419c3269f1d74f1981eb9f81b76a641f8
+
 ## Decoder priority in 0.2.25
 
 On d54bc4a the CPU-only [development comparison](../bench/estuary_replay/development.md)

@@ -26,6 +26,24 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 00:22 local · installed checks
+
+The [installed controls](desktop-delivery-results.md#installed-0225-controls)
+and both ordinary starts passed. The [GPU comparison](desktop-engine.md)
+matched all 50 replies. A minimum remaining system commit of 355 MiB
+is a realistic risk. Keep [the memory lab](../bench/engine/memory.md)
+separate from the desktop. [Replaying the earlier stalls](desktop-speech.md)
+produced no stale audio, but neither retitled task passed. 9d36740 adds
+field counts to the synthetic-only replay before further investigation.
+The [dependency experiment](../bench/horizon/results.md) failed on new
+text and has no path to actuation.
+
+Lantern owns the desktop exclusively. The first acoustic check failed
+before the host started. 4ba789b preserved that result and prepared
+a deterministic continuation with the identical 19 eligible recordings.
+After evaluation run the remaining standby, offline, recovery, installed
+short PCM and removal checks. Never overlap experiments or installers.
+
 ### 00:05 local · corrected c124413
 
 Only release-c7fvjb1u has the corrected runtime. The [installer and
