@@ -1,5 +1,23 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.16
+
+In the [same ten requests](../bench/continuous/check.py), 06d45bd
+passed eight of nine positive goals and one refusal. The c06 stop
+and reversal still caused a refusal. Exit 1. Across the eight full
+successes the first externally observed change was at median 4,131 ms
+from activation, 2,451 ms after the first marked part and 1,564 ms
+after speech. The last appeared 2,421 ms after speech. Early results
+in c01, c02 and c09 led speech end by 109, 315 and 1,512 ms. No
+approval, extra action, fault, timeout or lost audio. Peak packet
+age 212.1 ms. The candidate also passed 337 checks across 28 programs
+before packaging. The three early changes are on familiar synthetic
+recordings in development. Measure transfer separately in the installed
+application with fresh requests.
+
+Journal .local/independent/continuous-1798469540566036700.jsonl,
+SHA-256 17b6b365706643271b4d5124b6dc851cfb94152c146b77af4c68e0b67b3fc498.
+
 ## Development replay for 0.2.15
 
 The [short benchmark](../bench/continuous/check.py) ran on source
