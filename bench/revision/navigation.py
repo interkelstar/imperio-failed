@@ -61,6 +61,13 @@ class Navigation(unittest.TestCase):
         with self.assertRaises(Refused):
             self.access.snapshot(self.win, navigation=True)
 
+    def test_malformed_native_title_never_reaches_a_scene(self):
+        for title in ('Test\x00ing', '\ud800'):
+            with patch('desk_access.win32gui.GetWindowText', return_value=title):
+                for navigation in (True, False):
+                    with self.assertRaises(Refused):
+                        self.access.snapshot(self.win,navigation=navigation)
+
 
 if __name__ == '__main__':
     unittest.main()

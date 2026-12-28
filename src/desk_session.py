@@ -81,6 +81,23 @@ def presentation(words):
     return any(separator in words for separator in ('. ', '… ', '! ', ': '))
 
 
+def annotation_changed(before, latest):
+    """Only the current tab's displayed name may gain or lose an annotation."""
+    if (before is latest or not before.window.browser or before.window != latest.window
+            or before.title != latest.title or before.private or latest.private
+            or before.incomplete or latest.incomplete or not before.documents
+            or before.documents != latest.documents):
+        return False
+    old, new = before.selected, latest.selected
+    doc = before.documents[0]
+    if (not old or not new or not old.uid or not old.complete_name or not new.complete_name
+            or not doc.uid or not doc.name or not doc.complete_name or doc.name not in latest.title
+            or not old.name.startswith(doc.name) or not new.name.startswith(doc.name)
+            or old.name == new.name or replace(old,name=new.name) != new):
+        return False
+    return tuple(new if item == old else item for item in before.tabs) == latest.tabs
+
+
 def extension(old, new):
     """The ASR may finish a subword before presenting another word."""
     return new.startswith(old) and any(ch.isspace() for ch in new[len(old):])
@@ -1006,6 +1023,21 @@ class Session:
                     else:
                         action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
                                         commands=commands, index=i)
+                        # The browser may annotate the active tab while the model
+                        # selects another one. Re-resolve the updated catalog once.
+                        # No dispatch has taken place. Never transfer a selection
+                        # or retry an input after a failed execution.
+                        latest = self.scene
+                        if (order.op == 'tab' and action.item and not action.item.selected
+                                and annotation_changed(before, latest)):
+                            self._scope(latest)
+                            if not current():
+                                raise InterruptedError
+                            confirm = ground(engine, retrieval, current, bound.words, order, latest, self.memory,
+                                             commands=commands, index=i)
+                            if confirm != action:
+                                raise Changed()
+                            before = latest
                     if question:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:

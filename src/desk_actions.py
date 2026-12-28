@@ -249,8 +249,8 @@ def require_evidence(scene, item):
         raise Changed()
 
 
-def painted_answer(access, before, active, observed):
-    """Reconcile the independent UIA and native updates after ScrollIntoView."""
+def painted_document(access, before, active, observed):
+    """Reconcile the independent UIA and native updates after a viewport change."""
     win = before.window
     c.windll.dwmapi.DwmFlush()
     deadline = monotonic()+.65
@@ -429,21 +429,12 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op not in ('tab', 'new'):
             same_content(now, after)
         if observed(after):
-            if op in ('reveal', 'inspect') and win.browser:
-                after = painted_answer(access, now, active, observed)
-                access.require_document(after, after.by_id(item.uid))
-            if op in SCROLLS and win.browser:
-                # The accessibility provider may move before the browser
-                # paints and updates the document's caption. Verify the
-                # viewport again after a presentation boundary. Never send
-                # the operation twice if that view is missing.
-                c.windll.dwmapi.DwmFlush()
-                guard(active, win)
-                painted = access.snapshot(win)
-                same_content(now, painted)
-                if not observed(painted):
-                    raise Changed()
-                after = painted
+            if win.browser and op in ('reveal', 'inspect', *SCROLLS):
+                # The next operation must bind to a consistent document.
+                # Never resend the scroll to obtain a missing observation.
+                after = painted_document(access, now, active, observed)
+                if op in ('reveal', 'inspect'):
+                    access.require_document(after, after.by_id(item.uid))
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)

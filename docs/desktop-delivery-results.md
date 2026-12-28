@@ -30,6 +30,17 @@ total. Successful changes sometimes required scripted consent.
 | [Continuous Chrome and Brave](desktop-flow-holdout.md) | Installed 0.2.4 | 3/12 | 0 | A quotation triggered a tab change |
 | [Volunteer bulletin board](desktop-transfer-holdout.md) | Installed 0.2.6 | 8/12 frozen, 10/12 reviewed | 0 | One missing answer after reaching the source and one failed correction |
 | [Native host and overlay](desktop-native-holdout.md) | Installed 0.2.7 | 9/15 | 0 | Scrolled the wrong tab and separately stopped after navigation without the requested answer |
+| [Native host and final state](desktop-terminal-holdout.md) | Installed 0.2.8 | 9/16 | 0 | Two failed corrections and a lost tab change after a verified scroll |
+
+On the eighth independent set, the agent completed 6/13 positive tasks
+and 3/3 refusals. Two of four fact searches returned the right detail,
+including one on another tab. The correct answers appeared 3,470 and
+6,335 ms after speech. Three of six two-step requests passed. The first
+visible change took a median 2,540 ms after speech and 7,445 ms after
+activation. The last visible change came 2,749 ms after speech. All
+1,617 packets arrived, maximum age 385 ms. One plan preceded the end of
+speech. None of ten dispatches did. Two of the three negatives produced
+an inappropriate proposal. Neither resulted in an input.
 
 On the seventh set the installed windowed EXE completed six of eleven
 positive tasks, including three of six multi-step requests, one of two
@@ -97,6 +108,36 @@ It gives no permission to reuse a superseded decision.
   [development state](delivery.md) identify the managed components,
   operating controls and outstanding work. [Startup diagnosis](next-startup.md)
   documents the native failure in the earlier implementation.
+
+## Installed regressions on 0.2.8
+
+The seventh native series replayed against installed 08af539 scored
+9/15. All 1,509 packets arrived, maximum age 199.1 ms. The active-page
+scroll on the wrong source was now refused. The requested page was
+never reached, so b92 remained a failure. On b95 the switch still
+did not reveal the requested detail. Six positive successes, three
+facts and no early effect. Median first and last document effects
+2,362 and 2,464 ms after speech. Journal in
+.local/native-3eddfa9b-c34c-4ce1-8d0a-7b4ade3e7142/trial-1798444917735.jsonl.
+
+The [transition probe](../bench/revision/scroll_transition.py)
+controlled the order and delayed a test catalog index in a real
+isolated Chrome window. It bypassed speech and model inference.
+All four 0.2.8 trials scrolled and then stopped. The native title
+reflected the new document name 93, 78, 109 and 93 ms after the
+agent had accepted the scroll. Requiring a coherent title as for
+page answers restored three of four transitions. In the fourth,
+Chrome annotated the active tab with memory usage during inference.
+The controller now resolves the revised menu again if only the
+active tab label was annotated, with the same document, title,
+ordered tabs, selected identity and destination. The second choice
+must agree before sending. The next development probe observed all
+four transitions. One incidental malformed native title sample
+preceded a correct positive scroll observation. The observer now
+requires explicit positive movement on the source before the target.
+The runtime rejects malformed native titles. No intermediate state
+is derived from a changed caption alone. See scroll-before.txt,
+scroll-after.txt and scroll-rebound.txt in .local/engine-lab.
 
 ## Installed regressions on 0.2.7
 

@@ -369,7 +369,12 @@ class Access:
         for uid in duplicate:
             self.refs.pop(uid, None)
         self._active()
-        title = clean(win32gui.GetWindowText(window.hwnd))
+        raw = win32gui.GetWindowText(window.hwnd)
+        if '\0' in raw or any(category(ch) == 'Cs' for ch in raw):
+            # A caption read can straddle a resize. A malformed native
+            # string is never evidence for a new plan or a postcondition.
+            raise Changed()
+        title = clean(raw)
         if not window.valid():
             raise Changed()
         scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800)

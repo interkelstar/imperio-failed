@@ -1,5 +1,30 @@
 # Grounding an evolving instruction
 
+## Is a requested page the destination or a source for an answer?
+
+The [comparison](../bench/revision/route_scope.py) was frozen at
+2765980 before access to [48 new utterances](../bench/revision/route_holdout.py)
+from an independent evaluator. There were twelve examples each of
+going to a tab, locating evidence here, going somewhere and locating
+evidence there, and other intents. No title, UI result or suggested
+target was supplied. The last class combines many operations and
+refusals. Scoring that class does not establish a safe refusal.
+
+| Speech-only approach | Correct goal / 48 | Wrong single-tab proposals | Median warm |
+|---|---:|---:|---:|
+| Current browser projection | 34 | 4 | 397 ms |
+| Scope projection | 35 | 6 | 410 ms |
+| Direct English question | 20 | 27 | 318 ms |
+| Direct Russian question | 20 | 25 | 307 ms |
+
+Reinterpreting a proposed local search as a request to visit a page
+on agreement of the two direct questions recovered two cases and
+introduced four incorrect changes. Requiring agreement with the scope
+projection changed no such requests. Neither approach ships. In the
+current projection only five of twelve requests to navigate and look
+up a particular detail had both intended operations. See
+.local/engine-lab/route-scope.txt for raw proposal labels.
+
 ## Using the source page to locate an answer
 
 The [page experiment](../bench/revision/attribution.py) compared four uses of the same local Gemma E4B model. Another evaluator supplied [30 questions](../bench/revision/question_holdout.py) about ten previously unseen pages. Twenty questions name the source. Twenty-one have a unique answer. The other nine have missing or ambiguous evidence. All four variants received the intended operation types and the same page. This experiment measures the quality and cost of text selection and verification. It omits microphone input, recognition, planning, switching tabs and observing the browser.
