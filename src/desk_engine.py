@@ -59,6 +59,7 @@ class Engine:
         self._cancelled = cancelled
         self._guard = Lock()
         self._lease = Lock()
+        self._demand = 0
         self._epoch = 0
         self._public = ''
         self._screen = False
@@ -248,12 +249,32 @@ class Engine:
             if conn:
                 conn.close()
 
+    def prepare(self, prompt, current=None, *, slot=1):
+        """Best effort, only from an active gesture's background worker."""
+        if type(slot) is not int or slot != 1 or not isinstance(prompt, str) or not prompt:
+            return False
+        try:
+            return self._infer(prompt[:600], 0, current=current, slot=1, warm=True)
+        except (InterruptedError, RuntimeError):
+            return False
+
     def ask(self, prompt, limit=96, *, current=None, on_token=None, grammar=None,
             stop=None, prefix='', slot=0):
+        with self._guard:
+            self._demand += 1
+        try:
+            return self._infer(prompt, limit, current=current, on_token=on_token,
+                               grammar=grammar, stop=stop, prefix=prefix, slot=slot)
+        finally:
+            with self._guard:
+                self._demand -= 1
+
+    def _infer(self, prompt, limit, *, current=None, on_token=None, grammar=None,
+               stop=None, prefix='', slot=0, warm=False):
         """Check the caller's revision on its own thread, including during prefill."""
         if not isinstance(prompt, str) or not 0 < len(prompt) <= 16384:
             raise ValueError('Invalid prompt length')
-        if type(limit) is not int or not 1 <= limit <= 512:
+        if not warm and (type(limit) is not int or not 1 <= limit <= 512):
             raise ValueError('Invalid generation limit')
         if not isinstance(prefix, str) or len(prefix) > 64 or '<|' in prefix:
             raise ValueError('Invalid response prefix')
@@ -263,13 +284,17 @@ class Engine:
             epoch = self._epoch
 
         def check():
-            if (self._stopping() or epoch != self._epoch or
+            if (self._stopping() or epoch != self._epoch or (warm and self._demand) or
                     (current is not None and not current())):
                 raise InterruptedError('Inference cancelled')
 
         check()
-        while not self._lease.acquire(timeout=.015):
-            check()
+        if warm:
+            if not self._lease.acquire(blocking=False):
+                return False
+        else:
+            while not self._lease.acquire(timeout=.015):
+                check()
         worker = None
         abandon = Event()
         try:
@@ -277,16 +302,20 @@ class Engine:
             # stack. Wait only on the next inference thread, never the caller
             # cancelling the previous request. Keep at most one reader alive.
             while self._reader and self._reader.is_alive():
+                if warm:
+                    return False
                 check()
                 self._reader.join(.015)
             check()
             started = monotonic()
-            self.ms = self.ttft_ms = 0
-            self.usage = {}
+            if not warm:
+                self.ms = self.ttft_ms = 0
+                self.usage = {}
             # Reserve the token delimiters for the model's own template.
             clean = prompt.replace('<|', '‹|').replace('|>', '|›')
             self._screen |= slot == 1
-            body = dict(prompt=self._head+clean+self._tail+prefix, temperature=0, n_predict=limit,
+            body = dict(prompt=self._head+clean+('' if warm else self._tail+prefix),
+                        temperature=0, n_predict=limit,
                         stream=True, id_slot=slot, cache_prompt=True, seed=0)
             if grammar is not None:
                 body['grammar'] = grammar
@@ -307,10 +336,14 @@ class Engine:
                 if item is None:
                     raise RuntimeError('Local inference failed')
                 if isinstance(item, dict):
+                    if warm:
+                        return True
                     self.ms = round(1000*(monotonic()-started))
                     self.usage = item
                     check()
                     return ''.join(parts).strip()
+                if warm:
+                    continue
                 if not parts:
                     self.ttft_ms = round(1000*(monotonic()-started))
                     item = prefix+item

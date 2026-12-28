@@ -32,6 +32,14 @@ E4B classified withdrawn app launch as Wait instead of Stop. Every candidate inc
 
 A second E4B load took 6.74 s. The four installed shards loaded in 6.29 s. Replacing the GPU device name with a nonexistent adapter in the test process triggered a CPU retry and reached readiness in 2.48 s. A one-step and two-step request matched on both paths at 493 and 779 ms on Vulkan and 535 and 899 ms on CPU. No physical adapter was disabled. Cancellation completed about 19 ms after the startup stop signal and about 399 ms after interruption of a long static prefill, including worker exit. On an active request, prefill revocation returned in about 12 ms and external cancellation in 7 ms. The next short inference after a long prefill took 933 ms excluding the wait for any draining reader. Full visible latency must be measured independently.
 
+## Speculative catalog prefill
+
+The [prefill trial](../bench/engine/prefill.py) prepares the first 600 characters of a synthetic 686-character, ten-item catalog on slot 1. The [pinned completion API](https://github.com/ggml-org/llama.cpp/blob/b13368/tools/server/README.md) accepts `n_predict=0` for prefill. The engine includes the exact chat opening and leaves off the closing template and changing user request. It returns a boolean only. A pending speech request takes priority. Call this from a background worker on the first permitted snapshot of an active gesture. Preserve the order and serialization of the candidates, rebuild from a fresh observation before use and discard the volatile context with the gesture. Prepared text never grants permission to select anything.
+
+On E4B Vulkan, preparing 164 tokens took 751 ms. The identical menu choice used 46 new tokens instead of 210. First token fell from 868 to 381 ms and the full comparison from 947 to 464 ms. All 237 cached speech tokens survived. This helps only if the preparation overlaps other work. Speech arriving 50, 250 and 450 ms into preparation withdrew the caller in 4, 6 and 20 ms, respectively. The GPU still had work in flight. The next full speech response took 1,263, 1,171 and 886 ms wall time, compared with about 570 ms without contention. A separate 64-token batch and microbatch experiment with streaming progress produced 967, 998 and 893 ms. This trade-off was insufficient to change default batching. Timing includes possible installer disk activity.
+
+On the frozen ordered-action prompt, 18 growing E4B prefixes produced median first tokens in 284.5 ms and complete responses in 488.5 ms. The 8-token Vulkan microbatch increased these to 296 and 515.5 ms. It increased the initial static prefill from 1,000 to 2,664 ms. Standard batching retained successively fewer prefix tokens in this trial, from 237 to 220. The model still proposed opening an app on an unfinished request. Treat growing utterances as provisional.
+
 ## Earlier backend comparison
 
 The HP reported Ryzen AI 7 445, six cores, twelve hardware threads and Radeon 840M. The [synthetic comparison](../bench/engine/compare.py) used 14 Russian requests, including corrections, multi-operation sequences, screen labels and prohibitions. The original one-slot GGUF benchmark used a compact comma-separated plan with a grammar constraint. FLM used a JSON-array prompt without a grammar constraint. Scores require exact outputs. These formats and model families differ, so the rows cannot isolate hardware effects. Synthetic choices do not establish safe actions or user task completion.
@@ -63,10 +71,11 @@ The [lifecycle test](../bench/engine/lifetime.py) checked no delivery after revo
 
 ## Reproduction
 
-Run sequentially from the root with the desktop agent and all other model hosts closed. The comparison scripts write only synthetic diagnostics under .local/engine-lab. The installed model is sufficient for the first four commands. FLM comparisons require the separate installed FLM environment and weights. Optional comparison models are read from .local/engine-lab.
+Run sequentially from the root with the desktop agent and all other model hosts closed. The comparison scripts write only synthetic diagnostics under .local/engine-lab. The installed model is sufficient for the first five commands. FLM comparisons require the separate installed FLM environment and weights. Optional comparison models are read from .local/engine-lab.
 
 ```powershell
 .local\py\python.exe -X utf8 bench\engine\lifetime.py
+.local\py\python.exe -X utf8 bench\engine\prefill.py
 .local\py\python.exe -X utf8 bench\engine\interleave.py
 .local\py\python.exe -X utf8 bench\engine\revisions.py vulkan/e4/base vulkan/e4/prefix cpu/e4/prefix
 .local\py\python.exe -X utf8 bench\engine\ordered.py vulkan/e4
