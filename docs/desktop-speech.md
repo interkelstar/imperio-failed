@@ -1,5 +1,20 @@
 # Desktop speech recognition experiment
 
+## Multiple hypotheses over the same streaming frames
+
+The [bounded RNN-T comparison](../bench/nbest/README.md) at 441bb80
+used the original PCM digests for 71 different synthetic clips. Across
+493 words the shipped streaming head had 38 edits, the top beam had
+41, the hindsight best of four had 30 and the full-context greedy read
+had 21. Combining hypotheses for an extra withdrawal veto recovered
+one missed negative and added one false positive. Shared live prefixes
+cut the number of clips with an incorrect prefix from 16 to 6 while
+also reducing those with a correct one from 50 to 48. A match may be
+short or late. Additional work per chunk took a median 3.55 ms and
+5.98 ms at p95. This was an isolated measurement without UI or other
+models. The extra veto failed the advance criterion and is excluded
+from the installation. Results and replay data in 768f2fd.
+
 ## Can the final hypothesis lose an earlier veto?
 
 The [historical check](../bench/lost_guard/README.md) reapplied the

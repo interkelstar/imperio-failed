@@ -17,7 +17,25 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 15:13 local
+### Known state · 15:25 local
+
+0.2.15 remains installed. Its 33-program checks and score are in
+[delivery results](desktop-delivery-results.md). A 16th independent
+set is reserved with digest faa378f6e9220d8533475c9c72b2a87c19fad284c7ad0b87d3d14e432202bab2.
+Source ced5c56 addresses unissued movement conflicts. Check the
+[motion comparison](desktop-safety.md) against real speech with
+bench/edits/listen.py and the old and new implementations. The
+development file uses a previously recorded synthetic clip checksum
+for the last case and checks intermediate positions, not just the end.
+Keep the 48-case [goal editor](../bench/edits/README.md) in shadow
+mode. Run bench/edits/tail.py with .local/independent/edits15/iedit.txt
+in the installed interpreter after the UIA structure worker releases
+exclusive resources. The [RNN-T test](desktop-speech.md) is complete.
+Do not grant extra effects from any of these model experiments.
+Re-run unit tests, real speech, upgrade, audit, independent EXE trial,
+standby, fault and historical speech replays on the next build.
+
+### Previous work · 15:13 local
 
 The [fifteenth independent trial](desktop-ring-holdout.md) is archived
 at 4d51f90. Release e2c98b4 remains installed. It scored 18/28,
