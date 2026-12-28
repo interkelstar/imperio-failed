@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.20. Its local medium is
-`.local/delivery/release-_rccinut/setup/Imperio.msi`. Independent
+The installed build is 0.2.21. Its local medium is
+`.local/delivery/release-1gk_y5sv/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -438,6 +438,37 @@ shortcut and application icon. Windows Installer returned 1605 for
 the previous ProductCode and 0 for the new one with version 0.2.17.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
+
+## Package 0.2.21 and removal of 0.2.20
+
+The local release in .local/delivery/release-1gk_y5sv matches 7c42d33
+for all 26 Python files. Staging took 25.6 seconds, generation 162.3
+seconds and verification 112.5 seconds. The six cabinet payloads,
+assembly and removal checks passed. The setup directory occupies
+6,995,951,952 bytes. The seven hashes matched the manifest.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{D4C3C394-C4F2-4BB6-9EDA-D54C038C7D92}` |
+| Imperio.msi SHA-256 | `dea10d64ccc1be60056bb126574fbde8cbd9fb12a4b68859e983e4f76e50e61a` |
+| installed.json SHA-256 | `1931c7103650e8625c41ea81bf83ed73ef1760760f38a2852f3ec1b245367e66` |
+
+Two outgoing audits verified the 9,427 installed files, receipt and
+registration. The tree contained only expected paths, no extra hard
+links and no reparse points. At 19:28:40 Windows Installer started
+removal of the exact 0.2.20 ProductCode. It returned 0 at 19:29:35.
+The program directory, shortcut, Start app and optional sign-in link
+were absent afterwards. The settings digest was unchanged. The sign-in
+option was already off. Removal of an active sign-in shortcut remains
+outside this particular check.
+
+The fresh 0.2.21 installation ran from 19:29:41 to 19:31:04. Installer
+returned zero. The audit verified 9,427 files totaling 6,992,496,136
+bytes and the model ownership receipt. No extraneous files. The
+outgoing ProductCode returned 1605, the new one reported 0.2.21.
+The registration, icon and Start shortcut matched the inventory.
+Get-StartApps listed Imperio. The settings SHA-256 stayed unchanged
+through both operations.
 
 ## Installed upgrade to 0.2.20
 

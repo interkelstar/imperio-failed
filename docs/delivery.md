@@ -26,6 +26,19 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 19:31 local
+
+The [development replay](desktop-latency.md#development-replay-for-0221)
+finished with nine of ten tasks, zero early, 1,903 ms median after
+speech. 7c42d33 is frozen. [0.2.21](installation.md#package-0221-and-removal-of-0220)
+was freshly installed and audited after the verified removal of 0.2.20.
+The independent evaluator now holds exclusive use of the desktop and
+models for the reserved twenty-first trial. Wait for release before
+running installed regression tests. Retain the additional real strip,
+interruption, offline, idle, restart and paired recording checks.
+See the [joint scheduling limit](../bench/batched/witness_ceiling.md)
+for the remaining timing hypothesis. There is no positive verdict.
+
 ### 19:22 local
 
 The [source and page experiments](../bench/engine/foreground.md)
