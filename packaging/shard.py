@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import sys
 import tempfile
 
@@ -27,8 +28,40 @@ def owned(file, marker, spec):
             and digest(file) == spec['sha256'])
 
 
+def missing(path):
+    """A dangling link or a denied lookup is not a missing file."""
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def remove_orphan(file, marker, spec):
+    """Recover a missing model without claiming an existing unowned file."""
+    if not missing(file) or missing(marker):
+        return
+    entry = marker.lstat()
+    if (not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1 or entry.st_size >= 200
+            or entry.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        return
+    # Version 1 receipts record the volume and a Windows file ID. The old
+    # file ID is no longer available once the user loses the model itself.
+    prefix = f"Imperio GGUF 1\n{spec['sha256']}\n{spec['size']}\n{entry.st_dev}:".encode('ascii')
+    data = marker.read_bytes()
+    suffix = data[len(prefix):]
+    if (not data.startswith(prefix) or not re.fullmatch(rb'[1-9][0-9]{0,38}\n', suffix)
+            or int(suffix) >= 1 << 128 or int(suffix) == entry.st_ino):
+        return
+    current = marker.lstat()
+    if (missing(file) and current.st_dev == entry.st_dev and current.st_ino == entry.st_ino
+            and current.st_mtime_ns == entry.st_mtime_ns and current.st_nlink == 1
+            and current.st_size == entry.st_size):
+        marker.unlink()
+
+
 def unpack(file, marker, spec):
-    existing = file.exists()
+    existing = not missing(file)
     if existing and not owned(file, marker, spec):
         raise FileExistsError('Refusing to overwrite an unrecognized model')
     identity = {}
@@ -56,6 +89,8 @@ def unpack(file, marker, spec):
         if not existing:
             if temp.stat().st_size != spec['size'] or total.hexdigest() != spec['sha256']:
                 raise ValueError('Incomplete model')
+            # Only retire a stranded receipt after all replacement bytes pass.
+            remove_orphan(file, marker, spec)
             # Exclusive create and Windows rename both refuse existing files.
             with marker.open('xb') as claim:
                 claim.write(receipt(temp, spec).encode('ascii'))
@@ -87,7 +122,7 @@ def run(app, operation, manifest):
         elif operation == 'remove':
             if owned(file, marker, spec):
                 file.unlink()
-                marker.unlink()
+            remove_orphan(file, marker, spec)
         else:
             raise ValueError('Unknown setup operation')
 

@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from msi import MODELS, check_name, split
-from shard import run
+from shard import receipt, run
 
 
 class Shards(unittest.TestCase):
@@ -18,6 +18,7 @@ class Shards(unittest.TestCase):
         folder = self.app / MODELS
         folder.mkdir(parents=True)
         self.target = folder / 'example.gguf'
+        self.marker = folder / 'example.gguf.owner'
         self.data = b'synthetic' * 33
         self.target.write_bytes(self.data)
         self.manifest = split(self.app, 100)
@@ -40,6 +41,63 @@ class Shards(unittest.TestCase):
         self.apply('install')
         self.apply('remove')
         self.assertFalse(list(self.target.parent.iterdir()))
+
+    def lose_model(self):
+        self.apply('install')
+        # A repair gets fresh transport parts from the original media.
+        self.assertEqual(self.manifest, split(self.app, 100))
+        self.target.unlink()
+        return self.marker.read_bytes()
+
+    def test_repair_after_model_loss(self):
+        self.lose_model()
+        self.apply('install')
+        self.assertEqual(self.target.read_bytes(), self.data)
+        expected = receipt(self.target, self.manifest[self.target.name])
+        self.assertEqual(self.marker.read_bytes(), expected.encode('ascii'))
+        self.apply('remove')
+        self.assertFalse(list(self.target.parent.iterdir()))
+
+    def test_uninstall_after_model_loss(self):
+        self.apply('install')
+        self.target.unlink()
+        self.apply('remove')
+        self.assertFalse(list(self.target.parent.iterdir()))
+
+    def test_incomplete_repair_keeps_receipt(self):
+        original = self.lose_model()
+        self.target.with_suffix('.gguf.imp-2').write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            self.apply('install')
+        self.assertEqual(self.marker.read_bytes(), original)
+        self.assertFalse(self.target.exists())
+
+    def test_foreign_receipt_survives_repair_and_removal(self):
+        original = self.lose_model()
+        signature, sha, size, number = original.splitlines()
+        volume, inode = number.split(b':')
+        for variant in (b'other', original+b'junk', original.replace(sha, b'0'*64),
+                        original.replace(signature, b'Imperio GGUF 2'),
+                        original.replace(b'\n'+size+b'\n', b'\n1\n'),
+                        original.replace(number, str(int(volume)+1).encode()+b':'+inode),
+                        original.replace(number, volume+b':0')):
+            with self.subTest(variant=variant):
+                self.marker.write_bytes(variant)
+                with self.assertRaises(FileExistsError):
+                    self.apply('install')
+                self.apply('remove')
+                self.assertEqual(self.marker.read_bytes(), variant)
+                self.assertFalse(self.target.exists())
+
+    def test_linked_receipt_survives_repair_and_removal(self):
+        original = self.lose_model()
+        alias = self.app / 'alias'
+        alias.hardlink_to(self.marker)
+        with self.assertRaises(FileExistsError):
+            self.apply('install')
+        self.apply('remove')
+        self.assertEqual(self.marker.read_bytes(), original)
+        self.assertEqual(alias.read_bytes(), original)
 
     def test_wrong_piece_is_not_published(self):
         self.target.with_suffix('.gguf.imp-2').write_bytes(b'changed')
