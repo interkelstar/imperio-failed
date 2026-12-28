@@ -53,7 +53,7 @@ if __name__ == '__main__':
     p.add_argument('--cpu', action='store_true')
     p.add_argument('--quiet', action='store_true')
     p.add_argument('--no-gpu-menu', action='store_true')
-    p.add_argument('--first-token', choices=('tabs', 'moves'))
+    p.add_argument('--first-token', choices=('tabs', 'moves', 'absolute', 'direction'))
     group = p.add_mutually_exclusive_group()
     group.add_argument('--swa-full', action='store_true')
     group.add_argument('--no-checkpoints', action='store_true')
@@ -83,6 +83,9 @@ if __name__ == '__main__':
             names = distinct.RENAME.copy()
             if args.first_token == 'tabs':
                 names = {k:v for k,v in names.items() if k in ('next','previous','first','last')}
+            elif args.first_token != 'moves':
+                from edges import MODES
+                names = MODES[args.first_token]
             with patch.object(distinct, 'RENAME', names):
                 settings = distinct.alternative()
             stack.enter_context(patch.multiple(desk_intent, **settings))
