@@ -1,5 +1,32 @@
 # Desktop safety measurements
 
+## Foreground handoff in the fourteenth study
+
+The [independent scores](desktop-mailroom-holdout.md) include two
+foreground changes that both reached the correct window without a
+successful receipt. The [paired diagnosis](../bench/revision/window_bridge.py)
+in d637a8c reproduced the authenticated 0.2.14 host, both original
+PCM hashes and the independent window monitor. Only the extra
+test predicate for waiting on a receipt varied. A null handle in
+the first 100 ms could allow one poll with two surviving verified
+test HWNDs and PIDs. It could not authorize input or success.
+
+The original adapter saw an empty foreground at both first checks,
+0.69 and 0.66 ms after the respective native attempts, and vetoed
+both waits. In the alternate condition both initial reads also saw
+empty. The subsequent polls at 41.0 and 42.2 ms saw the expected
+destination. Both returned verified results at 68.8 and 69.3 ms
+after dispatch. They still failed the independent scorer because
+the extra Qt foreground notification was absent. The fourth run,
+w266 with the original adapter, also saw empty on the independent
+monitor and stopped the series with a scope error. The first
+diagnostic therefore has four traces but no completion manifest
+in .local/window-bridge-1798462097154760200. These measurements
+identify a failure of the adapter during a normal Windows transition.
+Keep the two original failures. The product does not use this extra
+test predicate. It still checks the exact new foreground, identity,
+title and updated accessibility scene.
+
 ## Evidence handoff and revised visits · 0.2.14 source
 
 Review found a gap between the last COM verification and the GUI
