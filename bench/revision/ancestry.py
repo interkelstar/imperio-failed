@@ -26,6 +26,7 @@ class Ancestry(unittest.TestCase):
         self.enterContext(patch('desk_access.win32gui.GetWindowText', return_value='Page'))
         self.access = Access.__new__(Access)
         self.access.cache = self.access.filter = self.access.password = object()
+        self.access.edit = self.access.edit_structure = object()
         self.access.refs = {}
         api = self.access.api = Mock()
         self.walk = api.RawViewWalker.GetParentElementBuildCache
@@ -44,8 +45,9 @@ class Ancestry(unittest.TestCase):
         self.assertIn(prop, [PROPS[key] for key in ('ControlType', 'IsPassword', 'RuntimeId')])
 
     def snapshot(self):
-        self.root.FindAllBuildCache.return_value = SimpleNamespace(
-            Length=len(self.rows), GetElement=self.rows.__getitem__)
+        self.root.FindAllBuildCache.side_effect = lambda scope, condition, request: (
+            SimpleNamespace(Length=0) if condition is self.access.edit else
+            SimpleNamespace(Length=len(self.rows), GetElement=self.rows.__getitem__))
         self.scene = self.access.snapshot(self.window)
         self.item = next(i for i in self.scene.body if i.uid == (5,) and i.box[1] == 60)
 

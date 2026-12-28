@@ -1,13 +1,14 @@
-"""Synthetic tab tracker scheduling tests with fixed mock encoder outputs."""
+"""Synthetic browser observations and scheduling with fixed mock encoder outputs."""
 from dataclasses import replace
 from threading import Event, Thread
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
 
-from desk_access import Item, Scene, Window
-from desk_match import Agreement, TabIndex, TabTracker, Titles
+from desk_access import Access, Changed, Item, PROPS, Refused, Scene, U, Window
+from desk_match import Agreement, EvidenceIndex, TabIndex, TabTracker, Titles
 
 
 def tab(n, name):
@@ -19,6 +20,122 @@ TABS = (tab(0, 'Index'), tab(1, 'Garden'), tab(2, 'Cabin'))
 SCENE = Scene(Window(1, 2, 'fixture.exe', 'Fixture'), 'Fixture', TABS, 0.)
 FIRST = 'Покажи участок'
 LAST = FIRST+', потом дальше'
+
+
+class BrowserPrivacy(unittest.TestCase):
+    """Keep editor descendants out of planning, navigation and passage warmup."""
+
+    @staticmethod
+    def batch(rows):
+        return SimpleNamespace(Length=len(rows), GetElement=rows.__getitem__)
+
+    @staticmethod
+    def node(key, role, **properties):
+        props = {PROPS['RuntimeId']: (key,), **{PROPS[k]: v for k, v in properties.items()}}
+        return SimpleNamespace(
+            CachedControlType=getattr(U, 'UIA_'+role+'ControlTypeId'),
+            CachedIsPassword=False, CachedIsEnabled=True, CachedIsOffscreen=False,
+            CachedName='Public '+str(key), GetCachedPropertyValue=props.get,
+            CachedBoundingRectangle=SimpleNamespace(top=10, left=10, right=130, bottom=50))
+
+    def setUp(self):
+        self.window = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+        self.enterContext(patch.object(Window, 'valid', return_value=True))
+        self.enterContext(patch('desk_access.win32gui.GetWindowText', return_value='Page'))
+        api = Mock()
+        api.CreateCacheRequest.side_effect = lambda: Mock()
+        with patch('desk_access.automation_client', return_value=api):
+            self.access = Access()
+        root = api.ElementFromHandle.return_value
+        root.CurrentIsPassword = False
+        root.CurrentControlType = U.UIA_WindowControlTypeId
+        root.FindFirst.return_value = None
+        root.FindAllBuildCache.side_effect = self.query
+        self.page = self.node(1, 'Document')
+        self.field = self.node(2, 'Edit')
+        group = self.node(3, 'Group', IsScrollPatternAvailable=True,
+                          ScrollVerticallyScrollable=True, ScrollVerticalScrollPercent=3.,
+                          ScrollVerticalViewSize=20.)
+        self.text = self.node(4, 'Text', IsScrollItemPatternAvailable=True)
+        self.text.CachedIsOffscreen = True
+        self.children = [group, self.text, self.node(5, 'Button', IsInvokePatternAvailable=True)]
+        for node in [self.field, *self.children]:
+            # Any attempt to materialize a private label fails this fixture.
+            del node.CachedName
+        self.field.GetCachedChildren = Mock(return_value=self.batch([group]))
+        self.field.FindAllBuildCache = Mock(return_value=self.batch(self.children))
+        self.edits = Mock(return_value=self.batch([self.field]))
+        self.public = [self.node(i, 'Text') for i in range(10, 36)]
+
+    def query(self, scope, condition, request):
+        self.assertEqual(scope, U.TreeScope_Descendants)
+        if condition is self.access.filter:
+            self.assertIs(request, self.access.cache)
+            return self.batch([self.page, *self.children, *self.public])
+        self.assertIs(condition, self.access.edit)
+        self.assertIs(request, self.access.edit_structure)
+        return self.edits()
+
+    def test_only_public_rows_can_reach_the_encoder(self):
+        scene = self.access.snapshot(self.window)
+        expected = [n.CachedName for n in self.public]
+        self.assertEqual([i.name for i in scene.body], expected)
+        self.assertEqual(set(self.access.refs), {(1,)} | {(i,) for i in range(10, 36)})
+        encoder = Mock()
+        encoder.encode.side_effect = lambda texts: np.zeros((len(texts), 2))
+        EvidenceIndex().prepare(scene, encoder, lambda: True)
+        encoded = [s for call in encoder.encode.call_args_list for s in call.args[0]]
+        self.assertEqual(encoded, ['passage: '+name for name in expected])
+        nav = self.access.snapshot(self.window, navigation=True)
+        self.assertEqual(nav.items, scene.documents)
+        self.assertIsNone(nav.scrollable)
+        self.assertEqual(set(self.access.refs), {(1,)})
+
+    def test_editor_appears_or_disappears_during_read(self):
+        for before in (True, False):
+            fields, empty = self.batch([self.field]), self.batch([])
+            self.edits.side_effect = [fields, empty] if before else [empty, fields]
+            scene = self.access.snapshot(self.window)
+            self.assertEqual(len(scene.body), len(self.public))
+            self.assertNotIn((4,), self.access.refs)
+
+    def test_unavailable_fields_invalidate_previous_snapshot_without_provider_details(self):
+        for navigation in (True, False):
+            for stage in (self.edits, self.field.GetCachedChildren, self.field.FindAllBuildCache):
+                with self.subTest(navigation=navigation, stage=stage):
+                    self.access.snapshot(self.window)
+                    stage.side_effect = OSError('private provider details')
+                    with self.assertRaisesRegex(Refused, '^Не удалось проверить поля ввода$'):
+                        self.access.snapshot(self.window, navigation=navigation)
+                    self.assertIsNone(self.access._latest)
+                    self.assertFalse(self.access.refs)
+                    stage.side_effect = None
+
+    def test_second_check_fails_after_reading_the_page_cache(self):
+        self.edits.side_effect = [self.batch([]), OSError('private provider details')]
+        with self.assertRaisesRegex(Refused, '^Не удалось проверить поля ввода$'):
+            self.access.snapshot(self.window)
+        self.assertIsNone(self.access._latest)
+        self.assertFalse(self.access.refs)
+
+    def test_password_or_changed_field_type_aborts_before_labels(self):
+        self.text.CachedIsPassword = True
+        with self.assertRaisesRegex(Refused, 'Защищённое окно'):
+            self.access.snapshot(self.window)
+        self.text.CachedIsPassword = False
+        self.field.CachedControlType = U.UIA_TextControlTypeId
+        with self.assertRaises(Changed):
+            self.access.snapshot(self.window)
+        self.assertFalse(self.access.refs)
+
+    def test_replaced_child_and_cancellation(self):
+        self.field.FindAllBuildCache.return_value = self.batch([self.text])
+        with self.assertRaises(Changed):
+            self.access.snapshot(self.window)
+        self.field.FindAllBuildCache.side_effect = InterruptedError
+        with self.assertRaises(InterruptedError):
+            self.access.snapshot(self.window)
+        self.assertFalse(self.access.refs)
 
 
 class Retention(unittest.TestCase):

@@ -33,12 +33,14 @@ class Navigation(unittest.TestCase):
         self.access = Access.__new__(Access)
         self.access.refs = {}
         self.access.cache = self.access.filter = self.access.password = object()
+        self.access.edit = self.access.edit_structure = object()
         self.access.api = Mock()
         root = self.access.api.ElementFromHandle.return_value
         root.CurrentIsPassword = False
         root.FindFirst.return_value = None
-        root.FindAllBuildCache.return_value = SimpleNamespace(Length=len(self.rows),
-                                                              GetElement=self.rows.__getitem__)
+        root.FindAllBuildCache.side_effect = lambda scope, condition, request: (
+            SimpleNamespace(Length=0) if condition is self.access.edit else
+            SimpleNamespace(Length=len(self.rows), GetElement=self.rows.__getitem__))
 
     def test_equivalent_authority(self):
         full = self.access.snapshot(self.win)

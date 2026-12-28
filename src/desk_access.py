@@ -201,7 +201,7 @@ PROPS = {key: getattr(U, 'UIA_' + key + 'PropertyId') for key in (
 OPS = [(p, PROPS['Is'+p+'PatternAvailable']) for p in PATTERNS]
 
 
-def cached_item(el):
+def cached_item(el, uid=None):
     """Use the same UIA property set for observation and final dispatch."""
     if el.CachedIsPassword:
         raise Refused('Защищённое окно')
@@ -213,7 +213,8 @@ def cached_item(el):
     if (not name and role not in ('Document', 'TabItem')
             and not get(PROPS['ScrollVerticallyScrollable'])):
         return None
-    uid = tuple(get(PROPS['RuntimeId']) or ())
+    if uid is None:
+        uid = tuple(get(PROPS['RuntimeId']) or ())
     ops = frozenset(p for p, k in OPS if get(k))
     b = el.CachedBoundingRectangle
     visible = bool(not el.CachedIsOffscreen and b.left < b.right and b.top < b.bottom)
@@ -334,7 +335,7 @@ class Access:
         if self.cancelled and self.cancelled():
             raise InterruptedError
 
-    def _native_edits(self, root):
+    def _edit_subtrees(self, root):
         """Find editor subtrees using identities only, never their names or values."""
         self._active()
         fields = root.FindAllBuildCache(U.TreeScope_Descendants, self.edit, self.edit_structure)
@@ -349,6 +350,8 @@ class Access:
             field = fields.GetElement(i)
             if field.CachedIsPassword:
                 raise Refused('Защищённое окно')
+            if field.CachedControlType != U.UIA_EditControlTypeId:
+                raise Changed()
             key = tuple(field.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
             if not key or key in edits:
                 raise Changed()
@@ -390,6 +393,17 @@ class Access:
                 raise Changed()
         return hidden
 
+    def _edit_scope(self, root, window):
+        try:
+            if root.CurrentControlType == U.UIA_EditControlTypeId:
+                raise Refused('Защищённое окно')
+            boundary = None if window.browser else tuple(root.GetRuntimeId() or ())
+            return self._edit_subtrees(root), boundary
+        except InterruptedError:
+            raise
+        except (COMError, OSError, AttributeError, TypeError, ValueError):
+            raise Refused('Не удалось проверить поля ввода') from None
+
     def snapshot(self, window, *, navigation=False):
         self._latest = None
         self._native_root = None
@@ -406,30 +420,31 @@ class Access:
             raise Refused('Защищённое окно')
         self._active()
         require_focus(window)
+        # A flat UIA condition excludes the Edit itself, not its children.
+        # A browser can replace a form while it supplies the page cache.
+        # Remember both sets of editor identities before reading any labels.
+        if window.browser:
+            earlier, _ = self._edit_scope(root, window)
+            self._active()
+            require_focus(window)
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
         self._active()
-        hidden = set()
-        if not window.browser:
-            try:
-                if root.CurrentControlType == U.UIA_EditControlTypeId:
-                    raise Refused('Защищённое окно')
-                boundary = tuple(root.GetRuntimeId() or ())
-                hidden = self._native_edits(root)
-            except InterruptedError:
-                raise
-            except (COMError, OSError, AttributeError, TypeError, ValueError):
-                raise Refused('Не удалось проверить поля ввода') from None
+        require_focus(window)
+        hidden, boundary = self._edit_scope(root, window)
+        if window.browser:
+            hidden.update(earlier)
+        self._active()
+        require_focus(window)
         items, duplicate, seen = [], set(), set()
         length = rows.Length
         for n in range(min(length, 1800)):
             self._active()
             el = rows.GetElement(n)
-            if hidden:
-                # Do not materialize descendant CachedName, publish a row or
-                # retain a reference, even if a descendant is itself actionable.
-                key = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
-                if not key or key in hidden:
-                    continue
+            # Do not materialize descendant CachedName, publish a row or
+            # retain a reference, even if a descendant is itself actionable.
+            uid = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+            if hidden and (not uid or uid in hidden):
+                continue
             # A pre-dispatch navigation check needs the whole tab strip,
             # every document and every potential scroll container. Avoid
             # materializing unrelated text and control patterns in Python.
@@ -439,10 +454,9 @@ class Access:
                     raise Refused('Защищённое окно')
                 keep = (el.CachedControlType in (U.UIA_DocumentControlTypeId, U.UIA_TabItemControlTypeId)
                         or el.GetCachedPropertyValue(PROPS['ScrollVerticallyScrollable']))
-                item = cached_item(el) if keep else None
+                item = cached_item(el, uid) if keep else None
             else:
-                item = cached_item(el)
-            uid = item.uid if item else tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                item = cached_item(el, uid)
             if uid in seen:
                 duplicate.add(uid)
             seen.add(uid)
