@@ -321,7 +321,11 @@ class Session:
         comtypes.CoInitializeEx(0)
         try:
             try:
-                self._apartment(Access())
+                access = Access()
+                access.cancelled = self.done.is_set
+                self._apartment(access)
+            except InterruptedError:
+                self.cancel()
             except Refused as exc:
                 self.cancel(str(exc))
             except Exception as exc:
@@ -394,14 +398,19 @@ class Session:
             try:
                 work, reply = self.jobs.get(timeout=.025 if not self.scene else .16)
             except Empty:
+                if self.done.is_set():
+                    return
                 if self.opaque:
                     continue
                 try:
-                    self.scene = access.snapshot(self.window)
+                    scene = access.snapshot(self.window)
+                    if self.done.is_set():
+                        return
+                    self.scene = scene
                     self.seen_scene.set()
                     self.wake.set()
                     misses = 0
-                except Refused:
+                except (Refused, InterruptedError):
                     raise
                 except Exception:
                     misses += 1
@@ -409,7 +418,11 @@ class Session:
                         raise Refused('Окно не отвечает') from None
                 continue
             try:
+                if self.done.is_set():
+                    return
                 result = work(access)
+                if self.done.is_set():
+                    return
                 self.scene = result.scene
                 self.window = result.scene.window
                 self.opaque = not self.scene.items and not self.scene.title

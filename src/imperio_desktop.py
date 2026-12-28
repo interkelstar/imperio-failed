@@ -96,6 +96,9 @@ class Host:
         self.last = monotonic()
         self.draining.append((self.session, self.capture))
         self.session = self.capture = self.prompt = None
+        # All inference requests check the finished session. Erase their
+        # contexts without waiting on a foreign accessibility provider.
+        self.pool.erase()
         self.panel.dismiss()
 
     def _drain(self):
@@ -107,8 +110,6 @@ class Host:
                 else:
                     s.discard()
             self.draining = pending
-            if not self.draining and not self.session:
-                self.pool.erase()
 
     def refresh(self):
         if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:

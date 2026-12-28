@@ -151,17 +151,15 @@ def measure(kind, token, win, stall, receive):
     class Observed(desk_access.Access):
         def __init__(self):
             if kind == 'CUIAutomation8':
-                api = CreateObject(U.CUIAutomation8, interface=U.IUIAutomation2)
-                api.ConnectionTimeout = 1200
-                api.TransactionTimeout = 2600
+                super().__init__()
+                api = self.api
                 data.update(connection_ms=api.ConnectionTimeout, transaction_ms=api.TransactionTimeout)
                 require((api.ConnectionTimeout, api.TransactionTimeout) == (1200, 2600), 'Wrong deadlines')
             else:
                 api = CreateObject(U.CUIAutomation, interface=U.IUIAutomation)
-            # Only the COM factory differs. Build the production cache and
-            # conditions on the selected interface in the observer's own MTA.
-            with patch.object(desk_access, 'CreateObject', lambda *args, **kwargs: api):
-                super().__init__()
+                # Only the historical client overrides the COM factory.
+                with patch.object(desk_access, 'automation_client', lambda: api):
+                    super().__init__()
             require(self.api is api, 'Unexpected UIA client')
 
         def snapshot(self, window):

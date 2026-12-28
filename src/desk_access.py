@@ -290,10 +290,20 @@ def check_fields(api, window, target):
         raise Refused('Проверь поля формы и нажми вручную')
 
 
+def automation_client():
+    """Set per-client limits on third-party UIA waits, never system settings."""
+    api = CreateObject(U.CUIAutomation8, interface=U.IUIAutomation2)
+    api.ConnectionTimeout = 1200
+    api.TransactionTimeout = 2600
+    return api
+
+
 class Access:
     """Lifetime is bounded by the calling MTA worker. Never use a global element."""
+    cancelled = None
+
     def __init__(self):
-        self.api = CreateObject(U.CUIAutomation, interface=U.IUIAutomation)
+        self.api = automation_client()
         self.refs = {}
         self.cache = self.api.CreateCacheRequest()
         for key in PROPS.values():
@@ -304,22 +314,32 @@ class Access:
             self.api.CreateNotCondition(self.password),
             self.api.CreateNotCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId)))
 
+    def _active(self):
+        if self.cancelled and self.cancelled():
+            raise InterruptedError
+
     def snapshot(self, window, *, navigation=False):
+        self._active()
         if not window.valid():
             raise Changed()
         self.refs.clear()
         root = self.api.ElementFromHandle(window.hwnd)
+        self._active()
         if root.CurrentIsPassword:
             raise Refused('Защищённое окно')
+        self._active()
         private = bool(root.FindFirst(U.TreeScope_Descendants, self.password))
         if private:
             raise Refused('Защищённое окно')
+        self._active()
         if not window.valid():
             raise Changed()
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
+        self._active()
         items, duplicate, seen = [], set(), set()
         length = rows.Length
         for n in range(min(length, 1800)):
+            self._active()
             el = rows.GetElement(n)
             # A pre-dispatch navigation check needs the whole tab strip,
             # every document and every potential scroll container. Avoid
@@ -346,6 +366,7 @@ class Access:
                 self.refs[uid] = el
         for uid in duplicate:
             self.refs.pop(uid, None)
+        self._active()
         title = clean(win32gui.GetWindowText(window.hwnd))
         if not window.valid():
             raise Changed()

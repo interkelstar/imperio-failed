@@ -33,6 +33,29 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_expired_observation_neither_starts_nor_publishes(self):
+        for stage in ('waiting', 'snapshot', 'queued'):
+            with self.subTest(stage=stage):
+                s = Session(WINDOW, None, lambda: (None, None))
+                access, job, reply = Mock(), Mock(), Mock()
+                job.return_value = Result(SCENE)
+                def take(**kwargs):
+                    if stage in ('waiting', 'queued'):
+                        s.cancel()
+                    if stage == 'queued':
+                        return job, reply
+                    raise Empty
+                def query(*args):
+                    s.cancel()
+                    return SCENE
+                access.snapshot.side_effect = query
+                s.jobs = Mock()
+                s.jobs.get.side_effect = take
+                s._apartment(access)
+                self.assertEqual(access.snapshot.call_count, int(stage == 'snapshot'))
+                self.assertIsNone(s.scene)
+                job.assert_not_called()
+
     def test_release_requires_live_evidence_even_with_an_unchanged_caption(self):
         win = replace(WINDOW, app='chrome.exe', kind='Chrome_WidgetWin_1')
         doc = replace(TABS[0], uid=(5,), role='Document', box=(5, 65, 900, 600))
