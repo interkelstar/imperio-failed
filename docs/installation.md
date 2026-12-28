@@ -31,6 +31,12 @@ Gemma 4 E4B loads four GGUF shards in place. One 2,312,110,272-byte tensor shard
 
 The MSI uses [WiX 3.14.1](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and the standard Russian UI. After linking, the verifier opens the MSI read-only through Windows Installer APIs, checks file locations, sizes, Start arguments, registration and removal rules, then extracts every cabinet into a disposable directory and compares every file against staging by SHA-256. This checks package construction. Actual installation, activation, task completion and removal require separate tests.
 
+For an installed build run the developer check below with the release directory printed during staging. The independent installed.json inventory lives alongside the setup directory. The check reads Windows Installer registration and the per-user Start shortcut, compares the installed files to cabinet hashes and checks the oversized model receipt. It does not activate the application or enumerate other programs.
+
+~~~powershell
+.local\py\python.exe -B -X utf8 packaging\audit.py .local\delivery\release-EXAMPLE
+~~~
+
 ## Third-party components
 
 [NOTICES.md](../packaging/NOTICES.md) is shipped with the application. GigaAM v4, E5, llama.cpp and the ONNX Runtime use MIT terms. MiniLM and [Gemma 4](https://ai.google.dev/gemma/docs/gemma_4_license) use Apache 2.0 terms. The included inference notice records the upstream quantization, revision and split. Qt, PySide6 and Shiboken use separate replaceable dynamic libraries. Their LGPL terms and source references accompany the installation. Python and PyTorch include their own license files and third-party notices. The [Microsoft runtime licensing terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) apply to Visual C++ dependencies. No files are taken from System32. This package is for the owner's private local use. Distribution to others has not been cleared.

@@ -231,18 +231,29 @@ def verify(app, msi, paths, manifest):
     if set(cabinets) != set(msi.parent.glob('imp*.cab')):
         raise ValueError('Cabinet inventory mismatch')
     print('MSI', properties['ProductCode'], len(files), 'files,', len(cabinets), 'cabinets', flush=True)
+    parts = {MODELS / (name + f'.imp-{n}') for name, spec in manifest.items()
+             for n in range(len(spec['parts']))}
+    payload = {(MODELS / name).as_posix(): spec['sha256'] for name, spec in manifest.items()}
     expand = Path(os.environ['SystemRoot']) / 'System32/expand.exe'
     for cabinet in cabinets:
         print('Checking', cabinet.name, cabinet.stat().st_size, flush=True)
         with tempfile.TemporaryDirectory(dir=app.parent) as temp:
             subprocess.run([expand, cabinet, '-F:*', temp], check=True, stdout=subprocess.DEVNULL)
             for item in Path(temp).iterdir():
-                if files.pop(item.name) != item.stat().st_size or digest(item) != digest(app / paths[item.name]):
+                path = paths[item.name]
+                sha = digest(item)
+                if files.pop(item.name) != item.stat().st_size or sha != digest(app / path):
                     raise ValueError(f'Cabinet mismatch: {item.name}')
+                if path not in parts:
+                    payload[path.as_posix()] = sha
     if files:
         raise ValueError('Missing cabinet files')
     if manifest:
         verify_model(app, manifest)
+    inventory = dict(product=properties['ProductCode'], version=properties['ProductVersion'],
+                     files=payload, shards=manifest)
+    (app.parent / 'installed.json').write_text(json.dumps(inventory, sort_keys=True, indent=2),
+                                               encoding='utf-8')
     (msi.parent / 'SHA256SUMS.txt').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [msi, *cabinets]),
                                                encoding='ascii')
 
