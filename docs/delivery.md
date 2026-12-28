@@ -26,6 +26,15 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 20:33 local
+
+Verified [0.2.22](installation.md#installed-upgrade-to-0222) is installed.
+The outgoing audits, upgrade, new media, all files and registration
+matched. The independent evaluator now holds exclusive use of the
+desktop, input and accelerators for the first exposure of the new set.
+No release decision. Wait for the evaluator to close the test windows
+and all workers before the installed checks and paired recordings.
+
 ### 20:23 local
 
 Frozen 0.2.22 at fa00cdc. The offline build started at 20:22:31

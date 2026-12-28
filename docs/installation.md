@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.21. Its local medium is
-`.local/delivery/release-1gk_y5sv/setup/Imperio.msi`. Independent
+The installed build is 0.2.22. Its local medium is
+`.local/delivery/release-wnncg1z1/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -438,6 +438,32 @@ shortcut and application icon. Windows Installer returned 1605 for
 the previous ProductCode and 0 for the new one with version 0.2.17.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
+
+## Installed upgrade to 0.2.22
+
+The local release in .local/delivery/release-wnncg1z1 matches fa00cdc
+for all 26 Python files. Staging took 37.5 seconds, generation 249.9
+seconds and verification 124.2 seconds. Assembly, removal and all
+six cabinet checks passed. The setup folder occupies 6,995,964,699
+bytes. The seven hashes matched the manifest before installation.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{2D56C067-8FDE-4F57-8C1E-F03ADAA2DB31}` |
+| Imperio.msi SHA-256 | `0009c4b3ea1ab3b75cd13c76b3619550f2958f6ece4406d6a0067c21793074a2` |
+| installed.json SHA-256 | `8c3b73cbc2830e8707a1f351e9273f3b015d2466cecf6b8d3a4d7dc42ec006ee` |
+
+Two outgoing tree and registration audits matched 0.2.21. Windows
+Installer upgraded the stopped per-user installation between 20:29:57
+and 20:32:40 and returned 0. The installed inventory matched all 9,427
+files totaling 6,992,508,883 bytes. The model ownership receipt
+also passed. The tree contained no unexpected files, extra hard links
+or reparse points. The previous registration returned 1605 and the new
+one reported 0.2.22. The per-user registration, icon and shortcut
+passed and Get-StartApps listed Imperio. The settings file matched
+its prior SHA-256 and no sign-in shortcut appeared. The installed
+product remains available for acceptance. This installation exercised
+the upgrade path. The most recent clean removal was on 0.2.20 below.
 
 ## Package 0.2.21 and removal of 0.2.20
 
