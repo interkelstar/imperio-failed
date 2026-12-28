@@ -35,6 +35,72 @@ total. Successful changes sometimes required scripted consent.
 | [Native follow-ups and evidence](desktop-link-holdout.md) | Installed 0.2.10 | 14/20 | 0 | No successful corrections and two missing continuations |
 | [Uncut short requests and scroll distance](desktop-orbit-holdout.md) | Installed 0.2.11 | 9/20 | 0 | Wrong document, retracted movement executed, missing answer after a switch |
 | [Garden guide and live results table](desktop-arbor-holdout.md) | Installed 0.2.12 | 10/24 | 0 | Lost negation caused a tab switch, no successful corrections or answers |
+| [Cinema guide and mineral catalogue](desktop-marquee-holdout.md) | Installed 0.2.13 | 16/24 | 0 | Wrong revised distance, one tab visit without the requested fact, no successful spoken corrections |
+
+### Installed 0.2.13
+
+The [thirteenth independent study](desktop-marquee-holdout.md) had
+six positive successes without assistance, three with four scripted
+approvals, eight missed positive tasks and seven correct refusals.
+All 1,572 frames arrived with a 206 ms maximum age, zero visible
+changes during speech, no audio fault or timeout. Median first
+visible change for the nine positive successes was 4,632 ms from
+activation, 2,162 ms from speech end. The last effect was at median
++2,924 ms, excluding answer display. Only one of three questions
+yielded evidence. The identical waveform on a page missing the
+requested number was refused. Two of seven multi-step requests and
+two of three follow-ups succeeded. None of three spoken corrections
+succeeded. In b230 the scroll reached just 273 of 3,144 pixels. In
+b223 the correct page was selected but the requested day was missing.
+
+On the installed files the earlier and revised target probes respectively
+sent one and two actions as intended. A stale operand never scrolled.
+The isolated consent and control checks passed all eleven cases.
+The native editor test rejected a child of the edit field and retained
+its valid siblings. The Qt row was current, focused and selected.
+A stalled accessibility provider took 1,005 ms to drain after cancellation
+using CUIAutomation8 versus 5,641 ms on the legacy API. Both recovered.
+The application released its Windows notification subscription.
+
+Cancellation in real Chrome immediately before an attempt produced no
+tab change. After the attempt it preserved just that observed change,
+without the following scroll. A separate synthetic tap found an offscreen
+answer and still showed it 907 ms later. A switch dismissed the answer
+in 31 ms. All four viewport and four painting checks passed. Changing
+a competing passage withheld the answer twice and keeping the catalog
+fixed allowed it twice. The nested-document and external-tab tests
+passed. The Explorer test used a new temporary directory and one
+scripted approval, with selection observed at 5,922 ms from the start
+of 3,660 ms of PCM. The controller observed minimize and launch of
+Calculator, then a switch to Chrome and maximize. The guarded offline
+run recorded 268 samples and verified tab, bottom, return and exit.
+This tests local operation with process-level restrictions. The
+laptop's network configuration was left unchanged.
+
+The [passive reader](../bench/revision/passive.py) starts from a
+sealed question with a forced Wait. The control using scripted
+answers passed four cases with zero input. Two attempts using the
+installed Gemma failed the original cold-window comparison. The
+second recorded a new memory-use annotation in Chrome's selected
+tab and document names. The page observer still saw zero input and
+zero movement. We kept both failures and reran with a separate
+five-second startup interval **before** the question. Both browsers
+changed during startup. After a second stability check all four
+trials passed with the original strict before/after comparison.
+Each visible answer was verified twice and each offscreen answer
+withheld. Elapsed times 2,641, 2,329, 2,422 and 2,578 ms. Neither
+variant measures speech recognition or initial planning.
+
+In the first extended host stress trial, after deliberate termination
+and reloading of the language process, the last return to the start
+failed before dispatch despite a top proposal. The synthetic observer
+had read the message after session erasure, so the exact reason is
+unknown. The first 16 operations passed. A repeat with a synthetic
+error observer before teardown passed 17/17 with ready at 20,203 ms,
+peak packet age 79 ms, closure in 3,063 ms and no live child or
+microphone use. Device fault, queue overflow and device overflow
+all withheld input. Each was followed by successful top and bottom
+motions. The repeated test does not erase the first failure.
 
 ### Installed 0.2.12
 

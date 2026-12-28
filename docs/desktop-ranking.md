@@ -1,5 +1,30 @@
 # Grounding an evolving instruction
 
+## What remains after a tab visit?
+
+The [arrival probe](../bench/postconditions/arrival.py) at f3f6a0f
+preceded disclosure of [48 new examples](../bench/postconditions/arrival_cases.py)
+in 37e0cdd. Each row represents a speech-only hypothesis for a step
+on the requested page. A correct absence of a further step says
+nothing about whether the correct page was reached. No UI was used.
+
+| Projection | Motion | Revised motion | Answer | No further step | Wrong motion | Wrong answer |
+|---|---:|---:|---:|---:|---:|---:|
+| Current planner with scope resolution | 8 | 6 | 4 | 10 | 8 | 0 |
+| Separate English result | 0 | 0 | 12 | 11 | 0 | 23 |
+| Separate Russian result | 7 | 5 | 12 | 12 | 3 | 0 |
+| Russian veto only | 4 | 2 | 4 | 12 | 0 | 0 |
+| Veto and corroborated extra lookup | 4 | 2 | 6 | 12 | 0 | 0 |
+
+Twelve tasks per positive or no-step column. The last two columns
+count errors within the same 48. Median planner time 652 ms, separate
+English and Russian costs 643 and 788 ms. The two projections both
+identified the missing question on b223 but the expansion check
+refused it. The Russian result for b230 proposed one viewport rather
+than the end. The veto would have withheld the incorrect small
+displacement at the cost of eight additional missed movements in
+the new set. No integration. Log .local/d1-audio/arrival.txt.
+
 ## Separating a question from permission to navigate
 
 The [scope comparison](../bench/relations/knowledge.py) was fixed
