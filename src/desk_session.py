@@ -14,7 +14,7 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
                          competing_title, strip_signature)
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
-                         TRAVEL, visit_goal, visit_question)
+                         TRAVEL, visit_goal, visit_question, visit_position)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
@@ -192,6 +192,7 @@ class Session:
         self.checked_strip = None
         self.checked_report = None
         self.checked_visit = None
+        self.checked_position = None
         self.anchor = None
         self.arrival = None
         self.answer = None
@@ -243,6 +244,7 @@ class Session:
         self.checked_strip = None
         self.checked_report = None
         self.checked_visit = None
+        self.checked_position = None
         self.anchor = None
         self.arrival = None
         self.answer = None
@@ -919,7 +921,20 @@ class Session:
                 or not self.scene.window.browser or commands[i].op not in TRAVEL):
             return
         engine, _ = self.intelligence()
-        if self._after_visit(engine, bound, current) != TRAVEL[commands[i].op]:
+        movement = commands[i].op
+        if TRAVEL[movement] == 'partial':
+            agree = self._after_visit(engine, bound, current) == 'partial'
+        else:
+            # A whole screen or an absolute jump must match direction as
+            # well as magnitude. Never use a disagreement to redirect.
+            check = self.checked_position
+            if not check or not check[0].same_input(bound):
+                check = bound, visit_position(engine, bound.words, current)
+                if not current():
+                    raise InterruptedError
+                self.checked_position = check
+            agree = check[1] == movement
+        if not agree:
             raise Refused('Уточни, как прокрутить')
 
     def _preview(self, draft, bound, completed, first_tab=None):

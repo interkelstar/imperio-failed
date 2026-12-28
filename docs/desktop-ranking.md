@@ -33,6 +33,57 @@ Median span cost 675 ms. The second title lookup took a median
 Journal .local/d1-audio/repair-span.txt. This study cannot justify
 using an extracted phrase to redirect an authorized operation.
 
+An alternate [veto](../bench/relations/veto.py) applied the extra
+check only to single-visit proposals with a possible correction,
+reported speech, quoted material or an initially longer plan.
+On 48 prior single-visit cases, three checks took a median 1,387 ms
+and changed no results. Both variants got 11/12 withdrawals, 10/12
+ambiguous requests, 8/12 visits and 3/12 repairs right. Five wrong
+nonempty choices included a withdrawal. The 13 competition controls
+triggered no extra checks. Both scored 5/13 including four correct
+abstentions and one wrong implicit choice among the remaining failures.
+See .local/d1-audio/repair-veto.txt. Do not incur that cost in the app.
+
+## What should the document look like after a visit?
+
+The [motion study](../bench/postconditions/viewport.py) in 3d2a008
+preceded the [72 requests](../bench/postconditions/destination_blind.py)
+in aade756. SHA-256 6fb0aa3b6d6380f06b8df9b94861f3ab9915abb27944ee7bdc32d4a44fe1443b.
+Installed 0.2.14 model and interpreter, synthetic text, no audio,
+grounding, UI observation or dispatch. Score only the second proposed
+step if the first is a visit and the second is a movement. Anything
+else counts as no movement, even a plan with another unwanted action.
+Each group has 18 requests. Each movement group balances six distances
+and directions. Numbers include abstentions in the stay group.
+
+| Veto applied | Relative visit | Named visit | Repair | Stay | Correct / 72 | Wrong nonempty |
+|---|---:|---:|---:|---:|---:|---:|
+| None | 7 | 6 | 6 | 16 | 35 | 11 |
+| Original distance class | 3 | 4 | 5 | 18 | 30 | 1 |
+| English distance only | 5 | 4 | 2 | 18 | 29 | 0 |
+| Exact position in Russian | 5 | 5 | 4 | 18 | 32 | 0 |
+| Both alternatives | 3 | 3 | 1 | 18 | 27 | 0 |
+| Original and exact | 2 | 3 | 3 | 18 | 26 | 0 |
+| Original or both alternatives | 6 | 6 | 5 | 18 | 35 | 1 |
+| Exact for long movements, original for short ones, chosen afterwards | 6 | 6 | 5 | 18 | 35 | 0 |
+
+Journal .local/d1-audio/viewport.txt. Median additional costs were
+812.5, 625 and 1,055 ms for the original, English and exact checks.
+The same model judges a different question without seeing the proposed
+tool. Agreement does not demonstrate statistical independence.
+
+A [replay](../bench/postconditions/compare_motion.py) on 48 older
+requests compared correct and wrong nonempty moves. Raw proposals
+scored 15 and 9, original 13 and 1, exact 11 and 0, selected approach
+14 and 1. Row 5 still proposed a small step instead of a screen.
+Median extra exact check 1,096 ms, .local/d1-audio/compare-motion.txt.
+The app requires the requested final direction and distance to match
+for an endpoint or a whole screen. For small displacements it retains
+the old distance check. Cache only for the same speech revision.
+A disagreement can withhold an action but cannot add or change one.
+Most intended movements were absent from the initial two steps.
+The veto has no way to recover those omissions.
+
 ## Detecting the need for evidence
 
 The [historical comparison](../bench/postconditions/lookup.py)

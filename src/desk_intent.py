@@ -314,6 +314,12 @@ AFTER_VISIT = """Что требуется в итоге, когда нужна�
 Высказывание: """
 DEMANDS = dict(Искать='answer', Сдвинуть='partial', Перелистнуть='page', Край='edge', Остаться='none')
 TRAVEL = dict(up='partial', down='partial', top='edge', bottom='edge', pageup='page', pagedown='page')
+POSITION_STATES = {'достигнута нижняя граница документа':'bottom',
+                   'достигнута верхняя граница документа':'top',
+                   'сдвиг на высоту окна вниз':'pagedown','сдвиг на высоту окна вверх':'pageup',
+                   'небольшой сдвиг вниз':'down','небольшой сдвиг вверх':'up','прежнее положение':'none'}
+DOCUMENT_POSITION = """Определи положение документа после перехода на запрошенную вкладку. Расположение самой вкладки здесь не важно. Выбери результат прокрутки, о котором в итоге просит человек. Учитывай последнее исправление. При отмене, пересказе, неясной цели или отсутствии просьбы о прокрутке оставь прежнее положение.
+Варианты ответа: """+', '.join(POSITION_STATES)+'.\nРечь: '
 AFTER_QUESTION = """A user speaks Russian to their computer. Suppose the requested source is now open. Which result, if any, did the speaker ask for from that source?
 information = an answer from the contents, such as a particular fact, explanation or quoted passage
 other = just changing the view or another action, no request, unclear, cancelled or reported speech
@@ -328,6 +334,15 @@ def visit_goal(engine, words, current):
     if not current():
         raise InterruptedError
     return DEMANDS[key]
+
+
+def visit_position(engine, words, current):
+    """A second view of a proposed long movement, independent of the requested tool."""
+    prompt = DOCUMENT_POSITION+json.dumps(words,ensure_ascii=False)+'\n'
+    key = engine.ask(prompt,18,grammar='root ::= '+choices(POSITION_STATES),current=current,slot=1)
+    if not current():
+        raise InterruptedError
+    return POSITION_STATES[key]
 
 
 def visit_question(engine, words, current):

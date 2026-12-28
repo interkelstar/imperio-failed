@@ -6,7 +6,7 @@ import unittest
 from desk_actions import Action, Order, Result
 from desk_access import Item
 from desk_session import Proposal, Session, Speech
-from desk_intent import visit_goal, visit_question
+from desk_intent import POSITION_STATES, visit_goal, visit_question, visit_position
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -100,6 +100,29 @@ class Arrival(unittest.TestCase):
         for answer in ('Остаться', 'Искать', 'Край', 'Перелистнуть'):
             self.assertEqual(self.run_turn([answer], move='down'), (['tab'], 'error'))
 
+    def test_long_move_requires_exact_distance_and_direction(self):
+        for move in ('top','pageup','bottom','pagedown'):
+            for answer, predicted in POSITION_STATES.items():
+                with self.subTest(move=move,predicted=predicted):
+                    expected = (['tab',move],'done') if predicted==move else (['tab'],'error')
+                    self.assertEqual(self.run_turn([answer], move=move),expected)
+
+    def test_long_or_short_verdict_cannot_grant_a_later_revision(self):
+        from desk_access import Refused
+        engine = Mock()
+        s = Session(WIN, None, lambda: (engine, None))
+        s.scene = page(1)
+        next_tab = Order('next')
+        speech = Speech(2, 'Visit then go down')
+        engine.ask.side_effect = ['достигнута нижняя граница документа','прежнее положение','Остаться']
+        s._check_travel(speech, lambda:True, (next_tab,Order('bottom')),1)
+        for bound,move in [(speech,'top'),(replace(speech,revision=3),'bottom'),(speech,'down')]:
+            with self.assertRaises(Refused):
+                s._check_travel(bound, lambda:True, (next_tab,Order(move)),1)
+        self.assertEqual(engine.ask.call_count,3)
+        s.discard()
+        self.assertIsNone(s.checked_position)
+
     def test_bare_visit_cannot_infer_a_gesture(self):
         self.assertEqual(self.run_turn(['other']), (['tab'], 'done'))
         for answer in ('Остаться', 'Сдвинуть', 'Край', 'Перелистнуть'):
@@ -116,7 +139,8 @@ class Arrival(unittest.TestCase):
 
     def test_stale_replies_rejected(self):
         engine = Mock()
-        for ask, reply in ((visit_goal, 'Край'), (visit_question, 'information')):
+        for ask, reply in ((visit_goal, 'Край'), (visit_question, 'information'),
+                           (visit_position, 'прежнее положение')):
             engine.ask.return_value = reply
             with self.assertRaises(InterruptedError):
                 ask(engine, 'New speech', lambda: False)

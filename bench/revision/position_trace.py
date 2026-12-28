@@ -62,7 +62,8 @@ def run(seed, initial, motion):
             s._publish('Покажи страницу справа',False,0)
             s.draft = d.Proposal(s.speech,first,prior)
             with patch.object(d.Session,'_apply',local), patch.object(d,'strip_signature',trace), \
-                    patch.object(d,'Changed',Diagnostic), patch.object(d,'visit_goal',return_value=d.TRAVEL[motion]):
+                    patch.object(d,'Changed',Diagnostic), patch.object(d,'visit_goal',return_value=d.TRAVEL[motion]), \
+                    patch.object(d,'visit_position',return_value=motion,create=True):
                 planner.start()
                 wait(lambda: s.count==1 and site.caption() and site.caption()[0]==target
                      and s.scene.scrollable and s.scene.documents
