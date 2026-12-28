@@ -85,8 +85,20 @@ def serve(desktop=False):
             raise OSError('Speech worker is local only')
     sys.addaudithook(offline)
     model = load()
+    if desktop:
+        # The pinned CPU build supports dynamic INT8 for the linear layers
+        # of the active recognizer. Other heads and historical Next stay
+        # unchanged. Do all conversion here, before accepting any audio.
+        import torch
+        from torch.ao.nn.quantized.dynamic import Linear
+        from torch.ao.quantization import quantize_dynamic
+        active = torch.nn.ModuleList([model.encoder, model.heads['e2e']]).eval()
+        layers = {k for k, m in active.named_modules() if type(m) is torch.nn.Linear}
+        quantize_dynamic(active, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
+        if not layers or layers != {k for k, m in active.named_modules() if isinstance(m, Linear)}:
+            raise RuntimeError('Speech model conversion incomplete')
     def stream():
-        return Decoder(model, 320, punctuated=desktop)
+        return Decoder(model, 160 if desktop else 320, punctuated=desktop)
     warm = stream()
     for _ in range(12):
         warm.feed(bytes(1280))

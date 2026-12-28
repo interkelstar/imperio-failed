@@ -413,19 +413,32 @@ class Session:
                 fresh = self.speech
                 return (not self.done.is_set() and speech.epoch == self.epoch and
                         (key == fresh.key or (
-                            not fresh.sealed and not speech.sealed and not fresh.quoted
+                            not fresh.sealed and not speech.sealed
+                            and fresh.quoted == speech.quoted
                             and fresh.words.startswith(speech.words)
-                            and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
+                            and len(fresh.words)-len(speech.words) < 48
+                            and not freeze(fresh.words[len(speech.words):]))))
+
+            streamed = None
 
             def publish(orders, complete=False):
+                nonlocal streamed
                 if useful():
-                    self.draft = Proposal(speech, orders, previous, complete)
+                    streamed = self.draft = Proposal(speech, orders, previous, complete)
                     self.wake.set()
+                    # The grammar has already closed a whole tool name.
+                    # If the user has said more, spend the next token budget
+                    # on the new speech instead of decoding this old tail.
+                    if (not complete and self.speech.key != key
+                            and len(orders) > self.count):
+                        raise InterruptedError
 
             try:
                 engine, _ = self.intelligence()
                 commands = plan(engine, speech.words, history, useful, publish, context=context)
             except InterruptedError:
+                if streamed and useful():
+                    previous = Proposal(speech, streamed.orders, complete=False)
                 seen = None
                 continue
             except (ValueError, KeyError):

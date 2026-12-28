@@ -158,6 +158,27 @@ class Guards(unittest.TestCase):
             bind.assert_not_called()
             self.assertIsNone(s.draft)
 
+    def test_yield_outdated_generation_after_closed_tool(self):
+        session = Session(WINDOW, None, lambda: (None, None))
+        session.scene = SCENE
+        session._publish('Пожалуйста, вниз', False, 0)
+        observed = []
+        def infer(engine, words, history, useful, progress, **kwargs):
+            if not observed:
+                observed.append(words)
+                session._publish(words+' дальше', False, 0)
+                progress((Order('down'),))
+                observed.append('stale tail')
+            else:
+                observed.append((words, session.draft.complete, session.draft.orders))
+                session.cancel()
+            return ()
+        with patch('desk_session.plan', infer):
+            session._infer()
+        self.assertEqual(observed, ['Пожалуйста, вниз',
+                                     ('Пожалуйста, вниз дальше', False, (Order('down'),))])
+        self.assertEqual(session.sent, 0)
+
     def test_exact_text_reuse_and_quotation(self):
         s = Session(WINDOW, None, lambda: (None, None))
         s.scene = SCENE
