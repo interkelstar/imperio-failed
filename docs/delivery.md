@@ -26,6 +26,22 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 16:52 local
+
+The installed version is still 0.2.17. Its Dusk replay matched all
+14 earlier verdicts. The 0.2.18 package from 436a65f is building in
+.local/delivery/release-tk6qj4yf. Runtime 412211b adds the
+[local E5 veto](desktop-safety.md#who-wants-the-operation).
+The [source replay](desktop-latency.md#development-replay-for-0218)
+passed nine of ten tasks, including two early successes. The new
+model rejects the Loom incident on its transcript but misses 18/24
+novel indirect statements. All 354 source checks passed. Verify 26
+sources and the MSI media, upgrade the audited product and check
+the new inventory. Then give the independent evaluator exclusive
+use of the host and model stack for the reserved eighteenth set.
+Repeat installed lifecycle, offline, ordinary launch, regression
+and unintended-action checks. Leave all hosts closed.
+
 ### 16:41 local
 
 The [seventeenth installed trial](desktop-loom-holdout.md) scored

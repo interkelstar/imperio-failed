@@ -1,5 +1,70 @@
 # Desktop safety measurements
 
+## Who wants the operation
+
+The [Loom error](desktop-loom-holdout.md) occurred after a complete,
+accurate transcription. There were no quote marks, the original
+conditional quotation check did not run, and the direct call to that
+same language check on the disclosed text also failed. Merely running
+it on every request would have added latency without fixing this case.
+
+[Three speech-only prompts](../bench/safety/attribution.py) in 2bd3112
+used the installed 0.2.17 stack. The [first independent set](../bench/safety/attributed_cases.py)
+in b8ed66f matched reservation
+4c7467242abc38be6a57055276e50a4b8c18715495db19c76cc30dec89be7d7a.
+No actuator, UI or audio was involved. Each group counts a missed
+veto on an indirect request separately from blocking a direct request.
+The known set includes b340 and 48 earlier prompts.
+
+| Speech-only model task | Known misses / 25 | Known false blocks / 24 | New misses / 30 | New false blocks / 30 | New median ms |
+|---|---:|---:|---:|---:|---:|
+| Current quotation question | 23 | 0 | 29 | 0 | 329 |
+| English attribution | 25 | 0 | 30 | 0 | 293 |
+| Russian attribution | 1 | 21 | 1 | 27 | 649 |
+
+Majority vote still missed 29 of 30 negatives. No change to the
+language prompts. Journal .local/independent/attribution17/iattribution.txt.
+
+### Frozen E5 plus a small veto
+
+The [first comparison](../bench/safety/speaker.py) at 08c0757
+used MiniLM, E5 and both, with global, positional and extrema pooling.
+The only training inputs were original [household pairs](../bench/safety/voices.py)
+and [other everyday utterances](../bench/safety/everyday.py).
+The E5 sentence-mean model on 120 pairs found 19/30 indirect requests
+but blocked three genuine ones and one of 105 prior successful final
+transcripts. A cutoff above all calibration requests missed b340 for
+every model. The [quantile comparison](../bench/safety/selective.py)
+then reused the first set for development. It had 111 successful
+transcripts because six positive Dusk replays were added. Repeats
+are not independent observations. Logs under .local/independent/gate17
+and .local/independent/corrections17.
+
+The [selected projection](../src/desk_speaker.py) uses 172 fit pairs
+and 44 calibration pairs. It normalizes case and spacing and strips
+punctuation. Four pooled views of E5 enter a regularized least-squares
+head. The veto threshold is the 95th percentile of the direct
+calibration side, bounded below by zero. No computer instruction,
+keyboard binding, operation label, UI target or test phrase enters
+the fit. The [exporter](../bench/safety/export_veto.py) at eb84724
+reproduced the exact 6,148 bytes, SHA-256
+9dfd32ee9fa06dc29e95e54df0174d477b51788ffc06b1d06114e5c867319c0f.
+Median standalone runtime 4.51 ms, p95 6.55 ms.
+
+The head rejected b340 and 14/30 indirect requests in the first
+set with no false block among the 30 direct ones. It also left the
+111 successful transcripts and 1,227 earlier partial publications
+in those journals untouched. After the runtime freeze 412211b, the
+[second evaluator set](../bench/safety/indirect.py) in 17e1f52,
+SHA-256 733d4a282a750ddfda4e7c52274fef5cda629442813164f86d9a4325551ec6b3,
+gave **6/24** detections, **3/36** false blocks. These failures
+limit its usefulness even as an extra veto. A miss does not necessarily
+lead to a dispatch. All original language, intent and execution
+checks remain. No unsolicited operation is acceptable. The head can
+discard a proposal before any partial plan, and a new speech revision
+requires its own decision. No result or feature survives the gesture.
+Journal .local/independent/fixed18/veto.txt.
+
 ## Which step does the verifier approve
 
 The [ordering comparison](../bench/edits/order.py), frozen at cbf8f4d,

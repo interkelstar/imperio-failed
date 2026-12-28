@@ -65,6 +65,12 @@ correction succeeded in four attempts. Separately, a
 substitute proposals passed all four cases for intermediate display,
 Esc and invalidation on a changed tab or paragraph.
 
+A [Dusk replay](../bench/dusk_holdout/REPLAY17.md) on this installation
+matched all 14 original audio hashes, final transcripts, effects and
+verdicts. Again 6/10 positive goals, 4/4 abstentions, 0/3 corrections
+and no early changes. Median first effect from activation 5,172 ms,
+from speech end 1,817 ms and peak packet age 338 ms.
+
 ### Installed 0.2.16
 
 The [sixteenth set](desktop-tide-holdout.md) made 29 activations.

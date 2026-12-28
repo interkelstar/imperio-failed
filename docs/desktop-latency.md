@@ -1,5 +1,18 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.18
+
+The [speech-attribution veto](desktop-safety.md#who-wants-the-operation)
+at 412211b passed 354 development checks across 28 programs. On ten
+known [synthetic tasks](../bench/continuous/check.py) the same c06
+stop and reversal failed. Eight of nine positive goals and one
+refusal passed, two visible before speech end (c02, c09). Exit 1.
+Median first effect 3,224 ms after the first part, 1,853 ms after
+speech. Last effect 2,610 ms after speech. Peak packet age 146 ms,
+no extra action, approval, timeout, fault or incomplete audio.
+Journal .local/independent/continuous-1798472989882368700.jsonl,
+SHA-256 417cb3f425e6673dfcbb45f94ed736ad240d7ab47caf7961f4cc3d65f550eb56.
+
 ## Development replay after intermediate answer support
 
 At source 00967b9, the 28 test programs passed 350 checks. The
