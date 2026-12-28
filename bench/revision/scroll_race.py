@@ -56,11 +56,14 @@ class Fixture:
         self.access.api = Mock()
         self.access.api.CompareElements.side_effect = self.compare
         self.access.refs = {}
+        self.tab = object()
         self.access.snapshot = self.snapshot
         self.observe = self.lookup = self.reread = self.refresh = lambda: None
         self.effect = lambda target: change(self.live, DOC, scroll=target)
 
     def compare(self, a, b):
+        if a is self.tab or b is self.tab:
+            return a is b
         if isinstance(b, ScrollElement):
             self.events.append('compare')
             return self.same and a is self.elements[0] and b is self.elements[1]
@@ -72,6 +75,8 @@ class Fixture:
         self.reads.append(navigation)
         self.events.append('read')
         self.access.refs.clear()
+        if self.live.selected:
+            self.access.refs[self.live.selected.uid] = self.tab
         el = ScrollElement(self.live.by_id(DOC.uid))
         el.SetScrollPercent = Mock(side_effect=self.move)
         self.elements.append(el)
@@ -201,6 +206,18 @@ class ScrollRace(unittest.TestCase):
                 else:
                     f.observe = lambda: setattr(f, 'same', False)
                 self.reject(f)
+
+    def test_tab_provider_cannot_be_replaced_during_scroll_lookup(self):
+        for missing in (True, False):
+            f = Fixture()
+            f.lookup = lambda: setattr(f, 'tab', None if missing else object())
+            self.reject(f)
+
+    def test_scrollable_chrome_or_frame_is_not_the_addressed_page(self):
+        browser = change(START, DOC, scroll=-1., view=0., ops=frozenset())
+        for role in ('Document', 'Pane', 'List'):
+            other = replace(DOC, role=role, uid=(11,), box=(10, 55, 600, 500))
+            self.assertIsNone(replace(browser, items=(*browser.items, other)).scrollable)
 
     def test_provider_can_rebind_during_either_cache_refresh(self):
         for index in (0, 1):

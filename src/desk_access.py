@@ -196,6 +196,14 @@ class Scene:
         if not boxes or len(boxes) > 1 and boxes[0].area <= boxes[1].area * 1.1 and (
                 boxes[0].role == boxes[1].role):
             return None
+        if self.window.browser:
+            # The largest *scrollable* row may belong to another tab,
+            # an iframe or the browser chrome. Only address the document
+            # whose identity the session and dispatch checks actually pin.
+            docs = self.documents
+            if (not docs or boxes[0] != docs[0] or not self.unique(docs[0].uid)
+                    or self.incomplete or self.private):
+                return None
         return boxes[0]
 
     def by_id(self, uid):

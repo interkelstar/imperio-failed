@@ -24,14 +24,33 @@ class Memory:
     scrolled: int | None = None
     page: tuple = ()
     framed: bool | None = None
+    sources: tuple = ()
 
     def document(self, scene):
         docs = scene.documents
-        if not docs or not docs[0].uid or docs[0].uid in self.departed:
+        if not docs or not scene.unique(docs[0].uid) or docs[0].uid in self.departed:
             return None
         if self.framed is not None and not aligned_document(scene, self.framed):
             return None
         return docs[0].uid
+
+    def leave(self, before, after):
+        """Exclude all prior trees, except a known document on an explicit return."""
+        sources = dict(self.sources)
+        old = before.selected
+        primary = self.document(before)
+        leaving = frozenset(before.document_ids)
+        for uid in leaving:
+            # Only a unique active document can belong to a known tab.
+            # Seeing a stale tree in a later frame cannot transfer ownership.
+            owner = old.uid if old and uid == primary and before.unique(old.uid) else None
+            sources.setdefault(uid, owner)
+        self.sources = tuple(sources.items())
+        returning = after.selected
+        self.departed = tuple(uid for uid, owner in self.sources
+                              if not owner or not returning or owner != returning.uid
+                              or uid in leaving)
+        self.framed = self.framed or caption_visible(before)
 
     def remember(self, before, order, result, action=None):
         after = result.scene
@@ -47,13 +66,13 @@ class Memory:
             self.target = ()
         if before.window != after.window:
             self.departed = ()
+            self.sources = ()
             self.framed = None
         elif (action and action.op in ('tab', 'new') and result.changed
               and before.window.browser):
             # A tab strip can change before the browser updates the active
             # accessibility tree. Keep identities only, never document text.
-            self.departed = before.document_ids
-            self.framed = caption_visible(before)
+            self.leave(before, after)
         if result.verified and action and action.item and action.op in ('choose', 'pick', 'toggle', 'reveal', 'inspect'):
             item = after.by_id(action.item.uid)
             if item and item.name == action.item.name:

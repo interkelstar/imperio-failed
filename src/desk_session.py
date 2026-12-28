@@ -590,13 +590,14 @@ class Session:
         doc = scene.documents[0].uid if scene.documents else None
         if self.memory.window:
             previous = self.memory.page
-            if previous and selected and selected.uid == previous[0] and not previous[1]:
-                # The last selection verified only a tab. A redirect and
-                # a late load are indistinguishable between gestures. Keep
-                # the departing-document exclusion but no prior authority.
-                self.memory = Memory(departed=self.memory.departed, framed=self.memory.framed)
-            elif (not previous or not selected or selected.uid != previous[0]
-                    or doc != previous[1]):
+            if (previous and selected and selected.uid == previous[0]
+                    and (not previous[1] or doc != previous[1] or not self.memory.document(scene))):
+                # The browser can publish a previously hidden tree after
+                # an apparently successful arrival. Forget instructions,
+                # never the exclusion attached to this same selected tab.
+                self.memory = Memory(departed=self.memory.departed, framed=self.memory.framed,
+                                     sources=self.memory.sources)
+            elif not previous or not selected or selected.uid != previous[0]:
                 # Another tab or a new document in the same HWND is a new
                 # task. Do not apply a relative continuation to it.
                 self.memory = Memory()

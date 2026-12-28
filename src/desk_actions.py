@@ -495,7 +495,7 @@ def recheck_provider(access, win, item, original, valid):
     access.revalidate(item, fresh)
 
 
-def recheck_scroll(access, now, action, item, original, valid, brief):
+def recheck_scroll(access, now, action, item, original, valid, brief, selected):
     """A retained Scroll or ScrollItem pattern can outlive its active page."""
     win = now.window
     guard(valid, win)
@@ -513,6 +513,8 @@ def recheck_scroll(access, now, action, item, original, valid, brief):
         if evidence_set(now) != evidence_set(latest):
             raise Changed()
         access.require_document(latest, item)
+    if win.browser and now.selected:
+        check_selection(access, latest, win, now.selected, selected)
     recheck_provider(access, win, item, original, valid)
 
 
@@ -566,6 +568,11 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         check_departure(before, now)
     else:
         same_content(before, now, dispatch=True)
+    selected = None
+    if win.browser and op in (*SCROLLS, 'inspect', 'reveal') and now.selected:
+        selected = access.refs.get(now.selected.uid)
+        if selected is None:
+            raise Changed()
     if action.item:
         item = now.by_id(action.item.uid)
         if not item or not item.enabled:
@@ -711,7 +718,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op == 'tab':
             recheck_strip(access, now, item, original, valid)
         elif op in (*SCROLLS, 'inspect', 'reveal'):
-            recheck_scroll(access, now, action, item, original, valid, brief)
+            recheck_scroll(access, now, action, item, original, valid, brief, selected)
         elif action.review:
             recheck_control(access, now, action, item, original, valid)
     guard(valid, win)
@@ -740,6 +747,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 # The next operation must bind to a consistent document.
                 # Never resend the scroll to obtain a missing observation.
                 after = painted_document(access, now, active, observed)
+                if now.selected:
+                    check_selection(access, after, win, now.selected, selected)
             if op in ('reveal', 'inspect'):
                 access.require_document(after, after.by_id(item.uid))
             # Controls without a structured result must never authorize the next step.
