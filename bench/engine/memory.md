@@ -217,3 +217,31 @@ Each name below is relative to `.local/engine-lab` and contains
 | memory-compact-q8-t5c1_hu3 | `8d77cc89810bbb61f87962d3e78945b96649683b0dbc20a0b5cc0d731f75e8cb` |
 | memory-q8-am4m8siz | `6ddd3a48d8ec35067c93e48ccc62673b9bb6fddacfe56065bbbd15b02b566dad` |
 | memory-table-4a_7dm_4 | `431fe9f4fe1ed84d69a208f9eef9d8e976c14601f011ce61623368dc01f5f542` |
+
+### Subsequent compact edge attempt
+
+The separate run `memory-compact-c7xbqu_4/report.json` (SHA-256
+`e5b9ac453094109bc2d9638ed5a43fd7521ae53f13c8896012e5133916e8c932`)
+used one OpenBLAS thread in the harness. All 50 responses matched.
+The host then started the edge phase at approximately 32,905 ms.
+At 36,661 ms the watchdog observed 2,036 MiB free commit and stopped
+the worker. It started with 9,025 MiB free commit and a 6,977 MiB
+Job cap. Peak pagefile use was 6,763 MiB. The 288 endpoint polls
+detected no unexpected sockets. The incomplete edge phase provides
+no proof that both long prompts stayed cached.
+
+The separate [runtime-only edge check](memory_edge.py) uses the
+revised engine's own compact parameters. It rejects a different
+allocation before launching the worker. The original comparison
+driver targets the earlier 20,480-token baseline. Keep its threshold
+and test inputs unchanged. This narrower probe retains the same
+Job, mutex, memory guard, network polling, model and executable
+hashes, public prefix accounting checks and two-window edge function.
+It imports only the public intent constants with an inert placeholder
+for Order. It excludes the 50-call workload, desktop dependencies and
+NumPy. Four individual response counters are logged so a partial
+failure still reports how far the probe got. Run with exclusive access.
+
+```powershell
+& .local/py/python.exe -I -B -X utf8 bench/engine/memory_edge.py --live
+```
