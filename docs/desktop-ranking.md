@@ -1,5 +1,43 @@
 # Grounding an evolving instruction
 
+## Competing destinations
+
+[Method bf60d7f](../bench/relations/competition.py) preceded disclosure
+of [48 requests](../bench/relations/competition_cases.py) in 5bb9048.
+The SHA-256 of that file was
+d12051b510cc9801a4145f6bb4d3d5c4f10ca1972b020c3559d5ade122c291ef.
+This study tests only the first target of a given plan on invented
+tab strips, with all candidates present at inference. The initial
+catalog used the pre-change desktop resolver. A separate judgment
+reversed the order, used the speech first, kept the active index
+and omitted the suggested target. Either disagreement or a missing
+choice withheld the move. There were no tab switches in this study.
+
+| Selection check | Explicit / 12 | Indirect / 12 | Repair / 12 | Ambiguous / 6 | Missing / 6 | Wrong nonempty / 48 |
+|---|---:|---:|---:|---:|---:|---:|
+| Before | 11 | 10 | 11 | 5 | 3 | 7 |
+| On competing attributes | 11 | 10 | 11 | 6 | 3 | 5 |
+| On all nonempty choices | 11 | 10 | 11 | 6 | 5 | 1 |
+
+Median time 713 ms for a nonempty first choice, 785 ms for the
+second opinion. The selective rule needed 8 added checks, the
+unconditional one 39. In the [cost replay](../bench/relations/competition_cost.py)
+with the same inputs, dual CPU scores with existing title thresholds
+could not waive a single one of the 39. Exact title inclusion saved
+one call. The control and reorder results come from
+.local/independent/competition.txt.
+
+Commit f3d2f54 uses the selective check. A competing attribute in
+the spoken request can only block speculative selection and require
+the second opinion for a single first named visit. It never picks
+an operand by string or changes the existing open set. Missing or
+unshared attributes remain a substantial weakness. The broader
+check would have withheld four more incorrect choices in this set
+at the cost of nearly doubling typical selection latency. On the
+disclosed case 5 text the planner chose the wrong competitor on
+all three catalog variants and the reordered resolver vetoed it
+every time. A refusal still fails this request.
+
 ## What remains after a tab visit?
 
 The [second study](../bench/postconditions/residual.py) in 5709e40
