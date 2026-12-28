@@ -298,7 +298,7 @@ class Access:
             self.api.CreateNotCondition(self.password),
             self.api.CreateNotCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId)))
 
-    def snapshot(self, window):
+    def snapshot(self, window, *, navigation=False):
         if not window.valid():
             raise Changed()
         self.refs.clear()
@@ -311,10 +311,24 @@ class Access:
         if not window.valid():
             raise Changed()
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
-        items, duplicate = [], set()
+        items, duplicate, seen = [], set(), set()
         length = rows.Length
         for n in range(min(length, 1800)):
             el = rows.GetElement(n)
+            # A pre-dispatch navigation check needs the whole tab strip,
+            # every document and every potential scroll container. Avoid
+            # materializing unrelated text and control patterns in Python.
+            # Still examine every identity, including skipped or empty rows.
+            if navigation:
+                if el.CachedIsPassword:
+                    raise Refused('Защищённое окно')
+                uid = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                if uid in seen:
+                    duplicate.add(uid)
+                seen.add(uid)
+                if (el.CachedControlType not in (U.UIA_DocumentControlTypeId, U.UIA_TabItemControlTypeId)
+                        and not el.GetCachedPropertyValue(PROPS['ScrollVerticallyScrollable'])):
+                    continue
             item = cached_item(el)
             if item is None:
                 continue

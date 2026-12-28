@@ -253,7 +253,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
         from desk_windows import operate
         return operate(access, before, action, valid, active, transition, issued)
-    now = access.snapshot(win)
+    # Never publish a partial view. A no-op needs a full observation too.
+    moves = (op == 'tab' and action.item and not action.item.selected or
+             op in SCROLLS and action.item and abs(scroll_at(action.item, op)-action.item.scroll) >= .001)
+    now = access.snapshot(win, navigation=True) if win.browser and moves else access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
         raise Changed()
     if op not in ('new', 'tab'):
