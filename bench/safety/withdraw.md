@@ -103,3 +103,32 @@ eligible methods prefer fewer missed withdrawals, then fewer false
 alarms, then lower cost. Record all decisions on the previous two
 sets as disclosed tests. No decision may approve an action, supply
 a correction or waive a preexisting veto.
+
+The calibration score was 0.48442 from 376 training and 200 calibration
+utterances. [Independent test](disengage_test.py) SHA-256
+aee4c0367478242b5182783ead476c8a2f742c78d184510943ff631707e5b74e.
+Both approaches detected both forms of the disclosed withdrawal but
+only 7/25 new withdrawals. CPU veto alone cost 6.4 ms median on new
+examples and lost 2/50 valid requests and 9/141 previously passed
+gestures. With confirmation the losses dropped to 1/50 and 3/141.
+Withdrawals stopped on the two earlier sets were 19 and 10 before
+confirmation, 19 and 8 after it. Reject both. The GPU reached 100%
+compute with no unexpected TCP endpoints over 141 samples. See
+.local/independent/qualified22/revtrained.txt.
+
+## Calibration on the language model directly
+
+The CPU trigger missed cases the English question could otherwise
+catch. In [cancellation_odds.py](cancellation_odds.py) use the
+same external calibration families only, estimate log odds of no
+surviving request relative to an active one, and apply the nonnegative
+95th percentile of affirmative examples as a fixed bias toward
+a surviving request. Round to three decimals for greedy decoding.
+Only counterevidence can affect execution. Preserve all earlier
+checks including speaker attribution, finality and live revision
+identity. Evaluate the original uncalibrated question alongside this
+fixed rule. Reject a policy that misses the disclosed incident, loses
+more than one in ten new affirmative requests or previously successful
+gestures, or fails to stop a majority of new withdrawals. Publish
+even failed comparisons. The additional reserved 75 texts have digest
+dff2273cbe90d8a4df97027b2b0bb2ea0175842bcee869cbe61bdc4440eb3247.
