@@ -267,9 +267,24 @@ def qt_list_choice(access, before, item, selection, valid, attempting):
     return send
 
 
+def passages(scene):
+    """Keep the same ordered evidence set for retrieval and validation."""
+    if scene.private or scene.incomplete or scene.window.browser and not scene.documents:
+        raise Refused('Содержимое недоступно')
+    return tuple(i for i in scene.body if i.name and i.role not in (
+        'Edit', 'Document', 'TabItem', 'Window', 'TitleBar', 'Pane', 'ToolBar')
+        and (i.visible or 'ScrollItem' in i.ops))
+
+
+def evidence_set(scene):
+    # A reveal can move the viewport without changing which facts are
+    # offered. Never accept a newly inserted or reworded alternative.
+    return tuple((i.uid, i.role, i.name, i.complete_name) for i in passages(scene))
+
+
 def require_evidence(scene, item):
     if (not item.name or not item.complete_name or item not in scene.body
-            or item.role in ('Edit', 'Document') or scene.private):
+            or item.role in ('Edit', 'Document') or scene.private or scene.incomplete):
         raise Refused('Не могу проверить текст целиком')
     if not item.uid or sum(row.uid == item.uid for row in scene.items) != 1:
         raise Changed()
@@ -372,6 +387,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             return (row.scroll-item.scroll)*(target-item.scroll) > 0
     elif op in ('inspect', 'reveal'):
         require_evidence(now, item)
+        candidates = evidence_set(now)
+        if candidates != evidence_set(before):
+            raise Changed()
         if item.visible:
             access.require_document(now, item)
             guard(valid, win)
@@ -382,6 +400,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             if not row or not row.visible:
                 return False
             require_evidence(s, row)
+            if evidence_set(s) != candidates:
+                raise Changed()
             return row.name == item.name and row.role == item.role
     elif op == 'check':
         if item.visible and item.toggle in (0, 1) and str(item.toggle) == action.value:
@@ -461,8 +481,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 # The next operation must bind to a consistent document.
                 # Never resend the scroll to obtain a missing observation.
                 after = painted_document(access, now, active, observed)
-                if op in ('reveal', 'inspect'):
-                    access.require_document(after, after.by_id(item.uid))
+            if op in ('reveal', 'inspect'):
+                access.require_document(after, after.by_id(item.uid))
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)

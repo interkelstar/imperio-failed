@@ -9,7 +9,7 @@ import comtypes
 
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
-from desk_actions import TabAnnotationChanged, annotation_changed
+from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence)
@@ -657,7 +657,7 @@ class Session:
         self.anchor = None
         self.answer = None
         if action.op in ('inspect', 'reveal') and result.detail:
-            self.answer = (scene.surface, action.item.uid, action.item.role)
+            self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene))
         if scene.window.browser and scene.selected:
             doc = scene.documents[0].uid if scene.documents else None
             # A selected tab can briefly expose the departing page.
@@ -668,7 +668,7 @@ class Session:
     def _verify_answer(self, bound):
         # A hold can keep a previously verified result pending for seconds.
         # Re-read it on the owning apartment before handing it to the UI.
-        surface, uid, role = self.answer
+        surface, uid, role, candidates = self.answer
         def current():
             return (not self.done.is_set() and self.speech == bound
                     and self.epoch == bound.epoch and self.flushed.is_set())
@@ -678,7 +678,7 @@ class Session:
             self._scope(scene)
             item = scene.by_id(uid)
             if (scene.surface != surface or not item or not item.visible
-                    or item.role != role or item.name != self.detail):
+                    or item.role != role or item.name != self.detail or evidence_set(scene) != candidates):
                 raise Changed()
             require_evidence(scene, item)
             access.require_document(scene, item)

@@ -1,0 +1,94 @@
+"""Retain the complete choice of evidence through painting and deferred delivery."""
+from dataclasses import replace
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).parent))
+from document import scene, change
+from desk_access import Changed, Refused, Window
+from desk_actions import Action, Order, Result, execute, require_evidence
+from desk_ground import Memory, ground
+from desk_session import Session
+
+
+def additional(s):
+    extra = replace(s.items[4], uid=(19,), name='Another value applies on holidays')
+    return replace(s, items=s.items+(extra,))
+
+
+class Answers(unittest.TestCase):
+    def setUp(self):
+        self.base = change(scene(),4,ops=frozenset({'ScrollItem'}))
+        self.base = change(additional(self.base),5,name='Consult a timetable')
+        self.answer = self.base.items[4]
+        self.changed = change(self.base,5,name='A correction to the original value')
+        self.native = replace(self.base,window=replace(self.base.window,app='fixture.exe'))
+
+    def test_incomplete_is_never_an_answer(self):
+        for start in self.base, self.native:
+            with self.assertRaises(Refused):
+                require_evidence(replace(start,incomplete=True), self.answer)
+
+    def test_no_answer_from_an_incomplete_catalog(self):
+        engine = Mock()
+        with self.assertRaises(Refused):
+            ground(engine,None,lambda:True,'Some fact',Order('find'),
+                   replace(self.native,incomplete=True),Memory())
+        engine.ask.assert_not_called()
+
+    def test_control_labels_also_require_support(self):
+        engine = Mock()
+        engine.ask.return_value = 'no'
+        for role in 'Hyperlink','Button','ListItem','Text':
+            row = replace(self.answer,role=role,name='Opening hours')
+            with patch('desk_ground.resolve', return_value=row):
+                with self.assertRaises(Refused):
+                    ground(engine,None,lambda:True,'What time does it open?',Order('find'),
+                           replace(self.native,items=(row,)),Memory())
+        self.assertEqual(engine.ask.call_count,4)
+
+    def test_post_scroll_rechecks_the_rest_of_the_page(self):
+        start = change(self.base,4,visible=False)
+        for last in additional(self.base), self.changed, replace(self.base,items=self.base.items[:-1]):
+            access = Mock()
+            access.snapshot.side_effect = [start,self.base,last]
+            with patch.object(Window,'valid',return_value=True), self.assertRaises(Changed):
+                execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
+            access.pattern.return_value.ScrollIntoView.assert_called_once()
+
+    def test_native_reveal_rechecks_ancestry(self):
+        start = change(self.native,4,visible=False)
+        access = Mock()
+        access.snapshot.side_effect = [start,self.native]
+        with patch.object(Window,'valid',return_value=True):
+            result = execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
+        self.assertEqual(result.detail,self.answer.name)
+        self.assertEqual(access.require_document.call_count,2)
+        access.require_document.assert_called_with(self.native,self.answer)
+
+    def test_release_preserves_the_evidence_set(self):
+        for start in self.base, self.native:
+            s = Session(start.window, None, None)
+            s.scene = start
+            s._publish('When?',True,0)
+            s.release()
+            s.flushed.set()
+            s.detail = self.answer.name
+            s._remember(start,Order('read'),Result(start,s.detail),Action('inspect',self.answer))
+            access = Mock()
+            def submit(check, valid):
+                return check(access)
+            with patch.object(s,'_submit',side_effect=submit), patch.object(Window,'valid',return_value=True):
+                access.snapshot.return_value = start
+                s._verify_answer(s.speech)
+                for other in (change(start,5,name='Different fact'), additional(start),
+                              replace(start,items=start.items[:-1]),change(start,5,role='Button')):
+                    access.snapshot.return_value = other
+                    with self.assertRaises(Changed):
+                        s._verify_answer(s.speech)
+
+
+if __name__ == '__main__':
+    unittest.main()
