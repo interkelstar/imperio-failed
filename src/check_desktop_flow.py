@@ -7,7 +7,6 @@ from unittest.mock import patch
 import sys
 import json
 
-from next_clips import phrase, voiced_end
 from check_desktop_browser import Browser
 from next_giga import Worker
 from desk_resident import screen_models
@@ -18,6 +17,7 @@ import desk_session
 
 
 def sound(text, pause=0, rate=1.):
+    from next_clips import phrase, voiced_end
     def generate(words):
         data = phrase(words)
         end = voiced_end(data)
@@ -71,7 +71,9 @@ def trial(b, worker, intelligence, pcm, memory=None, stop=None):
             s.feed(pcm[i:i+1280])
             sleep(max(0., baseline+(i+1280)/32000-monotonic()))
         s.release()
-        report('end', voiced_end(pcm))
+        active = (i+10 for i in range(0, len(pcm)//32, 10)
+                  if audioop.rms(pcm[i*32:(i+10)*32], 2) > 100)
+        report('end', max(active, default=0))
         if not s.done.wait(timeout=31):
             raise TimeoutError
     finally:

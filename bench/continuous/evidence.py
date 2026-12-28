@@ -2,7 +2,40 @@
 from contextlib import ExitStack
 from time import sleep
 import sys
-import json
+import argparse
+import importlib.util
+from pathlib import Path
+import subprocess
+
+QUESTION = 'На вкладке про оранжерею найди какая там температура по ночам'
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def harness(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT/'src'/(name+'.py'))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--app', type=Path, default=ROOT)
+    args = parser.parse_args()
+    root = args.app.resolve(strict=True)
+    python = root/'.local/py/python.exe'
+    if Path(sys.executable).resolve() != python:
+        from check_desktop_flow import sound
+        raise SystemExit(subprocess.run(
+            [python, '-I', '-B', '-X', 'utf8', '-X', 'faulthandler', __file__, *sys.argv[1:]],
+            input=sound(QUESTION),
+            timeout=180).returncode)
+    if not sys.flags.isolated or not sys.dont_write_bytecode:
+        raise RuntimeError('Use the private interpreter with -I -B')
+    import desk_session
+    assert Path(desk_session.__file__).resolve() == root/'src/desk_session.py'
+    harness('check_desktop_browser')
+    harness('check_desktop_flow')
 
 from check_desktop_browser import Browser
 from check_desktop_flow import sound, trial
@@ -11,7 +44,6 @@ from next_uia import View, U
 
 TITLE = ('Главная', 'Правила посещения', 'Зимняя оранжерея', 'Обновление экспозиции')
 FACT = 'Минимальная температура ночью составляет семнадцать градусов.'
-QUESTION = 'На вкладке про оранжерею найди какая там температура по ночам'
 
 
 def visible(b):
@@ -26,8 +58,14 @@ def visible(b):
 
 
 def main():
-    clip = sound(QUESTION)
+    clip = sound(QUESTION) if root == ROOT else sys.stdin.buffer.read()
+    assert 32000 < len(clip) < 30*32000
+    import win32api
+    import win32event
     with ExitStack() as stack:
+        lock = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
+        stack.callback(lock.Close)
+        assert win32api.GetLastError() != 183
         worker = Worker(desktop=True)
         stack.callback(worker.close)
         e = stack.enter_context(Engine())
@@ -53,6 +91,7 @@ def main():
                 ok = (expected and reached and seen and s.message==FACT and s.outcome=='done'
                       or not expected and not seen and s.outcome=='error' and s.message!=FACT)
                 print('fact',expected,'result',ok,'reached',reached,'visible',seen,flush=True)
+                assert ok
             e.forget()
 
 
