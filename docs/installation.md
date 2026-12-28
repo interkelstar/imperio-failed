@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.11. Its local medium is
-`.local/delivery/release-dfoqkyp4/setup/Imperio.msi`. Independent
+The installed build is 0.2.12. Its local medium is
+`.local/delivery/release-htcwrq7r/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -291,6 +291,30 @@ workspaces. The separately verified single-file cleanup described above
 kept old MSI media intact. Earlier setup directories occupied
 83,949,759,935 bytes on this machine at the time of this build.
 That is development storage outside the installed product.
+
+## Upgrade to 0.2.12
+
+Source 920f0f9. The build in `.local/delivery/release-htcwrq7r` has
+ProductCode `{C6638C43-5EEA-49FD-8B5A-84255BA76432}`.
+The 6,995,883,469-byte setup directory includes the checksums, MSI
+and six external cabinets. The MSI SHA-256 is
+`B6EA5C9E6547C43B42D4D807785217696F826566E63B67A99CFE20540541C5A7`.
+All seven media hashes matched. All 25 Python sources matched the
+commit after normalizing line endings. There were 9,424 staged files
+with 6,992,422,273 bytes and 9,427 package entries. The builder checked
+the extracted cabinets and model assembly and removal. Staging took
+25.2 s, generation 196.2 s, verification 106.8 s, total 328.9 s.
+
+The old installation passed a fresh content audit. Windows Installer
+upgraded the registered product between 11:18:19 and 11:20:39 local
+on 28 December, exit 0. The installed audit matched the registration,
+shortcut, icon, shard receipt and all 9,426 files with 6,992,427,763
+bytes. A second check returned 1605 for the previous product and 0
+with version 0.2.12 for the new one. The Start application entry was
+present and the preferences digest was unchanged. The inventory
+SHA-256 is `A168DCE49F3E3F8E3220C5CDCBD602FC9DD6AF6A409CF403FC62DB22C9B44259`.
+The earlier complete removal and clean installation are separate
+tests. This installation was an upgrade.
 
 ## Build evidence and limits
 
