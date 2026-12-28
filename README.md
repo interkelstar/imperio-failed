@@ -1,5 +1,15 @@
 # Imperio
 
+## Windows desktop
+
+The current application uses a private, per-user MSI. Keep the adjacent cabinet files with **Imperio.msi**. After installation, open **Imperio** in Start. The app runs in the Windows notification area. Click the orange waveform to choose input, gesture, overlay, acceleration and sign-in preferences. Russian is the default. Hold **F8** while speaking, or tap twice to start and stop. **Esc** cancels pending work. Existing key assignments still apply and completed actions remain in place.
+
+The desktop application works with the active Windows interface. It does not need a developer browser, an IDE or a separate model service. Model loading can take time. After startup, only an activation starts audio and foreground observation. Verify the proposed control before permitting a change. Do not rely on speech for sensitive actions. See [delivery status and limitations](docs/delivery.md) before use. This candidate is undergoing acceptance.
+
+[Installation](docs/installation.md) · [Interface](docs/interface.md) · [Local inference](docs/desktop-engine.md) · [Independent results](docs/desktop-acceptance.md)
+
+## Preserved Next trial
+
 On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It loads GigaAM, multilingual MiniLM, multilingual E5 and local Qwen, then opens two Russian guides in temporary Chrome. Wait for the ready capsule, hold F8 and ask for a topic in your own words. Try linking two navigation requests in one sentence. A matching tab, a section and a passage are separate results. Esc cancels pending work. Close the trial window to quit before starting Alpha. The [trial log](docs/next-results.md) covers observed delays and limitations. On a previously configured Next checkout, run `./Prepare-Relevance.ps1` once if the E5 files are missing.
 
 ## Preserved 0.1 Alpha
@@ -12,7 +22,7 @@ Start with the [18-minute hands-on check](docs/hands-on.md) and [Alpha screensho
 
 [Architecture](docs/architecture.md) · [Live evidence](docs/journeys.md) · [AMD experiments](docs/rai.md) · [Benchmarks](docs/benchmarks.md)
 
-## Setup and removal
+## Alpha development setup and removal
 
 This checkout already has local dependencies. On a clean x64 Windows checkout run `.\Setup.ps1 -Tests` and then `.\Setup-Agent.ps1 -Lab` in PowerShell. The latter downloads large research models. Omit -Lab to skip CPU visual grounding and AMD/Sico experiments. The agent expects the existing Lemonade FastFlowLM NPU installation and qwen3.5:4b weights at the paths used in src/local_ai.py. Check the model with FLM list before going offline. A different hardware installation needs a compatible engine. Combined clean installation has not been validated on another host.
 

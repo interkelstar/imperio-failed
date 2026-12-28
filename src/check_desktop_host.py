@@ -12,7 +12,7 @@ import tempfile
 from time import monotonic as clock, sleep
 
 
-def subject(folder, expected):
+def subject(folder, expected, long):
     from imperio_desktop import Host, QApplication, MUTEX, win32api, win32event
     from desk_preferences import Choices
     from desk_keys import F8, ESC, user
@@ -22,6 +22,7 @@ def subject(folder, expected):
     from unittest.mock import patch
     from threading import Event
     import sounddevice
+    import win32gui
 
     assert Path(desk_session.__file__).resolve().is_relative_to(expected)
     app = QApplication([])
@@ -43,6 +44,13 @@ def subject(folder, expected):
             self.inputs = []
         def __call__(self, session):
             data = self.inputs.pop(0)
+            if isinstance(data, str):
+                if data == 'overflow':
+                    for _ in range(31):
+                        session.feed(bytes(1280))
+                else:
+                    session.frames.fail(data)
+                return
             start = clock()
             for i in range(0, len(data), 1280):
                 if session.released.is_set():
@@ -60,6 +68,10 @@ def subject(folder, expected):
     def append(label, data):
         with path.open('a', encoding='utf8') as file:
             file.write(json.dumps([label, data], ensure_ascii=False)+'\n')
+    def caption():
+        if not target.valid():
+            raise RuntimeError('Test context lost')
+        return win32gui.GetWindowText(target.hwnd)
     def spin(until, timeout=20):
         end = clock()+timeout
         while not until():
@@ -98,7 +110,8 @@ def subject(folder, expected):
                 wait(duration+.04)
                 panel.key(F8, False)
                 spin(lambda: not host.session and not host.draining, 34)
-                append('turn', [index, s.outcome, s.message, round(max(peaks, default=0)), events])
+                wait(.32)
+                append('turn', [index, s.outcome, s.message, round(max(peaks, default=0)), events, caption()])
                 assert not s.audio_fault and not any(e[0] == 'fault' for e in events)
             s, _ = activate(0)
             spin(lambda: s.busy)
@@ -115,6 +128,50 @@ def subject(folder, expected):
             assert host.pool.engine is None and not mic.called
             complete(2)
             assert panel.state == 'ready'
+            if long:
+                # Direct comparisons with the independent window caption, no
+                # access to the agent's scene or model for success criteria.
+                import re
+                def check_scroll(bottom):
+                    pos, end = map(int, re.search(r'· (\d+)/(\d+)', caption()).groups())
+                    return pos == (end if bottom else 0)
+                for code in ('device', 'overflow', 'device_overflow'):
+                    before = caption()
+                    device.inputs.append(code)
+                    panel.key(F8, True)
+                    broken = host.session
+                    assert broken
+                    spin(lambda: broken.done.is_set() and not host.session)
+                    panel.key(F8, False)
+                    append('fault', [code, broken.audio_fault, before == caption()])
+                    assert before == caption() and broken.audio_fault == code
+                    complete(1)
+                    assert check_scroll(True)
+                    complete(3)
+                    assert check_scroll(False)
+                for _ in range(3):
+                    old, _ = activate(0)
+                    spin(lambda: old.busy)
+                    panel.key(F8, False)
+                    complete(1)
+                    assert old.done.is_set() and caption().startswith('Wind shelter') and check_scroll(True)
+                    complete(3)
+                    assert check_scroll(False)
+                # Stop the recognition child and the language worker on
+                # separate turns, then use the same UI callbacks as the tray.
+                host.pool.worker.interrupt()
+                spin(lambda: not panel.enabled and panel.state == 'error')
+                panel.toggle_models()
+                spin(lambda: panel.enabled and panel.state == 'ready', 60)
+                complete(1)
+                assert check_scroll(True)
+                host.pool.engine.proc.terminate()
+                spin(lambda: panel.state == 'error')
+                panel.toggle_models()
+                spin(lambda: panel.state == 'ready', 60)
+                complete(3)
+                assert check_scroll(False)
+                append('recovery', True)
             children.extend(psutil.Process().children(recursive=True))
             s, _ = activate(0)
             spin(lambda: s.busy)
@@ -126,12 +183,12 @@ def subject(folder, expected):
         assert all(not p.is_running() for p in children) and not mic.called
 
 
-def run(root, gui=False):
+def run(root, gui=False, long=False):
     from check_desktop_browser import Browser
     from check_desktop_flow import sound
     from time import monotonic
     clips = [sound(t) for t in ('переключись на соседнюю вкладку справа', 'прокрути до самого низа',
-                                'вернись обратно')]
+                                'вернись обратно', 'вернись в начало страницы')]
     with tempfile.TemporaryDirectory(prefix='ImperioHost-') as name, Browser() as browser:
         folder = Path(name)
         (folder/'owner').write_text(str(browser.pid))
@@ -139,7 +196,7 @@ def run(root, gui=False):
             (folder/f'{index}.raw').write_bytes(blob)
         exe = root/('bin/Imperio.exe' if gui else '.local/py/python.exe')
         p = subprocess.Popen([str(exe), '-I', '-B', '-X', 'utf8', str(Path(__file__).resolve()),
-                              '--subject', name, str(root)], cwd=folder)
+                              '--subject', name, str(root), *(['--long'] if long else [])], cwd=folder)
         start = monotonic()
         last = ''
         while p.poll() is None:
@@ -147,7 +204,7 @@ def run(root, gui=False):
             if v != last:
                 print(round(1000*(monotonic()-start)), v, flush=True)
                 last = v
-            if monotonic()-start > 150:
+            if monotonic()-start > (380 if long else 150):
                 p.terminate()
                 raise TimeoutError
             sleep(.01)
@@ -158,7 +215,7 @@ def run(root, gui=False):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--subject']:
-        subject(Path(sys.argv[2]), Path(sys.argv[3]))
+        subject(Path(sys.argv[2]), Path(sys.argv[3]), '--long' in sys.argv)
     else:
         root = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]
-        run(root, (root/'bin/Imperio.exe').is_file())
+        run(root, (root/'bin/Imperio.exe').is_file(), '--long' in sys.argv)

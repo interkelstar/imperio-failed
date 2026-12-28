@@ -1,5 +1,7 @@
 # Imperio Next · local semantic navigation
 
+This is the historical disposable-browser trial. The [desktop delivery](delivery.md) has a different application, engine, user interface and installer.
+
 ## Owner trial
 
 1. Exit any running Imperio using its tray menu. Open **Try-Next.cmd** on the configured Windows laptop. Wait for the orange ready capsule and the temporary Chrome window containing two Russian guides. Leave Chrome in front. Keep this window separate from personal work.

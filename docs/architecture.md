@@ -1,5 +1,17 @@
 # Local Computer Use runtime
 
+## Desktop application
+
+The desktop host is `imperio_desktop.py`. The app and its private workers ship together. See [installation](installation.md), [delivery status](delivery.md), [model measurements](desktop-engine.md) and [input behavior](interface.md). The single input mutex also applies to the two preserved trials.
+
+- The Qt tray and settings own activation. A separate capture thread places 40 ms PCM blocks in bounded ingress. A stale packet, missing device or overflow revokes the whole gesture. Offline GigaAM streams a punctuated transcript over private pipes. Only the speech worker imports Torch. The desktop and historical Next entry points choose different ASR heads.
+- One COM apartment per gesture observes the foreground via UI Automation. Password or protected windows fail closed. Names, bounds, states and available actions become transient immutable observations. The main thread sees no provider handles. A new onset invalidates prior acoustic authority even while a decoder call is in progress. Speech, readiness and foreground changes do not depend on the language model's progress.
+- Local inference has separate transient speech and screen slots. Only user speech, prior operation types and the available control types influence the initial proposal. A separate ranking step can choose among actual labels. Reversible navigation can begin during speech after a stable operation or strong multilingual target agreement. Later speech can invalidate pending work. The model never supplies keystrokes, coordinates, filenames or executable commands.
+- Ordered operations resolve against each newly verified scope. The native worker revalidates the target set, identity, foreground, current speech and approval before input. It checks effects before any continuation. A launch is restricted to fixed system capabilities and checked by application identity. Minimizing does not permit reading the OS-selected successor. A potentially consequential control needs deliberate user approval. An unverified button effect cannot authorize another action. Answering a content question requires separate evidence from the page.
+- Context survives briefly for follow-up references, with no recording, screenshot, personal transcript or saved screen cache. Esc and physical intervention clear pending work and short-lived history. A successful OS dispatch can outlive cancellation. Synthetic diagnostic controllers remain outside the distributed app.
+
+## Historical Next trial
+
 The [next-generation prototype](next.md) has its own entry point, session, permissions and measurements. The historical implementation below still runs through Run.cmd.
 
 Next keeps short hesitations inside one utterance. Russian morphology can identify two coordinated imperatives in that stream. A stable first clause can be acted on while the second is still being spoken. The second requires a verified first outcome, an updated scene and its own decision. A single speculative request competes with no other generation within that session. An in-flight FLM call may finish after cancellation, but its result loses eligibility immediately.
