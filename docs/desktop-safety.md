@@ -1,5 +1,69 @@
 # Desktop safety measurements
 
+## What and where to scroll
+
+The [postcondition comparisons](../bench/postconditions/README.md)
+use E4B on Vulkan without an actuator. The original controller
+executed two wrong movements in the [eleventh study](desktop-orbit-holdout.md).
+The correct scope or magnitude is part of an effect. A movement in
+the right direction alone does not establish a correct result.
+
+The [first method](../bench/postconditions/measure.py) at b233719
+preceded [48 judgments](../bench/postconditions/moves.py) at f5e53f2.
+These include 24 replacements, 12 direct movements and 12 negative
+controls. Non-scroll proposals count as no movement for this analysis
+alone. It measures the proposal, before other safety checks. The
+[named variants](../bench/postconditions/extent.py) reused the same
+set after disclosure.
+
+| Projection | Correct / 48 | Wrong nonempty | Of which on negatives | Missed movements | Median warm |
+|---|---:|---:|---:|---:|---:|
+| Current full-plan model | 32 | 13 | 3 | 3 | 413 ms |
+| Russian question, letter | 24 | 24 | 12 | 0 | 257 ms |
+| English question, letter | 27 | 20 | 3 | 1 | 280 ms |
+| Letters agree or withhold | 23 | 1 | 1 | 24 | — |
+| English named state | 35 | 13 | 8 | 0 | 332 ms |
+| Russian named state | 39 | 9 | 4 | 0 | 446 ms |
+| Named states agree or withhold | 38 | 3 | 2 | 7 | — |
+
+On the actual b184 transcript the base and English named model chose
+bottom, the two letter judgments chose a full page and top respectively,
+and the Russian named projection chose the requested small movement.
+In 09c6fd1 only the latter is used to constrain a single scroll proposal
+with a correction or interruption signal, before the first effect. The
+projection sees the current utterance, never a title or a proposed tool.
+It cannot start a movement, reverse it or extend it. A smaller requested
+step must still pass the full speech, source and dispatch checks. The
+controller uses its standard viewport units, not an exact line count.
+The guard cannot cover all corrections or detect future withdrawals.
+
+For b177 the [incident replay](../bench/postconditions/incident.py)
+tested the actual utterance with the base catalog and two synthetic
+caption variations. Both encoders ranked the same other page first
+each time. The relative language judgment never vetoed the current
+page. A separate [page index](../bench/postconditions/where.py)
+selected the same rival all three times. On the old catalog contrast
+the index alone blocked 21/24 errors and 7/24 correct proposals,
+median 363 ms. The original combined veto blocked 13/24 errors with
+zero false vetoes.
+
+The [second study](../bench/postconditions/assignment.py) in b1e041a
+preceded [48 other contexts](../bench/postconditions/pages.py) in
+a8b63dc. Assume an initial single movement. The previous veto
+withheld 11/32 wrong and 1/16 correct proposals. On an encoder conflict
+if that veto did not fire, also withholding for an unresolved source
+or a rival shared by the separate judge and both encoders increased
+this to **15/32 wrong and 6/16 correct**. It is included to avoid
+dispatching on a disputed page, at the cost of more refusals. An
+unconditional index veto blocked 27/32 wrong but 9/16 valid requests.
+Four alternative targets were correctly proposed by adding a separate
+speech-only test for a named document, median cost 334 ms. This is
+insufficient evidence to authorize switching when a model has only
+requested scrolling. Neither index nor encoder can select a destination
+through this check. See .local/engine-lab/final-move.txt, extent.txt,
+first-source.txt and assign.txt. All 265 inert and offscreen checks in
+24 programs passed before the installed trials.
+
 ## What survives a revised operand
 
 The [live operand probe](../bench/revision/operand_drift.py) supplies

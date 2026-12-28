@@ -1,5 +1,24 @@
 # First movement during installed synthetic speech
 
+## Causal verification through the native library
+
+The [direct inference test](../bench/batched/measurements.md) records
+two fixed workloads, three real synthetic ASR timelines and separate
+Windows GPU counters for the installed engine design and a development
+alternative using the pinned b13368 C ABI. An initial run combined
+two checks in one purportedly serial measurement. The corrected
+comparison and the optimization study used the same mode order.
+The native worker placed all 43 layers on Radeon. The fast check
+tests the greedy token against the grammar before falling back to
+full selection. In the optimized run 462 tokens passed this check and
+20 required the fallback. Without batching, direct inference provided
+15 first tools before expiry in 56 attempts, versus six in 57 with
+HTTP. Median replacement to that tool among successes was 207 vs
+354 ms, while cancellation took 37 vs 10 ms. With the full source
+checks none of the modes supplied a live pair for the scroll request.
+These are synthetic text timelines. No tool count establishes a
+visible change. See the [auditor](../bench/batched/audit.py).
+
 ## Can an encoder identify an evolving request before the next word?
 
 The [span study](../bench/spans/README.md) trained the last two of 22

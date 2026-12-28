@@ -1,5 +1,18 @@
 # Grounding an evolving instruction
 
+The [last-object comparison](../bench/relations/referent.py) in
+940bbde classified references without offering the model any labels.
+On the existing 32 checkbox follow-ups it identified 10/12 same-object
+references and incorrectly accepted one other utterance. On
+[36 fresh follow-ups](../bench/relations/referent_cases.py) in 5bec5fe
+it identified 11/12 references but incorrectly accepted three of the
+12 negative controls, including reported speech and a denial. No
+misattribution on the twelve descriptions of other objects. Median
+warm inference was 281 and 279 ms respectively. It classified q166
+as a reference and q186 as uncertain. The application does not
+silently fall back to the last changed element. Local logs in
+.local/engine-lab/referent.txt and referent-held.txt.
+
 ## What survives into a follow-up?
 
 The [motion comparison](../bench/relations/repeat.py) was frozen in
