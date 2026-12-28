@@ -62,7 +62,9 @@ profiling to count provider-attributed Node events for the embedding and
 decoder graphs. The third is a disposable worker terminated during its
 first pending request, targeting 50 ms after input binding begins. Count
 cancellation only if no token was reported. The final child measures
-restart and completes the score without profiling. Cancellation measures
+restart and completes the score without profiling. Rewind to zero
+between unprimed queries to avoid repeated KV cache allocation, as in
+the SDK's VLM benchmark. Cancellation measures
 the cost of discarding a worker, with a new model required for recovery.
 It does not demonstrate a reusable in-process context or Esc latency.
 

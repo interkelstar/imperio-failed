@@ -150,9 +150,14 @@ def worker(stage, kind):
                 gen.rewind_to(len(prefix))
         else:
             inputs = processor(prompt)
-            params = og.GeneratorParams(model)
-            params.set_search_options(max_length=4096, do_sample=False)
-            gen = og.Generator(model, params)
+            if index:
+                # The SDK's vlm_benchmark reuses the allocation to avoid
+                # pooling a full KV cache for each successive request.
+                gen.rewind_to(0)
+            else:
+                params = og.GeneratorParams(model)
+                params.set_search_options(max_length=4096, do_sample=False)
+                gen = og.Generator(model, params)
         stream = processor.create_stream()
         setup = ms(start)
         if stage == 'cancel':
@@ -190,7 +195,7 @@ def worker(stage, kind):
              decode_tps=round((n-1)/max(done-first, .0001), 2))
         del stream, prompt_ids, sequence
         if not reuse:
-            del gen, inputs, params
+            del inputs
 
 
 class Performance(ctypes.Structure):
