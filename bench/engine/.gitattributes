@@ -4,3 +4,4 @@ scope_cases.py text eol=lf
 proof_cases.py text eol=lf
 reading_cases.py text eol=lf
 other_incident.py text eol=lf
+external_cases.py text eol=lf
