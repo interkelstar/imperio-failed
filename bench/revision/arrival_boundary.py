@@ -44,13 +44,18 @@ class Arrival(unittest.TestCase):
             session._preview(session.draft,session.speech,[])
             send.assert_not_called()
 
-    def run_turn(self, answers, *, move='', visible=True, role='Text', private=False, change=False):
+    def run_turn(self, answers, *, move='', visible=True, role='Text', private=False, change=False,
+                 retitle=None):
         engine = Mock()
         origin = page(0)
         dest = page(1)
         item = Item((90,), role, 'An observation', (20, 200, 145, 300),
                     visible, True, frozenset({'ScrollItem'}))
         dest = replace(dest, items=(*dest.items, item), private=private)
+        if retitle is not None:
+            dest = replace(dest, items=tuple(
+                replace(row,name='Replacement') if row == dest.tabs[retitle] else row
+                for row in dest.items))
         session = Session(WIN, None, lambda: (engine, None))
         session.scene = origin
         session._publish('Go to the requested document and examine it', True, 0)
@@ -99,6 +104,14 @@ class Arrival(unittest.TestCase):
         self.assertEqual(self.run_turn(['Сдвинуть'], move='down'), (['tab','down'], 'done'))
         for answer in ('Остаться', 'Искать', 'Край', 'Перелистнуть'):
             self.assertEqual(self.run_turn([answer], move='down'), (['tab'], 'error'))
+
+    def test_sealed_plan_must_preserve_source_and_alternatives_on_arrival(self):
+        for retitle in (1,2):
+            with self.subTest(tab=retitle):
+                self.assertEqual(self.run_turn(['Сдвинуть'], move='down', retitle=retitle),
+                                 (['tab'],'error'))
+                self.assertEqual(self.run_turn(['information','Искать'], retitle=retitle),
+                                 (['tab'],'error'))
 
     def test_long_move_requires_exact_distance_and_direction(self):
         for move in ('top','pageup','bottom','pagedown'):

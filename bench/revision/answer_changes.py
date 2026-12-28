@@ -193,7 +193,7 @@ class Answers(unittest.TestCase):
         start = change(self.base,4,visible=False)
         for last in additional(self.base), self.changed, replace(self.base,items=self.base.items[:-1]):
             access = Mock()
-            access.snapshot.side_effect = [start,self.base,last]
+            access.snapshot.side_effect = [start,start,self.base,last]
             with patch.object(Window,'valid',return_value=True), self.assertRaises(Changed):
                 execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
             access.pattern.return_value.ScrollIntoView.assert_called_once()
@@ -201,12 +201,24 @@ class Answers(unittest.TestCase):
     def test_native_reveal_rechecks_ancestry(self):
         start = change(self.native,4,visible=False)
         access = Mock()
-        access.snapshot.side_effect = [start,self.native]
+        access.snapshot.side_effect = [start,start,self.native]
         with patch.object(Window,'valid',return_value=True):
             result = execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
         self.assertEqual(result.detail,self.answer.name)
-        self.assertEqual(access.require_document.call_count,2)
+        self.assertEqual(access.require_document.call_count,3)
         access.require_document.assert_called_with(self.native,self.answer)
+
+    def test_provider_cannot_reveal_after_a_competitor_appears(self):
+        start = change(self.base,4,visible=False)
+        for latest in (change(start,2,name='Replaced'), additional(start), change(start,5,name='Correction')):
+            access = Mock()
+            access.snapshot.side_effect = [start,latest]
+            step = Action('reveal',start.items[4],after_visit=True)
+            attempt = Mock()
+            with patch.object(Window,'valid',return_value=True), self.assertRaises(Changed):
+                execute(access,start,step,lambda:True,lambda:True,attempting=attempt)
+            attempt.assert_not_called()
+            access.pattern.return_value.ScrollIntoView.assert_not_called()
 
     def test_release_preserves_the_evidence_set(self):
         for start in self.base, self.native:

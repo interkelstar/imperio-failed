@@ -94,9 +94,9 @@ class PaintGuard(unittest.TestCase):
         def read(window):
             if self.access.snapshot.call_count == cancel_at:
                 self.alive = False
-            if self.access.snapshot.call_count == 1:
+            if self.access.snapshot.call_count <= 2:
                 return self.start
-            return frames[min(len(frames)-1,self.access.snapshot.call_count-2)]
+            return frames[min(len(frames)-1,self.access.snapshot.call_count-3)]
         self.access.snapshot.side_effect = read
         with patch.object(Window,'valid',return_value=True), patch('desk_actions.sleep'):
             return execute(self.access, self.start, Action('reveal',self.start.items[4]),
@@ -130,7 +130,7 @@ class PaintGuard(unittest.TestCase):
 
     def test_stop_during_paint(self):
         with self.assertRaises(InterruptedError):
-            self.send(self.delayed,self.settled,cancel_at=3)
+            self.send(self.delayed,self.settled,cancel_at=4)
 
 
 class ScrollGuard(unittest.TestCase):
@@ -146,7 +146,7 @@ class ScrollGuard(unittest.TestCase):
         self.scroll.CurrentVerticalScrollPercent = 0.
 
     def send(self, final):
-        self.access.snapshot.side_effect = [self.start, self.lag, self.lag, final]
+        self.access.snapshot.side_effect = [self.start, self.start, self.lag, self.lag, final]
         with patch.object(Window,'valid',return_value=True), patch('desk_actions.sleep'):
             return execute(self.access, self.start, Action('down',self.start.scrollable),
                            lambda:True,lambda:True)

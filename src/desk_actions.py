@@ -27,6 +27,7 @@ class Action:
     item: Item | None = None
     value: str = ''
     window: Window | None = None
+    after_visit: bool = False
 
     @property
     def review(self):
@@ -121,6 +122,7 @@ def relevant(scene, action):
         # animations, inactive tabs) cannot alter this read-only choice.
         selected = scene.selected
         return (scene.window, (selected.uid, selected.name) if selected else None,
+                scene.tabs if action.after_visit else (),
                 tuple((d.uid, d.name, d.box) for d in scene.documents),
                 tuple((i.uid, i.role, i.name, i.complete_name, i.visible, i.ops)
                       for i in scene.body if i.name), scene.incomplete)
@@ -382,13 +384,38 @@ def recheck_strip(access, now, item, original, valid):
     if (latest.private or latest.incomplete or latest.surface != now.surface
             or latest.tabs != now.tabs):
         raise Changed()
+    recheck_provider(access, win, item, original, valid)
+
+
+def recheck_provider(access, win, item, original, valid):
     # snapshot replaces the apartment's references. The pattern that will
-    # receive Select belongs to the old one, so prove provider identity first.
+    # receive input belongs to the old one, so prove provider identity first.
     fresh = access.refs.get(item.uid)
     if original is None or fresh is None or not access.api.CompareElements(original, fresh):
         raise Changed()
     guard(valid, win)
     access.revalidate(item, fresh)
+
+
+def recheck_scroll(access, now, action, item, original, valid, brief):
+    """A retained Scroll or ScrollItem pattern can outlive its active page."""
+    win = now.window
+    guard(valid, win)
+    latest = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
+    guard(valid, win)
+    same_content(now, latest)
+    if (latest.incomplete or latest.by_id(item.uid) != item
+            or relevant(latest, action) != relevant(now, action)):
+        raise Changed()
+    if action.op in SCROLLS:
+        if latest.scrollable != item or latest.surface != now.surface:
+            raise Changed()
+    else:
+        require_evidence(latest, item)
+        if evidence_set(now) != evidence_set(latest):
+            raise Changed()
+        access.require_document(latest, item)
+    recheck_provider(access, win, item, original, valid)
 
 
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
@@ -556,6 +583,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         access.revalidate(item, original)
         if op == 'tab':
             recheck_strip(access, now, item, original, valid)
+        elif op in (*SCROLLS, 'inspect', 'reveal'):
+            recheck_scroll(access, now, action, item, original, valid, brief)
     guard(valid, win)
     # Local keyboard and Qt helpers perform further checks before their
     # first native call. Only that call makes replay unsafe.

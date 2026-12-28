@@ -54,7 +54,7 @@ class Effects(unittest.TestCase):
                     scene = replace(SCENE, items=(item,))
                     access = Mock()
                     access.pattern.return_value.CurrentVerticalScrollPercent = item.scroll
-                    access.snapshot.side_effect = (scene, replace(scene, items=(replace(item,scroll=at(end)),)))
+                    access.snapshot.side_effect = (scene, scene, replace(scene, items=(replace(item,scroll=at(end)),)))
                     with patch.object(Window,'valid',return_value=True), \
                             patch('desk_actions.monotonic', side_effect=(0.,2.)):
                         try:
@@ -154,7 +154,7 @@ class Effects(unittest.TestCase):
                 access = Mock()
                 access.pattern.return_value.CurrentVerticalScrollPercent = item.scroll
                 after = replace(scene, items=(replace(item,scroll=position,view=view),))
-                access.snapshot.side_effect = (scene, after)
+                access.snapshot.side_effect = (scene, scene, after)
                 with patch.object(Window,'valid',return_value=True), \
                         patch('desk_actions.monotonic', side_effect=(0.,2.)):
                     try:
@@ -162,6 +162,7 @@ class Effects(unittest.TestCase):
                     except Refused:
                         ok = False
                 self.assertEqual(ok, expected)
+                access.pattern.return_value.SetScrollPercent.assert_called_once()
 
     def test_preview_cannot_retry_after_a_one_poll_focus_loss(self):
         from desk_access import FocusLost

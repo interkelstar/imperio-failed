@@ -1506,6 +1506,16 @@ class Session:
                         raise Refused('Слишком много действий')
                     if self.answer:
                         self._read_before_leaving(bound, current)
+                    if (i == 1 and not initial_strip and first_tab and len(completed) == 1
+                            and commands[0].op in POSITION and order.op in (*SCROLL, 'read', 'find')
+                            and first_tab[0].window.browser):
+                        # A single sealed plan may have selected the page
+                        # inside this very loop. Reapply the same catalog
+                        # check as for a visit observed during capture.
+                        settled = self.scene
+                        self._scope(settled)
+                        initial_strip, retitled = self._visit_strip(
+                            first_tab, settled, commands, completed, bound, interrupted)
                     self._check_travel(bound, current, commands, i)
                     before = self.scene
                     reconfirmed = False
@@ -1595,6 +1605,8 @@ class Session:
                                 and target.role == 'Text' and 'ScrollItem' in target.ops
                                 and target in before.body and not before.incomplete):
                             raise Refused('Не вижу ответа на экране')
+                    if initial_strip and i == 1 and action.op in ('inspect', 'reveal'):
+                        action = replace(action, after_visit=True)
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name
                     if disputed_visit:
                         self._confirm_visit(bound, before, action.item, current)

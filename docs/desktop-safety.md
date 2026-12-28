@@ -1,5 +1,28 @@
 # Desktop safety measurements
 
+## Recheck the page before the pattern call
+
+Review after 4b26daf found that the current Window and a live
+ScrollPattern can coexist with a different selected tab or changed
+alternatives, even after the initial page check. An [inert reproduction](../bench/revision/scroll_race.py)
+exposed 52 mismatches with the old executor including 19 read-count
+and ordering checks. On the changed executor all eleven tests passed
+for native and browser scrolling. A fresh observation after the
+dispatch notification must agree on the source, checked alternatives,
+viewport, item and provider before the first native attempt. An
+arrival check includes passage evidence. For ScrollIntoView, obtain
+the whole evidence set and the document ancestry again. There is no
+retry. The notification remains distinct from an actual attempt and
+a verified effect. Windows provides no atomic UIA transaction.
+
+A second [reproduction](../bench/revision/arrival_boundary.py) with
+a fully decoded plan used to scroll after the selected tab or a rival
+changed names on arrival. Reuse the same catalog check as for a
+preview. Pin the alternatives when inspecting or revealing a fact
+after a visit. Retain the restricted retitling exception for an
+ordinal and single movement on a known document. Requiring the
+initial names can withhold a valid action on browser annotations.
+
 ## Replaying prior failures on 0.2.21
 
 [Paired comparisons](../bench/revision/paired.py) used the installed
