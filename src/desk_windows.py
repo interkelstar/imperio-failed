@@ -339,10 +339,11 @@ def operate(access, before, action, valid, active, transition, issued):
             raise Refused('Не удалось запустить приложение') from None
     elif op == 'switch':
         iconic = win32gui.IsIconic(dest.hwnd)
+        before_dispatch()
         if (Window.identify(dest.hwnd) != dest
                 or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)):
             raise Changed()
-        before_dispatch()
+        guard(valid, win)
         if iconic:
             user.ShowWindowAsync(w.HWND(dest.hwnd), 9)
         else:
