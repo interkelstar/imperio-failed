@@ -41,12 +41,12 @@ def main():
         engine.prime(PRIME)
         assert engine.backend == 'cpu' and engine.victim.poll() is not None
         assert engine.victim != engine.proc and engine.proc.poll() is None
-        assert not engine._checks and not engine._policy
+        assert len(engine._checks)==12 and engine._policy and not engine._used
         ready = clock()-t
         response = visit_goal(engine, 'Открой соседнюю вкладку и спустись в конец документа.', lambda: True)
-        assert response in ('answer','edge','page','partial','none') and engine._screen
+        assert response in ('answer','edge','page','partial','none') and engine._used=={3}
         engine.forget()
-        assert not engine._screen and engine.proc.poll() is None
+        assert not engine._screen and not engine._used and engine.proc.poll() is None
         print(root, 'backend', engine.backend, 'ready_s', round(ready,2), 'reply', response)
     assert engine.proc.poll() is not None
     print('Both children exited, total_s', round(clock()-t,2))

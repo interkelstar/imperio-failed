@@ -101,7 +101,7 @@ class PrimeFailure(unittest.TestCase):
         engine.prime(PRIME)
         self.assertEqual(len(pauses), 6)
         child.terminate.assert_not_called()
-        self.assertEqual([p.slots for p in self.children], [15, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 15])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
 
     def test_cancel_during_exit_check_aborts_fallback(self):
@@ -118,15 +118,15 @@ class PrimeFailure(unittest.TestCase):
         engine = self.engine()
         engine.failure = lambda slot: self.crash(slot) if slot == 14 else {'stop': True}
         engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [15, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 15])
         self.assertEqual([s for _, s, _ in engine.sent], [0, *range(2, 15), 0])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
-        self.assertEqual(engine._checks, {})
+        self.assertEqual(engine._checks, engine._check_prefixes())
         self.assertEqual(engine._used, set())
         engine.ask(SCROLL_SOURCE+'synthetic', slot=4)
-        self.assertEqual(engine.sent[-1][1], 1)
+        self.assertEqual(engine.sent[-1][1], 4)
         engine.forget()
-        self.assertEqual([s for _, s, _ in engine.sent[-2:]], [1, 0])
+        self.assertEqual([s for _, s, _ in engine.sent[-3:]], [0, 2, 4])
 
     def test_waiting_request_uses_new_layout_once(self):
         engine = self.engine()
@@ -149,7 +149,7 @@ class PrimeFailure(unittest.TestCase):
             self.assertTrue(entered.wait(2))
             engine.ask(SCROLL_SOURCE+'synthetic', current=current, slot=4)
             prime.result(2)
-        self.assertEqual([s for _, s, _ in engine.sent], [0, 0, 1])
+        self.assertEqual([s for _, s, _ in engine.sent], [0, 0, 4])
 
     def test_exit_after_last_reply_is_still_seen(self):
         engine = self.engine()
@@ -161,8 +161,29 @@ class PrimeFailure(unittest.TestCase):
 
         engine.failure = finish
         engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [15, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 15])
         self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
+
+    def test_cold_cpu_waits_for_demand_but_erases_a_previously_used_slot(self):
+        for early in (False, True):
+            with self.subTest(early=early), self.engine('cpu') as engine:
+                if early:
+                    engine.ask(SCROLL_SOURCE+'synthetic', slot=4)
+                    engine.sent.clear()
+                engine.prime(PRIME)
+                slots = [slot for _, slot, _ in engine.sent]
+                self.assertEqual(slots, [0, *range(2, 15)] if early else [0])
+                self.assertNotIn('synthetic', str(engine.sent))
+                self.assertFalse(engine._pristine)
+                self.assertFalse(engine._used)
+
+    def test_compact_cpu_has_two_slots_and_never_uses_unallocated_cache(self):
+        engine = self.engine('cpu', policy_cache=False)
+        self.assertEqual(engine.proc.slots, 2)
+        engine.prime(PRIME)
+        engine.ask(SCROLL_SOURCE+'synthetic', slot=4)
+        engine.forget()
+        self.assertEqual([slot for _,slot,_ in engine.sent], [0,1,1,0])
 
     def test_worker_dead_before_prime_is_outside_retry_window(self):
         engine = self.engine()
@@ -177,7 +198,7 @@ class PrimeFailure(unittest.TestCase):
         engine.failure = self.crash
         with self.assertRaises(http.client.RemoteDisconnected):
             engine.prime(PRIME)
-        self.assertEqual([p.slots for p in self.children], [15, 2])
+        self.assertEqual([p.slots for p in self.children], [15, 15])
         self.assertTrue(engine._closed.is_set())
 
     def test_no_retry_after_cpu_prefill_failure(self):

@@ -50,6 +50,7 @@ class Engine:
     """One active request. Isolate speech, observed labels and semantic checks."""
 
     supports_grammar = True
+    _pristine = False
 
     def __init__(self, backend='auto', model='auto', *, cancelled=None, policy_cache=True):
         self.model = 'e4' if model == 'auto' else model
@@ -127,7 +128,6 @@ class Engine:
         with socket.socket() as sock:
             sock.bind((LOOPBACK, 0))
             self.port = sock.getsockname()[1]
-        self._policy = self._policy and self.backend == 'vulkan'
         self._checks = self._check_prefixes() if self._policy else {}
         self._used = set(self._checks)
         contexts = 3 + len(self._checks) if self._policy else 2
@@ -149,6 +149,8 @@ class Engine:
             args += ['--device', 'Vulkan0', '--gpu-layers', 'all', '--swa-full']
         else:
             args += ['--device', 'none', '--gpu-layers', '0', '--no-op-offload']
+            if shared:
+                args.append('--swa-full')
         try:
             self.proc = subprocess.Popen(
                 args, env=_environment(self._token), cwd=executable.parent,
@@ -187,6 +189,7 @@ class Engine:
                 raise RuntimeError('Unsupported local prompt template')
             self._head, self._tail = rendered.split(marker)
             self._reserve_public()
+            self._pristine = True
         except BaseException:
             self._reap()
             raise
@@ -377,7 +380,7 @@ class Engine:
                 check()
                 self._reader.join(.015)
             check()
-            # The first public prime may have switched to CPU while waiting.
+            # The first public prime may have switched workers while waiting.
             if slot in self._checks:
                 if not prompt.startswith(self._checks[slot]):
                     raise ValueError('Unexpected check prefix')
@@ -392,6 +395,7 @@ class Engine:
             # Reserve the token delimiters for the model's own template.
             clean = prompt.replace('<|', '‹|').replace('|>', '|›')
             formatted = self._head+clean+('' if warm else self._tail+prefix)
+            self._pristine = False
             if not warm:
                 slot = self._route(slot, formatted, limit)
             self._screen |= slot == 1
@@ -462,7 +466,10 @@ class Engine:
         # slot by the public instruction trims all dynamic suffixes.
         restore = [(1, '')] if self._screen else []
         restore.append((0, prefix))
-        if self._policy:
+        # A new CPU worker can spend seconds per distinct prefill. Build
+        # its policy contexts only on demand. This exception is impossible
+        # after even a cancelled attempt at warming or asking the worker.
+        if self._policy and not (self._pristine and self.backend == 'cpu'):
             from desk_intent import PRIME, ATTRIBUTION
             # Every action needs the speaker check. Reuse the policy slot
             # instead of allocating another full attention cache. A disputed
@@ -531,6 +538,7 @@ class Engine:
                         if self.proc.poll() is not None:
                             raise _BackendUnavailable('CPU worker exited during initial prefill')
                     self._public = prefix
+                    self._pristine = False
                     self._reserve_public()
                     self._screen = False
                     self._used.clear()

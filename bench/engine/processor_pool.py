@@ -20,7 +20,7 @@ class Processor(Engine):
         self.mode=mode
         self.cold=True
         if mode in ('base','runtime'):
-            super().__init__('cpu')
+            super().__init__('cpu',policy_cache=mode=='runtime')
             return
         assert mode in ('pool','lazy')
         # Borrow the current policy routing without enabling offload.
