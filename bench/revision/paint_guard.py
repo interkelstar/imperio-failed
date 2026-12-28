@@ -41,6 +41,11 @@ class PaintGuard(unittest.TestCase):
         self.assertEqual(result.scene, self.settled)
         self.assertEqual(result.detail,self.ready.items[4].name)
 
+    def test_tab_annotation_is_not_the_document_title(self):
+        tagged = change(self.settled,1,name='Section · current browser state')
+        result = self.send(self.delayed,tagged)
+        self.assertEqual(result.scene,tagged)
+
     def test_never_accept_a_new_tab(self):
         moved = change(change(self.delayed,1,selected=False),2,selected=True)
         with self.assertRaises(Changed):

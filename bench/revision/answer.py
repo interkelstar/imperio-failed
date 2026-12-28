@@ -92,6 +92,26 @@ def subject(root, folder, pid, hwnd, switches):
         mark('view', panel.isVisible(), panel.top, panel.phase, round(panel.alpha, 2),
              ' '.join(panel.words.split()) == FACT, len(desk_ui._sinks))
 
+    snapshot = desk_access.Access.snapshot
+    change = desk_access.Changed.__init__
+
+    def observe(access, win, **kw):
+        frame = snapshot(access, win, **kw)
+        if win == target and events and frame.documents and frame.selected:
+            doc = frame.documents[0]
+            row = next((i for i in frame.body if i.name == FACT), None)
+            if row:
+                # Only dimensions, object identity, and fixture life cycle.
+                mark('post', doc.uid, frame.selected.uid, row.uid, row.visible,
+                     frame.title.startswith(doc.name), frame.title.startswith(frame.selected.name),
+                     len(frame.title), len(doc.name), len(frame.selected.name))
+        return frame
+
+    def trace_change(obj,*args):
+        import traceback
+        mark('changed',[(Path(fr.filename).name, fr.lineno) for fr in traceback.extract_stack()[-5:-1]])
+        change(obj,*args)
+
     def spin(condition, seconds):
         end = clock()+seconds
         while not condition():
@@ -111,6 +131,9 @@ def subject(root, folder, pid, hwnd, switches):
             # Real native overlay and WTS events. No physical input delivered.
             if '--trace' in switches:
                 desk_ui._changed = notify
+            if '--frames' in switches:
+                desk_access.Access.snapshot = observe
+                desk_access.Changed.__init__ = trace_change
             host = desktop.Host(app, source=feed, prefs=Choices(position='top'), native=True,
                                 welcome=False, report=report)
             panel = host.panel

@@ -257,12 +257,13 @@ def painted_answer(access, before, active, observed):
         # A browser can publish an updated tab or document name before its
         # top-level HWND reflects that title. Only wait for a correspondence
         # actually observed before this scroll. A name cannot prove identity.
-        waiting = False
-        for old, new in ((before.selected, frame.selected), (before.documents[0], frame.documents[0])):
-            if (old and new and old.name and old.name in before.title and new.name != old.name
-                    and (not new.name or new.name not in frame.title)):
-                waiting = True
-        if not waiting:
+        # A tab name can also carry browser-supplied status annotations.
+        # The document itself is the preferred source of the caption.
+        old, new = before.documents[0], frame.documents[0]
+        if not old.name or old.name not in before.title:
+            old, new = before.selected, frame.selected
+        if not (old and new and old.name and old.name in before.title and new.name != old.name
+                and (not new.name or new.name not in frame.title)):
             return frame
         if monotonic() >= deadline:
             raise Changed()
