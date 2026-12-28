@@ -135,6 +135,7 @@ def report(group,mode,records,times):
 
 
 def main(groups):
+    import pywin32_bootstrap
     from next_giga import Worker
     import win32api
     import win32event
