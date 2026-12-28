@@ -38,6 +38,11 @@ def run(number, wait):
         class Choice:
             def ask(self, prompt, *args, current, **kw):
                 assert current() and browser.window.valid()
+                if kw.get('withdrawal'):
+                    from desk_intent import WITHDRAWAL
+                    assert prompt.startswith(WITHDRAWAL) and args == (1,)
+                    assert kw['grammar'] == 'root ::= "A" | "B"'
+                    return 'B'
                 if kw.get('attribution'):
                     assert kw['grammar'] == 'root ::= "A" | "B"'
                     return 'A'

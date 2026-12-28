@@ -45,6 +45,11 @@ def probe(mismatch):
                         or action.op=='down' and action.item==before.scrollable)
                 return execute(access,before,action,*args,**kw)
             def choose(*a,**kw):
+                if kw.get('withdrawal'):
+                    from desk_intent import WITHDRAWAL
+                    assert kw['current']() and kw['grammar'] == 'root ::= "A" | "B"'
+                    assert a[0].startswith(WITHDRAWAL) and a[1] == 1
+                    return 'B'
                 if kw.get('attribution'):
                     assert kw['current']() and kw['grammar'] == 'root ::= "A" | "B"'
                     return 'A'

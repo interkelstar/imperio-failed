@@ -57,8 +57,11 @@ class FixturePool:
         return QUESTION if pcm is None else ''
 
     def ask(self, prompt, limit, *, current, grammar, **options):
-        from desk_intent import BROWSER_RULE, INQUIRY
+        from desk_intent import BROWSER_RULE, INQUIRY, BYLINE, LINE_PROOF
         require(current() and QUESTION in prompt, 'Unexpected model request')
+        if prompt.startswith((BYLINE,LINE_PROOF)) and grammar == 'root ::= "A" | "B"' and limit==1:
+            require((FIRST in prompt) == prompt.startswith(LINE_PROOF), 'Unexpected source or answer')
+            return 'A'
         if prompt.startswith(INQUIRY) and grammar == 'root ::= "A" | "B"' and limit == 1:
             return 'A'
         if options.get('attribution') and grammar == 'root ::= "A" | "B"':

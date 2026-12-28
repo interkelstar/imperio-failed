@@ -31,8 +31,13 @@ def wait(check, timeout=4):
 
 class Direct:
     """Only for the scripted speech in isolated UIA component tests."""
-    def ask(self, prompt, limit, *, current, grammar, attribution, slot):
-        assert current() and attribution and grammar == 'root ::= "A" | "B"' and limit == 1
+    def ask(self, prompt, limit, *, current, grammar, slot, attribution=False, withdrawal=False):
+        from desk_intent import ATTRIBUTION, WITHDRAWAL
+        assert current() and grammar == 'root ::= "A" | "B"' and limit == 1
+        if withdrawal:
+            assert slot == 1 and not attribution and prompt.startswith(WITHDRAWAL)
+            return 'B'
+        assert attribution and slot == 2 and prompt.startswith(ATTRIBUTION)
         return 'A'
 
 
