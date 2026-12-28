@@ -129,7 +129,9 @@ class ScrollGuard(unittest.TestCase):
     def setUp(self):
         self.start = change(replace(scene(), title='North - Browser'), 3, scroll=0.,
                             view=15., ops=frozenset({'Scroll'}))
-        self.lag = change(change(self.start, 1, name='Chapter'), 3, name='Chapter', scroll=7.)
+        # A 44% viewport move on a 15% view consumes 44*15/85
+        # percentage points of the scrollable range.
+        self.lag = change(change(self.start, 1, name='Chapter'), 3, name='Chapter', scroll=7.7647)
         self.live = replace(self.lag, title='Chapter - Browser')
         self.access = Mock()
         self.scroll = self.access.pattern.return_value
@@ -154,6 +156,10 @@ class ScrollGuard(unittest.TestCase):
     def test_reject_reversal(self):
         with self.assertRaises(Changed):
             self.send(change(self.live,3,scroll=0.))
+
+    def test_reject_undershoot_despite_correct_title(self):
+        with self.assertRaises(Changed):
+            self.send(change(self.live,3,scroll=7.))
 
 
 if __name__ == '__main__':

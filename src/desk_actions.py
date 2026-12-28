@@ -151,8 +151,12 @@ def relevant(scene, action):
 
 
 def scroll_at(item, op):
+    if not 0 <= item.scroll <= 100:
+        raise Changed()
     if op in ('bottom', 'top'):
         return 100. if op == 'bottom' else 0.
+    if not 0 < item.view < 100:
+        raise Changed()
     # Percent of scrollable distance corresponding to part of one viewport.
     step = (85 if op.startswith('page') else 44) * item.view / max(1, 100-item.view)
     return max(0., min(100., item.scroll + (1 if op.endswith('down') else -1) * max(.05, step)))
@@ -383,7 +387,16 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 return False
             if op in ('bottom', 'top'):
                 return abs(row.scroll-target) < .1
-            return (row.scroll-item.scroll)*(target-item.scroll) > 0
+            # UIA percentages can be rounded to device pixels. Reject a
+            # provider that jumps to a boundary, stops partway or resizes
+            # the viewport while fulfilling a bounded relative movement.
+            if (row.box != item.box or not 0 < row.view < 100 or abs(row.view-item.view) > .01
+                    or not 0 <= row.scroll <= 100):
+                return False
+            height = max(1, item.box[3]-item.box[1])
+            pixel = 100 * item.view / (height * (100-item.view))
+            tolerance = min(abs(target-item.scroll)*.05, max(.0002, 2*pixel))
+            return abs(row.scroll-target) <= tolerance
     elif op in ('inspect', 'reveal'):
         require_evidence(now, item)
         candidates = evidence_set(now)

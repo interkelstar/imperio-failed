@@ -364,6 +364,11 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
         value = choose('Windows app' if op == 'open' else 'Windows Settings page',
                        [(name, name) for name in sorted(catalog)])
         return Action('launch', value=value)
+    if op == 'back' and not memory.tabs and (arg == 'tab' or any(
+            o.op in ('first','last','next','previous','tab','new') for o in commands[:index])):
+        # A verified no-op on an already selected tab does not create
+        # tab history. Never use another window to supply a tab return.
+        raise Refused('Нет предыдущей вкладки в этой сессии')
     if op == 'switch' or op == 'back' and memory.previous and not memory.tabs:
         rows = [(title, win) for win, title in inventory() if win != s.window]
         win = memory.previous if op == 'back' else choose('running application window', rows)

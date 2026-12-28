@@ -228,7 +228,7 @@ def sequence(engine, words, commands, current):
     if (commands[-1].op == 'previous' and any(o.op in nav for o in commands[:-1])
             and ask('Какая вкладка нужна в итоге?', 'соседняя слева или справа по порядку',
                     'вернуться туда где были раньше') == 'B'):
-        return (*commands[:-1], Order('back'))
+        return (*commands[:-1], Order('back', 'tab'))
     if (commands[0].op == commands[1].op == 'tab'
             and ask('Что пользователь имеет в виду? Различай самоисправление и последовательные шаги.',
                     'нужно выполнить оба действия', 'передумал, нужна только последняя цель') == 'B'):

@@ -810,6 +810,11 @@ class Session:
         # Rebind against the original strip in the full decision below.
         if k and completed[0].op == 'tab' and (not first_tab or not first_tab[2].same_input(bound)):
             return
+        # A later named target or a reviewed control has no independent
+        # preview binding. Only the full reconciler can validate that prefix.
+        if any(c.op not in EARLY and not (i == 0 and c.op == 'tab' and first_tab)
+               for i, c in enumerate(completed)):
+            return
         before = self.scene
         self._scope(before)
         def valid():
@@ -947,7 +952,6 @@ class Session:
                     if not commands:
                         raise Refused('Уточни просьбу')
                     replaced = len(commands) == 1
-                commands = sequence(engine, bound.words, commands, current)
                 interrupted = any(c.op == 'stop' for c in commands)
                 if interrupted:
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
@@ -959,9 +963,13 @@ class Session:
                         continue
                     if bound.quoted:
                         raise Refused('Уточни продолжение')
-                    # Preserve the identity of an already selected tab. The
-                    # resumed request can name a different one with the same
-                    # operation, and must be rebound before any continuation.
+                    # A movement on the withdrawn side can neither pay for
+                    # the resumed step nor be replayed as if it were unsent.
+                    # Named first tabs are rebound by identity below.
+                    if (completed and commands[0] == completed[0]
+                            and not (first_tab and commands[0].op == 'tab' and len(completed) == 1)):
+                        raise Refused('Уточни продолжение')
+                commands = sequence(engine, bound.words, commands, current)
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
                 # Creating an empty page cannot supply source material
@@ -980,13 +988,12 @@ class Session:
                         raise Refused('Уточни, как прокрутить')
                     commands = (movement,)
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
-                            and '?' in bound.words and self.scene.window.browser
-                            and not interrupted and not bound.quoted and not freeze(bound.words))
+                            and '?' in bound.words and self.scene.window.browser)
                 if question:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
-                elif effects and (
-                        disputed or interrupted or freeze(bound.words) or '?' in bound.words
+                if effects and (
+                        disputed or interrupted or freeze(bound.words) or ('?' in bound.words and not question)
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current,
@@ -998,7 +1005,11 @@ class Session:
                     if question:
                         # The evidence check itself cannot authorize changing tabs.
                         raise Refused('Уточни, на какую вкладку перейти')
-                    commands = (Order('tab'), *commands)
+                    expanded = (Order('tab'), *commands)
+                    if ((interrupted or disputed or bound.quoted or freeze(bound.words))
+                            and not corroborate(engine, bound.words, expanded, current, interrupted=interrupted)):
+                        raise Refused('Уточни, на какую вкладку перейти')
+                    commands = expanded
                 self._scope(self.scene)
                 shared = 0
                 for a, b in zip(commands, completed):
