@@ -88,6 +88,21 @@ measurements, published demonstrations and unverified alternatives.
 
 ## Installed 0.2.25 controls
 
+Additional installed controls in .local/independent/fullhost28
+on 29 December 2026 passed. [Host](../src/check_desktop_host.py)
+became ready in 24,219 ms, handled 17 completed synthetic turns,
+Esc, three injected device or overflow faults, recovery from loss
+of the language service and exit during active work. Closing took
+3,484 ms, no remaining child, no real microphone. In the separate
+[offline trial](../bench/offline/check.py) a switch, scroll and return
+passed with application-level socket guards, process-local proxy
+settings and a loopback listener observed in 310/334 samples. This
+does not test a physically disconnected network. The
+[forced priming failure](../bench/revision/warm_recovery.py) selected
+CPU after the owned Vulkan process was stopped, ready in 14.2 s,
+both children gone at 19.04 s. [Familiar speech](desktop-latency.md)
+still had zero early effects.
+
 These are disclosed regressions on 29 December 2026. All 17 inert
 programs in .local/independent/inert28 and all 29 programs in
 .local/independent/installed28 exited zero. The controls differ in

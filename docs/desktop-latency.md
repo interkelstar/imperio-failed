@@ -1,5 +1,27 @@
 # First movement during installed synthetic speech
 
+## Installed 0.2.25 · familiar requests
+
+The [timed test](../bench/revision/tab_pcm.py) ran under the installed
+private interpreter against disposable Chrome pages. The replay matched
+the earlier ten recordings. 8/9 positive requests passed, plus the
+negative control. The sequence of repeated motion, stop and reversal
+failed with a clarification. No early input, early visibility, extra
+action, approval, timeout, lost audio or reported fault. Peak age
+249.37 ms. On complete positives the first visible change came a median
+3,924 ms after the first spoken part and 2,569 ms after all speech.
+The final change came 3,759 ms after speech. Six of eight tab attempts
+used the overlapping read. 14 of 98 planner requests completed.
+Medians for completed plan, attribution and withdrawal calls were
+770, 194 and 177 ms. The two journals below are raw synthetic evidence
+in .local/independent. They are separate from the independent
+[Lantern trial](../bench/lantern_holdout/results.md).
+
+* continuous-1798501726183088900.jsonl ·
+  da414f41af526b5647515a47ce635c25c385e0f212861f7bb640c0d5079e85a7
+* overlap-1798501726174891800.jsonl ·
+  02f31f95a4a9453afe881f519fa6932b4c1f4c475777251c8cfc0a98f6ab5f80
+
 ## Dependent requests · 29 December 2026
 
 The [speech dependency trial](../bench/horizon/results.md) separated
