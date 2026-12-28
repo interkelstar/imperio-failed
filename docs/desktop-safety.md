@@ -1,5 +1,35 @@
 # Desktop safety measurements
 
+## Missing operations in a single-step plan
+
+The [coverage comparison](../bench/revision/coverage.py) used final
+synthetic transcripts. It asked whether switching once or scrolling
+here would be sufficient. Many of the proposals were deliberately
+incomplete even on previously successful episodes. Each check was
+allowed only to withhold approval. None could send input. The first
+group covered 39 browser episodes in four previous sets, 46 proposals,
+one of them unscored because the transcript alone cannot determine
+ambiguity on screen. The second group used all 14 browser episodes
+from the seventh set after the benchmark algorithm was frozen. This
+is a test on existing ASR outputs, separate from independent live
+acceptance. The original requests determine sufficiency, even where
+speech recognition discarded the goal.
+
+| Question | Incorrect rejection / 9 | Missed veto / 36 | Seventh rejection / 3 | Seventh missed / 15 | Seventh median |
+|---|---:|---:|---:|---:|---:|
+| Whole goal without a suggested action | 6 | 6 | 3 | 0 | 270 ms |
+| Russian review of one proposal | 9 | 0 | 3 | 0 | 408 ms |
+| Existing corroboration applied to every proposal | 5 | 15 | 2 | 6 | 432 ms |
+
+Two additional current-page scrolling examples with the requested
+and opposite movements had false rejections 1, 2 and 1 and missed
+vetoes 1, 0 and 0 respectively. The review rejected every proposed
+single action. Whole-goal classification put a legitimate single
+tab change and a missing lookup in the same evidence class. The
+existing corroboration allowed a wrong-page scroll. None of the
+three was adopted as a universal coverage test. See the synthetic
+log .local/engine-lab/coverage.txt.
+
 ## Withdrawal before native input
 
 Previously the observer used by synthetic dispatch barriers also marked

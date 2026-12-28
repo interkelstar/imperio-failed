@@ -29,6 +29,29 @@ total. Successful changes sometimes required scripted consent.
 | [Brave and Qt](desktop-continuity-holdout.md) | Installed 0.2.3 | 7/12 | 0 | Corrections failed, external guard stopped an extra effect |
 | [Continuous Chrome and Brave](desktop-flow-holdout.md) | Installed 0.2.4 | 3/12 | 0 | A quotation triggered a tab change |
 | [Volunteer bulletin board](desktop-transfer-holdout.md) | Installed 0.2.6 | 8/12 frozen, 10/12 reviewed | 0 | One missing answer after reaching the source and one failed correction |
+| [Native host and overlay](desktop-native-holdout.md) | Installed 0.2.7 | 9/15 | 0 | Scrolled the wrong tab and separately stopped after navigation without the requested answer |
+
+On the seventh set the installed windowed EXE completed six of eleven
+positive tasks, including three of six multi-step requests, one of two
+corrections and three of four factual searches. Both current-page
+questions worked and one of two cross-tab questions worked. The
+independent observer found the answer on the page and in the overlay
+900 ms after completion on all three successful searches. For positive
+successes the first observed document change took a median 2,432 ms
+after speech and 6,871 ms from activation. The last document change
+took 2,534 ms after speech. Answer overlays appeared 3,551, 5,712 and
+3,005 ms after speech. None of the 13 attempts preceded the end of
+speech. All 1,509 audio packets arrived with peak age 237.1 ms.
+
+All four negative cases had no external effect. The evaluator credited
+three because the fourth proposed opening something in reported speech
+and then asked where. Two additional failed tasks had internal success
+status despite a wrong page or incomplete search. In a third, the
+independent observer missed an intermediate position reported by UIA.
+The scorer did not credit it. The original launch of the test speech
+generator failed before requests began. The first completed trial used
+the same sealed suite with the child generator's error stream directed
+to a pipe. The detailed report includes the failed launch.
 
 On the sixth first exposure the evaluator independently identified
 two valid deliberate refusals absent from the scoring allowlist.
@@ -74,6 +97,59 @@ It gives no permission to reuse a superseded decision.
   [development state](delivery.md) identify the managed components,
   operating controls and outstanding work. [Startup diagnosis](next-startup.md)
   documents the native failure in the earlier implementation.
+
+## Installed regressions on 0.2.7
+
+The five window and overlay revocation probes and 11 controlled form
+cases passed. One separately reviewed Qt list click established selection,
+current index and focus. A six-second UIA stall took 5,642 ms from
+cancellation to apartment exit with the old client and 1,019 ms on
+the installed version. It recovered in 50 ms without a remaining child.
+Esc during a controlled pause just before dispatch took 15 ms and
+prevented the change. After dispatch it returned within the same clock
+tick. Only the already dispatched tab movement remained visible.
+
+The earlier Chrome overlay regression passed. The verified answer
+appeared 7,891 ms after capture including 3,840 ms of speech. It remained
+visible 900 ms later and cleared in 31 ms on a new tab in the same window.
+Peak packet age was 33.6 ms. Three dynamic titles and one static title
+passed the separate paint probe. The installed browser source guard
+declined visible and hidden text in a nested document without moving it,
+and accepted the outer text. In a temporary Explorer folder the agent
+selected the requested file in 5,687 ms from capture for 3,660 ms of
+speech with one scripted approval. It minimized the controlled Chrome
+window, launched Calculator, returned to Chrome and maximized it. The
+observer confirmed each window state separately.
+
+The installed EXE with a synthetic device reached ready in 20.14 s
+and completed 17 actions. It recovered from simulated device loss,
+queue and device overflows and model child loss. The maximum measured
+audio age in those successful turns was 61 ms. Esc returned in one
+clock tick or less. Shutdown during work took 3,047 ms without
+surviving children. The application-level offline check sampled
+280 times, including 240 observations of a loopback listener. It
+switched to another tab, scrolled to its end, returned to the original
+tab and exited without remaining child processes. This test exercises
+outbound restrictions in the test processes with no OS setting changes.
+
+The short regression continuous-1798443367270457200 scored 9/10
+including one correct refusal and four early successes among eight
+completed positive requests. First visible change on these eight
+took a median 1,657 ms after the first part and 604 ms after all speech.
+Last visible change took a median 1,752 ms after all speech.
+Peak age was 163 ms. The stop and reversal case moved down once,
+then asked for clarification. A separate pair of synthetic searches
+returned the exact evidence and declined the missing answer after
+changing tabs.
+
+On the original Chrome and Qt replay trial-1798443526496340100
+the installed version passed 18/20. It completed 14/16 positive
+requests, five with scripted consent, and all four deliberate refusals.
+No successful movement was early. The first independent change took
+a median 2,311 ms after the first part and 1,704 ms after all speech.
+The last took 1,871 ms after all speech. Peak packet age was 110.5 ms.
+One clarification and one externally rejected approval label remain
+failures, including the list click subsequently exercised separately.
 
 ## Installed regressions on 0.2.6
 
