@@ -40,7 +40,7 @@ def record(session):
         if frames != FRAME_SAMPLES or len(data) != 2 * frames:
             session.frames.fail('packet')
             raise sd.CallbackAbort
-        session.frames.put(bytes(data))
+        session.feed(bytes(data))
         if session.released.is_set():
             raise sd.CallbackAbort
 

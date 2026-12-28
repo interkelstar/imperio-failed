@@ -1,0 +1,187 @@
+"""Windows desktop host. No command-line speech, UI targets, remote control or action IPC."""
+import os
+import sys
+from queue import Empty
+from threading import Thread
+from time import monotonic
+
+os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
+                  TRANSFORMERS_OFFLINE='1', FLM_DISABLE_UPDATE_CHECK='1')
+
+# Initialize the main apartment before any Python threads can import comtypes.
+import comtypes
+import pywin32_bootstrap
+import win32api
+import win32event
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from desk_audio import record
+from desk_resident import Resident
+from desk_session import Session, Window, Refused
+from desk_ui import Panel, icon
+
+MUTEX = r'Local\ImperioVoice_1'
+SHOW = r'Local\ImperioDesktop_ShowSettings'
+
+
+class Host:
+    def __init__(self, app, event=None, *, source=record, report=None, **options):
+        self.app, self.event, self.source, self.report = app, event, source, report
+        self.closing = False
+        self.session = self.capture = self.prompt = self.memory = None
+        self.draining = []
+        self.panel = Panel(self.start, self.release, self.cancel, app.quit, self.focused,
+                           models=self.models, **options)
+        self.pool = Resident()
+        self.timer = QTimer(interval=25)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start()
+        self.models(self.panel.prefs.warm)
+
+    def models(self, load):
+        self.last = monotonic()
+        self.panel.model_state('loading')
+        self.pool.request(load)
+
+    def focused(self):
+        return not self.closing and (self.session is None or self.session.focused())
+
+    def start(self):
+        if self.closing or self.session or not self.pool.worker:
+            return False
+        if self.pool.worker.proc.poll() is not None:
+            self.panel.enabled = False
+            self.models(True)
+            self.panel.present('error', 'Перезапускаю распознавание речи', timeout=2400)
+            return False
+        try:
+            window = Window.active()
+        except Refused as exc:
+            self.panel.present('error', str(exc), timeout=2000)
+            return False
+        if self.panel.state in ('off', 'error'):
+            self.models(True)
+        s = Session(window, self.pool.worker, lambda: self.pool.need(s.done.is_set),
+                    mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
+        self.memory = None
+        self.session = s
+        self.capture = Thread(target=self.source, args=(s,), name='Imperio capture')
+        self.capture.start()
+        s.begin()
+        return True
+
+    def release(self):
+        if self.session:
+            self.session.release()
+
+    def cancel(self):
+        self.memory = None
+        if self.session:
+            self.session.cancel()
+            self._retire()
+
+    def _retire(self):
+        self.last = monotonic()
+        self.draining.append((self.session, self.capture))
+        self.session = self.capture = self.prompt = None
+        self.panel.dismiss()
+
+    def _drain(self):
+        if self.draining:
+            self.draining = [(s, c) for s, c in self.draining if c.is_alive() or
+                             any(t.is_alive() for t in s.threads)]
+            if not self.draining and not self.session:
+                self.pool.queue.put('erase')
+
+    def refresh(self):
+        if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:
+            self.panel.configure()
+        self._drain()
+        while True:
+            try:
+                state, text = self.pool.status.get_nowait()
+            except Empty:
+                break
+            if state == 'asr':
+                self.panel.ready()
+            else:
+                if state == 'ready':
+                    text = 'Qwen3 4B · ' + ('Radeon / Vulkan' if text == 'VULKAN' else text)
+                    self.last = monotonic()
+                self.panel.model_state(state, text)
+        s = self.session
+        if not s:
+            if self.memory and monotonic()-self.memory.when > 50:
+                self.memory = None
+            idle = self.panel.prefs.standby
+            if (idle and self.panel.state == 'ready' and not self.draining
+                    and monotonic()-self.last > idle):
+                self.models(False)
+            if self.panel.enabled and self.pool.worker and self.pool.worker.proc.poll() is not None:
+                self.panel.enabled = False
+                self.panel.model_state('error', 'Распознавание остановлено. Нажмите «Повторить».')
+            return
+        if s.done.is_set():
+            if s.outcome == 'done':
+                self.memory = s.memory
+            self._retire()
+            self.panel.update_status(s.outcome, s.message)
+            return
+        if self.prompt != s.prompt:
+            self.panel.dismiss()
+            self.prompt = s.prompt
+            if self.prompt:
+                self.panel.confirm(*self.prompt)
+        if s.released.is_set():
+            self.panel.update_status('work', s.speech.words, 0)
+        else:
+            self.panel.update_status('listen', s.speech.words, s.level)
+
+    def close(self):
+        if self.closing:
+            return
+        self.closing = True
+        self.timer.stop()
+        self.cancel()
+        self.panel.shutdown()
+        if self.draining:
+            if self.pool.worker:
+                self.pool.worker.interrupt()
+            if self.pool.engine:
+                self.pool.engine.cancel()
+        for s, capture in self.draining:
+            capture.join()
+            s.join()
+        self.draining.clear()
+        self.pool.close()
+
+
+def main():
+    app = QApplication([])
+    app.setApplicationName('Imperio')
+    app.setWindowIcon(icon())
+    mutex = win32event.CreateMutex(None, False, MUTEX)
+    other = win32api.GetLastError() == 183
+    event = win32event.CreateEvent(None, False, False, SHOW)
+    host = None
+    try:
+        if other:
+            if '--background' not in sys.argv:
+                win32event.SetEvent(event)
+            return 0
+        host = Host(app, event)
+        app.aboutToQuit.connect(host.close)
+        return app.exec()
+    except Exception:
+        QMessageBox.warning(None, 'Imperio', 'Не удалось запустить Imperio. Проверьте установку приложения.')
+        return 1
+    finally:
+        if host:
+            host.close()
+        event.Close()
+        mutex.Close()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
