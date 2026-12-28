@@ -44,6 +44,11 @@ Any wrong or withdrawn early pair, or no improvement on previous
 coverage, rules out automatic use. A favorable result still requires a
 separate live test with the real speech planner, role and UI checks.
 
+An additional diagnostic on the final ASR revision omits all word and
+punctuation vetoes. It has no influence on the streaming test or
+calibration. Report this to distinguish agreement on the final request
+from the ability to meet timing and safety requirements.
+
 ~~~powershell
 .local\py\python.exe -I -B -X utf8 bench\listener\ranker.py --weights
 .local\py\python.exe -I -B -X utf8 bench\listener\assess.py named prior held

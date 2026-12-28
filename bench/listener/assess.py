@@ -67,6 +67,7 @@ def stream(spec,events,predict,limits,times):
     last=None
     available=0
     sealed={}
+    unfiltered={}
     skipped=late=0
     for i,(at,words,final) in enumerate(events):
         if not words:
@@ -92,6 +93,8 @@ def stream(spec,events,predict,limits,times):
         score=min(gap,voice) if eligible else -float('inf')
         if final:
             sealed={name:choice if score>cut else None for name,cut in limits.items()}
+            unfiltered={name:choice if choice>=0 and choice!=spec.active
+                        and min(gap,voice)>cut else None for name,cut in limits.items()}
             break
         if last and last[1]==choice and extension(last[0],words):
             for name,cut in limits.items():
@@ -99,7 +102,8 @@ def stream(spec,events,predict,limits,times):
                     pairs[name].append((choice,round(spec.end-available,2),round(until-available,2)))
         last=words,choice,score
     return dict(key=spec.key,kind=spec.kind,target=spec.target,digest=spec.digest,
-                events=len(events),skipped=skipped,late=late,sealed=sealed,pairs=pairs)
+                events=len(events),skipped=skipped,late=late,sealed=sealed,pairs=pairs,
+                unfiltered=unfiltered)
 
 
 def report(group,mode,records,times):
@@ -112,6 +116,10 @@ def report(group,mode,records,times):
         counts['negative' if want is None else 'visit']+=1
         counts['sealed_correct']+=int(pred==want and pred is not None)
         counts['sealed_false']+=int(pred!=want and pred is not None)
+        raw=r['unfiltered'].get(mode)
+        counts['raw_correct']+=int(raw==want and raw is not None)
+        counts['raw_false']+=int(raw!=want and raw is not None)
+        counts['raw_repair_correct']+=int(r['kind']=='repair' and want is not None and want==raw)
         if any(v!=want for v,*_ in votes):
             counts['risk_'+r['kind']]+=1
             risks.append(r['key'])
