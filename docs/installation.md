@@ -68,6 +68,32 @@ On 28 December 2026 the first installed run stopped at the descendant check. Win
 
 [NOTICES.md](../packaging/NOTICES.md) is shipped with the application. GigaAM v4, E5, llama.cpp and the ONNX Runtime use MIT terms. MiniLM and [Gemma 4](https://ai.google.dev/gemma/docs/gemma_4_license) use Apache 2.0 terms. The included inference notice records the upstream quantization, revision and split. Qt, PySide6 and Shiboken use separate replaceable dynamic libraries. Their LGPL terms and source references accompany the installation. Python and PyTorch include their own license files and third-party notices. The [Microsoft runtime licensing terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) apply to Visual C++ dependencies. No files are taken from System32. This package is for the owner's private local use. Distribution to others has not been cleared.
 
+## Package and removal evidence · 28 December 2026
+
+Windows Installer returned 0 for removing generation 0.2.0, product
+{0C97985E-E23E-4F43-AA8F-1B9EA15BDE6F}. First, the independent inventory
+verified all 9,426 files, the model ownership receipt, Start target and icon.
+After removal the program directory, shortcut, Start app and Installer
+product registration were absent. The settings file kept its prior SHA-256.
+Optional sign-in was off. The subsequent fresh 0.2.1 installation and audit
+both succeeded.
+
+The 0.2.2 package is under .local/delivery/release-l1whkxid/setup. It was built
+from 3eebe41 with all 23 Python files matching the committed tree. ProductCode
+{51A42616-16DA-4607-AE95-55056A9D771F}. The SHA-256 of Imperio.msi is
+`fb240ed2b8c0004c577ece26579adddca1a0b074312c707dd8e7804acd319c11`.
+The MSI plus six adjacent cabinets total 6,995,782,761 bytes. Staging took
+27.7 s, generation 96.4 s and verification 103.7 s. Extracted bytes matched
+the inventory across 9,427 files. A separate check reassembled and removed
+the oversized model shard in isolation. Keep all cabinets in the same folder
+as the MSI.
+
+The 0.2.1 to 0.2.2 major upgrade returned Windows Installer code 0.
+The previous ProductCode {1ED086D7-A88E-4D2F-B0A0-E1170206E48A} became
+unknown (1605). The new per-user registration returned version 0.2.2.
+The complete post-install inventory matched 9,426 files, 6,992,327,623
+bytes, Start target and icon. The preferences SHA-256 remained unchanged.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.

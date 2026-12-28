@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. The third MSI, version 0.2.1, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. The fourth MSI, version 0.2.2, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,13 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Current work · 04:44 local
+### Current work · 04:58 local
+
+Version 0.2.2 is installed. See [installation](installation.md) for the matching setup directory, inventory, upgrade and removal evidence. The runtime snapshot is 3eebe41. Source at f980524 includes a grammar-constrained early tool prefix, a scroll identity check independent of the window caption, and the previous browser changes. The continuous regression at that snapshot scored 9/10, including three early successes. One correction lost the remainder after a stop. See .local/independent/continuous-1798429662493326000.jsonl. An earlier diagnostic trial overlapped a source edit and was discarded. The [independent speech veto study](desktop-safety.md) found the candidate filters too unreliable to ship.
+
+The blind Qt trial is running first. Follow with the isolated Explorer trial, installed desktop, cross-window and offline trials, previous speech and browser sets, prolonged standby and relaunch. Never run multiple hosts or inference servers. Keep all personal microphones and data out of trials.
+
+### Previous work · 04:44 local
 
 The verified per-user installation is 0.2.1, not the current source. Direct launch of the uninstrumented installed EXE reached readiness in 24.33 seconds. Over 15 seconds of idle observation the sum of process working sets was up to 8,627 MiB, normalized CPU use 0.069%, and only loopback endpoints in 161 samples. Exit released all four descendants. The app-level offline run passed in 330 sampling rounds, including 163 loopback listener observations, all speech workers guarded, visible browser switch, bottom and return. This is not a test of the whole computer with the network disabled.
 
