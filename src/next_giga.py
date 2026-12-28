@@ -158,6 +158,9 @@ def serve(desktop=False):
         # of the active recognizer. Other heads and historical Next stay
         # unchanged. Do all conversion here, before accepting any audio.
         import torch
+        # Two CPU threads sustain the streaming cadence while leaving room
+        # for concurrent local understanding and accessibility providers.
+        torch.set_num_threads(2)
         from torch.ao.nn.quantized.dynamic import Linear
         from torch.ao.quantization import quantize_dynamic
         active = torch.nn.ModuleList([model.encoder, model.heads['e2e']]).eval()
