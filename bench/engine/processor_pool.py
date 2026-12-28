@@ -26,7 +26,7 @@ class Processor(Engine):
         # Borrow the current policy routing without enabling offload.
         spawn=subprocess.Popen
         def launch(args,**kw):
-            assert Path(args[0]).name=='llama-server.exe' and '--offline' in args
+            assert Path(args[0]).name=='llama-app.exe' and args[1]=='serve' and '--offline' in args
             assert args[args.index('--parallel')+1]=='15'
             assert args[-5:]==['--device','Vulkan0','--gpu-layers','all','--swa-full']
             return spawn(args[:-5]+['--device','none','--gpu-layers','0',

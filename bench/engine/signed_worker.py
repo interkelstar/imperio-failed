@@ -9,10 +9,12 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from slot_pool import api, watch, psutil, LAB, Subject, emit, trial, tasks, ms
+from slot_pool import api, watch, psutil, Subject, emit, trial, tasks, ms
 from dispatch_batch import owner
+import desk_engine
 from desk_engine import _environment
 
+LAB=HERE.parents[1]/'.local/engine-lab'
 APP=LAB.parent/'signed-runtime/llama-b13219.exe'
 EXPECTED='4ba77989e44a6d80b0730e4b2a9289013f5a3d34959afb3f3cddc2e2a8624d7f'
 
@@ -85,6 +87,9 @@ if __name__=='__main__':
     assert sys.flags.isolated and sys.flags.dont_write_bytecode
     action,method=sys.argv[1:]
     assert action in ('devices','smoke','full') and method in ('trial','runtime')
+    if method=='runtime':
+        APP=desk_engine.SERVER
+    assert Path(desk_engine.__file__).resolve().parent==Path(sys.executable).resolve().parents[2]/'src'
     with owner():
         installed()
         if action!='devices':

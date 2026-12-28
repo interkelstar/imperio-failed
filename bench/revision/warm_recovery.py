@@ -20,7 +20,8 @@ class InterruptPrefill(desk_engine.Engine):
         assert child.poll() is None
         process = psutil.Process(child.pid)
         assert process.ppid() == psutil.Process().pid
-        assert Path(process.exe()).samefile(desk_engine.ROOT/'runtime/llama-server.exe')
+        assert Path(process.exe()).samefile(desk_engine.SERVER)
+        assert process.cmdline()[1:3]==['serve','--model']
         self.victim = child
         interrupt = Timer(.06, child.terminate)
         interrupt.start()
@@ -34,7 +35,7 @@ def main():
     root = Path(sys.executable).resolve().parents[2]
     assert sys.flags.isolated and sys.flags.dont_write_bytecode
     assert Path(desk_engine.__file__).resolve().parent == root/'src'
-    assert not any(p.info['name'].lower() in {'imperio.exe','llama-server.exe'}
+    assert not any(p.info['name'].lower() in {'imperio.exe','llama-server.exe','llama-app.exe'}
                    for p in psutil.process_iter(['name']) if p.info['name'])
     t = clock()
     with InterruptPrefill(cancelled=lambda: False) as engine:

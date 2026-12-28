@@ -131,7 +131,7 @@ def exercise(root, shortcut, idle):
             sleep(.16)
         raise TimeoutError('No verified response from installed app')
     try:
-        wait_for(lambda: any(p.name() == 'llama-server.exe' for p in host.children()), 48)
+        wait_for(lambda: any(p.name() == 'llama-app.exe' for p in host.children()), 48)
         os.startfile(exe)
         wait_for(lambda: detect(host.pid))
         hwnd = detect(host.pid)
@@ -144,7 +144,7 @@ def exercise(root, shortcut, idle):
         while now()-t < idle:
             sleep(.4)
             group = alive()
-            if off is None and not any(p.is_running() and p.name() == 'llama-server.exe' for p in group):
+            if off is None and not any(p.is_running() and p.name() == 'llama-app.exe' for p in group):
                 off = round(now()-t, 2)
         idle_cpu = (cpu()-before)/(now()-t)*100/psutil.cpu_count()
         print('idle cpu %', round(idle_cpu, 3), 'rss sum max MiB', rss, 'samples', samples,

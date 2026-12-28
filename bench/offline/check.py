@@ -15,7 +15,7 @@ THIS = Path(__file__).resolve()
 CHECK = THIS.parents[2] / 'src/check_desktop_host.py'
 LOCAL = ('127.0.0.1', '::1', b'127.0.0.1', b'::1')
 PROXY = 'http://127.0.0.1:1'
-SERVER = Path('.local/desk-engine/runtime/llama-server.exe')
+SERVER = Path('.local/desk-engine/signed/llama-app.exe')
 PYTHON = Path('.local/py/python.exe')
 
 
@@ -97,7 +97,8 @@ def instrument(role, folder, root):
                 args = [python, '-I', '-B', '-X', 'utf8', THIS, '--worker', folder, root]
             elif executable == server:
                 env = kwargs.get('env', {})
-                if (args.count('--host') != 1 or args[args.index('--host')+1] != '127.0.0.1'
+                if (args[1:3] != ['serve', '--model']
+                        or args.count('--host') != 1 or args[args.index('--host')+1] != '127.0.0.1'
                         or not {'--offline', '--no-agent', '--no-webui'} <= set(args)
                         or any(env.get(k) != PROXY for k in ('ALL_PROXY', 'HTTP_PROXY', 'HTTPS_PROXY'))
                         or env.get('NO_PROXY') != '127.0.0.1' or env.get('HF_HUB_OFFLINE') != '1'):

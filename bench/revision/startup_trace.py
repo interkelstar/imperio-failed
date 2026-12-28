@@ -46,7 +46,7 @@ def memory():
 
 
 def check_idle():
-    if any((p.info['name'] or '').lower() in ('imperio.exe', 'llama-server.exe', 'flm.exe')
+    if any((p.info['name'] or '').lower() in ('imperio.exe', 'llama-server.exe', 'llama-app.exe', 'flm.exe')
            for p in psutil.process_iter(['name'])):
         raise RuntimeError('Competing application or inference server')
 

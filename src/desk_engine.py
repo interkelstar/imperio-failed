@@ -15,6 +15,7 @@ import psutil
 from next_child import keep_child_local
 
 ROOT = Path(__file__).resolve().parents[1] / '.local' / 'desk-engine'
+SERVER = ROOT/'signed/llama-app.exe'
 MODELS = {'e4': 'gemma-4-E4B_q4_0-it-00001-of-00004.gguf'}
 BACKENDS = ('auto', 'cpu', 'vulkan')
 LOOPBACK = '127.0.0.1'
@@ -74,7 +75,7 @@ class Engine:
         self.ms = self.ttft_ms = 0
         self.usage = {}
         with self._interruptible():
-            self._files = ROOT/'runtime/llama-server.exe', ROOT/'models'/MODELS[self.model]
+            self._files = SERVER, ROOT/'models'/MODELS[self.model]
             try:
                 self._launch(*self._files)
             except _BackendUnavailable:
@@ -132,7 +133,9 @@ class Engine:
         self._used = set(self._checks)
         contexts = 3 + len(self._checks) if self._policy else 2
         shared = contexts > 5
-        args = [str(executable), '--model', str(weights), '--alias', 'imperio',
+        # The pinned b13219 build handles serve in this child. Never start
+        # an updater, shared daemon or a service in a user's profile.
+        args = [str(executable), 'serve', '--model', str(weights), '--alias', 'imperio',
                 '--host', LOOPBACK, '--port', str(self.port),
                 '--offline', '--log-disable', '--no-webui', '--no-agent',
                 '--cors-origins', 'localhost', '--no-mmproj', '--reasoning', 'off',

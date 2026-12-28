@@ -42,6 +42,9 @@ class PrimeFailure(unittest.TestCase):
         self.exit_on_launch = False
 
         def launch(args, **kw):
+            self.assertEqual(runtime.Path(args[0]),runtime.SERVER)
+            self.assertEqual(args[1:3],['serve','--model'])
+            self.assertIn('--offline',args)
             if self.children:
                 previous = self.children[-1]
                 previous.wait.assert_called()

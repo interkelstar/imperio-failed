@@ -28,7 +28,7 @@ def owner():
     mutex=CreateMutex(None,False,r'Local\ImperioVoice_1')
     try:
         if win32api.GetLastError()==183 or any(
-                p.info['name'].lower() in ('llama-server.exe','flm.exe','imperio.exe')
+                p.info['name'].lower() in ('llama-server.exe','llama-app.exe','flm.exe','imperio.exe')
                 for p in psutil.process_iter(['name']) if p.info['name']):
             raise RuntimeError('Another active host')
         yield
