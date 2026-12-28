@@ -78,6 +78,30 @@ prevented dispatch at the last pre-input check. Esc after dispatch
 left the new selection in place with no continuation. Respective
 callback durations were 32 ms and below clock resolution.
 
+The 0.2.14 host recovery trial used synthetic PCM and external
+observations on the installed windowed application. Fully ready in
+21,312 ms with four children. Esc callback 16 ms. All 17 expected
+navigation turns completed, including those after simulated device,
+queue and audio-device overflows and worker failure. Largest measured
+packet age on the successful turns 76 ms. Shutdown 3,234 ms with
+zero remaining children and no microphone call. The installed offline
+probe observed a tab switch, bottom and return. It sampled 279 times,
+254 with a loopback listener. Python nonlocal network operations
+were blocked inside the test and no nonlocal endpoint was observed.
+Windows networking remained enabled. This does not exclude very
+short native connections between samples.
+
+The separate Explorer study selected the intended inert file with one
+scripted approval at 5,953 ms from activation on 3,660 ms audio.
+With Calculator initially absent, three requests minimized the
+disposable browser and launched Calculator, returned to Chrome,
+then maximized it. The adapter allowed only the isolated windows.
+These results do not replace the first exposure of w263 and w266.
+The installed tests also retained all 11 form and consent checks,
+verified an actual Qt current row and keyboard focus, rejected nested
+document evidence, invalidated a changed passage and passed four
+delayed scroll transitions. Developer logs in .local/independent/installed14.
+
 ### Installed 0.2.13
 
 The [thirteenth independent study](desktop-marquee-holdout.md) had

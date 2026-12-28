@@ -17,7 +17,27 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 13:35 local
+### Known state · 13:48 local
+
+The [fourteenth independent trial](desktop-mailroom-holdout.md)
+failed on installed 0.2.14 at 15/28 (8/21 positive, 7/7 refusal,
+zero early changes, 0/3 corrections). [Installed controls](desktop-delivery-results.md)
+including same-title evidence handoff, foreground control,
+17-turn error recovery and offline instrumentation completed.
+Results in .local/independent/installed14. Running the [foreground
+diagnosis](../bench/revision/window_bridge.py), direct EXE and Start
+idle checks next. Preserve the formal score. Replay previous
+acceptance on this install with the original judges, including the
+short continuous, previous unknown windows and evidence pairs.
+
+The new [CPU model](../bench/listener/README.md) in 2ca2379 has
+440 newly authored training inputs, 91 additional prefixes, 441
+fit items and 90 calibration items including those prefixes. The
+weights check matched the verified ONNX hidden states to within
+0.00000036. The separate 72 held utterances were disclosed in
+b7e2c2f only after the method was fixed. No runtime changes.
+
+### Previous work · 13:35 local
 
 0.2.14 from 51acaa9 is [installed and verified](installation.md).
 The independent evaluator runtime_audit has exclusive access to the
