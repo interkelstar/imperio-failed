@@ -1,5 +1,52 @@
 # Desktop safety measurements
 
+## Correcting one destination
+
+The [source comparison](../bench/engine/foreground.md) motivated a
+second, veto-only judgment on a disputed visit. Independent review
+then found that disagreement between acoustic readings, a reduction
+from two visits to one by the sequence judge, a following scroll and
+an already visible early choice could each skip this judgment. The
+[inert reproducer](../bench/revision/retracted.py) failed all four.
+In the last, after an early switch, the old controller scrolled the
+rejected tab and returned done with a simulated wrong primary choice.
+Ordinals also changed when the second judge was shown a reversed strip.
+
+071d38e preserves the original one-based keys and history indicators
+in both reverse checks. Retain the original context when interpreting
+a correction after a verified first visit. A shortened proposal can
+require corroboration, even without a lexical caution. A disputed
+single named destination gets checked before dispatch or accepting an
+already completed prefix, even when more tools follow. An alternative
+final acoustic reading may veto the same identity. Multiple named
+destinations still use the separate ordered operand path. The earlier
+release-during-rebinding fixture stalled in an inert test because
+its scripted vote now referred to a different position. After the
+mock supplied stable physical identifiers, all 20 interruption tests
+and 11 destination tests passed.
+
+In c086aff a second [strip check](../bench/revision/strip_race.py)
+follows pattern acquisition and the pre-dispatch observer. The source,
+all tabs, full names, old and new provider references, current target
+state and focus must still match. A change at that point refuses the
+action without a retry. The sent observation alone is not evidence
+of a native attempt. Windows does not make the last check and Select
+atomic.
+
+The [text replay](../bench/engine/fixed_positions.py) ran the actual
+E4B resolver and both CPU encoders without speech or Windows input.
+On 32 disclosed requests, applying both vetoes unconditionally reduced
+wrong nonempty choices from 12 to 6 at the cost of one of 17 correct
+selections. Among 15 requests with a speech caution, all five correct
+choices survived and five of ten wrong selections remained. The
+median extra check took 904 ms on these 15. On twelve permutations
+and caption variations of one incident all six correct choices
+survived and all six wrong choices became abstentions. No new choice
+is inferred from disagreement. This cannot establish safe control
+or successful repair. No unexpected TCP endpoints were sampled over
+360 rounds, peak RSS 7,071 MiB, maximum Radeon compute counter 100%.
+See .local/independent/ordinal21/fixord.txt.
+
 ## Who requested an already visible fact
 
 The [speaker check](../bench/safety/reader.py) used the disclosed

@@ -98,6 +98,27 @@ class StripRace(unittest.TestCase):
         f.lookup = lambda: setattr(f, 'live', moved)
         self.reject(f)
 
+    def test_selected_document_can_precede_the_window_title(self):
+        for final in (END, START, replace(END,private=True), replace(END,items=(
+                *END.tabs,replace(END.documents[0],uid=(99,))))):
+            with self.subTest(state=final):
+                f = Fixture()
+                def lag(window, *, navigation=False):
+                    observed = f.snapshot(window,navigation=navigation)
+                    if len(f.reads)==3:
+                        f.live = final
+                        return replace(observed,title='Loading')
+                    return observed
+                f.access.snapshot = lag
+                if final == END:
+                    self.assertEqual(f.run().scene,END)
+                else:
+                    with self.assertRaises(Changed):
+                        f.run()
+                self.assertEqual(f.events.count('attempt'),1)
+                self.assertEqual(f.events.count('select'),1)
+                self.assertEqual(len(f.reads),4)
+
     def test_truncated_rival_at_first_read_cannot_inherit_a_complete_label(self):
         rival = replace(RIVAL, name='C' * 150)
         before = replace(START, items=(SOURCE, TARGET, rival, DOC))

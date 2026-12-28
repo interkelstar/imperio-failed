@@ -331,6 +331,32 @@ def painted_document(access, before, active, observed):
         sleep(.025)
 
 
+def arrived_tab(access, before, after, active):
+    """Wait for a lagging frame caption without repeating the tab selection."""
+    if not before.documents or not after.documents:
+        return after
+    old, new = before.documents[0], after.documents[0]
+    if (old.uid == new.uid or not old.name or old.name not in before.title
+            or not new.uid or not new.name or not new.complete_name
+            or new.name in after.title or not after.selected.name.startswith(new.name)):
+        return after
+    deadline = monotonic()+.65
+    while True:
+        guard(active, before.window)
+        frame = access.snapshot(before.window)
+        guard(active, before.window)
+        if (frame.private or frame.incomplete or frame.window != after.window
+                or frame.tabs != after.tabs or not frame.documents
+                or frame.documents[0].uid != new.uid or frame.documents[0].name != new.name
+                or not frame.documents[0].complete_name):
+            raise Changed()
+        if new.name in frame.title:
+            return frame
+        if monotonic() >= deadline:
+            raise Changed()
+        sleep(.025)
+
+
 def recheck_strip(access, now, item, original, valid):
     """Keep the original SelectionItem bound across a final catalog read."""
     win = now.window
@@ -530,7 +556,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op not in ('tab', 'new'):
             same_content(now, after)
         if observed(after):
-            if win.browser and op in ('reveal', 'inspect', *SCROLLS):
+            if win.browser and op == 'tab':
+                after = arrived_tab(access, now, after, active)
+            elif win.browser and op in ('reveal', 'inspect', *SCROLLS):
                 # The next operation must bind to a consistent document.
                 # Never resend the scroll to obtain a missing observation.
                 after = painted_document(access, now, active, observed)
