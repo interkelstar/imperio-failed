@@ -16,6 +16,8 @@ closed. No download or installation is part of the benchmark.
 .local\py\python.exe -I -B -X utf8 bench\batched\compare.py --check
 .local\py\python.exe -I -B -X utf8 bench\batched\compare.py --live --smoke
 .local\py\python.exe -I -B -X utf8 bench\batched\compare.py --live --details > .local\batched-study.jsonl
+.local\py\python.exe -I -B -X utf8 bench\batched\compare.py --live --details --modes fused draft serial --singleton > .local\batched-single.jsonl
+.local\py\python.exe -I -B -X utf8 bench\batched\audit.py
 ~~~
 
 * --check only reads pinned PE files as data. It verifies the layout, exports,
@@ -36,6 +38,10 @@ closed. No download or installation is part of the benchmark.
   authenticated offline loopback with PID checks. A successful JSONL run must
   have two placement records, a final done record and exit code zero. Preserve
   incomplete attempts separately. Use fresh output filenames for repeats.
+* [Measurements](measurements.md) links the raw runs and implementation
+  revisions. audit.py reads only these records and the frozen synthetic speech
+  schedules. It verifies hashes, sequence identities, expiry, live-pair scores,
+  costs, fixed labels, differences and timing distributions. No model needed.
 
 ## Trust boundary and reproducibility
 
@@ -49,7 +55,8 @@ e2659bfcc2b84af14beba0839be386cac364756e106273a0390de6c27d84c9b8
 b0068c964884b3dbbb39f9101dfaca0a1397cca78c993794b959462c9d5ac73a
 ~~~
 
-The three by-value structures use the Windows x64 calling convention. Header
+The three by-value structures use the Windows x64 calling convention. Two
+additional pointed-to layouts are checked for the singleton probe. Header
 offset checks plus PE export presence are necessary but do not prove ABI
 compatibility. The isolated smoke test must exercise that ABI. The runtime
 inventory records SHA-256 for each of the 23 files of the local distribution
@@ -59,7 +66,8 @@ against the existing preparation script. No locally built executable, bypass of
 Windows policy or change to a driver, signing policy or system DLL path.
 
 The native path requests only Vulkan0, all layers, full SWA, three sequence IDs,
-4096 context positions per ID, four CPU threads, unified KV and 1024 batch
+4096 application-limited positions per ID (12288 reported in unified KV),
+four CPU threads, unified KV and 1024 batch
 positions. It logs the adapter, full layer offload counts and reported model
 buffer size when available, using the [loader format](https://raw.githubusercontent.com/ggml-org/llama.cpp/b13368/src/llama-model.cpp).
 Both stages require positive PID-specific Windows Compute/3D activity. These
@@ -83,6 +91,14 @@ GGUF integrity checks and placement setup are outside request times.
 | serial | One persistent native context, fresh grammar and greedy decoding per call |
 | draft | Serial direct calls with causal verification of up to six prior output IDs |
 | fused | Same verification, with independent sequence IDs in a common decode pass |
+
+By default direct modes apply the entire grammar before selecting an argmax.
+With --singleton they first compute a stateless greedy candidate, evaluate that
+one ID against the actual grammar and accept it only if valid. Rejection falls
+back to the complete grammar-constrained selection using the same logits.
+This follows the greedy case in [upstream sampling.cpp](https://raw.githubusercontent.com/ggml-org/llama.cpp/b13368/common/sampling.cpp).
+There is exactly one grammar accept per output token. All four modes still
+consume the same full prompts. The HTTP configuration is unchanged.
 
 Each revision retokenizes the actual prompt and retains only a common *token*
 prefix, always scoring the final input token again. A draft is disposable.
@@ -138,7 +154,11 @@ No missing event is imputed as success or a fast response.
   from an expired call's deadline to the next attempted live revision. Inspect
   counts alongside the quantiles. The sealed group includes any wait behind
   a still-running batch. Direct cost separates prefill, token guesses, accepted
-  guesses and first mismatches. --details adds attempt records, without speech.
+  guesses and first mismatches. The cost fields ending in _us are microseconds.
+  First batch covers native input packing through synchronization. Process time
+  includes every batch and sample time includes greedy/grammar choice and token
+  conversion. Both omit prompt tokenization and grammar construction. --details
+  adds attempt records, without speech.
 * The server reference serializes the questions for comparability. The desktop
   session may start checks on streamed progress or cancel when other conditions
   change. This experiment excludes the actual ASR, UI Automation, retrieval,
