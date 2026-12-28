@@ -71,6 +71,8 @@ Median first and last effects each 2,809 ms, no early changes.
 All 1,509 packets, peak 282 ms.
 Journal .local/native-58b1d2a3-cf9f-4bbf-a703-cb94435e458b/trial-1798448448986.jsonl.
 
+### Installed 0.2.9
+
 The ninth independent set passed 6/15 positive tasks including one
 scripted approval and 4/5 refusals. It completed one of five multi-step
 tasks, none of three spoken corrections and two of three answers. The

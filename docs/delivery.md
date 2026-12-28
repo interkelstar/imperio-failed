@@ -17,7 +17,29 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 10:03 local
+### Known state · 10:16 local
+
+The [source evidence tests](desktop-safety.md) now include real Chrome
+and Win32 on top of the installed comparison. The first active view
+and any retained continuation are checked against the selected browser
+identity in e8e6f69. All three native regressions ran on 0.2.10.
+The [span alternative and speculative ASR](desktop-latency.md) remain
+outside the product. The initial PCM trial on the complex set passed
+5/12, 0 early, peak age 603 ms, journal
+.local/dev-flow/trial-1798449142797332100.jsonl. Complete the relay
+variant at 459409b and both reference studies under bench/relations.
+Each instrumented source run uses its own observer. Disclose the test
+wrapper separately from the source digest.
+
+The next blind reservation for installed 0.2.11 is
+9a6693158b83f5a08963c6abc049b8c7d34a6ab4ead52e8cdaedf19567d1f0d9.
+Never reveal the examples before the freeze. Run one desktop workload
+at a time. Verify the app, MSI, shortcuts and settings before removal,
+use only Windows Installer for this product and verify the replacement
+before the next independent trial. Include new native ancestry and
+paragraph mutation checks as well as the schedule below.
+
+### Previous work · 10:03 local
 
 The tenth [independent trial and installed regressions](desktop-delivery-results.md)
 on 0.2.10 are recorded. Live timing and corrections still fail. The
