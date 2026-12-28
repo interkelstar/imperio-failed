@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.17. Its local medium is
-`.local/delivery/release-vepk_zay/setup/Imperio.msi`. Independent
+The installed build is 0.2.18. Its local medium is
+`.local/delivery/release-wyohv5ci/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -436,6 +436,34 @@ and 16:28:39, exit 0. The independent audit at 16:28:46 verified
 9,426 files, 6,992,468,234 bytes, the per-user registration,
 shortcut and application icon. Windows Installer returned 1605 for
 the previous ProductCode and 0 for the new one with version 0.2.17.
+Get-StartApps found Imperio. The settings digest stayed unchanged.
+Removal and clean installation were exercised on earlier releases.
+
+## Installed upgrade to 0.2.18
+
+Only use .local/delivery/release-wyohv5ci from source da2ced4.
+The [review](desktop-safety.md#who-wants-the-operation) withdrew
+release-tk6qj4yf from 436a65f before installation. It has the same
+version and a different ProductCode.
+
+Staging took 25.9 seconds, MSI generation 104.9 seconds and verification
+100.5 seconds. Model assembly and removal passed against the media.
+All 26 Python files in app/src matched da2ced4. Independent hashes
+of all seven setup files matched their manifest. Keep the adjacent
+cabinets together with Imperio.msi. The setup directory occupies
+6,995,937,361 bytes including the manifest.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{DB33A214-84EB-4CB9-94C9-83D525D2208B}` |
+| Imperio.msi SHA-256 | `5f5f42074d6fb7f3d2e7808ba191d16b6b62148d0d58e6868ae1b95efebb301b` |
+| installed.json SHA-256 | `5193c33cc496767bc50a455f9bae08e3d06516f1c03b56ef20198056f49aba16` |
+
+After verifying 0.2.17, the per-user upgrade ran between 17:08:51
+and 17:11:08, exit 0. The independent audit at 17:11:15 verified
+9,427 files, 6,992,481,553 bytes, the per-user registration,
+shortcut and application icon. Windows Installer returned 1605 for
+the previous ProductCode and 0 for the new one with version 0.2.18.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
 

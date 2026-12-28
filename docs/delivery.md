@@ -26,6 +26,17 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:11 local
+
+[0.2.18](installation.md#installed-upgrade-to-0218) from da2ced4
+is installed and verified. Only use release-wyohv5ci.
+The independent evaluator now owns the desktop and models for a
+first trial with reservation 44bf801cd090ebd4753affcec7148ed98db1d0f1227818a57f855b30d5815639.
+After that exclusive trial, check installed behavior with the
+controlled lifecycle, offline, ordinary launch, regression and
+unintended action exercises. Recheck the independent installation
+inventory after all trials. No personal data, recording or key use.
+
 ### 17:05 local
 
 The replacement 0.2.18 media are building from da2ced4 in
