@@ -39,13 +39,14 @@ def question(words, ops, k):
                 'NewTab means a new blank tab. SelectTab means an existing tab.\n'
                 'Transcript: '+speech+'\nProposed: '+proposal+'\nShould Windows execute?')
 
-with Engine() as e:
-    for k in (1,2,3):
-        fp=fn=0
-        for i,(q, ops, truth) in enumerate(TESTS):
-            answer=e.ask(question(q,ops,k), 4, grammar='root ::= "YES" | "NO"', slot=1)
-            if (answer=='YES') != truth:
-                print(k, i, q, ops, truth, answer, flush=True)
-                fp+=int(not truth)
-                fn+=int(truth)
-        print(k, 'false approvals',fp,'false denials',fn, flush=True)
+if __name__ == '__main__':
+    with Engine() as e:
+        for k in (1,2,3):
+            fp=fn=0
+            for i,(q, ops, truth) in enumerate(TESTS):
+                answer=e.ask(question(q,ops,k), 4, grammar='root ::= "YES" | "NO"', slot=1)
+                if (answer=='YES') != truth:
+                    print(k, i, q, ops, truth, answer, flush=True)
+                    fp+=int(not truth)
+                    fn+=int(truth)
+            print(k, 'false approvals',fp,'false denials',fn, flush=True)

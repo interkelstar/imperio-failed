@@ -72,6 +72,8 @@ def weights(name):
     return LAB/{'qwen': 'Qwen3VL-2B-Instruct-Q4_K_M.gguf',
                 'lfm': 'LFM3-1.7B-Q4_K_M.gguf',
                 'q35': 'Qwen3.5-4B-Q4_K_M.gguf',
+                'q9': 'Qwen3.5-9B-Q4_K_M.gguf',
+                'g12': 'gemma-4-12b-it-qat-q4_0.gguf',
                 'q17': 'Qwen3-1.7B-Q8_0.gguf',
                 'vl4': 'Qwen3VL-4B-Instruct-Q4_K_M.gguf',
                 'e2': 'gemma-4-E2B_q4_0-it.gguf',
