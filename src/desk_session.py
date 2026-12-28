@@ -477,8 +477,18 @@ class Session:
             def useful():
                 # If a replacement arrived between the first complete tool
                 # and the decoder's closing tokens, yield immediately.
-                return compatible() and not (streamed and self.speech.key != key
-                                              and len(streamed.orders) > self.count-turn_start)
+                latest = self.speech
+                if not compatible():
+                    return False
+                if latest.key == key:
+                    return True
+                # When the recognizer has closed a phrase, or is catching up
+                # with a quiet input packet, spend prefill on that revision.
+                # This scheduling hint cannot authorize an effect.
+                if (latest.formed and (latest.words.endswith(('.', '!', '?'))
+                                      or self.level <= .05 and latest.formed != speech.formed)):
+                    return False
+                return not (streamed and len(streamed.orders) > self.count-turn_start)
 
             def publish(orders, complete=False):
                 nonlocal streamed
@@ -560,12 +570,18 @@ class Session:
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
+        # A sentence boundary predicted by the punctuated acoustic head
+        # is independent of the language model. Only its first bounded
+        # reversible movement may benefit from it. Don't override disagreement.
+        endpoint = (not k and not bound.sealed and bound.formed and len(ops) == 1
+                    and bound.words.endswith(('.', '!')) and bound.words[-2:-1].isalpha()
+                    and (not prior or prior.orders in ((Order('wait'),), ops)))
         if order.op == 'tab' and not k and stable and not bound.sealed:
             target = self.tabs.match(before, prior.source.words, bound.words)
             if not target:
                 return
             action = Action('tab', target)
-        elif order.op in EARLY and stable:
+        elif order.op in EARLY and (stable or endpoint):
             if order.op == 'previous' and any(o.op in ('first', 'last', 'next', 'previous', 'tab', 'back')
                                               for o in completed):
                 # The final history check can change this to Back. A speculative
@@ -645,7 +661,8 @@ class Session:
                 engine, retrieval = self.intelligence()
                 retrieval = self.evidence.for_request(retrieval)
                 commands = sequence(engine, bound.words, commands, current)
-                if any(c.op == 'stop' for c in commands):
+                interrupted = any(c.op == 'stop' for c in commands)
+                if interrupted:
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
                     commands = commands[cut+1:]
                     if not commands:
@@ -657,10 +674,10 @@ class Session:
                     raise Refused('Уточни просьбу')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
-                        freeze(bound.words) or '?' in bound.words
+                        interrupted or freeze(bound.words) or '?' in bound.words
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
-                    if not corroborate(engine, bound.words, commands, current):
+                    if not corroborate(engine, bound.words, commands, current, interrupted=interrupted):
                         raise Refused('Уточни просьбу')
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser
                         and len(self.scene.tabs) > 1 and

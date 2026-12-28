@@ -345,6 +345,27 @@ class Guards(unittest.TestCase):
             s._preview(s.draft, s.speech, completed)
             self.assertEqual(act.call_count, 1)
 
+    def test_acoustic_end_cannot_override_a_conflict_or_authorize_a_new_tab(self):
+        s = Session(WINDOW,None,None)
+        s.scene = SCENE
+        prior = Proposal(Speech(1,'Начни'), (Order('up'),))
+        with patch.object(s,'_apply',return_value=Result(SCENE)) as act, \
+                patch('desk_session.ground',return_value=Action('down')):
+            for words, op, previous in [('Немного ниже.', 'down', prior),
+                                        ('Немного ниже?', 'down', None),
+                                        ('Не надо ниже.', 'down', None),
+                                        ('Сказал ниже.', 'down', None),
+                                        ('Новая вкладка.', 'new', None),
+                                        ('Немного ниже', 'down', None)]:
+                s.speech = Speech(2, words, formed=7)
+                s.draft = Proposal(s.speech, (Order(op),), previous)
+                s._preview(s.draft, s.speech, [])
+                act.assert_not_called()
+            s.speech = Speech(3, 'Немного ниже.', formed=7)
+            s.draft = Proposal(s.speech, (Order('down'),))
+            s._preview(s.draft, s.speech, [])
+            act.assert_called_once()
+
     def test_new_turn_discards_old_tail_despite_prior_steps(self):
         session = Session(WINDOW, None, lambda: (None, None))
         session.scene = SCENE

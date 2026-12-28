@@ -191,7 +191,7 @@ def research_scope(engine, words, current):
                       slot=1) == 'SOURCE'
 
 
-def corroborate(engine, words, commands, current):
+def corroborate(engine, words, commands, current, *, interrupted=False):
     """A second independent speech-only veto. No screen data or action substitutions."""
     prompt = ('Decide whether this proposed action list matches ONLY what the speaker ultimately wants. '
               'In a correction ignore the rejected choice. If simply quoting, taking dictation, '
@@ -200,6 +200,15 @@ def corroborate(engine, words, commands, current):
               'Transcript: '+json.dumps(words, ensure_ascii=False)+'\nProposed: '+', '.join(
                   NAMES[c.op] for c in commands if c.op not in ('wait', 'stop'))+
               '\nShould Windows execute?')
+    if interrupted:
+        # A match to an abandoned action is insufficient. Verify the
+        # remaining proposal specifically against the speaker's resumption.
+        prompt = ('The user interrupted an operation. Were ALL proposed steps '
+                  'explicitly requested for execution AFTER the final interruption? '
+                  'Choose NO if the speaker stopped without resuming, withdrew the '
+                  'request, quoted someone, dictated text or was unclear.\nUser: '+
+                  json.dumps(words, ensure_ascii=False)+'\nRemaining steps: '+
+                  ', '.join(NAMES[c.op] for c in commands)+'\nAnswer:')
     if engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) != 'YES':
         return False
     # A model doing entailment may mistake an imperative within a dictation
