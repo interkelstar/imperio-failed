@@ -29,6 +29,10 @@ if __name__ == '__main__':
     times = []
     matches = misses = errors = 0
     with Engine() as engine:
+        if '--holdout' in sys.argv:
+            from referent_cases import CASES as HELD
+            assert len(HELD)==36
+            CASES = [((),0,(),None,q,0 if same else None) for q,same in HELD]
         for i,(_,previous,_,op,q,expected) in enumerate(CASES):
             t = time.perf_counter()
             result = run(engine,q)
