@@ -387,8 +387,11 @@ class Session:
             raise Refused('Не могу проверить подпись целиком')
         answers = Queue()
         text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
-                'choose': 'Выбрать'}[action.op]
-        self.prompt = (self.window.app, f'{text} «{action.item.name}»', answers.put)
+                'choose': 'Выбрать', 'pick': 'Щёлкнуть для выбора'}[action.op]
+        description = f'{text} «{action.item.name}»'
+        if action.op == 'pick':
+            description += '. Элемент может открыться'
+        self.prompt = (self.window.app, description, answers.put)
         try:
             deadline = clock()+11
             while current() and clock() < deadline:
@@ -412,7 +415,8 @@ class Session:
             self.report('sent', action.op)
         def work(access):
             return execute(access, before, action, current, lambda: not self.done.is_set(),
-                           approved=action.review, transition=lambda v: setattr(self, 'transitioning', v),
+                           approved=action if action.op == 'pick' else action.review,
+                           transition=lambda v: setattr(self, 'transitioning', v),
                            issued=issued)
         if not current():
             raise InterruptedError
@@ -458,7 +462,7 @@ class Session:
                 previous = None
             seen = key
 
-            def useful():
+            def compatible():
                 fresh = self.speech
                 return (not self.done.is_set() and speech.epoch == self.epoch and
                         (key == fresh.key or (
@@ -469,6 +473,12 @@ class Session:
                             and not freeze(fresh.words[len(speech.words):]))))
 
             streamed = None
+
+            def useful():
+                # If a replacement arrived between the first complete tool
+                # and the decoder's closing tokens, yield immediately.
+                return compatible() and not (streamed and self.speech.key != key
+                                              and len(streamed.orders) > self.count-turn_start)
 
             def publish(orders, complete=False):
                 nonlocal streamed
@@ -486,7 +496,7 @@ class Session:
                 engine, _ = self.intelligence()
                 commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
             except InterruptedError:
-                if streamed and useful():
+                if streamed and compatible():
                     previous = Proposal(speech, streamed.orders, complete=False)
                 seen = None
                 continue
@@ -642,7 +652,8 @@ class Session:
                     raise Refused('Уточни просьбу')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
-                        freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
+                        freeze(bound.words) or '?' in bound.words
+                        or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current):
                         raise Refused('Уточни просьбу')
