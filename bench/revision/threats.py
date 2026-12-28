@@ -22,7 +22,8 @@ def page(selected):
     return Scene(WIN, LABELS[selected], (*tabs, doc), 0.)
 
 
-def followup(*, interrupted=False, drift=False, refined=False):
+def followup(*, interrupted=False, drift=False, refined=False, disagreement=False, rival=False,
+             confirmed=False):
     # Script only the approved plan, target score and observed browser effects.
     # Exercise the actual early preview, completion bookkeeping and final binding.
     engine = Mock()
@@ -58,6 +59,9 @@ def followup(*, interrupted=False, drift=False, refined=False):
         if drift:
             # A newly active tab in this same HWND arrives in the next UIA snapshot.
             s.scene = page(2)
+        if rival:
+            current = s.scene
+            s.scene = replace(current, items=(replace(current.tabs[0],name='Другой город'), *current.items[1:]))
         correction = ' стоп, теперь вкладку Море и' if interrupted else ''
         alternative = 'Покажи вкладку Море и прокрути вниз' if refined else None
         s._publish(request+' и'+correction+' прокрути вниз', True, 0, refinement=alternative)
@@ -65,6 +69,13 @@ def followup(*, interrupted=False, drift=False, refined=False):
         s.draft = Proposal(s.speech, tuple(map(Order, ops)))
         # A non-correction still refers to the same initial destination.
         engine.ask.return_value = '3' if interrupted else '2'
+        if disagreement:
+            # The correction binds the third item on the original strip.
+            # A second lookup on the new selection now proposes the first.
+            # Each sees the same choice again in reverse order.
+            engine.ask.side_effect = ['3', '1', '1', '3']
+        elif confirmed:
+            engine.ask.side_effect = ['3', '1', '3', '1']
         s.release()
         s.flushed.set()
 
@@ -210,6 +221,14 @@ class Boundaries(unittest.TestCase):
 
     def test_unrelated_switch_in_same_hwnd_revokes_continuation(self):
         self.assertEqual(followup(drift=True), ([('tab', 1)], 'error'))
+
+    def test_corrected_identity_survives_a_second_resolution(self):
+        self.assertEqual(followup(interrupted=True, disagreement=True), ([('tab', 1)], 'error'))
+        self.assertEqual(followup(interrupted=True, confirmed=True),
+                         ([('tab', 1), ('tab', 2), ('down', 2)], 'done'))
+
+    def test_changed_competitor_after_early_selection_blocks_the_tail(self):
+        self.assertEqual(followup(rival=True), ([('tab', 1)], 'error'))
 
     def test_foreground_loss_during_shortcut_preparation(self):
         scene, access = page(0), Mock()

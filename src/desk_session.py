@@ -10,7 +10,8 @@ import comtypes
 from desk_access import Access, Window, Changed, FocusLost, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
-from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND, competing_title
+from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND,
+                         competing_title, strip_signature)
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question)
@@ -932,6 +933,10 @@ class Session:
                 if not k:
                     self._check_source(before, bound, valid, single=len(ops) == 1)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
+            if k == 1 and completed[0].op == 'tab' and action.op in SCROLL:
+                if strip_signature(first_tab[0]) != strip_signature(before):
+                    raise Changed()
+                action = replace(action, value='source-check')
         else:
             return
         if not valid():
@@ -1124,6 +1129,13 @@ class Session:
                     commands = expanded
                 self._scope(self.scene)
                 shared = 0
+                corrected = None
+                initial_strip = None
+                if (first_tab and len(completed) == 1 and commands[0].op in POSITION
+                        and not first_tab[2].same_input(bound)):
+                    initial_strip = strip_signature(first_tab[0])
+                    if strip_signature(self.scene) != initial_strip:
+                        raise Changed()
                 for a, b in zip(commands, completed):
                     if a != b:
                         break
@@ -1144,6 +1156,8 @@ class Session:
                         first_tab = old_scene, target, bound
                     elif commands[0].op in ('previous', 'next'):
                         raise Refused('Уточни, на какую вкладку перейти')
+                    else:
+                        corrected = chosen.item.uid
                 if shared and first_tab and commands[0].op == 'tab':
                     old_scene, old_target, anchor = first_tab
                     if bound.words != anchor.words or bound.key != anchor.key:
@@ -1158,6 +1172,7 @@ class Session:
                                 raise Changed()
                             completed.clear()
                             bindings.clear()
+                            corrected = revised.item.uid
                             shared = 0
                     first_tab = old_scene, old_target, bound
                 for number in range(shared):
@@ -1216,6 +1231,8 @@ class Session:
                     if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
+                    if initial_strip and i <= 1 and strip_signature(before) != initial_strip:
+                        raise Changed()
                     if supplement and (before.window != origin or not before.selected
                                        or before.private or before.incomplete
                                        or before.selected.uid != first_tab[1].uid):
@@ -1253,6 +1270,15 @@ class Session:
                                 raise Changed()
                             before = latest
                             reconfirmed = True
+                    if corrected is not None and not i:
+                        # Rebinding on the destination must confirm the same
+                        # correction we saw against the original alternatives.
+                        if action.op != 'tab' or not action.item or action.item.uid != corrected:
+                            raise Changed()
+                        if initial_strip and strip_signature(before) != initial_strip:
+                            raise Changed()
+                    if initial_strip and i == 1 and action.op in SCROLL:
+                        action = replace(action, value='source-check')
                     if question:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:
@@ -1281,7 +1307,8 @@ class Session:
                         # The annotation can first appear in the apartment's
                         # preflight. There has been no native attempt. Never
                         # handle a general Changed or a postcondition here.
-                        if proposed is not None or order.op != 'tab' or reconfirmed:
+                        if (proposed is not None or order.op != 'tab' or reconfirmed
+                                or initial_strip is not None):
                             raise
                         def reread(access):
                             guard(current, before.window)
