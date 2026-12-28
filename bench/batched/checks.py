@@ -12,6 +12,7 @@ from study import Policy, compare, handoff, replay, source_prompts
 class Table:
     def __init__(self):
         self.t = 0.
+        self.widths = []
         self.clear()
         self.rows = {}
         self.script = {}
@@ -25,6 +26,7 @@ class Table:
 
     def process(self, entries):
         self.t += 20
+        self.widths.append(len({slot for slot, _, _, _ in entries}))
         self.rows.clear()
         for index, (slot, pos, token, output) in enumerate(entries):
             require(pos == len(self.cache[slot]), 'KV hole or rejected ID retained')
@@ -91,11 +93,13 @@ def run_tests():
     for mode in ('serial', 'draft', 'fused'):
         policy = Policy(mode, decoder)
         policy.prime()
+        sim.widths.clear()
         for _ in range(2):
             r = policy.attempt('тест', lambda: sim.t, sim.t, fixed=True)
             require(r['plan'] == ['down'] and r['checked'] == max(r['source'], r['tool']) and
                     r['catalog'] == 'SILENT', 'Missing check or invalid partial')
         tests.append(r['complete']-r['onset'])
+        require(max(sim.widths) == (3 if mode == 'fused' else 1), 'Unintended joint sequence')
         results = [(e, replay(policy, e, lambda: sim.t, lambda s: setattr(sim, 't', sim.t+s*1000)))
                    for e in handoff.episodes(('b74', 'b77', 'b97'))]
         require(all(rows[-1]['sealed'] and rows[-1]['plan'] == ['down'] for _, rows in results),

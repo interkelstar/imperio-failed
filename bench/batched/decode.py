@@ -1,6 +1,7 @@
 """Causal verification of previous token IDs, independent of any speech or UI semantics."""
 from contextlib import ExitStack
 from dataclasses import dataclass
+from time import perf_counter_ns
 
 from abi import WINDOW, require
 
@@ -96,7 +97,14 @@ class Decoder:
                         for i, token in enumerate(lane.pending + lane.draft):
                             entries.append((slot, lane.keep+i, token, len(entries) >= first))
                         stats['proposed'] += len(lane.draft)
+                    submitted = perf_counter_ns()
                     backend.process(entries)
+                    elapsed = perf_counter_ns() - submitted
+                    stats['process_us'] += elapsed//1000
+                    if not stats['batches']:
+                        stats['first_batch_us'] = elapsed//1000
+                        stats['first_width'] = len(rows)
+                        stats['first_tokens'] = len(entries)
                     stats['batches'] += 1
                     for slot in rows:
                         lane = lanes[slot]
@@ -109,8 +117,10 @@ class Decoder:
                             # The logits for the final prompt token predict draft[0].
                             # A later position may be used iff *all* its parents won.
                             check()
+                            started = perf_counter_ns()
                             token = backend.sample(lane.sampler, index)
                             piece = backend.piece(token)
+                            stats['sample_us'] += (perf_counter_ns()-started)//1000
                             check()
                             if piece is not None:
                                 if not lane.sampled:

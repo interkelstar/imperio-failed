@@ -122,7 +122,8 @@ class Policy:
             stamp['joint'] = together
             submit([request] + (source_prompts(text, fixed) if together else []))
             if not together and (fixed or stamp.get('op') in SCROLL):
-                submit(source_prompts(text, fixed))
+                for question in source_prompts(text, fixed):
+                    submit([question])
             return answers[0]
 
         try:
