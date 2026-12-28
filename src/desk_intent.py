@@ -318,6 +318,46 @@ none = no clear request, unsafe, cancelled, unclear, reported or hypothetical
 Speech: """
 
 
+VERTICAL = (('down', 'pagedown', 'bottom'), ('up', 'pageup', 'top'))
+RETAIN = """Человек говорит о прокрутке одной страницы. Требуется ли сделать остановку в промежуточной точке? Отвечай только по итоговому смыслу.
+A = хочет два отдельных последовательных перемещения, в том числе первое.
+B = нужно лишь одно перемещение с учётом последнего уточнения расстояния.
+C = нет однозначной просьбы, отказ, пересказ, пример или только обсуждение.
+Высказывание: """
+
+
+def different_distances(commands):
+    """A same-direction change of distance can supersede an earlier step."""
+    return any(a.op != b.op and any(a.op in axis and b.op in axis for axis in VERTICAL)
+               for a, b in zip(commands, commands[1:]))
+
+
+def resolve_distances(engine, readings, commands, current, *, interrupted):
+    """Allow only exact agreement on two steps or on the final step alone."""
+    if len(commands) != 2 or not different_distances(commands) or any(c.arg for c in commands):
+        return ()
+    result = ()
+    for words in readings:
+        if not words:
+            continue
+        if not current():
+            raise InterruptedError
+        query = RETAIN+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
+        label = engine.ask(query, 1, grammar='root ::= "A" | "B" | "C"', current=current, slot=2)
+        if not current():
+            raise InterruptedError
+        if label not in ('A', 'B'):
+            return ()
+        selected = remaining_motion(engine, words, commands, current, interrupted=interrupted)
+        if not current():
+            raise InterruptedError
+        if ((len(selected), label) not in ((1, 'B'), (2, 'A'))
+                or result and selected != result):
+            return ()
+        result = selected
+    return result
+
+
 def remaining_motion(engine, words, commands, current, *, interrupted):
     """Reduce only unissued scrolls. Never reinterpret or expand a distance."""
     if len(commands) < 2 or any(c.op not in TRAVEL for c in commands):
@@ -357,7 +397,7 @@ def narrow_motion(engine, words, movement, current):
     expected = VIEW_STATES.get(_motion_projection(engine, words, current))
     if not expected:
         return None
-    for direction in (('down','pagedown','bottom'),('up','pageup','top')):
+    for direction in VERTICAL:
         if expected in direction and movement in direction and direction.index(expected) <= direction.index(movement):
             return Order(expected)
     return None

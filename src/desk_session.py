@@ -13,7 +13,7 @@ from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND, confirm_reference,
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
-                         requests_evidence, resolve_scope,
+                         requests_evidence, resolve_scope, different_distances, resolve_distances,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
@@ -1367,13 +1367,18 @@ class Session:
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
-                if multiple_moves and (interrupted or freeze(bound.words)):
+                collision = multiple_moves and different_distances(commands)
+                if multiple_moves and (collision or interrupted or freeze(bound.words)):
                     if completed or not all(o.op in TRAVEL for o in commands):
                         # A prior effect may already be visible. Never infer
                         # whether a replacement should be relative to it.
                         raise Refused('Уточни продолжение')
-                    commands = remaining_motion(engine, bound.words, commands, current,
-                                                interrupted=interrupted)
+                    if collision:
+                        commands = resolve_distances(engine, (bound.words, bound.alternate),
+                                                     commands, current, interrupted=interrupted)
+                    else:
+                        commands = remaining_motion(engine, bound.words, commands, current,
+                                                    interrupted=interrupted)
                     if not commands:
                         raise Refused('Уточни, как прокрутить')
                 if passive and not question:

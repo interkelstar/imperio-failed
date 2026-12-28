@@ -35,6 +35,26 @@ nonempty proposal. The existing conditional guards, including the
 original motion count on cautioned speech, must remain mandatory
 in the application. This experiment supplies no additional authority.
 
+With both corroboration and a final projection this alternative kept
+5/12 genuine two-step requests and 4/12 replacements, withholding all
+12 cancellations on the first set. On the [second set](distances_final.py)
+it kept 5/12 sequences and 3/12 replacements but mistook one revised
+distance for a two-step request. Both withheld b463. Reject the
+alternative. Median total costs 858 and 968 ms. Logs in
+.local/independent/qualified22/distance2.txt and extents.txt.
+Second set SHA-256
+6899b1930c7fc69c5b8c79653877d8d8392dacfceefc6f63dd47b89f662555a2.
+
+[Controller checks](../revision/disputes.py) start with a pair of
+proposed distances of different magnitude in the same direction.
+They exercise agreement on the intermediate stop and the surviving
+distance, errors from the source check, cancellation and disagreement
+between two final speech readings. They failed before integration.
+All six passed with the additional veto. The check is independent
+of correction wording. Longer mixed sequences with this conflict
+cannot proceed. Exact repetitions and changes of direction still
+use their existing constraints.
+
 ## Method before disclosure
 
 Use the installed 0.2.15 model and inference stack. Synthetic transcripts
