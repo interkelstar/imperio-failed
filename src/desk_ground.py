@@ -4,6 +4,7 @@ import json
 from time import monotonic
 
 from desk_actions import Action, Order, passages, pickable, require_evidence, scroll_catalog, unique_control
+from desk_actions import aligned_document, caption_visible
 from desk_access import Changed, Refused
 from desk_intent import choices, NAMES, MOVEMENT
 from desk_windows import APPS, ADDRESS, inventory
@@ -22,6 +23,15 @@ class Memory:
     origin: tuple = ()
     scrolled: int | None = None
     page: tuple = ()
+    framed: bool | None = None
+
+    def document(self, scene):
+        docs = scene.documents
+        if not docs or not docs[0].uid or docs[0].uid in self.departed:
+            return None
+        if self.framed is not None and not aligned_document(scene, self.framed):
+            return None
+        return docs[0].uid
 
     def remember(self, before, order, result, action=None):
         after = result.scene
@@ -37,11 +47,13 @@ class Memory:
             self.target = ()
         if before.window != after.window:
             self.departed = ()
+            self.framed = None
         elif (action and action.op in ('tab', 'new') and result.changed
-              and before.window.browser and before.documents):
+              and before.window.browser):
             # A tab strip can change before the browser updates the active
             # accessibility tree. Keep identities only, never document text.
-            self.departed = tuple(d.uid for d in before.documents if d.uid)
+            self.departed = before.document_ids
+            self.framed = caption_visible(before)
         if result.verified and action and action.item and action.op in ('choose', 'pick', 'toggle', 'reveal', 'inspect'):
             item = after.by_id(action.item.uid)
             if item and item.name == action.item.name:
@@ -56,9 +68,8 @@ class Memory:
             self.previous = None
         self.page = ()
         if result.verified and after.window.browser and after.selected:
-            doc = after.documents[0].uid if after.documents else None
             # UIA may still expose the just-departed document at selection.
-            self.page = (after.selected.uid, None if doc in self.departed else doc)
+            self.page = (after.selected.uid, self.document(after))
         self.window, self.when = after.window, monotonic()
         if result.verified and order.op not in ('stop', 'wait', 'repeat'):
             self.last = order.op

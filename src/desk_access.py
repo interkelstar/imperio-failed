@@ -135,6 +135,17 @@ class Scene:
     captured: float
     private: bool = False
     incomplete: bool = False
+    duplicates: frozenset = frozenset()
+
+    def unique(self, uid):
+        # A filtered row may invalidate an otherwise unique-looking object.
+        return bool(uid and uid not in self.duplicates and
+                    sum(i.uid == uid for i in self.items) == 1)
+
+    @property
+    def document_ids(self):
+        """Include offscreen providers. A selection can make them visible again."""
+        return tuple(i.uid for i in self.items if i.role == 'Document')
 
     @property
     def documents(self):
@@ -483,7 +494,8 @@ class Access:
             raise Changed()
         title = clean(raw)
         require_focus(window)
-        scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800)
+        scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800,
+                      frozenset(duplicate))
         if not navigation:
             self._latest = scene
             if not window.browser:

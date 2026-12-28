@@ -594,14 +594,14 @@ class Session:
                 # The last selection verified only a tab. A redirect and
                 # a late load are indistinguishable between gestures. Keep
                 # the departing-document exclusion but no prior authority.
-                self.memory = Memory(departed=self.memory.departed)
+                self.memory = Memory(departed=self.memory.departed, framed=self.memory.framed)
             elif (not previous or not selected or selected.uid != previous[0]
                     or doc != previous[1]):
                 # Another tab or a new document in the same HWND is a new
                 # task. Do not apply a relative continuation to it.
                 self.memory = Memory()
         if selected:
-            self.anchor = (scene.window, selected.uid, None if doc in self.memory.departed else doc)
+            self.anchor = (scene.window, selected.uid, self.memory.document(scene))
 
     def _apartment(self, access):
         misses = 0
@@ -940,10 +940,8 @@ class Session:
             self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene),
                            bound or self.speech)
         if scene.window.browser and scene.selected:
-            doc = scene.documents[0].uid if scene.documents else None
             # A selected tab can briefly expose the departing page.
-            if doc in self.memory.departed:
-                doc = None
+            doc = self.memory.document(scene)
             self.anchor = (scene.window, scene.selected.uid, doc)
             if (doc and action.op == 'tab' and order.op in POSITION and result.verified and result.changed
                     and action.item and scene.selected.uid == action.item.uid):
@@ -1134,7 +1132,9 @@ class Session:
         if self.anchor:
             window, selected, doc = self.anchor
             if (scene.window != window or not scene.selected or scene.selected.uid != selected
-                    or doc and (not scene.documents or scene.documents[0].uid != doc)):
+                    or not scene.unique(selected)
+                    or doc and (not scene.documents or scene.documents[0].uid != doc
+                                or not scene.unique(doc))):
                 raise Changed()
 
     def _document(self, scene, valid, *, wait):
@@ -1144,7 +1144,7 @@ class Session:
         selected = scene.selected
         deadline = clock()+1.5
         while valid():
-            if scene.documents and scene.documents[0].uid not in self.memory.departed:
+            if self.memory.document(scene):
                 return scene
             if not wait:
                 raise InterruptedError

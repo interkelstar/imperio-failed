@@ -41,6 +41,10 @@ class Fixture:
 
     def compare(self, a, b):
         if isinstance(b, Element):
+            if len(self.reads) >= 3:
+                # Post-selection identity is checked again on the final
+                # full observation, independently of preflight.
+                return self.same and a is self.reads[0] and b is self.reads[-1]
             self.events.append('compare')
             return self.same and a is self.reads[0] and b is self.reads[1]
         return b.source is a
@@ -77,6 +81,32 @@ class Fixture:
 class StripRace(unittest.TestCase):
     def setUp(self):
         self.focus = self.enterContext(patch.object(Window, 'valid', return_value=True))
+
+    def test_hidden_departure_cannot_change_across_the_final_read(self):
+        hidden = replace(DOC, visible=False)
+        start = replace(START, items=(*START.tabs, hidden))
+        for final in (replace(start, items=start.tabs),
+                      replace(start, items=(*start.tabs, replace(hidden, uid=(6,)))),
+                      replace(start, duplicates=frozenset({hidden.uid}))):
+            f = Fixture(start)
+            f.observe = lambda: setattr(f, 'live', final)
+            self.reject(f)
+
+    def test_same_id_from_another_provider_is_not_a_selection_receipt(self):
+        f = Fixture()
+        def rebind():
+            f.select()
+            f.same = False
+        f.observe = lambda: setattr(f.reads[0].Select, 'side_effect', rebind)
+        with self.assertRaises(Changed):
+            f.run()
+        self.assertEqual(f.events.count('select'), 1)
+
+    def test_a_filtered_duplicate_on_arrival_invalidates_the_receipt(self):
+        f = Fixture(destination=replace(END, duplicates=frozenset({TARGET.uid})))
+        with self.assertRaises(Changed):
+            f.run()
+        self.assertEqual(f.events.count('select'), 1)
 
     def test_departing_document_identity_is_fixed_from_grounding_through_final_read(self):
         swapped = replace(START,items=(*START.tabs,replace(DOC,uid=(99,))))

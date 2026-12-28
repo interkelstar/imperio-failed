@@ -94,6 +94,40 @@ def caption_frame(label, caption):
     return None
 
 
+def caption_visible(scene):
+    """Some providers display only the application name in the native frame."""
+    titles = (scene.selected, *scene.documents[:1])
+    return any(i and i.name and i.complete_name and i.name in scene.title for i in titles)
+
+
+def aligned_document(scene, framed):
+    """A fresh RuntimeId alone cannot distinguish the departing page from the arrival."""
+    tab, docs = scene.selected, scene.documents
+    if (scene.private or scene.incomplete or not tab or not tab.complete_name
+            or not docs or not docs[0].complete_name or not scene.unique(tab.uid)
+            or not scene.unique(docs[0].uid)):
+        return False
+    name = docs[0].name
+    parts = caption_frame(tab.name, name)
+    if not parts:
+        return False
+    # A provider may append a status or enclose the title in quotes.
+    # A common lexical prefix of two titles does not corroborate a visit.
+    def boundary(tail):
+        tail = tail.lstrip()
+        return not tail or tail[0] in ',·—–-([|:，'
+
+    prefix, suffix = parts
+    if not prefix and not boundary(suffix):
+        return False
+    if framed:
+        left, found, right = scene.title.partition(name)
+        quoted = left and right and left[-1]+right[0] in ('""', '«»', '“”')
+        if not found or (left and left[-1].isalnum()) or not (boundary(right) or quoted):
+            return False
+    return True
+
+
 def annotation_changed(before, latest):
     """Only the current tab's displayed name may gain or lose an annotation."""
     if (before is latest or not before.window.browser or before.window != latest.window
@@ -202,16 +236,21 @@ def unique_control(scene, target):
         raise Refused('Несколько элементов с одинаковой подписью')
 
 
-def same_content(before, after):
+def same_content(before, after, *, dispatch=False):
     """Keep the original document and tab, including across provider refreshes."""
     def identity(scene):
         selected, docs = scene.selected, scene.documents
-        if (scene.private or (scene.window.browser and not docs) or (docs and not docs[0].uid)):
+        if (scene.private or (scene.window.browser and (not docs or not scene.unique(docs[0].uid)
+                or selected and not scene.unique(selected.uid))) or (docs and not docs[0].uid)):
             raise Changed()
         return (scene.window, selected.uid if selected else None, docs[0].uid if docs else None,
                 None if scene.window.browser else scene.title)
     if identity(after) != identity(before):
         raise Changed()
+    if dispatch and before.window.browser:
+        framed = caption_visible(before)
+        if aligned_document(before, framed) and not aligned_document(after, framed):
+            raise Changed()
 
 
 def qt_focused(access, element):
@@ -393,9 +432,30 @@ def check_departure(before, observed):
     """Keep the exact document identities that history will need to exclude."""
     if not before.window.browser:
         return
-    expected = tuple(d.uid for d in before.documents)
-    if (not all(expected) or len(set(expected)) != len(expected)
-            or tuple(d.uid for d in observed.documents) != expected):
+    expected = before.document_ids
+    def unambiguous(frame):
+        ids = set(expected)
+        return (len(ids) == len(expected) and all(ids) and not ids.intersection(frame.duplicates)
+                and sum(i.uid in ids for i in frame.items) == len(ids))
+
+    if (before.private or before.incomplete or observed.private or observed.incomplete
+            or expected != observed.document_ids
+            or tuple(d.uid for d in observed.documents) != tuple(d.uid for d in before.documents)
+            or not unambiguous(before) or not unambiguous(observed)
+            or not before.selected or not before.unique(before.selected.uid)
+            or not observed.selected or not observed.unique(observed.selected.uid)):
+        raise Changed()
+
+
+def check_selection(access, frame, win, item=None, original=None):
+    """Bind the receipt to one live provider, even across secondary caption reads."""
+    selected = frame.selected
+    if (frame.private or frame.incomplete or frame.window != win or not selected
+            or not frame.unique(selected.uid)):
+        raise Changed()
+    provider = access.refs.get(selected.uid)
+    if provider is None or (item is not None and (item.uid != selected.uid or original is None
+            or not access.api.CompareElements(original, provider))):
         raise Changed()
 
 
@@ -436,7 +496,7 @@ def recheck_scroll(access, now, action, item, original, valid, brief):
     guard(valid, win)
     latest = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
     guard(valid, win)
-    same_content(now, latest)
+    same_content(now, latest, dispatch=True)
     if (latest.incomplete or latest.by_id(item.uid) != item
             or relevant(latest, action) != relevant(now, action)):
         raise Changed()
@@ -457,7 +517,7 @@ def recheck_control(access, now, action, item, original, valid):
     guard(valid, win)
     latest = access.snapshot(win)
     guard(valid, win)
-    same_content(now, latest)
+    same_content(now, latest, dispatch=True)
     if (latest.incomplete or latest.by_id(item.uid) != item
             or relevant(latest, action) != relevant(now, action)):
         raise Changed()
@@ -500,7 +560,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     if op in ('new', 'tab'):
         check_departure(before, now)
     else:
-        same_content(before, now)
+        same_content(before, now, dispatch=True)
     if action.item:
         item = now.by_id(action.item.uid)
         if not item or not item.enabled:
@@ -662,8 +722,15 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op not in ('tab', 'new'):
             same_content(now, after)
         if observed(after):
-            if win.browser and op == 'tab':
-                after = arrived_tab(access, now, after, active)
+            if win.browser and op in ('tab', 'new'):
+                if op == 'tab':
+                    check_selection(access, after, win, item, original)
+                    settled = arrived_tab(access, now, after, active)
+                    if settled is not after:
+                        check_selection(access, settled, win, item, original)
+                    after = settled
+                else:
+                    check_selection(access, after, win)
             elif win.browser and op in ('reveal', 'inspect', *SCROLLS):
                 # The next operation must bind to a consistent document.
                 # Never resend the scroll to obtain a missing observation.
