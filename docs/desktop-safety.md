@@ -1,4 +1,51 @@
-# CPU inference of intent from a proposed effect
+# Desktop safety measurements
+
+## Withdrawal before native input
+
+Previously the observer used by synthetic dispatch barriers also marked
+an attempted effect. A new transcript during final UIA revalidation
+therefore ended the whole gesture with an unknown outcome even though
+Select never ran. A controlled provider reproduced this in 68ad27a.
+The [regression](../src/test_desk_session.py) now checks that the new
+speech survives with an active session and zero attempts.
+In aeb2606 the attempt marker moves to the first native operation,
+including the inner Qt, keyboard and window helpers. A failure after
+that point remains terminal. The historical synthetic event named
+sent is a pre-dispatch observation. Independent effect traces are
+required to count actions.
+
+## Browser evidence at presentation
+
+In the installed 0.2.6 [paint probe](../bench/revision/paint.py), all
+three pages that changed their caption on scroll lost their result.
+The static page passed. Source revision 70b33a0 kept all four visible.
+The time from the dispatch observer to postcondition was 250, 218 and
+234 ms for dynamic pages and 94 ms for the static page. Five assertions
+failed before the change. All six [guard checks](../bench/revision/paint_guard.py)
+passed afterwards. The first full synthetic [answer check](../bench/revision/answer.py)
+took 8,235 ms from capture to display and cleared within 31 ms of
+switching away in the same window.
+
+After the faster [page selector](desktop-ranking.md), two live failures
+exposed a second timing race. Browser status text extended a tab label
+to 53 characters for a 28-character document. The document name
+matched the native caption. Revision ab2fad4 uses that correspondence
+first. Two live replays took 8,141 and 8,985 ms from activation including
+3,840 ms of PCM. Peak audio ages were 48.8 and 47.8 ms. Both answers
+remained visible after 900 ms and cleared in 31 ms on a tab change.
+
+The initial flattened candidate list cannot prove that a text item
+belongs to the current document. Revisions 1c7603e and 398b60c walk
+the actual UIA parent chain and reject another document, an editable or
+protected ancestor, ambiguous identities and stale observations.
+The nearest document must match the original by ID and COM identity.
+Checks run before a reveal, after painting and again on release.
+The controlled Chrome probes passed on three dynamic pages and one
+static page. Spoken lookup took 8,172 ms from capture with peak packet
+age 53.5 ms. The result stayed visible for 900 ms and cleared 47 ms
+after a tab change. The overlay invalidates on relevant window events.
+A silent replacement with an identical title between the final check
+and event subscription could still leave an outdated result.
 
 ## Detecting revisions with a trained pair classifier
 

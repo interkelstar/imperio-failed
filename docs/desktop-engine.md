@@ -1,5 +1,8 @@
 # Desktop inference on the HP laptop
 
+See the [page and title measurements](desktop-ranking.md) for the
+shared page context, full-transcript ranking and live timing evidence.
+
 ## Can an extra veto fit inside a live update?
 
 The bilingual [topic veto](../bench/revision/topic_gate.py) replayed

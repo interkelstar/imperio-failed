@@ -1,8 +1,46 @@
-# CPU reranking for concrete references
+# Grounding an evolving instruction
+
+## Using the source page to locate an answer
+
+The [page experiment](../bench/revision/attribution.py) compared four uses of the same local Gemma E4B model. Another evaluator supplied [30 questions](../bench/revision/question_holdout.py) about ten previously unseen pages. Twenty questions name the source. Twenty-one have a unique answer. The other nine have missing or ambiguous evidence. All four variants received the intended operation types and the same page. This experiment measures the quality and cost of text selection and verification. It omits microphone input, recognition, planning, switching tabs and observing the browser.
+
+| Prompt context | First choice / 21 | Verified / 21 | Correct refusal / 9 | Wrong answer / 9 | Median |
+|---|---:|---:|---:|---:|---:|
+| Original | 16 | 15 | 8 | 1 | 1,367 ms |
+| Russian check using title | 16 | 14 | 8 | 1 | 1,609.5 ms |
+| Selection on reached page, separate check | 19 | 19 | 8 | 1 | 1,453 ms |
+| Shared page and request, separate check | 19 | 19 | 8 | 1 | 953.5 ms |
+
+The last two formulations make the current source explicit. Verification in the last one reuses the candidate catalog and request prefix and asks whether the exact selected item answers that request. Only the original UIA text can reach the overlay. Every variant incorrectly answered a question about who found a stone with the place it was found. A matching document and exact quotation still do not guarantee relevance. The baseline was frozen at d53fe2b. See .local/engine-lab/attribution.txt and implementation af16002.
+
+## Title comparisons on changing speech
+
+[Late interaction](../bench/revision/late_match.py) used 583 partial revisions from 30 synthetic browser episodes across the fourth, fifth and sixth independent tests. Nineteen have an intended initial destination. The replay reconstructed tab names from the original HTML and observed geometry. Nine of eleven independently observed extents matched exactly and two differed by one pixel. This cannot recover every accessibility annotation on a real tab. The same 19 requests were also replayed with their targets removed and with competing numbered editions.
+
+Without speech vetoes, the two full-text mean rankings supplied a correct pair at some point in 6 of 19 episodes. In five episodes there was also or instead a candidate inconsistent with the eventual request. Two missing-target episodes had a spurious match. A second view gives higher weight to contextual token vectors that distinguish this title from the others. It also checks the average best token similarities for both encoders. Allowing that view to nominate a new target increased correct opportunities to 12 of 19, with wrong opportunities in six episodes and four missing-target episodes. Neither method accepted the competing editions. CPU medians were approximately 11 to 12 ms for both encoders, adding roughly 0.3 ms for the extra comparison. See e48a836 and .local/engine-lab/late-match.txt.
+
+The [retention study](../bench/revision/retained.py) then applied the existing interruption, presentation and question vetoes. A complete prefix must have a strong primary match. A supplementary match can retain it only when the full updated transcript ranks that same title first under both means, both weighted comparisons and both token comparisons. The weighted scores must clear the same distance and separation checks. Every tested variant used a bounded eight-entry history.
+
+| Ranking policy | Correct revisions | Episodes with a correct pair / 19 | False opportunities on missing / 19 |
+|---|---:|---:|---:|
+| Primary alone | 27 | 5 | 0 |
+| Supplement alone allowed to nominate | 135 | 11 | 2 |
+| Retain any matching primary from the history | 75 | 8 | 0 |
+| Require agreement through each revision | 72 | 8 | 0 |
+
+No incorrect opportunities survived on the reconstructed or competing catalogs in this second study. Seven correct episodes had an available interval over 160 ms under the last policy. This is a retrospective measure of opportunities only. The running agent still requires two speech proposals, the second on the exact current revision, an unbroken ranking chain, a fresh identity check and an independently observable postcondition. It drops truncated encoder inputs, incomplete candidate names, speech replacements and interrupted chains. See .local/engine-lab/retained.txt.
+
+## Measured live bottleneck
+
+The [instrumented regression](../bench/revision/witness.py) on real controlled browsers passed 5 of 12, including two correct refusals. No successful first step occurred before speech ended. The [window analysis](../bench/revision/witness_windows.py) joins the changing PCM transcript to first-tool and ranking times. The initial implementation kept one anchor and could lose an earlier complete word. The upper bound ignores candidate identity and gaps. It found 26 potential intervals in four cases. Their median duration was 170 ms. Six were longer than 200 ms. Thirteen produced a proposed operation with median service time 359 ms. Nine proposed opening a program or creating a blank page. The four named-tab proposals all arrived after their respective intervals. The one operation inside its interval was an incorrect blank-page proposal, never sent. Evidence in .local/dev-flow/trial-1798440728759961100.jsonl and .local/engine-lab/retained-witness.txt.
+
+The later implementation c47a4f0 keeps complete anchors within the same uninterrupted run. Both a rejected candidate and a missed pair break the correspondence. A known prior speech proposal and a current corroborated rank can preempt stale computation. A proposal for an old revision still cannot perform any action.
+
+## CPU reranking for concrete references
 
 **Decision on 28 December 2026.** Keep the compact cross-encoder out of Desktop. It retrieved some additional relevant candidates in the top two, but frequently preferred a competing object, a heading or a rejected choice. Its score cannot establish the presence of the requested answer or authorize a control.
 
-## Reproduction
+### Reproduction
 
 The [source model card](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825) lists Russian among the supported languages and Apache-2.0 as the license. The [mMARCO training description](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/blob/1427fd652930e4ba29e8149678df786c240d8825/README.md) describes multilingual query-passage ranking. Both [ONNX exports](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825/onnx) and the tokenizer come directly from the same upstream revision. The [asset helper](../bench/ranking/assets.py) pins each SHA-256, accepts only the listed files over HTTPS and stores them under the ignored `.local/ranking` laboratory directory. It does not import repository code from the model publisher.
 
@@ -20,13 +58,13 @@ Use the development Python on Windows. The first command is the one-time network
 .local\py\python.exe -B -X utf8 bench\ranking\controls.py
 ```
 
-## Design
+### Design
 
 The [36 synthetic episodes](../bench/ranking/fixtures.py) were fixed in `42ad7c6` and the [benchmark](../bench/ranking/score.py) in `8b80ff2` before inference. Each contains one Russian utterance and five independent text candidates. List entries, article passages and control labels each have eight unambiguous positives, two missing targets and two ambiguous choices. The 24 positives comprise nine indirect references, nine strong lexical distractors and six requests corrected during speech. These are deliberately difficult retrieval examples. They exclude on-screen geometry, surrounding context, speech recognition errors, action classification, evidence verification and dispatch. The small selected set cannot estimate ordinary Desktop accuracy.
 
 ONNX Runtime 1.32.0 used CPUExecutionProvider, three intra-operation threads and disabled idle spinning. MiniLM and E5 used the existing [normalized encoders](../src/next_relevance.py), batching each query with its five candidates. E5 received its query and passage prefixes. Each cross-encoder received five pairs using the tokenizer's native pair encoding. Larger raw logits ranked first. In a separate pass each cross-encoder reranked just the two candidates ranked highest by E5. Each pass also reversed the candidates, then restored their identities for comparison. No weights or thresholds were fitted.
 
-## Results
+### Results
 
 | Method | First / 24 | Top two / 24 | Lists / 8 | Articles / 8 | Controls / 8 | Indirect / 9 | Distractors / 9 | Corrections / 6 | Median / p95 ms |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -41,7 +79,7 @@ The two-column recall measures whether the target survived in either of the firs
 
 The [post-run controls](../bench/ranking/controls.py) reused five target labels as literal queries with four unrelated distractors and rotated the expected index. All four models got all five exact matches. On the difficult inputs both mMARCO variants gave first place to the adult schedule when asked about the children's pool. Both favored an extra charge for a life jacket over the package including one. Both selected a restriction about washing a painted floor instead of the time until visitors could walk on it.
 
-### Can confidence reject mistakes?
+#### Can confidence reject mistakes?
 
 The isolated MiniLM and E5 probes used minimum cosine and lead pairs of (0.40, 0.12) and (0.84, 0.04) from the primary tab ranking thresholds. Each cross-encoder required a nonnegative logit and a lead of at least one. These are diagnostic gates. The logits are uncalibrated. The standalone tests do not reproduce the product's combined checks.
 
@@ -56,7 +94,7 @@ The isolated MiniLM and E5 probes used minimum cosine and lead pairs of (0.40, 0
 
 The compact model plus tokenizer would add 135,702,676 bytes. No files from this experiment enter the application. Preserve open candidate sets and independent checks of actual evidence, especially when answers differ by location, time, direction or negation.
 
-## Generative comparison on the same fixtures
+### Generative comparison on the same fixtures
 
 [targets.py](../bench/revision/targets.py) evaluates the installed model family on
 the 36 original episodes in batches with a volatile catalog slot. No action

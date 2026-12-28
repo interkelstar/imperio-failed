@@ -17,7 +17,24 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 07:42 local
+### Known state · 08:03 local
+
+Installed 0.2.6 is exited. The next candidate is under test at c47a4f0.
+The [source and timing study](desktop-ranking.md) and
+[new guards](desktop-safety.md) record the corrected caption race,
+verified document parentage, interruption before the first actual
+native call and the limits of prefill on natural speech. The voice
+answer and four controlled Chrome probes passed on source. The first
+short regression continuous-1798441053762599400 had its runtime
+changed during the run. Exclude it. Repeat the instrumented complex
+set and short regression under frozen code. Check the separate scope
+comparison before freezing 0.2.7. Recheck all installed behavior.
+Keep the seventh blind reservation below sealed until after audit.
+The signed host, ordinary startup with a second instance, five-minute
+standby, shutdown, restart, the earlier sets, guard probes, prepared
+Explorer and app-level offline behavior all require installed checks.
+
+### Previous work · 07:42 local
 
 The [0.2.6 installed regressions](desktop-delivery-results.md) include
 17/20 on the original acceptance and 9/10 with two early successes on
