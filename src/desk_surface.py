@@ -254,7 +254,7 @@ class Overlay(QWidget):
 
 class Confirmation(QWidget):
     """A one-use, non-activating prompt. The host must validate again after approval."""
-    def __init__(self, app_name, action, callback, timeout, native, listening):
+    def __init__(self, app_name, action, callback, timeout, native, listening, *, interrupt=None):
         super().__init__(None, FLAGS)
         no_focus(self, native)
         self.native = native
@@ -297,7 +297,13 @@ class Confirmation(QWidget):
         for btn in (self.no, self.yes):
             btn.setFocusPolicy(Qt.NoFocus)
             buttons.addWidget(btn)
-        self.no.clicked.connect(lambda: self.resolve(False))
+        def decline():
+            # A queued click on a retired card cannot cancel its replacement.
+            if self.callback is not None:
+                if interrupt is not None:
+                    interrupt()
+                self.resolve(False)
+        self.no.clicked.connect(decline)
         self.yes.clicked.connect(lambda: self.event_part('clicked'))
         outer.addLayout(buttons)
         self.ensurePolished()

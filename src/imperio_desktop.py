@@ -184,6 +184,9 @@ class Host:
                 self.pool.worker.interrupt()
             if self.pool.engine:
                 self.pool.engine.cancel()
+        # A capture device may take time to drain. Let the model owner
+        # retire its children independently while the last session exits.
+        self.pool.interrupt()
         for s, capture in self.draining:
             capture.join()
             s.join()

@@ -320,7 +320,7 @@ class Panel(Overlay):
             callback(bool(accepted and not self.closing_app and self.focused()))
 
         self.prompt = Confirmation(app_name, action, finish, min(timeout_ms, 15000), self.native,
-                                   self.keys.listening)
+                                   self.keys.listening, interrupt=self.interrupt)
         if not self.prompt.fits():
             self.dismiss()
             return
