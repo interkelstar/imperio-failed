@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.10. Its local medium is
-`.local/delivery/release-xsfseovm/setup/Imperio.msi`. Independent
+The installed build is 0.2.11. Its local medium is
+`.local/delivery/release-dfoqkyp4/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -260,6 +260,37 @@ through 09:50:50 on 28 December, exit 0. The removed product returned
 receipt and all 9,426 installed files with 6,992,410,006 bytes. The
 preferences digest did not change. The installed.json SHA-256 is
 `D258CCDE710B38A3BC15D1E88F37CA5D4A7698754D17385B085A608776346DE4`.
+
+## Uninstall and clean installation of 0.2.11
+
+The private release folder is `.local/delivery/release-dfoqkyp4`.
+Version 0.2.11 uses source dc4c052 and ProductCode
+`{6A771545-06A5-44EE-83AD-8EF9EE1E08C8}`. The installation media
+occupy 6,995,875,904 bytes in `setup`. The MSI SHA-256 is
+`ABA80F2703820B6498EEFAF60FEE53901C5E71C9B68F5E0CCDB0AA9FD38F3E03`.
+All 25 application sources matched the frozen commit allowing for
+line endings. All seven files matched SHA256SUMS.txt. The staged
+app held 9,424 files, 6,992,414,708 bytes. The builder checked 9,427
+package entries, extracted cabinets, and temporary assembly and
+removal of the model. Staging took 25.2 s, generation 137.3 s,
+verification 110.4 s, and total build 273.7 s.
+
+The 0.2.10 registration and installed bytes passed a fresh audit.
+Windows Installer removed that product from 10:28:36 to 10:29:31
+on 28 December, exit 0. The installation directory, Start shortcut
+and Start application entry disappeared. There was no sign-in link.
+The settings digest was unchanged. Installation of 0.2.11 finished at
+10:30:44, exit 0. The audit verified the registration, Start shortcut,
+icon, receipt and all 9,426 installed files with 6,992,420,198 bytes.
+The old version returned 1605, the new product returned 0 and 0.2.11.
+The preferences digest again matched. The installed.json SHA-256 is
+`F8402F73CD706918A0EFE0D0DB242E92CBC7FBA3A88417EE4C101438EB422BE0`.
+
+The automatic approval review blocked recursive removal of generated
+workspaces. The separately verified single-file cleanup described above
+kept old MSI media intact. Earlier setup directories occupied
+83,949,759,935 bytes on this machine at the time of this build.
+That is development storage outside the installed product.
 
 ## Build evidence and limits
 
