@@ -1,5 +1,17 @@
 # First movement during installed synthetic speech
 
+## Can an adapted relevance model sustain joint decisions?
+
+An [independent 72-clip comparison](../bench/listener/README.md)
+tested a small multilingual transformer that jointly scores the
+request and every selectable title. At a median 22 ms per update,
+only four of 36 visits had a correct early target without any
+contradictory pair. Thirteen requests had a risky early pair. After
+fixing a training data transformation the same clips gave five and
+thirteen. A strict calibration veto admitted no early visits on
+these 72 clips in either run. Kept out of the installation. These
+are proposal counts under simulated scheduling, without actions.
+
 ## Can simultaneous CPU and GPU proposals meet?
 
 [Current-revision probe](../bench/omni/current_tab.py), Windows source
