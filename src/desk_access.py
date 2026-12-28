@@ -100,6 +100,7 @@ class Item:
     scroll: float = -1
     view: float = 0
     complete_name: bool = True
+    framework: str = ''
 
     @property
     def center(self):
@@ -184,7 +185,7 @@ class Scene:
 ROLES = {getattr(U, n): n[4:-13] for n in dir(U) if n.startswith('UIA_') and n.endswith('ControlTypeId')}
 PATTERNS = ('Invoke', 'Toggle', 'SelectionItem', 'Scroll', 'ScrollItem', 'ExpandCollapse', 'Text')
 PROPS = {key: getattr(U, 'UIA_' + key + 'PropertyId') for key in (
-    'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'BoundingRectangle', 'RuntimeId',
+    'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'BoundingRectangle', 'RuntimeId', 'FrameworkId',
     'SelectionItemIsSelected', 'ToggleToggleState', 'ScrollVerticalScrollPercent',
     'ScrollVerticalViewSize', 'ScrollVerticallyScrollable',
     *('Is'+p+'PatternAvailable' for p in PATTERNS))}
@@ -240,7 +241,8 @@ class Access:
                         bool('SelectionItem' in ops and get(PROPS['SelectionItemIsSelected'])),
                         int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
                         round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
-                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete)
+                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete,
+                        (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '')
             items.append(item)
             if uid in self.refs:
                 duplicate.add(uid)

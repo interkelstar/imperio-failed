@@ -7,8 +7,9 @@ from unicodedata import normalize
 
 from comtypes import COMError
 
-from desk_access import Changed, Refused, Scene, Item, Window, user
+from desk_access import Changed, Refused, Scene, Item, Window, label, owner, user, U
 from desk_keys import INPUT_TAG
+import win32gui
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,7 @@ class Action:
 
     @property
     def review(self):
-        return self.op in ('invoke', 'toggle', 'choose')
+        return self.op in ('invoke', 'toggle', 'choose', 'pick')
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,17 @@ def viewport(scene, row):
     return (scene.surface, row)
 
 
+def scroll_catalog(scene):
+    """A scroll can retitle the active page. No other tab may change identity."""
+    if not scene.window.browser or scene.private or scene.incomplete:
+        return None
+    tabs, docs = scene.tabs, scene.documents
+    if not tabs or len({t.uid for t in tabs}) != len(tabs) or not docs or not docs[0].uid:
+        return None
+    return (scene.window, docs[0].uid,
+            tuple((t.uid, t.selected, None if t.selected else (t.name, t.complete_name)) for t in tabs))
+
+
 def relevant(scene, action):
     """Fingerprint the actual choice set, without depending on unrelated animations."""
     if action.op in ('reveal', 'inspect') and scene.window.browser:
@@ -88,14 +100,20 @@ def relevant(scene, action):
                 tuple((d.uid, d.name, d.box) for d in scene.documents),
                 tuple((i.uid, i.role, i.name, i.complete_name, i.visible, i.ops)
                       for i in scene.body if i.name), scene.incomplete)
-    if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect', 'check'):
-        return scene.surface, tuple((i.uid, i.name, i.complete_name, i.box, i.visible, i.enabled, i.toggle, i.selected)
+    if action.op in ('invoke', 'toggle', 'choose', 'pick', 'reveal', 'inspect', 'check'):
+        return scene.surface, tuple((i.uid, i.name, i.complete_name, i.box, i.visible, i.enabled,
+                                     i.toggle, i.selected, i.role, i.framework, i.ops)
                                     for i in scene.items if i.name)
     if action.op == 'tab' and action.value == 'history':
         # A document can update its own caption during the preceding verified
         # scroll. A return addresses one recorded identity, never that caption.
         return (scene.window, tuple((i.uid, i.selected) for i in scene.tabs),
                 scene.documents[0].uid if scene.documents else None, scene.by_id(action.item.uid))
+    if action.op == 'tab' and action.value == 'after-scroll':
+        catalog = scroll_catalog(scene)
+        if catalog is None:
+            raise Changed()
+        return catalog
     if action.op in ('tab', 'new'):
         return scene.surface[:3]
     if action.op in SCROLLS:
@@ -140,6 +158,46 @@ def qt_focused(access, element):
         return False
     focused = access.api.GetFocusedElement()
     return bool(focused and access.api.CompareElements(element, focused))
+
+
+def pickable(window, item):
+    """Only an unselected native Qt row can propose a separate click review."""
+    return (not window.browser and item.framework == 'Qt' and item.role == 'ListItem'
+            and item.visible and item.enabled and bool(item.uid) and item.complete_name
+            and 'SelectionItem' in item.ops and 'Toggle' not in item.ops and not item.selected)
+
+
+def qt_pick(access, win, item, selection, valid):
+    """One local client click. No cursor movement and no retry on failed verification."""
+    if not pickable(win, item):
+        raise Changed()
+    x, y = item.center
+    u, v = win32gui.ScreenToClient(win.hwnd, (x, y))
+    if not (0 <= u < 32768 and 0 <= v < 32768):
+        raise Changed()
+
+    def send():
+        guard(valid, win)
+        if win32gui.WindowFromPoint((x, y)) != win.hwnd:
+            raise Changed()
+        point = access.api.ElementFromPoint(U.tagPOINT(x, y))
+        if (not access.api.CompareElements(point, access.refs[item.uid])
+                or point.CurrentProcessId != win.pid or point.CurrentFrameworkId != 'Qt'
+                or point.CurrentControlType != U.UIA_ListItemControlTypeId
+                or point.CurrentIsPassword or not point.CurrentIsEnabled or point.CurrentIsOffscreen
+                or not point.CurrentIsKeyboardFocusable or label(point.CurrentName, 150) != (item.name, True)):
+            raise Changed()
+        box = point.CurrentBoundingRectangle
+        if ((box.left, box.top, box.right, box.bottom) != item.box or selection.CurrentIsSelected
+                or win32gui.WindowFromPoint((x, y)) != win.hwnd or owner(win.hwnd) != win.pid
+                or win32gui.ScreenToClient(win.hwnd, (x, y)) != (u, v)
+                or any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 5, 6, 16, 17, 18, 91, 92))):
+            raise Changed()
+        guard(valid, win)
+        packed = (v << 16) | u
+        win32gui.PostMessage(win.hwnd, 0x201, 1, packed)
+        win32gui.PostMessage(win.hwnd, 0x202, 0, packed)
+    return send
 
 
 def qt_list_choice(access, before, item, selection, valid):
@@ -188,6 +246,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     guard(valid, win)
     if action.review and (not approved or not action.item or not action.item.complete_name):
         raise Refused('Нужно разрешение')
+    if op == 'pick' and approved is not action:
+        raise Refused('Нужно разрешение на щелчок')
     if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
         from desk_windows import operate
         return operate(access, before, action, valid, active, transition, issued)
@@ -255,18 +315,23 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if item.visible and item.toggle in (0, 1) and str(item.toggle) == action.value:
             return Result(now, 'Уже включено' if item.toggle else 'Уже выключено', False)
         raise Changed()
-    elif op in ('choose', 'toggle', 'invoke'):
+    elif op in ('choose', 'pick', 'toggle', 'invoke'):
         if not item.visible or not item.name or now.private or now.incomplete:
             raise Changed()
         unique_control(now, item)
-        if op == 'choose':
+        if op in ('choose', 'pick'):
             select = access.pattern(item, 'SelectionItem')
             el = access.refs[item.uid]
             local_list = (item.role == 'ListItem' and el.CurrentFrameworkId == 'Qt'
                           and not win.browser)
-            if item.selected and (not local_list or qt_focused(access, el)):
+            if op == 'pick':
+                if not local_list:
+                    raise Changed()
+                send = qt_pick(access, win, item, select, valid)
+            elif item.selected and (not local_list or qt_focused(access, el)):
                 return Result(now, changed=False)
-            send = qt_list_choice(access, now, item, select, valid) if local_list else select.Select
+            else:
+                send = qt_list_choice(access, now, item, select, valid) if local_list else select.Select
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
             if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
@@ -282,7 +347,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 # A changed invocation target is useful evidence of delivery only.
                 return row is None or row.name != item.name or not row.enabled or not row.visible
             if (s.incomplete or not row or not row.visible or not row.enabled or not row.complete_name
-                    or row.role != item.role or row.uid not in access.refs
+                    or row.role != item.role or row.framework != item.framework or row.uid not in access.refs
                     or not access.api.CompareElements(el, access.refs[row.uid])):
                 raise Changed()
             if op == 'toggle':
@@ -323,7 +388,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)
-            if op == 'choose' and local_list and not qt_focused(access, access.refs[item.uid]):
+            if op in ('choose', 'pick') and local_list and not qt_focused(access, access.refs[item.uid]):
                 if monotonic() < deadline:
                     sleep(.025)
                     continue

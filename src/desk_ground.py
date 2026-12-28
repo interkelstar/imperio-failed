@@ -3,8 +3,8 @@ from dataclasses import dataclass
 import json
 from time import monotonic
 
-from desk_actions import Action, Order, require_evidence, unique_control
-from desk_access import Refused
+from desk_actions import Action, Order, pickable, require_evidence, scroll_catalog, unique_control
+from desk_access import Changed, Refused
 from desk_intent import choices, NAMES
 from desk_windows import APPS, ADDRESS, inventory
 
@@ -20,9 +20,18 @@ class Memory:
     target: tuple = ()
     departed: tuple = ()
     origin: tuple = ()
+    scrolled: int | None = None
 
     def remember(self, before, order, result, action=None):
         after = result.scene
+        # Retain no captions. Only a verified movement of the main document
+        # permits the following positional request to ignore that page title.
+        self.scrolled = None
+        if (result.verified and result.changed and action and action.op in SCROLL and action.item
+                and after.documents and action.item.uid == after.documents[0].uid):
+            catalog = scroll_catalog(after)
+            if catalog is not None:
+                self.scrolled = hash(catalog)
         if before.surface != after.surface:
             self.target = ()
         if before.window != after.window:
@@ -32,7 +41,7 @@ class Memory:
             # A tab strip can change before the browser updates the active
             # accessibility tree. Keep identities only, never document text.
             self.departed = tuple(d.uid for d in before.documents if d.uid)
-        if result.verified and action and action.item and action.op in ('choose', 'toggle', 'reveal', 'inspect'):
+        if result.verified and action and action.item and action.op in ('choose', 'pick', 'toggle', 'reveal', 'inspect'):
             item = after.by_id(action.item.uid)
             if item and item.name == action.item.name:
                 # Identity and an ephemeral change detector, never a saved label.
@@ -215,6 +224,11 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
             target = tabs[index] if 0 <= index < len(tabs) else None
         if not target:
             raise Refused('Не вижу эту вкладку')
+        if op in ('next', 'previous', 'first', 'last') and memory.scrolled is not None:
+            catalog = scroll_catalog(s)
+            if catalog is None or hash(catalog) != memory.scrolled:
+                raise Changed()
+            return Action('tab', target, 'after-scroll')
         return Action('tab', target, 'history' if op == 'back' else '')
     if op in SCROLL:
         if s.scrollable is None:
@@ -261,6 +275,8 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
             kind += '. Resolve pronouns to the marked previous target'
         item = choose(kind, positions(rows, previous), False)
         unique_control(s, item)
+        if pickable(s.window, item):
+            return Action('pick', item)
         if op == 'select' and 'SelectionItem' in item.ops:
             return Action('choose', item)
         if 'Toggle' in item.ops:

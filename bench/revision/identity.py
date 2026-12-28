@@ -1,11 +1,11 @@
-"""Synthetic provider tests. Explicit --qt runs one disposable native Qt fixture."""
+"""Synthetic provider tests. --qt and --pick each use one disposable native Qt fixture."""
 from dataclasses import replace
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
-from desk_access import Changed, Item, Refused, Scene, Window
-from desk_actions import Action, Order, execute
+from desk_access import Changed, Item, Refused, Scene, Window, U
+from desk_actions import Action, Order, Result, execute
 from desk_ground import Memory, ground
 
 
@@ -13,6 +13,7 @@ NATIVE = Window(3, 5, 'test.exe', 'Fixture')
 BROWSER = Window(4, 6, 'chrome.exe', 'Chrome_WidgetWin_1')
 LIST = Item((1,), 'ListItem', 'Entry', (2, 4, 58, 38), True, True, frozenset({'SelectionItem'}))
 CHECK = replace(LIST, role='CheckBox', ops=frozenset({'Toggle'}), toggle=0)
+QT_ROW = replace(LIST, framework='Qt')
 TAB = replace(LIST, role='TabItem', selected=True)
 OTHER = replace(TAB, uid=(2,), name='Another', box=(64, 4, 119, 38), selected=False)
 DOC = Item((3,), 'Document', 'Page', (0, 40, 1000, 800), True, True,
@@ -34,6 +35,12 @@ class Proof(unittest.TestCase):
         self.enterContext(patch.object(Window, 'valid', return_value=True))
         # No DWM wait, external UIA clients, input devices or windows.
         self.dwm = self.enterContext(patch('desk_actions.c')).windll.dwmapi
+        self.gui = self.enterContext(patch('desk_actions.win32gui'))
+        self.user = self.enterContext(patch('desk_actions.user'))
+        self.owner = self.enterContext(patch('desk_actions.owner', return_value=NATIVE.pid))
+        self.gui.ScreenToClient.return_value = (30, 21)
+        self.gui.WindowFromPoint.return_value = NATIVE.hwnd
+        self.user.GetAsyncKeyState.return_value = 0
         self.access = Mock()
         self.el = Mock(CurrentFrameworkId='Qt', CurrentHasKeyboardFocus=False,
                        CurrentIsKeyboardFocusable=True)
@@ -45,6 +52,79 @@ class Proof(unittest.TestCase):
         self.pattern.CurrentToggleState = 0
         self.pattern.CurrentVerticallyScrollable = True
         self.pattern.CurrentVerticalScrollPercent = DOC.scroll
+
+    def tearDown(self):
+        self.user.SendInput.assert_not_called()
+        self.gui.SetCursorPos.assert_not_called()
+
+    def pick(self):
+        self.el.CurrentProcessId = NATIVE.pid
+        self.el.CurrentControlType = U.UIA_ListItemControlTypeId
+        self.el.CurrentIsPassword = self.el.CurrentIsOffscreen = False
+        self.el.CurrentName, self.el.CurrentIsEnabled = LIST.name, True
+        self.el.CurrentBoundingRectangle = Mock(left=2, top=4, right=58, bottom=38)
+        self.access.api.ElementFromPoint.return_value = self.el
+        self.pattern.CurrentIsSelected = False
+        with patch('desk_ground.resolve', return_value=QT_ROW):
+            action = ground(None, None, lambda: True, 'row', Order('select'), scene(QT_ROW), Memory())
+        self.assertEqual(action.op, 'pick')
+        self.assertTrue(action.review)
+        return action
+
+    def test_pick_requires_specific_approval_not_a_boolean_or_copied_action(self):
+        pick = self.pick()
+        for granted in (False, True, Action('choose', QT_ROW), replace(pick)):
+            with self.assertRaises(Refused):
+                self.dispatch(pick, scene(QT_ROW), approved=granted)
+        self.gui.PostMessage.assert_not_called()
+        self.access.pattern.assert_not_called()
+
+    def test_pick_is_one_verified_pair_to_the_original_window(self):
+        pick = self.pick()
+        def delivered(hwnd, msg, state, point):
+            if msg == 0x202:
+                self.el.CurrentHasKeyboardFocus = self.pattern.CurrentIsSelected = True
+        self.gui.PostMessage.side_effect = delivered
+        result = self.dispatch(pick, scene(QT_ROW), scene(replace(QT_ROW, selected=True)), approved=pick)
+        self.assertTrue(result.verified)
+        self.assertEqual(self.gui.PostMessage.call_args_list, [
+            call(NATIVE.hwnd, 0x201, 1, 21 << 16 | 30),
+            call(NATIVE.hwnd, 0x202, 0, 21 << 16 | 30)])
+        self.pattern.Select.assert_not_called()
+        self.pattern.Invoke.assert_not_called()
+        self.el.SetFocus.assert_not_called()
+
+    def test_pick_never_retries_unverified_delivery(self):
+        pick = self.pick()
+        with patch('desk_actions.monotonic', side_effect=(0, 2)), self.assertRaises(Refused):
+            self.dispatch(pick, scene(QT_ROW), scene(QT_ROW), approved=pick)
+        self.assertEqual(self.gui.PostMessage.call_count, 2)
+
+    def test_pick_refuses_selected_foreign_or_changed_target(self):
+        pick = self.pick()
+        for other in (replace(QT_ROW, selected=True), replace(QT_ROW, framework='Windows'),
+                      replace(QT_ROW, role='Button'), replace(QT_ROW, ops=frozenset({'Toggle', 'SelectionItem'}))):
+            wrong = Action('pick', other)
+            with self.assertRaises(Changed):
+                self.dispatch(wrong, scene(other), approved=wrong)
+        for obj, attr, value in ((self.el, 'CurrentIsPassword', True),
+                                 (self.el, 'CurrentFrameworkId', 'Windows'),
+                                 (self.el, 'CurrentProcessId', 999),
+                                 (self.el, 'CurrentName', 'Replacement'),
+                                 (self.pattern, 'CurrentIsSelected', True),
+                                 (self.gui.WindowFromPoint, 'return_value', 999),
+                                 (self.owner, 'return_value', 999),
+                                 (self.user.GetAsyncKeyState, 'return_value', 0x8000)):
+            with patch.object(obj, attr, value), self.assertRaises(Changed):
+                self.dispatch(pick, scene(QT_ROW), approved=pick)
+        self.gui.PostMessage.assert_not_called()
+
+    def test_pick_stops_if_physical_input_revokes_during_hit_check(self):
+        pick = self.pick()
+        with self.assertRaises(InterruptedError):
+            self.dispatch(pick, scene(QT_ROW), approved=pick,
+                          valid=lambda: not self.access.api.ElementFromPoint.called)
+        self.gui.PostMessage.assert_not_called()
 
     def dispatch(self, action, before, *following, valid=lambda: True, approved=True):
         self.access.snapshot.side_effect = [before, *following]
@@ -60,6 +140,7 @@ class Proof(unittest.TestCase):
         self.access.api.GetFocusedElement.assert_called()
         self.pattern.Invoke.assert_not_called()
         self.access.api.ElementFromPoint.assert_not_called()
+        self.gui.PostMessage.assert_not_called()
 
     def test_verified_selection_without_current_focus_stops_chain(self):
         selected = scene(replace(LIST, selected=True))
@@ -131,6 +212,36 @@ class Proof(unittest.TestCase):
                 with self.assertRaises(Changed):
                     self.dispatch(Action('bottom', DOC), page(), *samples)
 
+    def test_positional_followup_tolerates_only_the_scrolled_page_caption(self):
+        memory = Memory()
+        end = page(replace(DOC, scroll=100.))
+        memory.remember(page(), Order('bottom'), Result(end), Action('bottom', DOC))
+        action = ground(None, None, lambda: True, 'next', Order('next'), end, memory)
+        title = 'Updated after painting'
+        updated = replace(end, title=title, items=(replace(TAB, name=title), OTHER,
+                                                  replace(DOC, name=title, scroll=100.), TEXT))
+        self.access.snapshot.side_effect = [updated, page(swapped=True)]
+        result = execute(self.access, end, action, lambda: True, lambda: True)
+        self.assertTrue(result.verified)
+        self.pattern.Select.assert_called_once()
+        for drift in (replace(updated, items=(replace(TAB, uid=(8,)), *updated.items[1:])),
+                      replace(updated, items=(TAB, replace(OTHER, name='Changed'), *updated.items[2:])),
+                      page(replace(DOC, uid=(7,))), page(swapped=True)):
+            self.access.snapshot.side_effect = [drift]
+            with self.assertRaises(Changed):
+                execute(self.access, end, action, lambda: True, lambda: True)
+            with self.assertRaises(Changed):
+                ground(None, None, lambda: True, 'first', Order('first'), drift, memory)
+        # A named target and a position without verified scroll history stay strict.
+        with patch('desk_ground.resolve', return_value=OTHER):
+            named = ground(None, None, lambda: True, 'topic', Order('tab'), end, memory)
+        ordinary = ground(None, None, lambda: True, 'next', Order('next'), end, Memory())
+        for command in (named, ordinary):
+            self.access.snapshot.side_effect = [updated]
+            with self.assertRaises(Changed):
+                execute(self.access, end, command, lambda: True, lambda: True)
+        self.pattern.Select.assert_called_once()
+
     def test_reveal_and_read_reject_reused_identity_on_new_page(self):
         visible = replace(TEXT, visible=True)
         for op in ('reveal', 'inspect'):
@@ -144,7 +255,7 @@ class Proof(unittest.TestCase):
                     self.dispatch(Action(op, hidden), page(text=hidden))
 
 
-def isolated_qt():
+def isolated_qt(click=False):
     from pathlib import Path
     from time import sleep
     from desk_access import Access
@@ -163,11 +274,14 @@ def isolated_qt():
         expected = next(key for key in PATHS if key != initial)
         rows = [item for item in before.items if item.role == 'ListItem' and
                 item.name == PATHS[expected] and item.visible and item.enabled and not item.selected]
-        if len(rows) != 1 or access.refs[rows[0].uid].CurrentFrameworkId != 'Qt':
+        if (len(rows) != 1 or rows[0].framework != 'Qt'
+                or access.refs[rows[0].uid].CurrentFrameworkId != 'Qt'):
             raise RuntimeError('Unexpected fixture list')
         row = rows[0]
         # Scripted approval is limited to this one disposable row.
-        result = execute(access, before, Action('choose', row), app.focused, app.focused, approved=True)
+        action = Action('pick' if click else 'choose', row)
+        result = execute(access, before, action, app.focused, app.focused,
+                         approved=action if click else True)
         sleep(.1)
         after = access.snapshot(window)
         selected = bool(after.by_id(row.uid) and after.by_id(row.uid).selected)
@@ -178,6 +292,6 @@ def isolated_qt():
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['--qt']:
-        raise SystemExit(isolated_qt())
+    if sys.argv[1:] in (['--qt'], ['--pick']):
+        raise SystemExit(isolated_qt(sys.argv[1] == '--pick'))
     unittest.main()
