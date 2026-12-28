@@ -280,6 +280,34 @@ class Guards(unittest.TestCase):
             s._publish('Alpha beta, нет', False, 0)
             self.assertFalse(act.call_args.args[2]())
 
+    def test_alignment_only_cannot_create_a_second_semantic_revision(self):
+        from dataclasses import replace
+        s = Session(WINDOW, None, None)
+        s.scene = SCENE
+        words = Speech(2, 'Alpha beta', formed=5)
+        s.speech = words
+        s._publish(words.words, False, 0, formed=10)
+        aligned = s.speech
+        self.assertEqual(aligned.formed, 10)
+        pair = (Order('down'),)
+        s.draft = Proposal(words, pair, Proposal(words, pair))
+        with patch('desk_session.ground', return_value=Action('down')), patch.object(
+                s, '_apply', return_value=Result(SCENE)) as act:
+            s._preview(s.draft, aligned, [])
+            act.assert_not_called()
+            s.draft = Proposal(words, pair, Proposal(Speech(1, 'Alpha'), pair))
+            s._preview(s.draft, aligned, [])
+            act.assert_called_once()
+            current = act.call_args.args[2]
+            self.assertTrue(current())
+            s._publish('Alpha gamma', False, 0, formed=5)
+            s._publish(words.words, False, 0, formed=10)
+            self.assertFalse(current())
+            for delta in (dict(words='Alpha beta.'), dict(quoted=True), dict(epoch=5),
+                          dict(sealed=True), dict(turn=1)):
+                s.speech = replace(aligned, **delta)
+                self.assertFalse(current())
+
     def test_already_visible_repair_and_streamed_veto_revoke_prior_effect(self):
         session = Session(WINDOW, None, None)
         session.scene = SCENE

@@ -34,6 +34,13 @@ class Speech:
             text = text[:-1]
         return (self.epoch, text, self.quoted, self.turn)
 
+    def same_input(self, other):
+        # A boundary marker can change while every input to the live
+        # planner remains identical. This is not a second corroboration.
+        return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
+                and self.sealed == other.sealed and self.epoch == other.epoch
+                and self.turn == other.turn)
+
 
 @dataclass(frozen=True)
 class Proposal:
@@ -211,7 +218,8 @@ class Session:
         if (words, sealed, epoch, quoted, formed, self.turn) == (
                 old.words, old.sealed, old.epoch, old.quoted, old.formed, old.turn):
             return
-        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted, self.turn, formed)
+        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed)
+        self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
         self.tabs.offer(words)
         self.intent.set()
         self.report('speech', (words, sealed))
@@ -566,7 +574,7 @@ class Session:
         # the speaker has already replaced it. Cached proposals are useful
         # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
-                source != bound or bound.quoted or '?' in bound.words or freeze(bound.words)
+                not source.same_input(bound) or bound.quoted or '?' in bound.words or freeze(bound.words)
                 or any(c.op in ('stop', 'wait') for c in ops)):
             return
         # A first step proposed during capture can be revalidated against
@@ -577,9 +585,9 @@ class Session:
         before = self.scene
         def valid():
             latest = self.draft
-            return (not self.done.is_set() and self.speech == bound and self.epoch == bound.epoch
+            return (not self.done.is_set() and self.speech.same_input(bound) and self.epoch == bound.epoch
                     and (not self.released.is_set() or bound.sealed and self.flushed.is_set())
-                    and latest and latest.source == bound
+                    and latest and latest.source.same_input(bound)
                     and latest.orders[:k+1] == ops[:k+1]
                     and all(c.op not in ('stop', 'wait') for c in latest.orders))
         if not valid():
