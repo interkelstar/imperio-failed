@@ -93,6 +93,42 @@ def distinct(a, b, best):
         or clear_winner(a, best, .55, .25) and clear_winner(b, best, .80, .03))
 
 
+def tail_conflict(retrieval, tokens, tabs, proposed, current):
+    """Negative evidence only. A later subject can contradict a disputed choice."""
+    if not current():
+        raise InterruptedError
+    names = [t.name for t in tabs]
+    if (getattr(retrieval, 'comparison', None) is None
+            or not tokens or not 2 <= len(tabs) <= 24 or proposed not in tabs
+            or not all(names) or not all(t.complete_name for t in tabs)
+            or sum(map(len, names)) > 3300):
+        return True
+    tails = [' '.join(tokens[-n:]) for n in range(1, min(len(tokens), 24)+1)]
+    scores = []
+    for encoder, query, passage in ((retrieval.comparison, '', ''), (retrieval, 'query: ', 'passage: ')):
+        if not current():
+            raise InterruptedError
+        docs, complete = encoder.features([passage+n for n in names])
+        if not current():
+            raise InterruptedError
+        if complete is None:
+            return True
+        parts, complete = encoder.features([query+t for t in tails])
+        if not current():
+            raise InterruptedError
+        if complete is None:
+            return True
+        matrix = parts @ docs.T
+        if matrix.shape != (len(tails), len(names)) or not np.isfinite(matrix).all():
+            return True
+        scores.append(matrix)
+    for left, right in zip(*scores, strict=True):
+        best = int(left.argmax())
+        if tabs[best] != proposed and distinct(left, right, best):
+            return True
+    return False
+
+
 def rival_source(engine, retrieval, words, tabs, current):
     """Withhold a proposed scroll only. A title can never supply an action."""
     from desk_intent import wrong_source, conflicting_page

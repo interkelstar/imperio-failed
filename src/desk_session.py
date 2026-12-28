@@ -16,7 +16,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
                          requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
-from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
+from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
 from next_audio import Ingress
 
@@ -1070,6 +1070,15 @@ class Session:
             self.checked_visit = check
         return check[1]
 
+    def _confirm_visit(self, bound, scene, target, current):
+        engine, retrieval = self.intelligence()
+        for words in (bound.words, bound.alternate):
+            if not words:
+                continue
+            if tail_conflict(retrieval, lexical(words), scene.tabs, target, current):
+                raise Refused('Уточни, на какую вкладку перейти')
+            confirm_reference(engine, words, scene, target, current)
+
     def _check_travel(self, bound, current, commands, i):
         # A longer decoder suffix cannot erase a veto on the same prefix.
         if (i != 1 or commands[0].op not in POSITION
@@ -1567,7 +1576,7 @@ class Session:
                                           interrupted or replaced or disputed or bound.quoted
                                           or freeze(bound.words) or presentation(bound.words)))
                     if disputed_visit:
-                        confirm_reference(engine, bound.words, before, action.item, current)
+                        self._confirm_visit(bound, before, action.item, current)
                     try:
                         result = self._apply(action, before, current)
                     except TabAnnotationChanged:
@@ -1591,7 +1600,7 @@ class Session:
                             raise Changed()
                         before = latest
                         if disputed_visit:
-                            confirm_reference(engine, bound.words, before, action.item, current)
+                            self._confirm_visit(bound, before, action.item, current)
                         result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:

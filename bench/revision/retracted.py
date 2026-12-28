@@ -4,12 +4,14 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import Mock, patch
+import numpy as np
 
 sys.path.insert(0,str(Path(__file__).parent))
 from threats import WIN, page
-from desk_access import Scene
+from desk_access import Scene, Refused
 from desk_actions import Action, Order, Result, TabAnnotationChanged
 from desk_session import Proposal, Session
+from desk_match import tail_conflict
 
 
 def scene(labels, selected=0):
@@ -19,6 +21,43 @@ def scene(labels, selected=0):
 
 
 class Retraction(unittest.TestCase):
+    @staticmethod
+    def scores(first, second):
+        def features(value):
+            return [(np.eye(3), ()), (np.asarray(value), ())]
+        model = Mock()
+        model.comparison.features.side_effect = features(first)
+        model.features.side_effect = features(second)
+        return model
+
+    def test_only_a_strong_contradiction_can_veto(self):
+        tabs = page(0).tabs
+        for first, second, veto in (
+                (1, 1, True), (2, 2, False), (1, 2, False), (0, 0, True)):
+            model = self.scores([np.eye(3)[first]],[np.eye(3)[second]])
+            self.assertEqual(tail_conflict(model,['sample'],tabs,tabs[2],lambda:True),veto)
+
+    def test_freshness_and_completeness_between_encoders(self):
+        tabs = page(0).tabs
+        model = self.scores([[0.,0.,1.]],[[0.,0.,1.]])
+        with self.assertRaises(InterruptedError):
+            tail_conflict(model,['sample'],tabs,tabs[2],lambda: model.comparison.features.call_count < 2)
+        model.features.assert_not_called()
+        for docs in ((np.eye(3),None),(np.full((3,3),float('nan')),())):
+            model = self.scores([[0.,0.,1.]],[[0.,0.,1.]])
+            model.comparison.features.side_effect = [docs,(np.eye(3)[2:],())]
+            self.assertTrue(tail_conflict(model,['sample'],tabs,tabs[2],lambda:True))
+            model.features.assert_not_called()
+
+    def test_alternate_reading_can_only_veto(self):
+        s=Session(WIN,None,lambda:(Mock(),Mock()))
+        s._publish('Earlier reading',True,0,refinement='Another reading')
+        self.assertTrue(s.speech.alternate)
+        with patch('desk_session.tail_conflict',side_effect=[False,True]), \
+                patch('desk_session.confirm_reference') as check, self.assertRaises(Refused):
+            s._confirm_visit(s.speech,page(0),page(0).tabs[2],lambda:True)
+        check.assert_called_once()
+
     def trial(self, reply, *, retry=False, changed=False, tabs=('Лес','Город','Море')):
         engine=Mock()
         s=Session(WIN,None,lambda:(engine,None))
@@ -49,6 +88,7 @@ class Retraction(unittest.TestCase):
             self.assertTrue(current())
             return Result(scene((tabs[0]+' updated',*tabs[1:])),changed=False)
         with patch('desk_session.ground',return_value=Action('tab',s.scene.tabs[2])), \
+                patch('desk_session.tail_conflict',return_value=False), \
                 patch('desk_session.reported',return_value=False), \
                 patch('desk_session.annotation_changed',return_value=False), \
                 patch('desk_session.corroborate',return_value=True), \
