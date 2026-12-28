@@ -4,6 +4,9 @@ import sys
 from time import monotonic as clock
 from functools import partial
 from unittest.mock import patch
+from argparse import ArgumentParser
+from contextlib import ExitStack
+import subprocess
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'continuous'))
 import check
@@ -46,8 +49,33 @@ def timed(engine, words, history, valid, partial, **kw):
 
 
 if __name__ == '__main__':
-    keys = sys.argv[1:]
-    device = 'cpu' if '--cpu' in keys else 'auto'
-    with patch.object(desk_session.Session, '_publish', observed), patch.object(desk_session,'plan', timed), \
-            patch.object(desk_engine, 'Engine', partial(desk_engine.Engine, backend=device)):
-        check.run(check.ROOT, 25319, [k for k in keys if k != '--cpu'])
+    p = ArgumentParser()
+    p.add_argument('--cpu', action='store_true')
+    p.add_argument('--quiet', action='store_true')
+    p.add_argument('--no-gpu-menu', action='store_true')
+    group = p.add_mutually_exclusive_group()
+    group.add_argument('--swa-full', action='store_true')
+    group.add_argument('--no-checkpoints', action='store_true')
+    p.add_argument('cases', nargs='*')
+    args = p.parse_args()
+    device = 'cpu' if args.cpu else 'auto'
+    popen = subprocess.Popen
+
+    def launch(argv, *a, **k):
+        if isinstance(argv, (list, tuple)) and '--model' in argv and Path(argv[0]).name == 'llama-server.exe':
+            if args.swa_full:
+                argv = [*argv, '--swa-full']
+            if args.no_checkpoints:
+                argv = [*argv, '--ctx-checkpoints', '0']
+        return popen(argv, *a, **k)
+
+    print('Synthetic timing configuration', vars(args), flush=True)
+    with ExitStack() as stack:
+        if not args.quiet:
+            stack.enter_context(patch.object(desk_session.Session, '_publish', observed))
+            stack.enter_context(patch.object(desk_session, 'plan', timed))
+        stack.enter_context(patch.object(subprocess, 'Popen', launch))
+        if args.no_gpu_menu:
+            stack.enter_context(patch.object(desk_engine.Engine, 'prepare', lambda *a, **k: False))
+        stack.enter_context(patch.object(desk_engine, 'Engine', partial(desk_engine.Engine, backend=device)))
+        check.run(check.ROOT, 25319, args.cases)
