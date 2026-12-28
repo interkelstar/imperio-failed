@@ -84,6 +84,22 @@ opened Calculator, returned to Chrome and maximized it. The bridge
 recognized both ownership and active state. Calculator had to be
 absent before the test and was closed after use.
 
+The windowed Host reached readiness in 22,922 ms with four children.
+Seventeen controlled navigation requests completed through simulated
+device loss, both overflow types and worker recovery. Peak successful
+age 92 ms. Esc callback below clock resolution. Shutdown 3,141 ms,
+zero remaining children and no microphone call. The private network
+test blocked nonlocal Python calls. A switch, bottom and return
+completed. Of 263 process samples, 242 saw a loopback listener,
+none a nonlocal endpoint. System networking remained enabled, so
+brief native connections between samples cannot be excluded. Finally
+an intentional Vulkan helper exit during public prefill led to CPU
+readiness at 12.54 seconds and clean exit of both children at 15.19
+seconds. As before, the model misclassified the requested endpoint
+as one screen. All 33 installed verification programs completed in
+.local/independent/installed15. That count excludes the scored
+independent study.
+
 ### Installed 0.2.14
 
 The [fourteenth independent study](desktop-mailroom-holdout.md) on

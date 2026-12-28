@@ -38,3 +38,26 @@ earlier transcript and a continuation explaining the visit. Alternate
 method order on each row, restoring cache prefixes before each. Median
 time excludes restoration. Do not select thresholds after reading labels.
 Do not infer response to actual ASR, an action success rate or daily safety.
+
+## Frozen result
+
+The [held set](held.py) in da069e5 matched the SHA-256 reservation
+f1e32052844fb13f38d185ecb79a75c3dd16b84093f3c8f3697f6efba247ccb6.
+The [method](study.py) was committed in 39ac304.
+Journal .local/independent/edits15/iedit.txt.
+
+| Method | Question | Replace | Both | Withdraw | Rewrite | Explain | All | Wrong prefix | Median ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Current | 7 | 1 | 2 | 8 | 3 | 7 | 28 | 2 | 1669 |
+| Edit | 1 | 8 | 0 | 8 | 4 | 8 | 29 | 1 | 1938.5 |
+| Both must agree | 1 | 1 | 0 | 8 | 3 | 8 | 21 | 0 | — |
+
+Eight requests per group. The editor improved simple replacements
+but repeatedly copied the earlier visit instead of retaining the
+new question. Row 34 would have looked up evidence on the wrong
+page. Requiring agreement with the earlier method discarded all
+compound replacements. Both alternatives failed the preliminary
+criterion. No dispatch or evidence could occur. A separate [tail
+comparison](tail.py) removes the previously verified prefix from
+the eligible source spans only on exact speech extension. It uses
+the same 48 cases after disclosure.
