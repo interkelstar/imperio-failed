@@ -65,6 +65,15 @@ def guard(valid, window):
 
 def relevant(scene, action):
     """Fingerprint the actual choice set, without depending on unrelated animations."""
+    if action.op in ('reveal', 'inspect') and scene.window.browser:
+        # Keep the actual evidence set, active source and document identity
+        # fixed. A changing browser toolbar outside the document (status,
+        # animations, inactive tabs) cannot alter this read-only choice.
+        selected = scene.selected
+        return (scene.window, (selected.uid, selected.name) if selected else None,
+                tuple((d.uid, d.name, d.box) for d in scene.documents),
+                tuple((i.uid, i.role, i.name, i.complete_name, i.visible, i.ops)
+                      for i in scene.body if i.name), scene.incomplete)
     if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect', 'check'):
         return scene.surface, tuple((i.uid, i.name, i.complete_name, i.box, i.visible, i.enabled, i.toggle, i.selected)
                                     for i in scene.items if i.name)
@@ -174,7 +183,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         send = access.pattern(item, 'ScrollItem').ScrollIntoView
         def observed(s):
             row = s.by_id(item.uid)
-            return row and row.visible and row.name == item.name
+            return (row and row.visible and row.name == item.name and row.role == item.role
+                    and row in s.body and (not win.browser or s.documents))
     elif op == 'check':
         if item.visible and item.toggle in (0, 1) and str(item.toggle) == action.value:
             return Result(now, 'Уже включено' if item.toggle else 'Уже выключено', False)

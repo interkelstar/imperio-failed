@@ -18,11 +18,19 @@ class Memory:
     last: str = ''
     when: float = 0
     target: tuple = ()
+    departed: tuple = ()
 
     def remember(self, before, order, result, action=None):
         after = result.scene
         if before.surface != after.surface:
             self.target = ()
+        if before.window != after.window:
+            self.departed = ()
+        elif (action and action.op in ('tab', 'new') and result.changed
+              and before.window.browser and before.documents):
+            # A tab strip can change before the browser updates the active
+            # accessibility tree. Keep identities only, never document text.
+            self.departed = tuple(d.uid for d in before.documents if d.uid)
         if result.verified and action and action.item and action.op in ('choose', 'toggle', 'reveal', 'inspect'):
             item = after.by_id(action.item.uid)
             if item and item.name == action.item.name:

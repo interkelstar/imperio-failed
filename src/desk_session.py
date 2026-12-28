@@ -435,6 +435,28 @@ class Session:
                 publish(commands, True)
                 previous = Proposal(speech, commands)
 
+    def _document(self, scene, valid, *, wait):
+        """Do not act on the departing tab's still-visible document."""
+        if not scene.window.browser:
+            return scene
+        selected = scene.selected
+        deadline = clock()+1.5
+        while valid():
+            if scene.documents and scene.documents[0].uid not in self.memory.departed:
+                return scene
+            if not wait:
+                raise InterruptedError
+            if clock() >= deadline:
+                raise Refused('Не удалось проверить содержимое вкладки')
+            self.wake.wait(.045)
+            self.wake.clear()
+            latest = self.scene
+            if (latest.window != scene.window or selected and
+                    (not latest.selected or latest.selected.uid != selected.uid)):
+                raise Changed()
+            scene = latest
+        raise InterruptedError
+
     def _preview(self, draft, bound, completed):
         """Perform at most one corroborated reversible operation, outside inference."""
         source, prior, ops = draft.source, draft.prior, draft.orders
@@ -463,6 +485,8 @@ class Session:
                 # The final history check can change this to Back. A speculative
                 # move would rewrite the history that it must use.
                 return
+            if order.op in SCROLL:
+                before = self._document(before, valid, wait=False)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
             return
@@ -582,12 +606,9 @@ class Session:
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
                     before = self.scene
-                    if before.window.browser and not before.documents and order.op in ('find', 'read', *SCROLL):
-                        until = clock()+.75
-                        while current() and not before.documents and clock() < until:
-                            self.wake.wait(.05)
-                            self.wake.clear()
-                            before = self.scene
+                    if order.op in ('find', 'read', *SCROLL, 'check', 'uncheck', 'select', 'press') or (
+                            order.op == 'repeat' and self.memory.last in SCROLL):
+                        before = self._document(before, current, wait=True)
                     action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
                                     commands=commands, index=i)
                     result = self._apply(action, before, current)
