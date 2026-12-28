@@ -16,6 +16,7 @@ from desk_intent import (plan, context_for, corroborate, remaining, reported, re
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
+from desk_speaker import indirect
 from next_audio import Ingress
 
 
@@ -767,8 +768,20 @@ class Session:
                         raise InterruptedError
 
             try:
-                engine, _ = self.intelligence()
-                commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
+                engine, retrieval = self.intelligence()
+                if not useful():
+                    raise InterruptedError
+                # Check the whole revision before even a partial proposal can
+                # become a witness. Never transfer this result to a longer text.
+                veto = retrieval is not None and indirect(retrieval, speech.words)
+                if not useful():
+                    raise InterruptedError
+                if veto:
+                    previous = None
+                    commands = ()
+                else:
+                    commands = plan(engine, speech.words, history, useful, publish,
+                                    context=context, location=location)
             except InterruptedError:
                 if not compatible():
                     previous = None

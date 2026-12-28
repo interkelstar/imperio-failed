@@ -19,6 +19,54 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_speaker_veto_precedes_all_partial_proposals(self):
+        guard = Mock()
+        s = Session(WINDOW, None, lambda: (None, guard))
+        s.scene = SCENE
+        s._publish('Earlier text', False, 0)
+        verdicts = []
+        def watch(kind, data):
+            if kind == 'plan':
+                verdicts.append(data)
+                if len(verdicts) == 1:
+                    s._publish('Earlier text continues', True, 0)
+                else:
+                    s.cancel()
+        s.report = watch
+        with patch('desk_session.indirect', side_effect=(True, False)) as gate, \
+                patch('desk_session.plan', return_value=(Order('previous'),)) as infer:
+            s._infer()
+        self.assertEqual(verdicts, [(), ('previous',)])
+        self.assertEqual(gate.call_count, 2)
+        self.assertEqual(infer.call_count, 1)
+        self.assertEqual(infer.call_args.args[1], 'Earlier text continues')
+        self.assertEqual(s.sent, 0)
+
+    def test_stale_speaker_check_cannot_admit_an_updated_plan(self):
+        s = Session(WINDOW, None, lambda: (None, object()))
+        s.scene = SCENE
+        s._publish('First reading', False, 0)
+        def deny(encoder, words):
+            if words == 'First reading':
+                s._publish('Changed reading', True, 0)
+                return False
+            return True
+        s.report = lambda kind, data: s.cancel() if kind == 'plan' else None
+        with patch('desk_session.indirect', side_effect=deny) as gate, \
+                patch('desk_session.plan', side_effect=AssertionError('unexpected plan')):
+            s._infer()
+        self.assertEqual(gate.call_count, 2)
+        self.assertIsNone(s.draft)
+
+    def test_speaker_checks_reject_partial_or_nonfinite_features(self):
+        import numpy as np
+        from desk_speaker import indirect
+        encoder = Mock()
+        for rows in [None, (np.full((2,384), np.nan),), (np.zeros((2,3)),)]:
+            encoder.features.return_value = (None, rows)
+            self.assertTrue(indirect(encoder,'Embedded order'))
+        self.assertTrue(indirect(encoder,'...'))
+
     def test_only_describe_last_verified_effect(self):
         from desk_session import feedback
         self.assertEqual(feedback(Action('tab'), Result(SCENE)), 'Переключил вкладку')
