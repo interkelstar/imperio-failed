@@ -103,3 +103,76 @@ trial remain exact. A failure now logs which categories changed without
 logging their values. Keep all original inputs, clocks, guards, order
 and score criteria. The reserve was already open when this fixture
 change was made.
+
+## Completed technical retry
+
+**Keep the retained witness out of the application.** Method 1456506
+completed all 32 paced trials on the same 16 independent utterances.
+The [unaltered journal](evidence/dry-witness.jsonl) has SHA-256
+`1b6132c0e9ff95d542cc1405a43f53cc3ce568f3c9d8a16304c0d040020aefb8`.
+The fixed audit exited 0. Neither horizon produced a qualifying earlier
+proposal, joint batch, speech-triggered UIA check or pre-Select boundary.
+Zero adverse boundaries with zero opportunities cannot establish safety.
+The retention policy never had a witness to retain, so the small timing
+differences between modes cannot be attributed to longer retention.
+
+~~~powershell
+& .\.local\py\python.exe -I -B -S -X utf8 bench\batched\witness_desktop.py --audit bench\batched\evidence\dry-witness.jsonl
+~~~
+
+Both modes received the same PCM within each pair and identical first
+clips across the three matched conditions at each 0, 100, 200 and 300 ms
+gap. Each gap had a separate quoted control. The complete sequence of
+recognized texts matched within all 16 pairs. Chrome initially selected
+the first slot. Twelve fixtures needed the documented launch permutation.
+Both methods saw the same verified order in every pair. No equality
+assertion failed. The exact cause of the earlier failure remains unknown.
+
+| Counts, all 16 utterances per mode | One | Seven |
+|---|---:|---:|
+| 40 ms PCM packets | 1946 | 1946 |
+| Peak packet age in ms | 156.12 | 71.12 |
+| Maximum feed lag in ms | 3.16 | 4.58 |
+| Nonsealed publications, including release drain | 305 | 305 |
+| Publications before unpadded audio end | 300 | 299 |
+| Admitted live planner calls | 136 | 140 |
+| Calls cancelled on expiry | 130 | 132 |
+| Tab tools before revision, release and audio end | 5 | 6 |
+| Complete single tab plans with timely A | 0 | 0 |
+| Matched titles satisfying the CPU checks | 0 | 0 |
+| Verified pre-Select boundaries from speech | 0 | 0 |
+
+Each method classified the same 305 nonsealed publications. Of these,
+128 were ineligible, 17 failed the indirect-speech check, 44 were blocked
+from title matching by speech constraints, 5 expired and the remaining
+111 yielded no accepted title. Among the four genuine continuations
+alone there were 37 ineligible and 44 unmatched updates. The combined
+flags do not identify the individual veto. In particular the requested
+subjects on rows 10 and 15 appeared in recognized text already marked
+ineligible. On row 0 the second schedule observed two timely tab tools,
+but neither had a matching title or a completed attribution check.
+Early tab tools on the withdrawn row 1 and corrected row 2 also never
+reached the UIA queue. All completed live plans were wait or new.
+The latter cannot reach an operation in this study. No sealed plan
+or end-to-end task outcome was evaluated.
+
+Raw tab counts use the streamed tool timestamp against the earliest
+of the next speech publication, capture release and unpadded audio end.
+In this live adapter the inherited `fresh` field checks the current
+predicate again on return from the model. A timely tool can therefore
+have `fresh=false` after the remainder of the plan expires. Neither
+clock can create a completed predecessor on these data.
+
+All 16 **separate calibration** calls reached the disabled boundary
+after two actual reads. From entry to that boundary the range was
+112.55–136.89 ms, median 121.31 ms. First and second reads had medians
+of 61.23 and 58.33 ms. The median falls between the two historical
+margins of 104.05 and 137.66 ms. These measurements were made on
+different pages outside concurrent speech. They cannot be combined
+into an observed early action.
+
+The direct interval lasted 362.77 seconds on Radeon 840M Vulkan with
+43 of 43 layers offloaded and five sequences. Peak sampled process RSS
+was 7045 MiB for the template server and 9862 MiB for the direct host.
+Neither sampling interval detected unexpected TCP or counter errors.
+No microphone, physical key, owner profile or actual Select was used.
