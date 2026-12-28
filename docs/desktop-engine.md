@@ -1,5 +1,52 @@
 # Desktop inference on the HP laptop
 
+## Keeping the common checks hot in a fixed-size pool
+
+The [development study](../bench/engine/slot_pool.py) at 953c017
+alternates five contexts, fifteen, fifteen, five. All use E4B and
+the same 20,480-token Vulkan cache. Batches of eight synthetic text
+chains contain four sets of action checks and four sets of reading
+checks. They exercise real planner prompts and selected policy calls
+even where the full application might take a different path. No
+desktop, PCM or observation of a visible effect. The journal
+`.local/engine-lab/pool-799523885.jsonl` contains 200 calls across
+the four passes. All 100 experimental request and answer digests match
+the equivalent controls after mapping back to logical slot IDs.
+
+| Median ms | Active checks | Restore | Whole cycle |
+|---|---:|---:|---:|
+| Reading, 5 | 3784 | 501 | 4313 |
+| Reading, 15 | 1990 | 723 | 2719 |
+| Action, 5 | 2627 | 246 | 2872 |
+| Action, 15 | 1789 | 469 | 2279 |
+
+Worker load took 3.98–4.17 s. Initial public prefill cost 5.49–5.55 s
+instead of 1.91–2.24 s. Peak worker RSS rose from 7,094 to 7,206 MiB.
+All four runs observed Radeon compute activity, with no unexpected
+TCP in 716 samples. This sampling does not exclude short connections.
+
+8006669 keeps two full 4,096-token reservations for the plan and the
+scratch context, with 12,288 tokens shared by policy contexts. The
+worker enforces 4,096 per slot. The client conservatively charges the
+UTF-8 length, output allowance and template overhead, keeping only
+numeric high-water marks until erasure. Over-budget requests go to
+scratch intact. The ten additional slots are internal. No new caller
+can provide their IDs. An interrupted suffix is dirty before sending
+the first byte. Reset restores all touched slots and a failed reset
+closes the worker. CPU fallback keeps the two original contexts.
+
+The runtime replay matched 50 reference calls and answers, including
+the physical routes in the experimental arm. All resets completed,
+including on previously dirty slots. Cold load and prefill measured
+4.42 and 6.41 s, peak worker RSS 7,200 MiB, 167 TCP samples without
+an unexpected endpoint. See `.local/engine-lab/pool-800043690.jsonl`.
+The original baseline journal is local and hash-pinned.
+
+~~~powershell
+.local/py/python.exe -I -B -X utf8 bench/engine/slot_pool.py mirror
+.local/py/python.exe -I -B -X utf8 bench/engine/slot_pool.py runtime --baseline .local/engine-lab/pool-799523885.jsonl
+~~~
+
 ## Admission after cancellation and first-load recovery
 
 The model owner used to enqueue a context reset without revoking

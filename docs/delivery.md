@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 28 December 2026
 
-**Outcome B. The installed application failed independent acceptance.** Start with the
+**The installed 0.2.23 failed acceptance. Work continues on 0.2.24.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -25,6 +25,28 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 22:53 local · 0.2.24 frozen, build in progress
+
+1842f38 is the frozen application for the next installed trial. Changes
+include a [bounded prompt pool](desktop-engine.md) and a second check
+for a confirmed arrival whose entire document, viewport and control
+state stay fixed except for a synchronized title change. Rebind the
+destination against the updated candidates and the original selection.
+If the caption changed during retrieval, also require exact agreement
+on the requested operand. Any conflicting identity, focus, geometry,
+text, history or new input can still stop the request. Synthetic inert
+checks passed in 34 programs, including 10 [retitle checks](../bench/revision/retitle.py)
+and interrupted context resets, 444 checks total under
+`.local/independent/unit26a`. No installed credit yet.
+
+The new output directory is `.local/delivery/release-svjotd46`.
+Verify setup and the prior installation before upgrading. Run the
+[independent Estuary trial](../bench/estuary_holdout/README.md)
+on the audited installation with the evaluator's sealed reservation
+8cd79182a996f69e073104b430ec21613f64c840cab764be50735160639ea4b9.
+Keep one model stack and desktop owner at a time. Source-check studies
+remain separate from the application. The wrong-source risk persists.
 
 ### Installed outcome · 22:26 local
 
