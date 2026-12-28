@@ -1,0 +1,196 @@
+"""Reproduce interruptions with inert values, fake providers and no capture devices."""
+from dataclasses import replace
+from queue import Empty
+import sys
+from threading import Event
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from desk_access import Item, Scene, Window
+from desk_actions import Action, Order, Result, execute
+import desk_resident
+from desk_session import Proposal, Session, Speech
+
+
+WINDOW = Window(3, 5, 'fixture.exe', 'Fixture')
+TABS = tuple(Item((i,), 'TabItem', name, (90*i, 0, 90*i+80, 20), True, True,
+                  frozenset({'SelectionItem'}), selected=i == 0)
+             for i, name in enumerate(('Home', 'North', 'East')))
+SCENE = Scene(WINDOW, 'Fixture', TABS, 0.)
+PACKET = b'\x00\x04'*640
+
+
+def select(uid):
+    return replace(SCENE, items=tuple(replace(t, selected=t.uid == uid) for t in TABS))
+
+
+def seal(session, words, proposal):
+    session._publish(words, True, session.epoch)
+    session.draft = Proposal(session.speech, proposal)
+    session.release()
+    session.flushed.set()
+
+
+class Effects(unittest.TestCase):
+    def test_cancel_between_dispatch_report_and_provider(self):
+        alive = Event()
+        alive.set()
+        access = Mock()
+        access.snapshot.return_value = SCENE
+        with patch.object(Window, 'valid', return_value=True):
+            with self.assertRaises(InterruptedError):
+                execute(access, SCENE, Action('tab', TABS[1]), alive.is_set, alive.is_set,
+                        issued=alive.clear)
+        access.pattern.return_value.Select.assert_not_called()
+
+    def test_same_operation_correction_during_verification(self):
+        session = Session(WINDOW, None, lambda: (None, None))
+        session.scene = SCENE
+        session._publish('Покажи вкладку Север', True, 0)
+        orders = (Order('tab'),)
+        session.draft = Proposal(session.speech, orders)
+        corrected = 'Покажи вкладку Север, нет, Восток'
+        sent = []
+
+        def bind(engine, retrieval, valid, words, op, scene, memory, **kwargs):
+            return Action('tab', scene.tabs[2 if words == corrected else 1])
+
+        def apply(action, before, valid):
+            self.assertTrue(valid())
+            sent.append(action.item.uid)
+            session.scene = select(action.item.uid)
+            if len(sent) == 1:
+                # The first action was sent, but did not yet retire its turn.
+                session.epoch += 1
+                seal(session, corrected, orders)
+            return Result(session.scene)
+
+        with patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
+                patch.object(session, '_apply', apply):
+            session._decide()
+        self.assertEqual(sent, [TABS[1].uid, TABS[2].uid])
+        self.assertEqual(session.scene.selected.uid, TABS[2].uid)
+        self.assertEqual(session.outcome, 'done')
+
+    def test_history_is_not_rewritten_by_ambiguous_previous(self):
+        engine = Mock()
+        engine.ask.return_value = 'B'  # history, selected by the final sequence check
+        session = Session(WINDOW, None, lambda: (engine, None))
+        session.scene = SCENE
+        orders = (Order('last'), Order('previous'))
+        words = 'Перейди на последнюю вкладку и вернись'
+        prior = Proposal(Speech(1, words), orders)
+        session.speech = Speech(2, words+' на предыдущую')
+        session.draft = Proposal(session.speech, orders, prior)
+        sent = []
+        ticks = 0
+
+        def wake(timeout):
+            nonlocal ticks
+            ticks += 1
+            # Offer two early dispatch opportunities before the final intent.
+            if ticks == 3:
+                seal(session, words+' на предыдущую где мы были', orders)
+            self.assertLess(ticks, 10)
+
+        def apply(action, before, valid):
+            self.assertTrue(valid())
+            sent.append(action.item.uid)
+            session.scene = select(action.item.uid)
+            return Result(session.scene)
+
+        with patch.object(session.wake, 'wait', wake), patch.object(session, '_apply', apply):
+            session._decide()
+        self.assertEqual(sent, [TABS[2].uid, TABS[0].uid])
+        self.assertEqual(session.scene.selected.uid, TABS[0].uid)
+        self.assertEqual(session.outcome, 'done')
+
+
+class Lifetime(unittest.TestCase):
+    def test_new_gesture_supersedes_standby_unload(self):
+        # Replace audio and panel imports before loading the host. No Qt
+        # application, sound library, window lookup or native timer is needed.
+        with patch.dict(sys.modules, desk_audio=SimpleNamespace(record=None),
+                        desk_ui=SimpleNamespace(Panel=None, icon=None)):
+            import imperio_desktop as desktop
+        closing, resume, captured = Event(), Event(), Event()
+
+        class FakeEngine:
+            backend = 'cpu'
+            proc = SimpleNamespace(poll=lambda: None)
+
+            def __init__(self, **options):
+                pass
+
+            def prime(self, prompt):
+                pass
+
+            def cancel(self):
+                pass
+
+            def close(self):
+                closing.set()
+                resume.wait(2)
+
+        panel = Mock()
+        panel.prefs = SimpleNamespace(backend='cpu', warm=True, mic='', standby=0)
+        panel.model_state.side_effect = lambda state, *args: setattr(panel, 'state', state)
+        with patch.object(desk_resident, 'Engine', FakeEngine), \
+                patch.object(desk_resident, 'screen_models', return_value=object()), \
+                patch.object(desk_resident, 'Worker') as worker, \
+                patch.object(desktop, 'QTimer'), patch.object(desktop, 'Panel', return_value=panel), \
+                patch.object(Window, 'active', return_value=WINDOW), \
+                patch.object(Session, 'begin', return_value=None):
+            worker.return_value.proc.poll.return_value = None
+            host = desktop.Host(Mock(), source=lambda session: captured.set())
+            try:
+                self.assertTrue(host.pool.ready.wait(2))
+                host.refresh()
+                self.assertEqual(panel.state, 'ready')
+                host.models(False)
+                self.assertTrue(closing.wait(2))
+                self.assertTrue(host.start())
+                self.assertTrue(captured.wait(1))
+                resume.set()
+                self.assertTrue(host.pool.ready.wait(2))
+                self.assertTrue(host.pool.available())
+                self.assertIsInstance(host.session.intelligence()[0], FakeEngine)
+            finally:
+                resume.set()
+                host.close()
+        self.assertFalse(host.pool.thread.is_alive())
+
+    def test_cancel_wakes_preparation_before_first_snapshot(self):
+        session = Session(WINDOW, None, None)
+        session.cancel()
+        self.assertTrue(session.seen_scene.is_set())
+        self.assertTrue(session.intent.is_set())
+        session._rank()
+        session._prepare()
+
+    def test_expired_capture_never_reaches_a_decoder(self):
+        session = Session(WINDOW, None, None)
+        with patch('next_audio.perf_counter', side_effect=(0., .851)):
+            session.feed(PACKET)
+            with self.assertRaises(Empty):
+                session.frames.get()
+        self.assertTrue(session.done.is_set())
+        self.assertEqual(session.audio_fault, 'stale')
+        self.assertTrue(session.frames.empty())
+
+    def test_overload_does_not_poison_next_gesture(self):
+        old = Session(WINDOW, None, None)
+        for _ in range(31):
+            old.feed(PACKET)
+        self.assertTrue(old.done.is_set())
+        self.assertEqual(old.audio_fault, 'overflow')
+        self.assertTrue(old.frames.empty())
+        new = Session(WINDOW, None, None)
+        new.feed(PACKET)
+        self.assertEqual(new.frames.get(timeout=0)[1], PACKET)
+        self.assertFalse(new.done.is_set())
+
+
+if __name__ == '__main__':
+    unittest.main()
