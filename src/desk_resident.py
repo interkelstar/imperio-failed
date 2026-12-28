@@ -1,4 +1,5 @@
-"""Serialized load, recovery, slot erasure and idle release outside Qt."""
+"""One owner for cold start, recovery, slot erasure and idle release outside Qt."""
+from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from threading import Event, Lock, Thread
 
@@ -54,6 +55,41 @@ class Resident:
             self.engine.close()
         self.engine = None
 
+    def _language(self, backend, cancelled):
+        engine = Engine(backend=backend, cancelled=cancelled)
+        try:
+            engine.prime(PRIME)
+            return engine
+        except BaseException:
+            engine.close()
+            raise
+
+    def _cold(self, backend):
+        # Overlap only disjoint native processes, once. Keep ORT imports on
+        # the owner thread before the first capture-enabled notification.
+        interrupt = Event()
+        def cancelled():
+            return self.quit.is_set() or interrupt.is_set()
+        with ThreadPoolExecutor(1, thread_name_prefix='Imperio cold start') as pool:
+            pending = pool.submit(self._language, backend, cancelled)
+            try:
+                self.retrieval = screen_models()
+                if self.quit.is_set():
+                    raise InterruptedError
+                self.worker = Worker(cancelled=self.quit.is_set, desktop=True)
+                self.status.put(('asr', ''))
+            except BaseException:
+                interrupt.set()
+                try:
+                    orphan = pending.result()
+                except Exception:
+                    pass
+                else:
+                    orphan.close()
+                raise
+            self.engine = pending.result()
+            self.backend = backend
+
     def _run(self):
         try:
             while not self.quit.is_set():
@@ -72,6 +108,8 @@ class Resident:
                 if token is not self.desired:
                     continue
                 try:
+                    if load and self.retrieval is None and self.worker is None and self.engine is None:
+                        self._cold(backend)
                     # Encoding sessions are part of the speech-ready tier.
                     # Initializing ORT during a wake can block Python audio
                     # callbacks for close to a second even on another thread.
@@ -90,8 +128,7 @@ class Resident:
                     else:
                         if not self.available() or self.backend != backend:
                             self._off()
-                            self.engine = Engine(backend=backend, cancelled=self.quit.is_set)
-                            self.engine.prime(PRIME)
+                            self.engine = self._language(backend, self.quit.is_set)
                             self.backend = backend
                         state = ('ready', self.engine.backend.upper())
                 except Exception:
