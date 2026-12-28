@@ -23,6 +23,7 @@ class Speech:
     epoch: int = 0
     quoted: bool = False
     turn: int = 0
+    formed: int | None = None
 
     @property
     def key(self):
@@ -105,6 +106,8 @@ class Session:
         self.level = 0.
         self.start_time = self.last_frame = clock()
         self.last_voice, self.epoch, self.onset = 0, 0, 0
+        self.captured_samples = 0
+        self.boundary = (0, 0)
         self.busy = self.transitioning = self.opaque = False
         self.message = self.detail = ''
         self.outcome = 'idle'
@@ -158,8 +161,10 @@ class Session:
                 if now-self.last_voice > .36:
                     self.onset = now
                     self.epoch += 1
+                    self.boundary = self.epoch, self.captured_samples
                     self.wake.set()
                 self.last_voice = now
+            self.captured_samples += len(pcm)//2
         self.frames.put(pcm)
 
     def release(self):
@@ -197,15 +202,16 @@ class Session:
             elif not self.released.is_set() and now-self.last_frame > 2.5:
                 self.frames.fail('device')
 
-    def _publish(self, transcript, sealed, epoch):
+    def _publish(self, transcript, sealed, epoch, formed=None):
         words = automatic_text(transcript)
         quoted = any(c in transcript for c in '"«»„“”') or ': ' in transcript
         if not words or self.done.is_set():
             return
         old = self.speech
-        if (words, sealed, epoch, quoted) == (old.words, old.sealed, old.epoch, old.quoted):
+        if (words, sealed, epoch, quoted, formed, self.turn) == (
+                old.words, old.sealed, old.epoch, old.quoted, old.formed, old.turn):
             return
-        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted, self.turn)
+        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted, self.turn, formed)
         self.tabs.offer(words)
         self.intent.set()
         self.report('speech', (words, sealed))
@@ -213,16 +219,28 @@ class Session:
 
     def _listen(self):
         prefix, active, quiet, samples, stamp = '', False, 0, 0, -1
+        edge = consumed = 0
         with self.worker.decoding(self.done, self.report) as fresh:
             decoder = fresh()
+            def recognized(text, sealed):
+                # Speech on either side of an interruption can belong to
+                # one decoder. Tokens stamped before the new sound must
+                # never acquire its permission, even on an acoustic flush.
+                lexical = getattr(decoder, 'lexical_samples', None)
+                epoch = stamp if lexical is None or lexical > edge else -1
+                boundary = getattr(decoder, 'complete_chars', None)
+                formed = None if boundary is None else len(automatic_text(prefix+' '+text[:boundary]))
+                self._publish(prefix+' '+text, sealed, epoch, formed)
             while not self.done.is_set():
                 try:
-                    received, pcm = self.frames.get(timeout=.012)
+                    _, pcm = self.frames.get(timeout=.012)
                 except Empty:
                     if not self.released.is_set() or not self.frames.empty():
                         continue
                     pcm = None
                 if pcm:
+                    position = consumed
+                    consumed += len(pcm)//2
                     samples += len(pcm)
                     if audioop.rms(pcm, 2) > 150:
                         if not active and prefix and self.checkpoint == self.speech:
@@ -233,25 +251,29 @@ class Session:
                             self.turn += 1
                         # Never let a slow decoder carry a previous final
                         # across a new acoustic onset at the capture boundary.
-                        stamp = self.epoch if received >= self.onset else -1
+                        generation, onset = self.boundary
+                        incoming = generation if position >= onset else -1
+                        if incoming != stamp:
+                            edge = (samples-len(pcm))//2
+                            stamp = incoming
                         active, quiet = True, 0
                     elif active:
                         quiet += len(pcm)
                     text = decoder.feed(pcm)
                     if active and text:
-                        self._publish(prefix+' '+text, False, stamp)
+                        recognized(text, False)
                     if quiet < 540*32 and samples < 32000*30:
                         continue
                 final = decoder.feed(None)
                 if active and final:
+                    recognized(final, True)
                     prefix = (prefix+' '+final).strip()
-                    self._publish(prefix, True, stamp)
                 if pcm is None:
                     self.flushed.set()
                     self.wake.set()
                     return
                 decoder = fresh()
-                active, quiet, samples = False, 0, 0
+                active, quiet, samples, stamp, edge = False, 0, 0, -1, 0
 
     def _observe(self):
         comtypes.CoInitializeEx(0)
@@ -423,7 +445,7 @@ class Session:
             speech = self.speech
             key = speech.key
             if (self.done.is_set() or not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
-                    or not speech.sealed and len(speech.words) < 5):
+                    or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
                 continue
             if segment != speech.turn:
                 # The speech projection always describes the entire turn, from
@@ -564,6 +586,8 @@ class Session:
             bound, draft = self.speech, self.draft
             if not bound.words or bound == seen or bound.epoch != self.epoch:
                 if self.flushed.is_set() and self.speech == bound:
+                    if bound.words and bound.epoch != self.epoch:
+                        final_error = 'Не расслышал продолжение'
                     self.outcome = ('error' if final_error else 'done' if self.count else 'idle')
                     self.message = final_error or self.detail
                     self._end()

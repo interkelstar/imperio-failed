@@ -158,6 +158,30 @@ class Guards(unittest.TestCase):
             self.assertEqual(s.audio_fault, fault)
             self.assertTrue(s.done.is_set() and s.released.is_set() and s.frames.empty())
 
+    def test_old_lexical_frames_do_not_inherit_new_onset(self):
+        class Worker:
+            lexical_samples = 640
+            complete_chars = 8
+            @contextmanager
+            def decoding(self, *args):
+                yield lambda: self
+            def feed(self, pcm):
+                return 'Go there'
+        s = Session(WINDOW, Worker(), None)
+        s.feed(FRAME)
+        for _ in range(10):
+            s.feed(bytes(1280))
+        s.last_voice = now()-1
+        s.feed(FRAME)
+        s.release()
+        s._listen()
+        self.assertEqual(s.epoch, 2)
+        self.assertNotEqual(s.speech.epoch, s.epoch)
+        self.assertEqual(s.speech.formed, 8)
+        s._decide()
+        self.assertEqual(s.outcome, 'error')
+        self.assertEqual(s.sent, 0)
+
     def test_cancel_during_inference(self):
         s = Session(WINDOW, None, lambda: (None, None))
         s.scene = SCENE
