@@ -21,6 +21,17 @@ from operand_drift import Direct, wait
 
 signature = d.strip_signature
 apply = d.Session._apply
+execute = d.execute
+
+
+def describe_rejection(access, before, action, *args, **kwargs):
+    """Keep the original call site before the apartment drops its traceback."""
+    try:
+        return execute(access, before, action, *args, **kwargs)
+    except d.Refused as exc:
+        print('Provider rejected', action.op, type(exc).__name__,
+              traceback.extract_tb(exc.__traceback__)[-1], flush=True)
+        raise
 
 
 def show(label, scene):
@@ -62,6 +73,7 @@ def run(seed, initial, motion):
             s._publish('Покажи страницу справа',False,0)
             s.draft = d.Proposal(s.speech,first,prior)
             with patch.object(d.Session,'_apply',local), patch.object(d,'strip_signature',trace), \
+                    patch.object(d,'execute',describe_rejection), \
                     patch.object(d,'Changed',Diagnostic), patch.object(d,'visit_goal',return_value=d.TRAVEL[motion]), \
                     patch.object(d,'visit_position',return_value=motion,create=True):
                 planner.start()
