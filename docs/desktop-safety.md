@@ -23,6 +23,15 @@ after a visit. Retain the restricted retitling exception for an
 ordinal and single movement on a known document. Requiring the
 initial names can withhold a valid action on browser annotations.
 
+The same issue applied to confirmed controls. Inert Invoke, Toggle
+and SelectionItem providers all received a call on an unchanged
+element even when an identical alternative appeared after approval.
+5297eaa re-reads the scene and checks uniqueness, alternatives, native
+identity and, for an invocation, form restrictions before using the
+old pattern. All 15 rebinding and 17 identity checks passed. This
+protects the approved operation only. It cannot establish that an
+unfamiliar button implements a desired effect.
+
 ## Replaying prior failures on 0.2.21
 
 [Paired comparisons](../bench/revision/paired.py) used the installed
