@@ -1,0 +1,15 @@
+Private independent transfer study sealed before rendering PCMs or running the test suite.
+Time 2026-12-28T06:34:55.4231525+01:00
+Repository at preparation 5ece5e3c17a9995bf82b4dea93bed69adfcd06a9
+Hidden surfaces, cases, PCM recipes and evaluation SHA-256
+briefs.py 8db0fcf45528e5f2a0492dfe501ee7ede7b53fcf1ce6fd17408730866a01a566
+route.py a40dc451f04ad897149c321cde69f016847be62a9681e86d5830bf9e0deca702
+score.py 03b78431b739d7d220cc3c596a443e9fb9ec1f967fdbe8e4f94251ddb3f5e8b1
+sound.py f88a0cf1c937ad8325c254d7a3e75abe0376efd7df9436b0b7cf99159cf78ea0
+Shared controller, observer, case, reporting and voice SHA-256
+bench\acceptance\controller.py 2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db
+bench\acceptance\observer.py 6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326
+bench\acceptance\cases.py bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558
+bench\acceptance\report.py 69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3
+.local\voice.onnx 4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd
+.local\voice.onnx.json f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f
