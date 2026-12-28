@@ -17,7 +17,23 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 14:53 local
+### Known state · 14:58 local
+
+Source e2c98b4 is frozen for 0.2.15 in release-z5_9xa8q.
+The installed version remains 0.2.14 until verification and upgrade.
+Both repeats with a real interrupted worker recovered on CPU in
+0f18be3. All 333 tests in the 28 desktop, revision and shard programs
+passed. The second short speech attempt ended during foreground setup
+of the fifth disposable window. The fixture was closed. A new complete
+run without changes got 9/10, three early, see [latency](desktop-latency.md).
+The one failed request produces exit code 1. No attempt has been
+added to the independent score. Still required are media checks,
+installed audit, upgrade, second audit, Start menu and settings checks,
+the independent reserved trial and functional, idle, recovery, offline
+and speech replays on the actual installation. Record both failures
+and successes in [delivery results](desktop-delivery-results.md).
+
+### Previous work · 14:53 local
 
 The installed version is still 0.2.14. The new
 [motion and subject tests](desktop-ranking.md) and

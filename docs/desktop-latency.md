@@ -1,5 +1,28 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.15
+
+The [short benchmark](../bench/continuous/check.py) ran on source
+e2c98b4, with no change to the original judge, ten known cases
+including one negative, variable rate and nominal gaps of 0 to 300 ms.
+Discard the run in .local/independent/candidate15 because a working
+file changed during capture. The next attempt in retake15 stopped
+before the fifth activation when a fresh fixture could not acquire
+foreground. Its first four cases cannot stand in for the full ten.
+The complete repeat used .local/independent/continuous-1798466138574343700.jsonl,
+SHA-256 2f5f39137f49760292c923b3837456901afad9613cb1afd26dc05e6756232815.
+
+Eight of nine positive goals and one refusal succeeded. First visible
+changes in c01, c02 and c09 preceded speech end by 171, 436 and 1,507 ms.
+Median first observation across the eight was 3,904 ms from activation,
+2,277 ms from the first marked boundary and 1,364 ms after speech.
+Median last observation was 2,359 ms after speech. One-piece recordings
+use speech end for the first marker. Peak packet age 75.2 ms. There
+were no approvals, extra effects, timeouts or incomplete audio. The
+multi-part correction c06 caused a refusal. Exit 1. This is a known
+regression with the development controller, not an installed trial or
+evidence that new natural instructions will get the same treatment.
+
 ## Can an adapted relevance model sustain joint decisions?
 
 An [independent 72-clip comparison](../bench/listener/README.md)
