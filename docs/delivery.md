@@ -26,6 +26,19 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:35 local
+
+The [twentieth installed evaluation](desktop-counter-holdout.md)
+failed. One wrong switch after a correction in b420, only two
+user-visible answers in twelve direct questions and no early effect.
+The installed regression group is in .local/independent/installed20.
+The [new diagnostic](../bench/engine/foreground.md) was frozen at
+f71d977 before opening the two reservations. It compares current
+versus revised speech-only question checks and exact operand identity
+with E4B and T-lite. Test b420 separately. Never expand control
+permission based on a question. Any new release requires fresh
+independent installed acceptance and an audit of the outgoing package.
+
 ### 18:29 local
 
 Installed and audited [0.2.20](installation.md#installed-upgrade-to-0220)

@@ -43,6 +43,36 @@ total. Successful changes sometimes required scripted consent.
 | [Fabrics, Qt and native windows](desktop-loom-holdout.md) | Installed 0.2.17 | 15/26 | 0 | Scrolled on reported speech, no successful corrections |
 | [Bakery, Qt and native windows](desktop-crust-holdout.md) | Installed 0.2.18 | 17/28 | 0 | Unintended scroll and unsolicited search on reported speech |
 | [Minerals, Qt and native windows](desktop-slopes-holdout.md) | Installed 0.2.19 | 17/28 | 0 | Two failed corrections and two missed follow-ups |
+| [Factual and reported inquiries in Chrome](desktop-counter-holdout.md) | Installed 0.2.20 | 4/21 | 0 | Chose a superseded tab after an accurate correction, ten unanswered direct questions |
+
+### Installed 0.2.20
+
+The [twentieth evaluation](desktop-counter-holdout.md) used 21
+single-render requests with 20–260 ms maximum internal quiet. The
+judge accepted one of 15 positive and three of six negative requests.
+No answer or effect occurred on any of the six reported questions.
+All 1,548 audio packets arrived. Maximum packet age was 336.5 ms.
+No early effect. Two of twelve direct questions received correct
+visible answers 4,187 and 3,439 ms after speech. Only the first used
+the expected inspection path. The second entered reveal on already
+visible text, with no actual dispatch. Both below-fold facts were
+missed. A partial initial view limits three cases. The original score
+stands. This set emphasizes questions and cannot be compared directly
+to previous mixes.
+
+The single switch in b420 selected a retracted destination 3,600 ms
+after speech. Both targets and the correction were present in the
+final transcript before planning. The controller verified the actual
+selection and reported completion. It did not establish that the
+selected destination satisfied the final intent. All three corrections
+failed. The other two had word errors and produced no movement.
+
+Separate installed checks in .local/independent/installed20 include
+the [settled passive reader](../bench/revision/passive.py). It passed
+all four cases on two previous questions after a forced Wait. The two
+visible answers took 3,375 and 3,328 ms, and neither hidden fact caused
+movement. This is a downstream test without speech capture or initial
+planning. It could not predict success on the new recordings.
 
 ### Installed 0.2.19
 
