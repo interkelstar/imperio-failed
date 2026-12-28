@@ -1,5 +1,18 @@
 # First movement during installed synthetic speech
 
+## Dependent requests · 29 December 2026
+
+The [speech dependency trial](../bench/horizon/results.md) separated
+the first proposal from a new request that depends on its target.
+Its strict variant reached 2/4 intended branches on both historical
+schedules with 100 ms assumed for the remaining checks, 1/4 with
+320 ms. On transfer only 1/12 clear continuations had a correct
+strict proposal on growing text. Two of 60 independent controls had
+unwanted proposals. The 12 late withdrawals also included two
+premature proposals. CPU median 85 ms per update and p95 150 ms.
+This was a shadow run on 84 written sequences with no actuator.
+The approach was rejected before the full speaker or UIA checks.
+
 ## 0.2.25 development replay and UIA overlap
 
 The [instrumented replay](../bench/revision/tab_pcm.py) at aa6aa6d

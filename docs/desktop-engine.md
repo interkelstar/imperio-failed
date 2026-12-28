@@ -1,5 +1,34 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.25 · 29 December 2026
+
+The corrected [per-user installation](installation.md) reached
+Vulkan on both cold paths in [startup_trace](../bench/revision/startup_trace.py).
+The serial path took 24.91 s with 2,124 MiB minimum available RAM
+and 674 MiB minimum system commit headroom. The regular concurrent
+resident path took 18.80 s with 2,035 and 355 MiB respectively.
+The commit limit increased automatically from 35,130 to 37,214
+and 37,203 MiB respectively. No memory setting was changed. No
+observed unexpected endpoint or leftover worker. See the traces
+in .local named startup-trace-1798499350991331700.jsonl and
+startup-trace-1798499378074019800.jsonl.
+
+The [signed-worker check](../bench/engine/signed_worker.py) in the
+installed interpreter reported the Radeon 840M and a compute engine
+peak of 100 percent for this child. Same 50 inputs and replies as
+the control in the developer lab. No sampled unexpected TCP in 158
+polls. Peak resident set 7,178 MiB and CPU time 7.91 s. In this
+separate run without ASR, load took 4.51 s and priming 5.31 s.
+Local journal .local/engine-lab/signed-804824359.jsonl.
+
+The ordinary EXE and Start launches took 27.64 and 21.86 s to
+UI readiness. During 15 s idle, total machine CPU fractions were
+0.127 and 0.110 percent. Summed working sets peaked at 10,117 and
+10,020 MiB, which can include shared pages. Both launches showed
+only loopback states, one host after the second invocation, four
+children closed and no surviving descendants. Short runs in
+.local/independent/boot28 do not test standby unloading or speech.
+
 ## Ryzen AI 1.9 E4B on this device
 
 The [isolated AMD experiment](../bench/rai_e4b/README.md) measured
