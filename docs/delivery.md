@@ -17,7 +17,21 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 11:40 local
+### Known state · 11:53 local
+
+The runtime is frozen at 29e2a5b, MSI 0.2.13. Staging under
+.local/delivery/release-j77ipu19 started at 11:51:59. The previous
+0.2.12 remains installed until the verified upgrade. Changes in
+637ebbc include [release-time ASR](desktop-speech.md), a tighter
+veto through drain and acoustic padding, and a [passive current-page
+reader](desktop-ranking.md). 289 source checks passed in 24 suites.
+Verify media, audit 0.2.12, install 0.2.13, audit the installation and
+hand it exclusively to the independent evaluator. The thirteenth
+reservation remains sealed. Run installed real-window tests, replays,
+unloaded standby and final integrity checks after the evaluator exits.
+No user acceptance or product readiness claim.
+
+### Previous work · 11:40 local
 
 The [twelfth study](desktop-arbor-holdout.md) failed at 10/24 with
 an unintended tab transition after a lost acoustic veto. Review the

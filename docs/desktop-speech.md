@@ -54,6 +54,49 @@ wording and source before any input. The older Next entry point keeps
 its original streaming decoder. Local synthetic log
 .local/engine-lab/second-pass.txt.
 
+### Deployed policy in 0.2.13
+
+The desktop decoder keeps up to ten seconds of active audio plus
+four right-context packets in RAM. The extra pass runs only on
+release, for a short uninterrupted window with lexical progress.
+Initially quiet packets do not count as a second onset. The worker
+removes the zero context and decodes the original samples in one
+bidirectional pass with the same INT8 weights. A longer utterance,
+a previous clause or a later onset within that stream can prevent
+this pass. The original owner token, cancellation, watchdog and
+audio-age checks apply throughout. A reset discards the buffer.
+No temporary audio file or transcript is created.
+
+The controller retains quotations found by either reading. It
+withholds a question that lost its question mark, a difference in
+wording involving a protected marker, or the disappearance of a
+marker during release, padding or flush. The two readings use the
+same punctuation-independent tokenization for these checks. A
+changed reading requires a new plan. It cannot authorize a preview
+or redirect an operation already made on that speech. These are two
+passes of one model. Agreement cannot prove intent.
+
+The [private decoder check](../bench/speech/decoder_check.py) passed
+all 59 inputs through actual desktop worker IPC, using 40 ms frames
+without pacing or a GUI. Median release time including padding was
+145.93 ms, maximum 202.67 ms. The gate withheld three of seven
+negative examples in the disclosed set, including b203, and two of
+twelve new negatives. The remaining negatives still require downstream
+checks. It also withheld two of sixteen disclosed positives (b198 and
+b199) and zero of 24 new positives. The latter group had nine new
+readings. It is not a measurement of goal accuracy.
+
+Before the stricter punctuation and padding checks, a source replay
+of ten familiar short requests had 9/10 successes, three early, first
+visible change at median +1,401 ms from speech end. The previous
+comparison had 9/10, two early and +1,425 ms. The twelve continuous
+requests went from 5/12 to 4/12 with neither run showing an early
+success. The missed fact b61 ended with a question mark in the
+streaming pass alone. Even a linguistically better transcript can
+reduce completion. See .local/independent/continuous-1798454404460062600.jsonl
+and .local/dev-flow/trial-1798454506581728800.jsonl. These were
+development runs before the final freeze.
+
 The [comparison](../bench/speech/compare.py) evaluates GigaAM v4 recognition separately from the desktop controller. It does not import the actuator, open a window, activate a microphone or change the runtime. Only fixed synthetic speech is accepted.
 
 ## Release boundary · 05:56 local

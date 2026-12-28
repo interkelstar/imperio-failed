@@ -1,5 +1,35 @@
 # Grounding an evolving instruction
 
+## Separating a question from permission to navigate
+
+The [scope comparison](../bench/relations/knowledge.py) was fixed
+before [48 independent utterances](../bench/relations/knowledge_cases.py)
+in 2a40314. Each category has twelve examples. These are speech-only
+projections before target binding, other safety checks or any input.
+
+| Projection | Current page | Another source and answer | Visit only | Abstain | Total |
+|---|---:|---:|---:|---:|---:|
+| Initial | 9 | 6 | 9 | 9 | 33 |
+| Require an additional check for inferred transitions | 9 | 5 | 9 | 10 | 33 |
+| Also allow supplemental questions on both page scopes | 11 | 6 | 9 | 10 | 36 |
+
+The broader projection would add a fact search to one navigation
+and recover two otherwise unanswered questions. It still mistook a
+negative request for a visit and another for a question. Median
+planning was 364 ms, two scope checks took 827 ms, the separate
+Russian question check 410 ms and plan corroboration 465 ms.
+Raw rows are in .local/engine-lab/knowledge.txt.
+
+0.2.13 rechecks an inferred source with the complete expanded plan.
+The only new option on abstention is a passive reading of the same
+visible page. It needs a clean, sealed browser question, matching
+speech judgments and a supported text element in a complete catalog.
+It cannot invoke ScrollIntoView, act on a control, switch tabs or
+fill in a missing source. The UIA apartment rechecks visibility and
+document ancestry, then verifies the answer again on release.
+No supplemental navigation or extra lookup after a visit was enabled.
+The larger projection score is not a product result.
+
 The [last-object comparison](../bench/relations/referent.py) in
 940bbde classified references without offering the model any labels.
 On the existing 32 checkbox follow-ups it identified 10/12 same-object
