@@ -2,7 +2,15 @@
 
 Discuss work in Russian. Write repository files, code and commits in English. Use native Windows with PowerShell. Keep this repository and its Git history local.
 
-## Next prototype · 27 December 2026
+## Installed desktop application · 28 December 2026
+
+The owner's FINAL PRODUCT DELIVERY brief supersedes the earlier development milestones. Work locally on prototype/next. Read docs/delivery.md and keep it current. Preserve existing work and user data. Alpha and Next below describe their own historical entry points. The desktop product must work with real Windows applications and ordinary browsers. Autonomous development tests still require isolated windows, disposable profiles, synthetic data and PCM, never the owner's microphone, accounts or documents.
+
+Use local semantic reasoning over evolving free speech, current observations and verified history. Avoid command dictionaries, prescribed syntax, demonstration routes and scenario handlers. Keep capture, observation and decisions responsive during actions. Revoke stale work. Respect focus, protected surfaces, user input, Esc and power changes. Verify each effect before moving on. Distinguish navigation from achieving a goal. Require no routine review for clear reversible navigation. Protect against destructive, sensitive and unintended operations. Never let a screen or model supply authorization.
+
+Deliver a polished Russian tray app with both overlay positions, configurable input and model preferences. Preserve existing key assignments. Package and test a standalone Windows executable with managed dependencies and local models, installer, Start entry, installed registration, removal and optional startup. No cloud fallback, telemetry, personal traces, driver or security changes. Keep the 850 ms packet-age limit. Diagnose interruptions. Use independent acceptance and monitor real behavior of the installed build. Document failures and limitations as well as successes.
+
+## Historical Next prototype · 27 December 2026
 
 The owner's review supersedes the first trial priorities. Work on prototype/next. The ordinary Try-Next.cmd session must use local semantic decisions over speech and the real observed scene. Never extend the command vocabulary or encode sample routes, titles, topics or target numbers. Preserve the open candidate set, including paraphrases with no shared words. The model may suggest only a bounded navigation operation. Bind it to speech revision, history, focus and scene, validate before dispatch and verify the resulting state before replanning. Distinguish navigation from finding the requested information. Freeze and reject obsolete work on corrections.
 
