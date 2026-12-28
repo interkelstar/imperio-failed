@@ -1,7 +1,8 @@
 """Synthetic input and offscreen rendering. No microphone, app launch or real shortcuts."""
 import ctypes
 from ctypes import wintypes
-from dataclasses import replace
+from dataclasses import asdict, replace
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,7 +26,7 @@ class PreferenceTests(unittest.TestCase):
         with TemporaryDirectory() as root:
             path = Path(root) / 'private' / 'settings.json'
             prefs = Choices(((F8, 0), (120, 6), (COPILOT, 12)), 'tap', 'top', 'Устройство 2',
-                            warm=False, standby=900)
+                            warm=False, standby=900, backend='vulkan')
             self.assertEqual(Choices.load(path), Choices())
             with patch.object(desk_preferences, 'sign_in') as register:
                 prefs.save(path, previous=Choices())
@@ -34,12 +35,32 @@ class PreferenceTests(unittest.TestCase):
             path.write_text('{"shortcuts": []}', encoding='utf-8')
             self.assertRaises(ValueError, Choices.load, path)
 
+    def test_upgrade_device_choice_preserves_old_settings_and_disk(self):
+        old = Choices(((F8, 0), (COPILOT, 12)), 'hold', 'top', 'Тест', False, 90, True)
+        previous = asdict(old)
+        del previous['backend']
+        with TemporaryDirectory() as root:
+            path = Path(root) / 'settings.json'
+            original = json.dumps(previous, ensure_ascii=False)
+            path.write_text(original, encoding='utf-8')
+            self.assertEqual(Choices.load(path), old)
+            self.assertEqual(path.read_text(encoding='utf-8'), original)
+            with patch.object(desk_preferences, 'sign_in') as register:
+                replace(old, backend='cpu').save(path, previous=old)
+                register.assert_not_called()
+            self.assertEqual(Choices.load(path), replace(old, backend='cpu'))
+            for invalid in (dict(previous, unknown=True), dict(previous, backend=None),
+                            {k: v for k, v in previous.items() if k != 'standby'}):
+                path.write_text(json.dumps(invalid), encoding='utf-8')
+                self.assertRaises(ValueError, Choices.load, path)
+
     def test_invalid_values_rejected(self):
         for shortcuts in ((), ((ESC, 0),), ((65, 0),), ((F8, True),), ((F8, 8),), ((123, 0),),
                           ((F8, 0), (F8, 0)), ((COPILOT, 0), (COPILOT, 12))):
             self.assertRaises(ValueError, Choices, shortcuts)
         for fields in (dict(mic=None), dict(mic='a\nb'), dict(activation='auto'),
-                       dict(position='screen'), dict(warm=1), dict(standby=False), dict(autorun=0)):
+                       dict(position='screen'), dict(warm=1), dict(standby=False), dict(autorun=0),
+                       dict(backend='gpu'), dict(backend=False), dict(backend=[])):
             self.assertRaises(ValueError, Choices, **fields)
 
     def test_inert_windows_shortcut_roundtrip_outside_startup(self):
@@ -279,6 +300,46 @@ class SurfaceTests(unittest.TestCase):
         settings.scan(True)
         self.assertIn('недоступен', settings.endpoint.text())
         self.assertEqual(self.panel.prefs.mic, 'Гарнитура')
+
+    def test_backend_change_and_rejected_save(self):
+        p = self.panel
+        changes = []
+        p.preferences = changes.append
+        p.model_state('ready', 'Gemma 4 E4B · AMD Radeon')
+        p.configure()
+        settings = p.settings
+        settings.show_page(3)
+        box = settings.backend
+        self.assertEqual(box.currentData(), 'auto')
+        self.assertEqual(settings.engine.text(), p.detail)
+        self.assertEqual(box.count(), 3)
+        for value in ('cpu', 'vulkan', 'auto'):
+            box.activated.emit(box.findData(value))
+            self.assertEqual(p.prefs.backend, value)
+            self.assertEqual(box.currentData(), value)
+            self.assertEqual(changes[-1], p.prefs)
+            self.assertTrue(settings.device_help.text())
+        box.activated.emit(box.currentIndex())
+        self.assertEqual(len(changes), 3)
+        p.model_state('loading')
+        self.assertFalse(box.isEnabled())
+        box.activated.emit(box.findData('cpu'))
+        self.assertEqual(len(changes), 3)
+        p.model_state('error', 'Не удалось загрузить модель')
+        self.assertTrue(box.isEnabled())
+        with patch.object(p, 'apply', return_value=False):
+            box.setCurrentIndex(box.findData('vulkan'))
+            box.activated.emit(box.currentIndex())
+            self.assertEqual(box.currentData(), 'auto')
+            self.assertFalse(settings.warning.isHidden())
+        p.model_state('off')
+        self.assertTrue(box.isEnabled())
+        box.activated.emit(box.findData('cpu'))
+        self.assertTrue(settings.warning.isHidden())
+        p.update_status('listen', 'Пример', .4)
+        self.assertFalse(box.isEnabled())
+        p.update_status('idle', '')
+        self.assertTrue(box.isEnabled())
 
     def test_shortcut_editor_cannot_start_capture(self):
         self.panel.configure()

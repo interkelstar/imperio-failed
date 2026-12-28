@@ -68,6 +68,13 @@ MODES = {
     'both': ('Оба', 'Короткое нажатие включает или выключает микрофон. Можно также удерживать клавишу, пока говорите.'),
 }
 PAGES = ('Активация', 'Микрофон', 'Оверлей', 'Модели', 'Приложение')
+DEVICES = {
+    'auto': ('Автоматически', 'Если видеокарта недоступна, Imperio попробует процессор.'),
+    'cpu': ('Только процессор', 'Модель работает без видеокарты. При высокой загрузке '
+                                'процессора отклик может замедлиться.'),
+    'vulkan': ('Видеокарта AMD Radeon', 'Видеокарта может ускорить отклик. Если она недоступна, '
+                                       'выберите «Автоматически».'),
+}
 
 
 def glyph(index, active):
@@ -535,17 +542,30 @@ class Settings(QDialog):
 
     def models(self, box):
         status = card(box)
-        self.speech = text('')
+        self.speech = text('', wrap=False)
         self.engine = text('')
         self.model_action = button('', self.panel.toggle_models)
-        status.addWidget(text('Распознавание речи', 'section'))
-        status.addWidget(self.speech)
+        status.addLayout(row(text('Распознавание речи', 'section'), None, self.speech))
         status.addWidget(line())
-        action = row(text('Понимание и действия', 'section'), self.model_action)
-        action.setStretch(0, 1)
-        status.addLayout(action)
-        status.addWidget(self.engine)
-        box.addLayout(row(caption('Подготовка при запуске', 'Первый запрос обрабатывается быстрее.'),
+        model = QVBoxLayout()
+        model.setSpacing(3)
+        model.addWidget(text('Понимание и действия', 'section'))
+        model.addWidget(self.engine)
+        status.addLayout(row(model, self.model_action))
+        self.backend = Combo('Ускорение модели понимания')
+        for key, (title, _) in DEVICES.items():
+            self.backend.addItem(title, key)
+        self.backend.activated.connect(self.select_backend)
+        self.device_help = text('')
+        self.device_help.setMinimumHeight(36)
+        device = QVBoxLayout()
+        device.setSpacing(5)
+        device.addLayout(row(text('Ускорение модели', 'section'), None, self.backend))
+        device.addWidget(self.device_help)
+        box.addLayout(device)
+        box.addWidget(line())
+        box.addLayout(row(caption('Подготовка при запуске', 'Для быстрого отклика модель занимает '
+                                  'несколько ГБ памяти.'),
                           self.switch('Подготовка при запуске', 'warm')))
         box.addWidget(line())
         self.idle = Combo('Выгружать модель при простое')
@@ -556,7 +576,13 @@ class Settings(QDialog):
         standby = row(text('Выгружать модель при простое', 'section'), self.idle)
         standby.setStretch(0, 1)
         box.addLayout(standby)
-        box.addWidget(text('Распознавание речи остаётся готовым. Модель понимания загрузится снова при обращении.'))
+        box.addWidget(text('Выгрузка освободит память. Модель загрузится при новом запросе.'))
+
+    def select_backend(self, index):
+        value = self.backend.itemData(index)
+        if self.backend.isEnabled() and value in DEVICES and value != self.panel.prefs.backend:
+            self.change(backend=value)
+        self.refresh_models()
 
     def set_idle(self, index):
         if not self.change(standby=self.idle.itemData(index)):
@@ -564,8 +590,12 @@ class Settings(QDialog):
 
     def refresh_models(self):
         panel = self.panel
-        self.speech.setText('GigaAM v4 · CPU  /  '+('Готово' if panel.enabled else 'Подготовка'))
-        self.engine.setText(panel.detail or panel.status_name())
+        speech = 'Готово' if panel.enabled else 'Недоступно' if panel.state == 'error' else 'Подготовка'
+        self.speech.setText(f'GigaAM v4 · Процессор · {speech}')
+        self.engine.setText(panel.detail or 'Gemma 4 E4B · ' + panel.status_name())
+        self.backend.setCurrentIndex(self.backend.findData(panel.prefs.backend))
+        self.device_help.setText(DEVICES[panel.prefs.backend][1])
+        self.backend.setEnabled(not panel.busy and panel.state in ('ready', 'off', 'error'))
         self.model_action.setText(panel.model_action_name())
         self.model_action.setEnabled(panel.model_switchable())
         self.state.setText(panel.status_name())

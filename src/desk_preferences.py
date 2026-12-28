@@ -82,6 +82,7 @@ class Choices:
     warm: bool = True
     standby: int = 300
     autorun: bool = False
+    backend: str = 'auto'
 
     def __post_init__(self):
         if self.activation not in ('tap', 'hold', 'both') or self.position not in ('top', 'capsule'):
@@ -92,6 +93,8 @@ class Choices:
             raise ValueError('Invalid input name')
         if type(self.standby) is not int or self.standby not in IDLE:
             raise ValueError('Invalid standby interval')
+        if type(self.backend) is not str or self.backend not in ('auto', 'cpu', 'vulkan'):
+            raise ValueError('Invalid acceleration choice')
         if type(self.shortcuts) is not tuple or not 1 <= len(self.shortcuts) <= 4:
             raise ValueError('Invalid shortcut count')
         for pair in self.shortcuts:
@@ -107,7 +110,12 @@ class Choices:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding='utf-8'))
-        if not isinstance(data, dict) or set(data) != set(asdict(cls())):
+        if not isinstance(data, dict):
+            raise ValueError('Unexpected settings')
+        # Older desktop settings had no device selector. Retain every other
+        # field exactly, without changing the file until the next user edit.
+        data.setdefault('backend', 'auto')
+        if set(data) != set(asdict(cls())):
             raise ValueError('Unexpected settings')
         data['shortcuts'] = tuple(tuple(item) for item in data['shortcuts'])
         return cls(**data)
