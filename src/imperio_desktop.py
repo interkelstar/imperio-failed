@@ -144,7 +144,7 @@ class Host:
             if s.outcome == 'done':
                 self.memory = s.memory
             self._retire()
-            self.panel.update_status(s.outcome, s.message)
+            self.panel.update_status(s.outcome, s.message, scope=s.window.valid)
             return
         if self.prompt != s.prompt:
             self.panel.dismiss()
