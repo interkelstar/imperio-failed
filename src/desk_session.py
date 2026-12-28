@@ -300,6 +300,8 @@ class Session:
                 self.transitioning = False
 
     def _approve(self, action, current):
+        if not action.item or not action.item.complete_name:
+            raise Refused('Не могу проверить подпись целиком')
         answers = Queue()
         text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
                 'choose': 'Выбрать'}[action.op]

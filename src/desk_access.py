@@ -4,6 +4,7 @@ from ctypes import wintypes as w
 from dataclasses import dataclass
 import os
 from time import monotonic
+from unicodedata import category
 
 import pywin32_bootstrap
 import win32gui
@@ -25,6 +26,13 @@ class Changed(Refused):
 
 def clean(value, size=192):
     return ' '.join((value or '').split())[:size]
+
+
+def label(value, limit):
+    """Keep long observations for reading only. Never review a hidden suffix."""
+    whole = ' '.join((value or '').split())
+    return whole[:limit], (len(whole) <= limit and
+                           all(category(c) not in ('Cf', 'Cc', 'Cs') for c in whole))
 
 
 user.GetWindowDisplayAffinity.argtypes = w.HWND, c.POINTER(w.DWORD)
@@ -91,6 +99,7 @@ class Item:
     toggle: int = -1
     scroll: float = -1
     view: float = 0
+    complete_name: bool = True
 
     @property
     def center(self):
@@ -216,7 +225,7 @@ class Access:
             role = ROLES.get(el.CachedControlType, 'Control')
             if role in ('Thumb', 'Separator', 'ScrollBar', 'TitleBar', 'ToolTip'):
                 continue
-            name = clean(el.CachedName, 400 if role == 'Text' else 150)
+            name, complete = label(el.CachedName, 400 if role == 'Text' else 150)
             get = el.GetCachedPropertyValue
             if (not name and role not in ('Document', 'TabItem')
                     and not get(PROPS['ScrollVerticallyScrollable'])):
@@ -231,7 +240,7 @@ class Access:
                         bool('SelectionItem' in ops and get(PROPS['SelectionItemIsSelected'])),
                         int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
                         round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
-                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0)
+                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete)
             items.append(item)
             if uid in self.refs:
                 duplicate.add(uid)
@@ -248,6 +257,9 @@ class Access:
         if item.uid not in self.refs or name not in item.ops:
             raise Refused('Действие недоступно')
         el = self.refs[item.uid]
+        if name in ('Toggle', 'Invoke', 'SelectionItem') and (
+                not item.complete_name or label(el.CurrentName, 150) != (item.name, True)):
+            raise Changed()
         if (el.CurrentIsPassword or not el.CurrentIsEnabled or
                 clean(el.CurrentName, 400 if item.role == 'Text' else 150) != item.name or
                 (item.visible and el.CurrentIsOffscreen)):

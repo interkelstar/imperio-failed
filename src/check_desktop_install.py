@@ -87,8 +87,10 @@ def exercise(root, shortcut, idle):
     idle_cpu = None
     samples = 0
     rss = 0
+    usage = {}
+    last_rss = 0
     def alive():
-        nonlocal samples, rss
+        nonlocal samples, rss, last_rss
         if not host.is_running():
             raise RuntimeError('Unexpected host termination')
         children = host.children(recursive=True)
@@ -104,6 +106,7 @@ def exercise(root, shortcut, idle):
                         and image != Path(os.environ['SystemRoot'])/'System32/conhost.exe'):
                     raise AssertionError('External executable dependency')
                 used += p.memory_info().rss
+                usage[p] = sum(p.cpu_times()[:2])
                 for c in p.net_connections('inet'):
                     for pair in (c.laddr, c.raddr):
                         if pair and pair.ip not in ('127.0.0.1', '::1'):
@@ -111,10 +114,14 @@ def exercise(root, shortcut, idle):
                     seen.add(c.status)
             except psutil.NoSuchProcess:
                 pass
-        rss = max(rss, used//1024**2)
+        last_rss = used//1024**2
+        rss = max(rss, last_rss)
         return children
     def cpu():
-        return sum(sum(p.cpu_times()[:2]) for p in [host]+alive())
+        # Retain the last sample from retired workers across a standby
+        # transition. Subtracting a new process set could give a negative CPU.
+        alive()
+        return sum(usage.values())
     def wait_for(check, seconds=8):
         limit = now()+seconds
         while now() < limit:
@@ -133,12 +140,15 @@ def exercise(root, shortcut, idle):
         assert len(find_host(exe)) == 1
         before = cpu()
         t = now()
+        off = None
         while now()-t < idle:
             sleep(.4)
-            alive()
+            group = alive()
+            if off is None and not any(p.is_running() and p.name() == 'llama-server.exe' for p in group):
+                off = round(now()-t, 2)
         idle_cpu = (cpu()-before)/(now()-t)*100/psutil.cpu_count()
         print('idle cpu %', round(idle_cpu, 3), 'rss sum max MiB', rss, 'samples', samples,
-              'loopback states', sorted(seen), flush=True)
+              'last MiB', last_rss, 'model unloaded s', off, 'loopback states', sorted(seen), flush=True)
     finally:
         if host.is_running():
             if not detect(host.pid):

@@ -230,7 +230,7 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
     if op in ('select', 'press', 'check', 'uncheck'):
         if s.private or s.incomplete:
             raise Refused('Не могу проверить элементы')
-        rows = [i for i in s.items if i.name and i.enabled and i.visible and i.uid and
+        rows = [i for i in s.items if i.name and i.enabled and i.visible and i.uid and i.complete_name and
                 i.role not in ('TabItem', 'Document', 'Window', 'TitleBar', 'MenuBar', 'Text')
                 and i.ops & {'Invoke', 'Toggle', 'SelectionItem'}]
         if op in ('check', 'uncheck'):

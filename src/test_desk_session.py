@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock
 
-from desk_access import Scene, Item, Refused, Window
+from desk_access import Scene, Item, Refused, Window, label
 from desk_actions import Action, Order, execute, Result
 from desk_ground import Memory, ground
 from desk_intent import parse
@@ -19,6 +19,17 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_incomplete_or_disguised_label_cannot_reach_review(self):
+        from dataclasses import replace
+        for value in ('A'*150+'B', 'before\u202eafter', 'hidden\x00tail'):
+            name, complete = label(value, 150)
+            self.assertFalse(complete)
+            obj = replace(BUTTON, name=name, complete_name=complete)
+            session = Session(WINDOW, None, None)
+            with self.assertRaises(Refused):
+                session._approve(Action('toggle', obj, '0'), lambda: True)
+            self.assertIsNone(session.prompt)
+
     def test_strict_result(self):
         for invalid in ('[]', '["Press something"]', '[null]', '["OpenApp","Unknown"]',
                         '["Find","Read"', '["NewTab", "NewTab"] extra', '["<|"]'):

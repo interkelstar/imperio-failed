@@ -66,7 +66,7 @@ def guard(valid, window):
 def relevant(scene, action):
     """Fingerprint the actual choice set, without depending on unrelated animations."""
     if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect', 'check'):
-        return scene.surface, tuple((i.uid, i.name, i.box, i.visible, i.enabled, i.toggle, i.selected)
+        return scene.surface, tuple((i.uid, i.name, i.complete_name, i.box, i.visible, i.enabled, i.toggle, i.selected)
                                     for i in scene.items if i.name)
     if action.op == 'tab' and action.value == 'history':
         # A document can update its own caption during the preceding verified
@@ -107,7 +107,7 @@ def qt_list_choice(access, win, item, valid):
     def send():
         guard(valid, win)
         if (win32gui.WindowFromPoint((x, y)) != win.hwnd or owner(win.hwnd) != win.pid
-                or win32gui.ClientToScreen(win.hwnd, (u, v)) != (x, y)
+                or win32gui.ScreenToClient(win.hwnd, (x, y)) != (u, v)
                 or any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18, 91, 92))):
             raise Changed()
         guard(valid, win)
@@ -120,7 +120,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
-    if action.review and not approved:
+    if action.review and (not approved or not action.item or not action.item.complete_name):
         raise Refused('Нужно разрешение')
     if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
         from desk_windows import operate
