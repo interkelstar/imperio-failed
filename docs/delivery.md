@@ -26,6 +26,16 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:29 local
+
+Installed and audited [0.2.20](installation.md#installed-upgrade-to-0220)
+from 6c4e6a9. The original settings hash and Start entry survived.
+The evaluator confirmed the reservation below and has exclusive use
+of the desktop and models. Wait for release, then check the packaged
+modules, controlled PCM and Windows operations, prior incidents,
+offline operation, idle behavior, restarts and shutdown. Treat all
+replays as regressions. Track the first-exposure group separately.
+
 ### 18:19 local
 
 0.2.20 is frozen at 6c4e6a9 and building under

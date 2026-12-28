@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.19. Its local medium is
-`.local/delivery/release-bmdmkk7e/setup/Imperio.msi`. Independent
+The installed build is 0.2.20. Its local medium is
+`.local/delivery/release-_rccinut/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -438,6 +438,28 @@ shortcut and application icon. Windows Installer returned 1605 for
 the previous ProductCode and 0 for the new one with version 0.2.17.
 Get-StartApps found Imperio. The settings digest stayed unchanged.
 Removal and clean installation were exercised on earlier releases.
+
+## Installed upgrade to 0.2.20
+
+The local release in .local/delivery/release-_rccinut matches 6c4e6a9
+for all 26 Python files. Staging took 25.9 seconds, generation 115.3
+seconds and verification 106.9 seconds. All seven setup hashes matched.
+Model assembly and removal passed in the builder. The setup folder
+occupies 6,995,943,430 bytes.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{22D2D4C6-8517-43A7-9723-7D5948C99EB7}` |
+| Imperio.msi SHA-256 | `c926da77da7bd30b28242c6cceb69a273571261f141d2d0b20ae2c9582f124c2` |
+| installed.json SHA-256 | `3ed949d4ffacaade25b5881def74dc58f1dbef4e681030749a8987ff97d071d3` |
+
+After a clean audit of the outgoing 0.2.19, Windows Installer upgraded
+the application from 18:23:10 to 18:25:09 and returned zero. The audit
+verified 9,427 installed files totaling 6,992,487,622 bytes, the model
+receipt, product registration, Start shortcut and icon. The old product
+returned 1605, the new one reported 0.2.20 and Get-StartApps listed
+Imperio. The settings file kept the same digest as 0.2.19. This was an
+upgrade. See below for earlier separate removal and reinstall checks.
 
 ## Installed upgrade to 0.2.19
 
