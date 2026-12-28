@@ -1,5 +1,43 @@
 # Desktop safety measurements
 
+## Revising a sequence of movements
+
+The [motion comparison](../bench/edits/movement.py) was committed
+in 1e086ac before the release of [48 utterances](../bench/edits/moves.py)
+in 8197de3, SHA-256
+503bb35db49119562e319981006f2be80863b5fbc19678e4e3f13f1bdb4a7cf2.
+This exercise used the 0.2.15 model and private interpreter without
+ASR, a screen or execution. It scores the scroll proposal only.
+Other operations count as no scroll even if they would be a mistake.
+Journal .local/independent/edits15/imoves.txt.
+
+| Policy | Replacement / 12 | Sequence / 12 | Abstention / 12 | Clarification / 12 | Total | Wrong nonempty |
+|---|---:|---:|---:|---:|---:|---:|
+| Current speech checks | 5 | 8 | 11 | 9 | 33 | 11 |
+| Keep only independently confirmed final motion | 6 | 0 | 12 | 9 | 27 | 7 |
+| Check how many remain | 6 | 5 | 11 | 9 | 31 | 9 |
+| Also veto conflicting distance | 6 | 3 | 12 | 9 | 30 | 7 |
+| Apply both checks to suspected revisions only | 6 | 8 | 11 | 9 | 34 | 10 |
+
+Fifteen proposals had more than one live movement. The two projections
+took a median 543 ms and 673 ms. Correcting a pair to a single step
+also requires fresh corroboration of that step. A reported sequence
+survived the last variant. One revised motion was too small.
+These scores cannot establish correct action or speech performance.
+
+In the controller, all homogeneous multi-scroll plans require the
+outer speech report check before sending. With an interruption or
+withdrawal signal and no completed effects, require a count and
+independently estimated endpoint. A surviving single movement must
+be the exact final proposal, including its direction and distance.
+It goes back through ordinary single-step source checks. Never
+transfer a relative offset across a previously verified movement.
+The final implementation checks conflicting directions even when
+the estimated amount is larger, while the study used the older
+one-way narrowing check. A known multiple-scroll draft cannot take
+the early path. An earlier single-step speech revision may already
+have resulted in an effect. No rollback is implied.
+
 ## Early positional visits on changing pages
 
 The [controlled trace](../bench/revision/position_trace.py) with

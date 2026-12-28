@@ -14,7 +14,7 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
                          competing_title, strip_signature)
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
-                         TRAVEL, visit_goal, visit_question, visit_position)
+                         TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
@@ -982,6 +982,10 @@ class Session:
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
+        # A multi-scroll hypothesis needs the whole-turn check. In
+        # particular do not deliver its tail during reconciliation.
+        if len(ops) > 1 and all(step.op in TRAVEL for step in ops):
+            return
         if stable and presentation(bound.words):
             engine, _ = self.intelligence()
             if self._reported(engine, bound, valid):
@@ -1165,7 +1169,9 @@ class Session:
                        for step, following in zip(commands, commands[1:])):
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                if (effects and (disputed or bound.quoted or caution(bound.words) or presentation(bound.words))
+                multiple_moves = len(commands) > 1 and all(o.op in TRAVEL for o in commands)
+                if (effects and (multiple_moves or disputed or bound.quoted or caution(bound.words)
+                                 or presentation(bound.words))
                         and self._reported(engine, bound, current)):
                     raise Refused('Не выполняю действия из цитат')
                 if (not completed and len(commands) == 1 and commands[0].op in SCROLL
@@ -1186,6 +1192,15 @@ class Session:
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
+                if multiple_moves and (interrupted or freeze(bound.words)):
+                    if completed:
+                        # A prior effect may already be visible. Never infer
+                        # whether a replacement should be relative to it.
+                        raise Refused('Уточни продолжение')
+                    commands = remaining_motion(engine, bound.words, commands, current,
+                                                interrupted=interrupted)
+                    if not commands:
+                        raise Refused('Уточни, как прокрутить')
                 if passive and not question:
                     raise Changed()
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser

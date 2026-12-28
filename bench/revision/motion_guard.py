@@ -26,6 +26,62 @@ class Motion(unittest.TestCase):
         self.s.speech = Speech(1,'Earlier input')
         self.ready = True
 
+    def test_motion_conflicts_may_drop_steps_but_never_supply_a_new_one(self):
+        from desk_intent import remaining_motion, VIEW_STATES
+        orders = (Order('up'),Order('bottom'))
+        for count in ('one','none','several','bad'):
+            for view,op in (*VIEW_STATES.items(), ('invalid',None)):
+                self.engine.ask.side_effect = [count,view,'YES','CONTROL']
+                reduced = remaining_motion(self.engine,'synthetic',orders,lambda:True,interrupted=False)
+                expected = ()
+                if count=='one' and op=='bottom':
+                    expected = orders[-1:]
+                if count=='several' and view=='без изменений':
+                    expected = orders
+                self.assertEqual(reduced,expected)
+        for order in [Order('tab'),Order('back'),Order('wait')]:
+            self.engine.ask.side_effect = AssertionError
+            self.assertFalse(remaining_motion(self.engine,'synthetic',(order,*orders),
+                                              lambda:True,interrupted=False))
+
+    def test_dropped_prefix_requires_its_own_corroboration_and_freshness(self):
+        from desk_intent import remaining_motion
+        orders = (Order('top'),Order('down'))
+        for veto in (['NO'],['YES','OTHER']):
+            self.engine.ask.side_effect = ['one','немного ниже',*veto]
+            self.assertFalse(remaining_motion(self.engine,'synthetic',orders,
+                                              lambda:True,interrupted=True))
+        for position in range(3):
+            self.engine.ask.side_effect = ['one','немного ниже','YES','CONTROL']
+            with self.assertRaises(InterruptedError):
+                remaining_motion(self.engine,'synthetic',orders,
+                                 Mock(side_effect=[True]*position+[False]),interrupted=False)
+
+    def test_corrected_movement_is_rechecked_against_the_current_document(self):
+        self.s._publish('Прокрути… нет, в другую сторону', True, 0)
+        orders = (Order('bottom'),Order('up'))
+        self.s.draft = Proposal(self.s.speech,orders)
+        self.s.release()
+        self.s.flushed.set()
+        self.engine.ask.side_effect = ['нет','YES','CONTROL','one','немного выше',
+                                       'YES','CONTROL','OTHER']
+        with patch.object(self.s,'_apply') as act:
+            self.s._decide()
+            act.assert_not_called()
+        self.assertEqual(self.engine.ask.call_count,8)
+        self.assertEqual(self.engine.ask.call_args.kwargs['slot'],4)
+        self.assertEqual(self.s.outcome,'error')
+
+    def test_multi_motion_preview_must_wait_for_reconciliation(self):
+        orders = (Order('bottom'),Order('up'))
+        self.s.speech = Speech(2,'Earlier input continues')
+        self.s.draft = Proposal(self.s.speech,orders,Proposal(Speech(1,'Earlier input'),orders))
+        with patch.object(self.s,'_apply') as act:
+            for completed in ([],[orders[0]]):
+                self.s._preview(self.s.draft,self.s.speech,completed)
+            act.assert_not_called()
+        self.engine.ask.assert_not_called()
+
     def test_corrected_view_cannot_reverse_or_expand_a_movement(self):
         from desk_intent import narrow_motion, VIEW_STATES
         travel = dict(down=1,pagedown=2,bottom=3,up=-1,pageup=-2,top=-3)

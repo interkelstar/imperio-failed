@@ -286,17 +286,50 @@ VIEW_STATES = {'без изменений':None,'немного выше':'up','
                'выше на целый экран':'pageup','ниже на целый экран':'pagedown'}
 
 
+MOTION_COUNT = """A Russian speaker is controlling a document. How many different scroll steps are still wanted? Count only explicit requested actions, ignore abandoned directions and earlier estimates of a final position. A restatement or change of distance is not a request for two separate scrolls. A command in a story, quotation, message, cancellation or hypothetical statement is not a request.
+one = a single movement after taking corrections into account
+several = the intermediate movements are explicitly requested too
+none = no clear request, unsafe, cancelled, unclear, reported or hypothetical
+Speech: """
+
+
+def remaining_motion(engine, words, commands, current, *, interrupted):
+    """Reduce only unissued scrolls. Never reinterpret or expand a distance."""
+    if len(commands) < 2 or any(c.op not in TRAVEL for c in commands):
+        return ()
+    count = engine.ask(MOTION_COUNT+json.dumps(words, ensure_ascii=False), 8,
+                       grammar='root ::= "one" | "several" | "none"', current=current, slot=1)
+    if not current():
+        raise InterruptedError
+    if count not in ('one', 'several'):
+        return ()
+    chosen = _motion_projection(engine, words, current)
+    if count == 'several':
+        return commands if chosen == 'без изменений' else ()
+    last = commands[-1:]
+    if (VIEW_STATES.get(chosen) != last[0].op or last[0].arg
+            or not corroborate(engine, words, last, current, interrupted=interrupted)):
+        return ()
+    if not current():
+        raise InterruptedError
+    return last
+
+
+def _motion_projection(engine, words, current):
+    question = VIEW+', '.join(VIEW_STATES)+'.\nРечь: '+json.dumps(words,ensure_ascii=False)+'\n'
+    key = engine.ask(question,12,grammar='root ::= '+choices(VIEW_STATES),slot=1,current=current)
+    if not current():
+        raise InterruptedError
+    return key
+
+
 def narrow_motion(engine, words, movement, current):
     """Re-estimate the final viewport without showing the proposed tool.
 
     Never add a motion, reverse direction or increase the requested travel.
     A smaller same-direction proposal still requires speech corroboration.
     """
-    question = VIEW+', '.join(VIEW_STATES)+'.\nРечь: '+json.dumps(words,ensure_ascii=False)+'\n'
-    key = engine.ask(question,12,grammar='root ::= '+choices(VIEW_STATES),slot=1,current=current)
-    if not current():
-        raise InterruptedError
-    expected = VIEW_STATES.get(key)
+    expected = VIEW_STATES.get(_motion_projection(engine, words, current))
     if not expected:
         return None
     for direction in (('down','pagedown','bottom'),('up','pageup','top')):
