@@ -63,6 +63,25 @@ class Guards(unittest.TestCase):
                 session._approve(Action('toggle', obj, '0'), lambda: True)
             self.assertIsNone(session.prompt)
 
+    def test_explicit_pick_cannot_be_authorized_by_plain_selection_consent(self):
+        from dataclasses import replace
+        row = replace(BUTTON, role='ListItem', name='Параграф', ops=frozenset({'SelectionItem'}),
+                      framework='Qt')
+        s = Session(WINDOW, None, None)
+        descriptions = []
+        def verify():
+            if s.prompt:
+                app, description, reply = s.prompt
+                descriptions.append(description)
+                reply(description.startswith('Выбрать «'))
+            return True
+        self.assertTrue(s._approve(Action('choose',row),verify))
+        self.assertFalse(s._approve(Action('pick',row),verify))
+        self.assertIn('Щёлкнуть', descriptions[-1])
+        self.assertIn('может открыться', descriptions[-1])
+        self.assertIn(row.name, descriptions[-1])
+        self.assertIsNone(s.prompt)
+
     def test_streamed_tool_requires_a_unique_grammar_completion(self):
         from desk_intent import plan, BROWSER
         markers = []
@@ -298,6 +317,33 @@ class Guards(unittest.TestCase):
             act.assert_not_called()
             self.assertIsNone(session.checkpoint)
             self.assertEqual(session.outcome, 'error')
+
+    def test_overlap_with_tail_requires_live_predecessor_and_acoustic_flush(self):
+        s = Session(WINDOW,None,None)
+        s.scene = SCENE
+        prefix = Speech(1, 'Прокрути ниже')
+        s.speech = Speech(2, prefix.words+' и продолжай', True)
+        first = (Order('down'),)
+        s.release()
+        with patch.object(s, '_apply', return_value=Result(SCENE)) as act, \
+                patch('desk_session.ground', return_value=Action('down')):
+            s.draft = Proposal(s.speech, first, Proposal(prefix, first), False)
+            s._preview(s.draft, s.speech, [])
+            act.assert_not_called()
+            s.flushed.set()
+            s.draft = Proposal(s.speech, first, None, False)
+            s._preview(s.draft, s.speech, [])
+            act.assert_not_called()
+            s.draft = Proposal(s.speech, first, Proposal(prefix, (Order('up'),)), False)
+            s._preview(s.draft, s.speech, [])
+            act.assert_not_called()
+            s.draft = Proposal(s.speech, first, Proposal(prefix, first), False)
+            completed = []
+            s._preview(s.draft, s.speech, completed)
+            self.assertEqual(completed, list(first))
+            s.draft = Proposal(s.speech, first*2, Proposal(prefix, first*2), False)
+            s._preview(s.draft, s.speech, completed)
+            self.assertEqual(act.call_count, 1)
 
     def test_new_turn_discards_old_tail_despite_prior_steps(self):
         session = Session(WINDOW, None, lambda: (None, None))

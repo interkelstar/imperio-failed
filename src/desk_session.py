@@ -537,14 +537,20 @@ class Session:
         # the speaker has already replaced it. Cached proposals are useful
         # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
-                source != bound or source.sealed or bound.quoted or freeze(bound.words)
+                source != bound or bound.quoted or '?' in bound.words or freeze(bound.words)
                 or any(c.op in ('stop', 'wait') for c in ops)):
+            return
+        # A first step proposed during capture can be revalidated against
+        # the exact flushed speech while the rest of the plan is decoding.
+        # This cannot start an additional step or a new operation on release.
+        if bound.sealed and (k or draft.complete or not prior or prior.source.sealed):
             return
         before = self.scene
         def valid():
             latest = self.draft
             return (not self.done.is_set() and self.speech == bound and self.epoch == bound.epoch
-                    and not self.released.is_set() and latest and latest.source == bound
+                    and (not self.released.is_set() or bound.sealed and self.flushed.is_set())
+                    and latest and latest.source == bound
                     and latest.orders[:k+1] == ops[:k+1]
                     and all(c.op not in ('stop', 'wait') for c in latest.orders))
         if not valid():
@@ -554,9 +560,8 @@ class Session:
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
-        if order.op == 'tab' and not k:
-            earlier = prior.source.words if stable else source.words
-            target = self.tabs.match(before, earlier, bound.words)
+        if order.op == 'tab' and not k and stable and not bound.sealed:
+            target = self.tabs.match(before, prior.source.words, bound.words)
             if not target:
                 return
             action = Action('tab', target)
@@ -612,7 +617,7 @@ class Session:
                 segment = bound.turn
                 self.detail = final_error = ''
                 first_tab = None
-            if not bound.sealed:
+            if not bound.sealed or not draft.complete:
                 try:
                     first_tab = self._preview(draft, bound, completed) or first_tab
                 except (Refused, InterruptedError):
