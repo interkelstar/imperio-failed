@@ -33,6 +33,104 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_tab_return_cannot_substitute_window_history(self):
+        from desk_ground import Memory, ground
+        from desk_access import Refused
+        from desk_intent import sequence
+        other = replace(WINDOW, hwnd=7)
+        history = Memory(previous=other, window=WINDOW)
+        engine = Mock()
+        engine.ask.return_value = 'B'
+        plan = sequence(engine, 'Return', (Order('first'), Order('previous')), lambda: True)
+        history.remember(SCENE, plan[0], Result(SCENE, changed=False), Action('tab', TABS[0]))
+        with patch('desk_ground.inventory', return_value=[(other, 'Other')]):
+            with self.assertRaises(Refused):
+                ground(engine, None, lambda: True, 'Return', plan[1], SCENE, history,
+                       commands=plan, index=1)
+            self.assertEqual(ground(engine, None, lambda: True, 'Return', Order('back'),
+                                    SCENE, history).window, other)
+        history.tabs = (TABS[1].uid,)
+        self.assertEqual(ground(engine, None, lambda: True, 'Return', plan[1], SCENE,
+                                history, commands=plan, index=1).item, TABS[1])
+
+    def test_withdrawn_tab_cannot_reinterpret_relative_navigation(self):
+        s = Session(WINDOW, None, lambda: (Mock(), None))
+        s.scene = select(TABS[1].uid)
+        seal(s, 'Correction', (Order('first'), Order('stop'), Order('previous')))
+        with patch('desk_session.sequence', side_effect=lambda e,w,ops,c: ops) as resolve, \
+                patch('desk_session.corroborate', return_value=True), \
+                patch.object(s, '_apply', return_value=Result(SCENE)):
+            s._decide()
+        self.assertEqual(resolve.call_args.args[2], (Order('previous'),))
+
+    def test_question_after_interruption_cannot_infer_a_tab_change(self):
+        win = replace(WINDOW, app='chrome.exe', kind='Chrome_WidgetWin_1')
+        s = Session(win, None, lambda: (Mock(), None))
+        s.scene = replace(SCENE, window=win)
+        seal(s, 'Correction?', (Order('stop'), Order('read')))
+        with patch('desk_session.corroborate', return_value=True), \
+                patch('desk_session.requests_evidence', return_value=True), \
+                patch('desk_session.research_scope', return_value=True), \
+                patch('desk_session.ground', return_value=Action('tab',TABS[1])), \
+                patch.object(s, '_document', return_value=s.scene), \
+                patch.object(s, '_apply', return_value=Result(s.scene)) as act:
+            s._decide()
+        act.assert_not_called()
+        self.assertEqual(s.outcome, 'error')
+
+    def test_completed_motion_cannot_pay_for_a_resumed_step(self):
+        s = Session(WINDOW, None, lambda: (Mock(), None))
+        s.scene = SCENE
+        s._publish('Earlier', True, 0)
+        s.draft = Proposal(s.speech, (Order('down'),))
+        observed = []
+        def act(action, before, valid):
+            observed.append(action.op)
+            if len(observed) == 1:
+                s.epoch += 1
+                seal(s, 'Earlier and later', tuple(map(Order, ('down','stop','down','next'))))
+            return Result(before)
+        with patch('desk_session.corroborate', return_value=True), \
+                patch('desk_session.ground', side_effect=lambda *a, **k: Action(a[4].op)), \
+                patch.object(s, '_apply', act):
+            s._decide()
+        self.assertEqual(observed, ['down'])
+        self.assertEqual(s.outcome, 'error')
+
+    def test_preview_cannot_inherit_a_later_named_operand(self):
+        s = Session(WINDOW, None, lambda: (None, None))
+        s.scene = SCENE
+        steps = tuple(map(Order, ('next','tab','down')))
+        prior = Proposal(Speech(4,'Revised destination'), steps)
+        s.speech = Speech(5, 'Revised destination then move')
+        s.draft = Proposal(s.speech, steps, prior, False)
+        with patch('desk_session.ground', return_value=Action('down')), \
+                patch.object(s,'_apply',return_value=Result(SCENE)) as act:
+            s._preview(s.draft, s.speech, list(steps[:2]))
+        act.assert_not_called()
+
+    def test_scroll_verification_requires_the_requested_extent(self):
+        from desk_actions import scroll_at
+        from desk_access import Refused
+        item = replace(TABS[0], role='Pane', scroll=20., view=20., box=(0,0,500,700),
+                       ops=frozenset({'Scroll'}))
+        scene = replace(SCENE, items=(item,))
+        target = scroll_at(item, 'pagedown')
+        for position, view, expected in ((target, 20., True), (target-.02, 20., True),
+                                         (20.01, 20., False), (100., 20., False), (target, 10., False)):
+            with self.subTest(position=position,view=view):
+                access = Mock()
+                access.pattern.return_value.CurrentVerticalScrollPercent = item.scroll
+                after = replace(scene, items=(replace(item,scroll=position,view=view),))
+                access.snapshot.side_effect = (scene, after)
+                with patch.object(Window,'valid',return_value=True), \
+                        patch('desk_actions.monotonic', side_effect=(0.,2.)):
+                    try:
+                        ok = execute(access, scene, Action('pagedown',item), lambda:True, lambda:True).verified
+                    except Refused:
+                        ok = False
+                self.assertEqual(ok, expected)
+
     def test_preview_cannot_retry_after_a_one_poll_focus_loss(self):
         from desk_access import FocusLost
         s = Session(WINDOW, None, lambda: (None, None))
