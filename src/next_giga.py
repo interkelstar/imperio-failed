@@ -36,22 +36,23 @@ def load():
 
 
 class Decoder:
-    def __init__(self, model, context=320):
+    def __init__(self, model, context=320, *, punctuated=False):
         from modeling_gigaam import GigaAMStreaming
         self.stream = GigaAMStreaming(model, context)
-        # The host publishes the streaming raw transcript. Do not spend
-        # another recurrent pass computing the unused punctuated version.
-        self.stream._decoders.pop('e2e', None)
+        # Decode only the requested head. Next keeps the historical raw
+        # transcript. Desktop uses native punctuation and language casing.
+        self.head = 'e2e' if punctuated else 'raw'
+        self.stream._decoders.pop('raw' if punctuated else 'e2e', None)
         self.text = ''
 
     def feed(self, pcm):
         import torch
         samples = torch.frombuffer(bytearray(pcm), dtype=torch.int16).float()/32768
-        self.text += self.stream.transcribe_partial(samples)['raw'].text
+        self.text += self.stream.transcribe_partial(samples)[self.head].text
         return self.text
 
     def finish(self):
-        self.text += self.stream.flush()['raw'].text
+        self.text += self.stream.flush()[self.head].text
         return self.text
 
 
@@ -76,7 +77,7 @@ def benchmark():
               'first_tab_audio_ms', first_tab, text, flush=True)
 
 
-def serve():
+def serve(desktop=False):
     # No HTTP, downloads or sockets are needed. Do not retain a stream
     # between gestures, including a cancel during a decoder call.
     def offline(event, args):
@@ -84,7 +85,9 @@ def serve():
             raise OSError('Speech worker is local only')
     sys.addaudithook(offline)
     model = load()
-    warm = Decoder(model)
+    def stream():
+        return Decoder(model, 160 if desktop else 320, punctuated=desktop)
+    warm = stream()
     for _ in range(12):
         warm.feed(bytes(1280))
     warm.finish()
@@ -107,7 +110,7 @@ def serve():
             decoder = None
         else:
             if decoder is None:
-                decoder = Decoder(model)
+                decoder = stream()
             text = decoder.feed(pcm)
         elapsed = time.perf_counter_ns() - started
         print(json.dumps((elapsed, text), ensure_ascii=False), flush=True)
@@ -115,7 +118,7 @@ def serve():
 
 
 class Worker:
-    def __init__(self):
+    def __init__(self, *, cancelled=None, desktop=False):
         from next_child import keep_child_local
 
         self.lock = threading.Lock()
@@ -123,18 +126,26 @@ class Worker:
         self.job = None
         self.stopping = False
         self.proc = subprocess.Popen(
-            [str(LOCAL/'py/python.exe'), '-B', '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
+            [str(LOCAL/'py/python.exe'), '-B', '-X', 'utf8', str(Path(__file__).resolve()),
+             '--desktop' if desktop else '--worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             self.job = keep_child_local(self.proc)
             # Interrupt a blocked read, but leave pipe ownership to the reader.
-            timer = threading.Timer(35, self.interrupt)
+            initialized = threading.Event()
+            def watchdog():
+                deadline = time.monotonic() + 35
+                while not initialized.wait(.05):
+                    if time.monotonic() >= deadline or (cancelled and cancelled()):
+                        self.interrupt()
+                        return
+            timer = threading.Thread(target=watchdog, name='Speech startup')
             timer.start()
             try:
                 ready = self.proc.stdout.readline().strip()
             finally:
-                timer.cancel()
+                initialized.set()
                 timer.join()
             if ready != b'ready' or self.proc.poll() is not None:
                 raise RuntimeError('Speech model unavailable')
@@ -235,7 +246,9 @@ class Stream:
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['--worker']:
+    if sys.argv[1:] == ['--desktop']:
+        serve(True)
+    elif sys.argv[1:] == ['--worker']:
         serve()
     else:
         benchmark()

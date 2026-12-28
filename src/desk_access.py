@@ -28,6 +28,13 @@ def clean(value, size=192):
 
 
 user.GetWindowDisplayAffinity.argtypes = w.HWND, c.POINTER(w.DWORD)
+
+
+def protected(hwnd):
+    affinity = w.DWORD()
+    return bool(user.GetWindowDisplayAffinity(hwnd, c.byref(affinity)) and affinity.value)
+
+
 BROWSERS = {'chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', 'browser.exe',
             'vivaldi.exe', 'waterfox.exe'}
 PRIVATE = {'credentialuibroker.exe', 'logonui.exe', 'consent.exe', 'lockapp.exe',
@@ -42,7 +49,8 @@ class Window:
     kind: str
 
     def valid(self):
-        return foreground(self.hwnd, self.pid) and not win32gui.IsIconic(self.hwnd)
+        return (foreground(self.hwnd, self.pid) and not win32gui.IsIconic(self.hwnd)
+                and not protected(self.hwnd))
 
     @property
     def browser(self):
@@ -55,10 +63,8 @@ class Window:
             raise Changed()
         try:
             app = psutil.Process(pid).name().lower()
-            affinity = w.DWORD()
             kind = win32gui.GetClassName(hwnd)
-            if (app in PRIVATE or not app or kind in ('#32768', 'tooltips_class32')
-                    or user.GetWindowDisplayAffinity(hwnd, c.byref(affinity)) and affinity.value):
+            if app in PRIVATE or not app or kind in ('#32768', 'tooltips_class32') or protected(hwnd):
                 raise Refused('Защищённое окно')
             return cls(hwnd, pid, app, kind)
         except (win32gui.error, psutil.Error):
@@ -198,6 +204,8 @@ class Access:
         if root.CurrentIsPassword:
             raise Refused('Защищённое окно')
         private = bool(root.FindFirst(U.TreeScope_Descendants, self.password))
+        if private:
+            raise Refused('Защищённое окно')
         if not window.valid():
             raise Changed()
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)

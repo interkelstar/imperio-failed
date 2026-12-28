@@ -1,6 +1,6 @@
 """Serialized load, recovery, slot erasure and idle release outside Qt."""
 from queue import Queue
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 
 from desk_engine import Engine
 from desk_intent import PRIME
@@ -15,18 +15,29 @@ class Resident:
         self.status = Queue()
         self.ready = Event()
         self.quit = Event()
+        self.lock = Lock()
+        self.desired = None
         self.thread = Thread(target=self._run, name='Imperio models')
         self.thread.start()
 
     def request(self, active):
-        self.ready.clear()
-        self.queue.put('load' if active else 'standby')
+        with self.lock:
+            self.ready.clear()
+            self.desired = object()
+            self.queue.put((self.desired, active))
+
+    def erase(self):
+        self.queue.put(None)
+
+    def available(self):
+        return (self.engine is not None and self.engine.proc is not None
+                and self.engine.proc.poll() is None and self.retrieval is not None)
 
     def need(self, cancelled):
         while not self.ready.wait(.04):
             if self.quit.is_set() or cancelled():
                 raise InterruptedError
-        if not self.engine or not self.retrieval:
+        if not self.available():
             raise RuntimeError('Model unavailable')
         return self.engine, self.retrieval
 
@@ -41,37 +52,51 @@ class Resident:
                 request = self.queue.get()
                 if self.quit.is_set():
                     break
-                try:
-                    if request == 'erase':
-                        if self.engine:
+                if request is None:
+                    try:
+                        if self.available():
                             self.engine.forget()
-                        continue
+                    except Exception:
+                        self._off()
+                        self.status.put(('error', 'Перезапустите локальную модель'))
+                    continue
+                token, load = request
+                if token is not self.desired:
+                    continue
+                try:
                     if not self.worker or self.worker.proc.poll() is not None:
                         if self.worker:
                             self.worker.close()
-                        self.worker = Worker()
+                        self.worker = Worker(cancelled=self.quit.is_set, desktop=True)
                         self.status.put(('asr', ''))
-                    if request == 'standby':
+                    if self.quit.is_set():
+                        break
+                    if not load:
                         self._off()
-                        self.status.put(('off', ''))
+                        state = ('off', '')
                     else:
-                        if not self.engine or self.engine.proc.poll() is not None:
+                        if not self.available():
                             self._off()
-                            self.engine = Engine()
+                            self.engine = Engine(cancelled=self.quit.is_set)
                             self.engine.prime(PRIME)
                             self.retrieval = Retrieval()
-                        self.status.put(('ready', self.engine.backend.upper()))
+                        state = ('ready', self.engine.backend.upper())
                 except Exception:
                     self._off()
-                    self.status.put(('error', 'Не удалось подготовить локальную модель'))
-                finally:
-                    self.ready.set()
+                    state = ('error', 'Не удалось подготовить локальную модель')
+                with self.lock:
+                    if token is self.desired and not self.quit.is_set():
+                        self.status.put(state)
+                        self.ready.set()
         finally:
             self._off()
             if self.worker:
                 self.worker.close()
 
-    def close(self):
+    def interrupt(self):
         self.quit.set()
-        self.queue.put('quit')
+        self.queue.put(None)
+
+    def close(self):
+        self.interrupt()
         self.thread.join()

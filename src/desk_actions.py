@@ -65,7 +65,7 @@ def guard(valid, window):
 
 def relevant(scene, action):
     """Fingerprint the actual choice set, without depending on unrelated animations."""
-    if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect'):
+    if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect', 'check'):
         return scene.surface, tuple((i.uid, i.name, i.box, i.visible, i.enabled, i.toggle, i.selected)
                                     for i in scene.items if i.name)
     if action.op in ('tab', 'new'):
@@ -142,6 +142,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         def observed(s):
             row = s.by_id(item.uid)
             return row and row.visible and row.name == item.name
+    elif op == 'check':
+        if item.visible and item.toggle in (0, 1) and str(item.toggle) == action.value:
+            return Result(now, 'Уже включено' if item.toggle else 'Уже выключено', False)
+        raise Changed()
     elif op in ('choose', 'toggle', 'invoke'):
         if not item.visible or not item.name or now.private or now.incomplete:
             raise Changed()
@@ -151,7 +155,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             send = access.pattern(item, 'SelectionItem').Select
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
-            if item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle:
+            if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
+                    or action.value != str(1 - item.toggle)):
                 raise Changed()
             send = toggle.Toggle
         else:
@@ -159,7 +164,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         def observed(s):
             row = s.by_id(item.uid)
             if op == 'toggle':
-                return row and row.name == item.name and row.toggle == 1 - item.toggle
+                return row and row.name == item.name and str(row.toggle) == action.value
             if op == 'choose':
                 return row and row.name == item.name and row.selected
             # A changed invocation target is useful evidence of delivery only.

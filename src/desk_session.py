@@ -27,7 +27,8 @@ class Speech:
 def freeze(words):
     return not {'нет', 'не', 'стоп', 'стой', 'подожди', 'отмена', 'постой', 'погоди',
                 'отмени', 'хотя', 'передумал', 'вместо', 'перестань', 'если', 'бы',
-                'сказал', 'скажи', 'слова', 'напиши', 'пример'}.isdisjoint(words.casefold().split())
+                'сказал', 'скажи', 'слова', 'напиши', 'пример'}.isdisjoint(
+                    word.strip('.,?!—«»"') for word in words.casefold().split())
 
 
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'new', 'first', 'last'))
@@ -48,7 +49,7 @@ class Session:
         self.threads = []
         self.level = 0.
         self.start_time = self.last_frame = clock()
-        self.last_voice, self.epoch = 0, 0
+        self.last_voice, self.epoch, self.onset = 0, 0, 0
         self.busy = self.transitioning = self.opaque = False
         self.message = self.detail = ''
         self.outcome = 'idle'
@@ -88,6 +89,7 @@ class Session:
             self.level = min(1., level/3000.)
             if level > 150:
                 if now-self.last_voice > .36:
+                    self.onset = now
                     self.epoch += 1
                     self.wake.set()
                 self.last_voice = now
@@ -137,7 +139,7 @@ class Session:
         self.wake.set()
 
     def _listen(self):
-        prefix, active, quiet, samples = '', False, 0, 0
+        prefix, active, quiet, samples, stamp = '', False, 0, 0, -1
         with self.worker.decoding(self.done, self.report) as fresh:
             decoder = fresh()
             while not self.done.is_set():
@@ -150,18 +152,21 @@ class Session:
                 if pcm:
                     samples += len(pcm)
                     if audioop.rms(pcm, 2) > 150:
+                        # Never let a slow decoder carry a previous final
+                        # across a new acoustic onset at the capture boundary.
+                        stamp = self.epoch if received >= self.onset else -1
                         active, quiet = True, 0
                     elif active:
                         quiet += len(pcm)
                     text = decoder.feed(pcm)
                     if active and text:
-                        self._publish((prefix+' '+text).strip(), False, self.epoch)
+                        self._publish((prefix+' '+text).strip(), False, stamp)
                     if quiet < 540*32 and samples < 32000*30:
                         continue
                 final = decoder.feed(None)
                 if active and final:
                     prefix = (prefix+' '+final).strip()
-                    self._publish(prefix, True, self.epoch)
+                    self._publish(prefix, True, stamp)
                 if pcm is None:
                     self.flushed.set()
                     self.wake.set()
@@ -213,7 +218,8 @@ class Session:
 
     def _approve(self, action, current):
         answers = Queue()
-        text = {'invoke': 'Нажать', 'toggle': 'Переключить', 'choose': 'Выбрать'}[action.op]
+        text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
+                'choose': 'Выбрать'}[action.op]
         self.prompt = (self.window.app, f'{text} «{action.item.name}»', answers.put)
         try:
             deadline = clock()+11
@@ -255,7 +261,7 @@ class Session:
         raise InterruptedError
 
     def _decide(self):
-        previous, completed, history = (), [], ()
+        previous, completed, history = None, [], ()
         if self.memory.last:
             history = (Order(self.memory.last),)
         seen = None
@@ -284,21 +290,31 @@ class Session:
                             (fresh.words == speech.words or (not fresh.sealed and not speech.sealed and fresh.words.startswith(speech.words)
                              and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
                 commands = plan(engine, speech.words, history, useful)
+                if not useful():
+                    continue
                 self.report('plan', tuple(map(str, commands)))
-                stable = previous
-                previous = commands
+                stable = (previous[1] if previous and previous[0].epoch == speech.epoch and
+                          speech.words.startswith(previous[0].words+' ') else ())
+                previous = (speech, commands)
                 bound = self.speech
                 def current():
-                    return alive() and self.speech == bound and self.epoch == bound.epoch
+                    return (alive() and self.speech == bound and self.epoch == bound.epoch and
+                            (not self.released.is_set() or self.flushed.is_set() and bound.sealed))
                 # Never commit an old final or transfer a late decision across
                 # a cut. A growing prefix needs independent agreement.
                 final = bound.sealed and bound.words == speech.words
+                if final and self.released.is_set() and not self.flushed.is_set():
+                    if not self.flushed.wait(.08):
+                        seen = None
+                        continue
                 if not current() or bound.sealed and not final:
                     continue
                 if final:
                     seen = bound
                     final_error = ''
                 if not final and (freeze(bound.words) or not stable or self.released.is_set()):
+                    continue
+                if not final and bound != speech and not bound.words.startswith(speech.words+' '):
                     continue
                 shared = 0
                 for a, b in zip(commands, completed):
@@ -338,7 +354,7 @@ class Session:
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
                         raise Refused(result.detail)
-                    self.memory.remember(before, order, result)
+                    self.memory.remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)
                     if result.detail:
@@ -346,6 +362,8 @@ class Session:
                     if final:
                         final_error = ''
             except InterruptedError:
+                if self.released.is_set() and self.speech.sealed and not self.done.is_set():
+                    seen = None
                 continue
             except Refused as e:
                 if self.sent > self.count:

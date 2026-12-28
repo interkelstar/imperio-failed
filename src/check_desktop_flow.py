@@ -82,7 +82,7 @@ def main():
     ]
     clips = [sound(text, pause=100) for text in voices]
     with ExitStack() as stack:
-        worker = Worker()
+        worker = Worker(desktop=True)
         stack.callback(worker.close)
         retrieval = Retrieval()
         engine = stack.enter_context(Engine())

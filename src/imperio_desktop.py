@@ -60,7 +60,7 @@ class Host:
         except Refused as exc:
             self.panel.present('error', str(exc), timeout=2000)
             return False
-        if self.panel.state in ('off', 'error'):
+        if self.panel.state in ('off', 'error') or self.panel.state == 'ready' and not self.pool.available():
             self.models(True)
         s = Session(window, self.pool.worker, lambda: self.pool.need(s.done.is_set),
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
@@ -92,7 +92,7 @@ class Host:
             self.draining = [(s, c) for s, c in self.draining if c.is_alive() or
                              any(t.is_alive() for t in s.threads)]
             if not self.draining and not self.session:
-                self.pool.queue.put('erase')
+                self.pool.erase()
 
     def refresh(self):
         if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:
@@ -121,6 +121,8 @@ class Host:
             if self.panel.enabled and self.pool.worker and self.pool.worker.proc.poll() is not None:
                 self.panel.enabled = False
                 self.panel.model_state('error', 'Распознавание остановлено. Нажмите «Повторить».')
+            elif self.panel.state == 'ready' and not self.pool.available():
+                self.panel.model_state('error', 'Модель остановлена. Нажмите «Повторить».')
             return
         if s.done.is_set():
             if s.outcome == 'done':
