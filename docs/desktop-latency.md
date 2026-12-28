@@ -134,7 +134,7 @@ The [live ranking study](desktop-ranking.md#measured-live-bottleneck)
 found only four episodes with potential title pairs and all four named
 proposals were late on its separate development trace.
 
-**Next measurement.** Replay the synthetic revision timestamps with a
+**Follow-up design.** Replay the synthetic revision timestamps with a
 single inference lease and no actuator. Measure from revocation to the
 next accepted request and to its first complete tool, including reader
 drain and device backlog. Compare socket cancellation against a persistent
@@ -146,3 +146,50 @@ to incorrect proposals separately. A short cancellation return alone
 cannot establish this. Preserve the exact revision, scene, scope,
 interruption and postcondition checks throughout. A missed window
 provides no authority to reuse an expired result.
+
+## Measured cancellation and replacement
+
+The [handoff probe](../bench/latency/handoff.py) replayed nine successful
+compound episodes and three withdrawals through the real E4B Vulkan
+server. It ran the schedules in alternating order. No capture, ASR,
+retrieval, GUI verification or dispatch. The first schedule drops the
+old request on each new transcript. The second allows an already
+submitted request to reach an unambiguous tool before yielding. Neither
+schedule scores an expired result as current. Journal in
+.local/engine-lab/handoff.txt, 133.2 s, no changes to final plans.
+
+| Median measurement | Immediate | First tool boundary |
+|---|---:|---:|
+| Old revision expires to cancellation return | 8.8 ms | 76.5 ms |
+| Remaining reader lifetime | 54.1 ms | 68.1 ms |
+| Expiry to next live HTTP POST | 77.2 ms | 149.4 ms |
+| Expiry to next live first token | 264.1 ms | 328.5 ms |
+| Expiry to next live first tool | 306.5 ms | 371.3 ms |
+| Expiry to next live complete plan | 458.2 ms | 689.4 ms |
+
+These are different subsets. Under immediate cancellation only 39 of
+194 consecutive live attempts produced the next tool before the next
+cancellation. Under boundary switching 126 of 160 did so, including
+late results. The HTTP POST follows the worker identity check. It
+does not identify when device prefill began. In the 77 retrospective
+windows, immediate scheduling supplied paired correct tool types in
+five of nine cases and boundary scheduling in four. Four and three
+respectively had 100 ms of nominal spare time. A withdrawal also had
+a matching pair in the immediate schedule, with less than 100 ms left.
+No inference about target, consent or successful execution follows.
+
+The [development replay](../bench/latency/fresh.py) then applied
+immediate replacement inside the real inference controller, with
+the same acoustic, semantic and UI checks. The short regression
+scored 9/10 with no early success. Median visible effect was 3,030 ms
+after the first clip and 1,417 ms after all speech, final effect
+1,689 ms after speech, peak packet age 137 ms. The more complex
+uncut trials scored 5/12 including two correct refusals. Of the three
+positive successes none were early. Median first visible effect after
+all speech was 2,734 ms, last effect 4,852 ms. Peak age was 241 ms.
+One request landed on the right page without its answer, another
+scrolled partway instead of reaching the end. Immediate replacement
+alone does not improve the prior results. Keep the corroborating
+prefix policy. Logs in .local/independent/continuous-1798445420410387600.jsonl
+and .local/dev-flow/trial-1798445522183269000.jsonl. These development
+runs use the wrapper above, outside the installed application.
