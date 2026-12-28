@@ -10,7 +10,7 @@ from document import scene, change
 from desk_access import Changed, Refused, Window
 from desk_actions import Action, Order, Result, execute, require_evidence
 from desk_ground import Memory, ground
-from desk_session import Proposal, Session
+from desk_session import Proposal, Reading, Session
 
 
 def additional(s):
@@ -112,6 +112,21 @@ class Answers(unittest.TestCase):
                 s, order = self.intermediate(**kwargs)
                 self.assertNotIn('tab',order)
                 self.assertNotEqual(s.outcome,'done')
+
+    def test_existing_observer_invalidates_a_reading_on_evidence_edit(self):
+        from queue import Empty
+        s = Session(self.base.window,None,None)
+        s.scene = self.base
+        s.detail = self.answer.name
+        s._remember(self.base,Order('read'),Result(self.base,s.detail),Action('inspect',self.answer))
+        s.intermediate = Reading(s.answer)
+        access = Mock()
+        access.snapshot.side_effect = [self.base,self.changed]
+        with patch.object(s.jobs,'get',side_effect=[Empty,Empty,AssertionError('continued')]), \
+                self.assertRaises(Changed):
+            s._apartment(access)
+        self.assertEqual(access.snapshot.call_count,2)
+        self.assertFalse(s.intermediate.hidden.is_set())
 
     def test_passive_question_cannot_authorize_motion_or_cancel_a_constraint(self):
         for kwargs in (dict(accept=False), dict(here=False), dict(named=True),

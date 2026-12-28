@@ -560,6 +560,11 @@ class Session:
                     scene = access.snapshot(self.window)
                     if self.done.is_set():
                         return
+                    # The normal, active-session UIA observation can catch
+                    # a text node edit even when no WinEvent signals it.
+                    reading = self.intermediate
+                    if reading is not None:
+                        self._answer_item(scene, reading.answer)
                     if self.scene is None:
                         self._begin_scope(scene)
                     self.scene = scene
@@ -841,10 +846,21 @@ class Session:
         self._same_neighbours(initial, scene, target)
         return live, True
 
+    def _answer_item(self, scene, answer):
+        surface, uid, role, candidates, _ = answer
+        self._scope(scene)
+        item = scene.by_id(uid)
+        if (scene.surface != surface or not item or not item.visible
+                or item.role != role or item.name != self.detail or evidence_set(scene) != candidates):
+            raise Changed()
+        require_evidence(scene, item)
+        return item
+
     def _verify_answer(self, bound, *, arm=True):
         # A hold can keep a previously verified result pending for seconds.
         # Re-read it on the owning apartment before handing it to the UI.
-        surface, uid, role, candidates, request = self.answer
+        answer = self.answer
+        surface, _, _, _, request = answer
         if not request.same_input(bound):
             raise Changed()
         def current():
@@ -853,12 +869,7 @@ class Session:
         def check(access):
             guard(current, surface[0])
             scene = access.snapshot(surface[0])
-            self._scope(scene)
-            item = scene.by_id(uid)
-            if (scene.surface != surface or not item or not item.visible
-                    or item.role != role or item.name != self.detail or evidence_set(scene) != candidates):
-                raise Changed()
-            require_evidence(scene, item)
+            item = self._answer_item(scene, answer)
             access.require_document(scene, item)
             guard(current, scene.window)
             return Result(scene, changed=False)
