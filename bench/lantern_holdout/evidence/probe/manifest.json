@@ -1,0 +1,48 @@
+{
+  "subject": {
+    "inventory": "99571e33b4fb8c56ec935b437c91e076105eebb4c496f3b42ea2b443db62c5f4",
+    "version": "0.2.25",
+    "product": "{42A41581-59D8-4471-8201-C7F05C355F0D}",
+    "host": "d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681",
+    "verified_files": 42
+  },
+  "source": {
+    "desk_access.py": "9cd9523ff488044efc84085d96c11c9e513d90a4e330c9a426bf04f74f638e4e",
+    "desk_actions.py": "1b2e662a567851f715a2d08e0514738b907f639da1c1d2529fae7b8daeac17f9",
+    "desk_audio.py": "da61598455e24f80f27fe6c1ccd86e5709b3d623d3bd60f265dc6cded64812be",
+    "desk_engine.py": "35f20adacc9cde76652c52ee4eff3991afb10e1ebfefe8881c1dc7c3e9c26f5d",
+    "desk_ground.py": "6c3b1cae6d46d9c1c520521db4d2331ae2ecc4851407bde3831f6ccec0c65adf",
+    "desk_intent.py": "850d44f9429a2b921812fd68d6acb10059930509592fe42bbb9d72bf97b0b029",
+    "desk_keys.py": "2f876cc3f83575f52d7d9eac0b2b80e85a4ad83adc067d03251b570497fb6bed",
+    "desk_match.py": "9a29b417567d5b775f70001f6e404efd474189bbf102ce51278bcdeeffa4f733",
+    "desk_preferences.py": "9b2c7fb8ea644b99a4d4e602dfe93ef6b8eaf4f997c1432e26b86967134e58a0",
+    "desk_resident.py": "ddf0c34e452ead232921678401110f28b6e62f7a2bf438bb33e22e8e6eb65217",
+    "desk_session.py": "9b9fd1f47cb9f2b1d8c33a85fa1a442803928c610296d4c5601f8043cdbc5e3e",
+    "desk_speaker.py": "8ed78fc8c04a18ebc71f6ef7e3e3615f275cae5bec01b6142d2bb6b0c50a10bc",
+    "desk_surface.py": "82d80a996d57475219d0d2d8ce3b3073bf8989b530c20d5a392fe3b0a2bc1ed6",
+    "desk_surface_settings.py": "400ccda0e0e9f5445d0355d804fba2b47bc6c269e2a002e50b7bc42ca31ea29d",
+    "desk_ui.py": "1c00dbf137412c7c4667276223b69ae4550d1acea9cc35e4c97cd76735ed5aff",
+    "desk_windows.py": "9bddd3a5cb92ec705235e4930495e13f5d379491689e5c3bfc67c045b652c680",
+    "focus.py": "8ad10961ef75f15d113da149c5dfd62ba26ea8a5f9110f9a58b874178353d0e5",
+    "imperio_desktop.py": "af2023526062166112bfae1d0547eb3f812fdefdf983da7de5c73c2efd104f6a",
+    "next_audio.py": "4400ba7f81605c0a8e644ca3ac744668658e922d9e42e2d2e86b8f6b2859bb71",
+    "next_child.py": "0a7f620155d2aadd402e432d0249a3eb22e346bdd22c3363b8bc257e9b3b61f6",
+    "next_giga.py": "21f491a134ecf4ce7725d7b2909b731430d68ab1a359a592721d6bd466334ff4",
+    "next_relevance.py": "3e187e484b5cd505e28ae72bcfe5a7d30e65ea602191f17292e608626a035cad",
+    "next_uia.py": "22dcb287bbc9e55cfd1edc4a2e436d556add9d38a77618695e57dc19617e291d",
+    "raw.py": "63ba1fcfaa2c78db9e9a318bcf90013a438e6d0d0e6d855a34f5013c5e05d099"
+  },
+  "reservation": "e503901d4df82f93de581111badeb14f154d5ef30720a766e44ef32301aff72c",
+  "probe": true,
+  "host": "Imperio.exe",
+  "keys": [
+    "b911",
+    "q912",
+    "b913",
+    "q914",
+    "b915"
+  ],
+  "exclusive_checks": 11,
+  "complete": true,
+  "sha256": "cb43d302d0bf8fe40b5bcbedcadce2ec9315c429a86aa2ac8fb386c67a53f778"
+}
