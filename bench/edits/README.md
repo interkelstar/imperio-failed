@@ -55,6 +55,19 @@ of correction wording. Longer mixed sequences with this conflict
 cannot proceed. Exact repetitions and changes of direction still
 use their existing constraints.
 
+On the second set, the original combined count and stop veto kept
+3/12 corrections and 1/12 sequences. All twelve cancellations were
+withheld. No wrong proposal survived. The count method alone again
+misread one sequence as a replacement. The original incident was
+withheld, not repaired. Median costs 1,358 and 202 ms, 390 samples,
+no unexpected TCP endpoint. Log in .local/independent/last22/redistance.txt.
+Runtime asks the inexpensive stop question first to skip count
+inference on a refusal. Review also exposed an ambiguity between
+two possible acoustic readings that each require two movements,
+but in opposite directions. A seventh controller test now requires
+corroborating each proposed pair against both readings. This can
+reduce the small number of observed correct proposals further.
+
 ## Method before disclosure
 
 Use the installed 0.2.15 model and inference stack. Synthetic transcripts

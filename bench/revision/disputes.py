@@ -58,7 +58,7 @@ class Bounds(unittest.TestCase):
                 source.assert_not_called()
 
     def test_both_readings_have_to_agree_on_the_surviving_steps(self):
-        pair = ['A','several','без изменений']
+        pair = ['A','several','без изменений','YES','CONTROL']
         one = ['B','one','самый конец документа','YES','CONTROL']
         other = 'Уточнённая величина движения'
         for first,expected in [(pair,['down','bottom']),(one,['bottom'])]:
@@ -68,6 +68,14 @@ class Bounds(unittest.TestCase):
             self.assertEqual(simulate(first,source=False)[0],[])
         for first,second in ((pair,one),(one,pair)):
             self.assertEqual(simulate(first+second,alternative=other)[0],[])
+
+    def test_two_steps_can_still_disagree_on_both_directions(self):
+        pair = ['A','several','без изменений']
+        first = 'Вверх немного и затем до начала'
+        other = 'Вниз немного и затем до конца'
+        self.assertEqual(simulate(pair+['YES','CONTROL']+pair+['NO'],
+                                  text=first,alternative=other)[0],[])
+        self.assertEqual(simulate(pair+['NO'],text=other)[0],[])
 
     def test_unrelated_movements_are_unchanged(self):
         for pair in [('up','up'),('down','down'),('down','up'),('up','bottom')]:

@@ -354,6 +354,12 @@ def resolve_distances(engine, readings, commands, current, *, interrupted):
         if ((len(selected), label) not in ((1, 'B'), (2, 'A'))
                 or result and selected != result):
             return ()
+        # A vote for two movements says nothing about either direction.
+        # Check the proposed steps against each acoustic reading as well.
+        if label == 'A' and not corroborate(engine, words, selected, current, interrupted=interrupted):
+            return ()
+        if not current():
+            raise InterruptedError
         result = selected
     return result
 
