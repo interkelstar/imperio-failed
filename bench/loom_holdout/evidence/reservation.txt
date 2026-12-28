@@ -1,0 +1,31 @@
+Seventeenth installed study. No rendering, activation or model access before reservation.
+Time 2026-12-28T16:19:11.4968517+01:00
+Preceding published study 0b6f10c. New fixture texts, utterances and assessment rules.
+All 26 requests count. Blocked follow-ups fail without simulated prior effects.
+Use one unspliced natural synthesis per request. Whole-take length scale 0.80 through 1.04.
+No injected pause. Limit 300 ms of contiguous internal quiet measured with 10 ms RMS bins.
+Choose the first in-range take. If none qualifies retain the least quiet single take.
+Include overshoots in the main score and report them separately. No action-dependent retry.
+Require actual visible effects in order, approval counts, source identity and independent receipts.
+Before leaving a read source require foreground UIA and document evidence plus a matching exposed
+overlay for at least 600 ms, maximum 120 ms sample gap, before dispatch or departure.
+Two repeated scrolls require two separately dispatched and observed short moves.
+Independent observations only on disposable foreground windows. No microphone or key events.
+Private surfaces, prompts, PCM recipes, signed-host adapter and scoring SHA-256
+briefs.py 28e82b5742c2f97258e3b64712cbad261a034416bf6a9ebcd71bc89b7e0ecfa1
+route.py 725576d0d8b262f1ff8474d250cf95cd3080f03615493c2014290a1350bdd8a5
+score.py ad12366da3cdb82597ae897318746aa1c3568005f0ce65a6697e2a64fab653ba
+sky.py a5ab189641374f0cd70bf2f323b0bf2f706cce3b340b2a060a2b1bc45c8fdaa3
+sound.py 6bf3a9ce15228e2c8d561dc8dc18295752e7142af2ee912f009c7feb9f3d775a
+Shared controller, observer, case, reporting, inert utilities SHA-256
+bench\acceptance\cases.py bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558
+bench\acceptance\controller.py 2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db
+bench\acceptance\observer.py 6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326
+bench\acceptance\providers.py d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60
+bench\acceptance\report.py 69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3
+bench\acceptance\sea.py b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795
+bench\acceptance\stimulus.py 6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9
+bench\acceptance\trail.py 66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0
+Voice SHA-256 expectations from the public native trial. Verify before rendering.
+.local\voice.onnx 4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd
+.local\voice.onnx.json f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f
