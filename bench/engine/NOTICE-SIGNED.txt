@@ -1,0 +1,29 @@
+Imperio desktop inference components
+
+llama-app.exe is the unmodified signed llama.cpp b13219 build for
+Windows x86_64 Vulkan, CPU preset ylkkk. The publisher is Hugging Face.
+The upstream archive is llama-app.exe.zst from the ggml-org bucket.
+https://huggingface.co/buckets/ggml-org/install.sh/tree/b13219/x86_64/windows/vulkan/ylkkk
+https://github.com/ggml-org/llama.cpp/tree/e3473aa5c01f53482aaa1bb5174e26673faf2ccf
+https://github.com/ggml-org/llama-install.sh/tree/932f32e1b66ef2ca893923308dd5dbfc4bc26d97
+
+llama-LICENSES.txt contains the binary's embedded notices for llama.cpp,
+Wuffs, cpp-httplib, BoringSSL and jsonhpp. The upstream copyright and
+license terms apply to each component.
+
+Support-LICENSES.txt includes additional upstream notices for the
+distribution, xxHash, rotate-bits, Igor Pavlov's public domain SHA-256,
+sheredom/subprocess.h and miniaudio. Steve Reid's SHA-1 and the base64
+helper in common/base64.hpp are released into the public domain.
+Supplemental build and runtime notices cover the Khronos Vulkan and
+SPIR-V headers, Zig, LLVM libc++, libc++abi, libunwind and MinGW-w64.
+The Vulkan SDK, Windows graphics driver and build tools are not shipped.
+For Apache License 2.0 see the complete text in llama-LICENSES.txt.
+
+Gemma 4 E4B IT QAT Q4_0 by Google, Apache License 2.0.
+https://ai.google.dev/gemma/docs/gemma_4_license
+https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf
+Revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c.
+Imperio split the GGUF into four shards for Windows Installer without
+fine-tuning or changing tensor values. The multimodal projector is
+excluded. See ../LICENSES/Gemma-Apache-2.0.txt.
