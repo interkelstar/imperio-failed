@@ -383,6 +383,8 @@ class Guards(unittest.TestCase):
             s.flushed.set()
             with patch('desk_session.requests_evidence', return_value=True), \
                     patch('desk_session.research_scope', return_value=crosses), \
+                    patch('desk_session.source_permits', return_value=True), \
+                    patch('desk_session.line_permits', return_value=True), \
                     patch.object(s, '_verify_answer'), \
                     patch('desk_session.ground', return_value=action), \
                     patch.object(s, '_apply', return_value=Result(scene, 'Evidence', False)) as apply:
@@ -406,6 +408,7 @@ class Guards(unittest.TestCase):
     def test_explicit_find_question_can_reveal_only_observed_page_text(self):
         from dataclasses import replace
         win = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+        tab = replace(BUTTON, uid=(8,), role='TabItem', selected=True, ops=frozenset({'SelectionItem'}))
         doc = replace(BUTTON, role='Document', box=(5, 65, 900, 600))
         target = replace(BUTTON, uid=(10,), name='Passage', role='Text', visible=False,
                          ops=frozenset({'ScrollItem'}))
@@ -413,12 +416,14 @@ class Guards(unittest.TestCase):
                                   (replace(target, role='Button'), False, False),
                                   (replace(target, ops=frozenset()), False, False)]:
             s = Session(win, None, lambda: (None, None))
-            s.scene = Scene(win, 'Browser', (doc,) if missing else (doc, item), now())
+            s.scene = Scene(win, 'Browser', (tab,doc) if missing else (tab,doc,item), now())
             s._publish('Покажи здесь, какова продолжительность?', True, 0)
             s.draft = Proposal(s.speech, (Order('find'),))
             s.release()
             s.flushed.set()
             with patch('desk_session.requests_evidence', return_value=True), \
+                    patch('desk_session.research_scope', return_value=False), \
+                    patch('desk_session.source_permits', return_value=True), \
                     patch.object(s, '_verify_answer'), \
                     patch('desk_session.ground', return_value=Action('reveal',item)), \
                     patch.object(s, '_apply', return_value=Result(s.scene,'Passage')) as call:
