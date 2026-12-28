@@ -68,6 +68,20 @@ Local journals under .local/independent, SHA-256
 * motion-15b.jsonl — 4f165205007183b353f1abb2b558a402c5e12ae294953daef11478bd021fa97d
 * motion-16b.jsonl — 765602c6839f38c42cf856a909efb71520207377c4145869893d586c0a170c5e
 
+### A second operation arriving during preflight
+
+Independent code review found a same-revision race in 06d45bd.
+The first tool can be unambiguous before the whole proposal is
+known. A second movement could appear while checking the source
+or revalidating the UI. The older validator checked only the first
+operation and absence of Stop or Wait. Two new [inert reproductions](../bench/revision/motion_guard.py)
+failed on that code. One reached the dispatch boundary after
+the second operation appeared and the other still validated the
+obsolete single movement inside that boundary. No real input.
+In f7da10b every live check evaluates the current proposal too.
+Both reproductions now pass. Any already issued action can remain.
+The first 0.2.16 package, release-hl92p2vi, was never installed.
+
 ## Early positional visits on changing pages
 
 The [controlled trace](../bench/revision/position_trace.py) with
