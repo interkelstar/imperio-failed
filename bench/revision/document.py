@@ -64,11 +64,19 @@ class Documents(unittest.TestCase):
                 self.assertFalse(current.memory.tabs)
                 self.assertFalse(current.memory.last)
 
-    def test_verified_selection_may_finish_loading_the_new_document(self):
-        s = Session(self.ready.window,None,None,memory=self.session.memory)
-        s._begin_scope(self.ready)
-        self.assertEqual(s.memory.tabs,(self.home.selected.uid,))
-        self.assertEqual(s.anchor,(self.ready.window,self.ready.selected.uid,self.ready.documents[0].uid))
+    def test_unverified_document_cannot_carry_history_into_a_new_gesture(self):
+        # A late load and a further redirect share the same tab. No document
+        # identity was available to distinguish them on the previous gesture.
+        self.assertIsNone(self.session.memory.page[1])
+        for start in (self.stale,self.ready,change(self.ready,3,uid=(777,))):
+            s = Session(start.window,None,None,memory=self.session.memory)
+            s._begin_scope(start)
+            self.assertFalse(s.memory.tabs or s.memory.last or s.memory.previous)
+            if start == self.stale:
+                with self.assertRaises(InterruptedError):
+                    s._document(start, lambda:True, wait=False)
+            else:
+                self.assertEqual(s.anchor,(start.window,start.selected.uid,start.documents[0].uid))
 
     def test_user_changed_tab_while_waiting(self):
         self.session.scene = self.home
