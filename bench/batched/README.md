@@ -8,6 +8,10 @@ an operation. It is not evidence that an action took place.
 
 ## One ambiguous first token
 
+The [timing and decision report](one-results.md) covers the original
+smoke and paired runs. One partial plan differed across transports.
+No post-veto pair had 100 ms left for the remaining checks.
+
 The [new comparison](lookahead.py) uses the five volatile contexts of
 3d5ad9d, including speaker attribution in slot 2, the post-visit question
 in slot 3 and scroll source in slot 4. The three-slot measurements below
