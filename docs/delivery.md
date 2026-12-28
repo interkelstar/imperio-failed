@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. The second MSI is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. The third MSI, version 0.2.1, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,15 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Current work · 04:03 local
+### Current work · 04:19 local
+
+The local Windows installation is now **0.2.1**, frozen runtime 729f102. The previous 0.2.0 inventory audit verified 9,426 files, the Start target and the icon. After the input host and all its children were closed, Windows Installer removed {0C97985E-E23E-4F43-AA8F-1B9EA15BDE6F} with exit 0. The destination directory, Start link, Start application and Installer product registration disappeared. The settings file retained the same SHA-256. No opt-in startup link was present. No machine setting changed.
+
+The new installer is .local/delivery/release-s7zjuy_3/setup/Imperio.msi, SHA-256 93b854c5f14ebfe2a30ec81dbf051337fdf88e8219ececb74e960ff9b3210594. Keep all six adjacent cabinets. WiX and cabinet verification took 211.2 s, total package size 6,995,764,412 bytes. The install returned 0 and packaging/audit.py verified {1ED086D7-A88E-4D2F-B0A0-E1170206E48A} and 9,426 files, 6,992,309,274 bytes plus the receipt. Start lists Imperio. The separate evaluator has sole use of the desktop and model while testing its reserved Brave set. Afterwards use the installed interpreter and host checks in src/check_desktop_host.py --long, bench/offline/check.py --installed, bench/continuous/check.py, bench/continuous/evidence.py, bench/acceptance/controller.py, src/check_desktop_cross.py and src/check_desktop_install.py. Never launch two input owners. Confirm Calculator is closed before the cross-window run. No owner microphone or keyboard test.
+
+Source is moving beyond this snapshot. An independent review found a missing final guard, lost target corrections during verification, premature use of spatial navigation where history may be required and a race when waking during model standby. A second review reproduced visually incomplete confirmation labels and result text. These defects need repairs, regression coverage and an updated installer. This is not a release recommendation.
+
+### Previous work · 04:03 local
 
 The source at 6eb8dd5 passed 17/20 of the known regression set, including five approved native operations and four deliberate abstentions. No early successes. The first independent failure in the current-row mechanism came from integer rounding when converting coordinates both ways. ff0c7d9 compares the same forward transformation twice. The separate current-row check then confirmed all three selections. Truncated or spoofed labels cannot reach review. 7ca7632 changed physical confirmation tracking, cancellation and microphone visibility. The synthetic crossing from Chrome to the Calculator via minimize and launch, back to Chrome and maximize worked with the updated two-stage speech veto and a scoped test harness. No real user input.
 
