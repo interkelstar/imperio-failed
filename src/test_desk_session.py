@@ -19,6 +19,25 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_punctuation_and_turn_scope(self):
+        prefix = Speech(1, 'Word')
+        self.assertEqual(prefix.key, Speech(2, 'Word.', True).key)
+        for value in (Speech(2, 'Word?', True), Speech(2, 'Word...', True),
+                      Speech(2, 'Word', True, quoted=True), Speech(2, 'Word', True, turn=1)):
+            self.assertNotEqual(prefix.key, value.key)
+
+    def test_stop_alone_retires_without_an_effect(self):
+        s = Session(WINDOW, None, lambda: (None, None))
+        s.scene = SCENE
+        s._publish('Стоп', True, 0)
+        s.draft = Proposal(s.speech, (Order('stop'),))
+        s.release()
+        s.flushed.set()
+        s._decide()
+        self.assertEqual(s.sent, 0)
+        self.assertEqual(s.detail, 'Остановлено')
+        self.assertTrue(s.done.is_set())
+
     def test_incomplete_or_disguised_label_cannot_reach_review(self):
         from dataclasses import replace
         for value in ('A'*150+'B', 'before\u202eafter', 'hidden\x00tail'):

@@ -24,6 +24,15 @@ class Speech:
     quoted: bool = False
     turn: int = 0
 
+    @property
+    def key(self):
+        # A terminal full stop can be appended by the acoustic flush.
+        # Never erase questions, ellipses, quote changes or word revisions.
+        text = self.words
+        if self.sealed and text.endswith('.') and len(text)>1 and text[-2].isalpha():
+            text = text[:-1]
+        return (self.epoch, text, self.quoted, self.turn)
+
 
 @dataclass(frozen=True)
 class Proposal:
@@ -369,7 +378,7 @@ class Session:
             self.intent.wait(.04)
             self.intent.clear()
             speech = self.speech
-            key = (speech.epoch, speech.words, speech.quoted, speech.turn)
+            key = speech.key
             if (not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and len(speech.words) < 5):
                 continue
@@ -385,7 +394,7 @@ class Session:
             def useful():
                 fresh = self.speech
                 return (not self.done.is_set() and speech.epoch == self.epoch and
-                        (key == (fresh.epoch, fresh.words, fresh.quoted, fresh.turn) or (
+                        (key == fresh.key or (
                             not fresh.sealed and not speech.sealed and not fresh.quoted
                             and fresh.words.startswith(speech.words)
                             and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
@@ -475,8 +484,7 @@ class Session:
                     pass
                 continue
             source = draft.source
-            if (not draft.complete or source.words != bound.words or source.quoted != bound.quoted
-                    or source.epoch != bound.epoch):
+            if not draft.complete or source.key != bound.key:
                 continue
             if self.released.is_set() and not self.flushed.wait(.04):
                 continue
@@ -496,6 +504,8 @@ class Session:
                     commands = commands[cut+1:]
                     if not commands:
                         self.detail = 'Остановлено'
+                        self.checkpoint = bound
+                        continue
                     early_tab = None
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
