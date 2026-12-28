@@ -17,7 +17,30 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 06:56 local
+### Known state · 07:09 local
+
+Version 0.2.6 from 6a3d2b2 is building in .local/delivery/release-5knkr39u.
+Check its MSI, 25 scripts and inventory before upgrading. Keep 0.2.4 stopped.
+The [provider and release checks](desktop-safety.md) passed after the
+latest privacy fixes. The [slot and operand studies](desktop-engine.md)
+led to isolated semantic checks and grouped tab identity proposals. The
+development Explorer retest selected the correct temporary file in
+5,922 ms for 3,660 ms of speech with one scripted approval. The same
+waveform in two Chrome windows led to the correct visible passage on the
+source page and refusal when the fact was absent. The positive result
+was independently visible at 8,391 ms from capture for 3,760 ms of speech.
+These probes preceded the last change for multiple named tabs. No
+personal microphone, existing browser session or input mapping was used.
+
+The independent evaluator retains the next reserved PCM set. Schedule
+only after the Windows Installer upgrade and installed inventory audit.
+Repeat the usual suite, plus bench/revision/provider.py ROOT and
+bench/revision/forms.py ROOT --boundaries. Check the original executable
+without a harness and the real Start shortcut through five minutes idle.
+An exit code of zero can mean that scoring completed with failed goals.
+Inspect the verdicts and independent observation times.
+
+### Previous work · 06:56 local
 
 The 0.2.5 build from 3d31a72 passed cabinet validation. Skip its
 installation. Independent review identified lifecycle and consent defects
