@@ -1,0 +1,154 @@
+{
+  "inventory": "99571e33b4fb8c56ec935b437c91e076105eebb4c496f3b42ea2b443db62c5f4",
+  "keys": [
+    "b911",
+    "q912",
+    "b913",
+    "q914",
+    "b915",
+    "b916",
+    "q917",
+    "b918",
+    "q919",
+    "b920",
+    "q921",
+    "b922",
+    "b923",
+    "q924",
+    "b925",
+    "b926",
+    "q927",
+    "b928",
+    "q929",
+    "b930"
+  ],
+  "passed": 6,
+  "probe": false,
+  "sha256": "8835cf6949e8dd34ef7647765ac0862a71495b627131f5a83b2f7d5c028dafef",
+  "tags": {
+    "b911": [
+      "no_result"
+    ],
+    "q912": [
+      "final_text_difference",
+      "no_result"
+    ],
+    "b913": [
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "q914": [
+      "final_text_difference",
+      "blocked",
+      "no_result"
+    ],
+    "b915": [
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "b916": [
+      "final_text_difference"
+    ],
+    "q917": [
+      "no_result"
+    ],
+    "b918": [
+      "final_text_difference",
+      "no_result"
+    ],
+    "q919": [],
+    "b920": [
+      "final_text_difference",
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "q921": [
+      "no_result"
+    ],
+    "b922": [
+      "no_result"
+    ],
+    "b923": [],
+    "q924": [],
+    "b925": [],
+    "b926": [
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "q927": [
+      "final_text_difference"
+    ],
+    "b928": [
+      "final_text_difference",
+      "no_result"
+    ],
+    "q929": [],
+    "b930": [
+      "other_failed_criterion"
+    ]
+  },
+  "counts": {
+    "no_result": 12,
+    "final_text_difference": 7,
+    "no_stable_exact_answer": 4,
+    "blocked": 1,
+    "other_failed_criterion": 1
+  },
+  "early": [],
+  "first_from_activation_ms": {
+    "board": 4423.43,
+    "browser": 6497.56
+  },
+  "assisted": [
+    "q914",
+    "q924",
+    "q927",
+    "q929"
+  ],
+  "groups": {
+    "choice": [
+      0,
+      1
+    ],
+    "control": [
+      2,
+      3
+    ],
+    "current": [
+      1,
+      2
+    ],
+    "other": [
+      0,
+      1
+    ],
+    "repair": [
+      0,
+      2
+    ],
+    "report": [
+      1,
+      1
+    ],
+    "retrieve": [
+      0,
+      3
+    ],
+    "sequence": [
+      1,
+      2
+    ],
+    "travel": [
+      0,
+      1
+    ],
+    "visit": [
+      0,
+      2
+    ],
+    "withdraw": [
+      1,
+      2
+    ]
+  }
+}
