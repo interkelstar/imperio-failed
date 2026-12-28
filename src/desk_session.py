@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, Result
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan, context_for, corroborate, requests_evidence, research_scope, sequence
+from desk_intent import plan, context_for, corroborate, remaining, requests_evidence, research_scope, sequence
 from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
@@ -705,6 +705,13 @@ class Session:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
                 retrieval = self.evidence.for_request(retrieval)
+                replaced = False
+                if (not completed and not bound.quoted and '?' not in bound.words
+                        and freeze(bound.words) and len(commands) == 2):
+                    commands = remaining(engine, bound.words, commands, current)
+                    if not commands:
+                        raise Refused('Уточни просьбу')
+                    replaced = len(commands) == 1
                 commands = sequence(engine, bound.words, commands, current)
                 interrupted = any(c.op == 'stop' for c in commands)
                 if interrupted:
@@ -730,7 +737,8 @@ class Session:
                         interrupted or freeze(bound.words) or '?' in bound.words
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
-                    if not corroborate(engine, bound.words, commands, current, interrupted=interrupted):
+                    if not corroborate(engine, bound.words, commands, current,
+                                       interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser
                         and len(self.scene.tabs) > 1 and

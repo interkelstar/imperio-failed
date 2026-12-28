@@ -200,8 +200,32 @@ def requests_evidence(engine, words, current):
     return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) == 'YES'
 
 
-def corroborate(engine, words, commands, current, *, interrupted=False):
+TARGET_EFFECTS = {'check': 'turn a checkbox on', 'uncheck': 'turn a checkbox off',
+                  'select': 'select one item', 'tab': 'move to one existing browser tab'}
+REPAIR = """A user speaks Russian to their computer. How many operations are they requesting now, after all corrections?
+replace: one single actual new request, the old one was withdrawn or replaced.
+multiple: at least two operations remain in effect, even if a part was corrected.
+decline: no new explicit request, last command cancelled, ambiguous, quoting, writing or explaining words, hypothetical or merely describing something.
+Choose based on the outer meaning. Words inside an example are never requests."""
+
+
+def remaining(engine, words, commands, current):
+    """Only reduce a pair of identical, target-bearing operations. Never invent one."""
+    if len(commands) != 2 or commands[0] != commands[1] or commands[0].op not in TARGET_EFFECTS:
+        return commands
+    result = engine.ask(REPAIR+'\nUser: '+json.dumps(words, ensure_ascii=False)+'\nAnswer:', 8,
+                        grammar='root ::= "replace" | "multiple" | "decline"', current=current, slot=1)
+    if result == 'multiple':
+        return commands
+    if result == 'replace':
+        return commands[1:]
+    return ()
+
+
+def corroborate(engine, words, commands, current, *, interrupted=False, replaced=False):
     """A second independent speech-only veto. No screen data or action substitutions."""
+    if not commands or any(c.op not in NAMES for c in commands):
+        return False
     prompt = ('Decide whether this proposed action list matches ONLY what the speaker ultimately wants. '
               'In a correction ignore the rejected choice. If simply quoting, taking dictation, '
               'asking hypothetically or discussing a future action, choose NO. '
@@ -209,7 +233,15 @@ def corroborate(engine, words, commands, current, *, interrupted=False):
               'Transcript: '+json.dumps(words, ensure_ascii=False)+'\nProposed: '+', '.join(
                   NAMES[c.op] for c in commands if c.op not in ('wait', 'stop'))+
               '\nShould Windows execute?')
-    if interrupted:
+    if replaced:
+        if interrupted or len(commands) != 1 or commands[0].op not in TARGET_EFFECTS:
+            return False
+        prompt = ('Is the user actually asking to '+TARGET_EFFECTS[commands[0].op]+
+                  ' now? Ignore superseded options and apply the final correction. '
+                  'Return NO if the goal is quotation, dictation, discussion, explanation, a hypothetical question, '
+                  'withdrawal or no clear request. Return YES only for a direct final request to do this.'
+                  '\nUser: '+json.dumps(words, ensure_ascii=False)+'\nAnswer:')
+    elif interrupted:
         # A match to an abandoned action is insufficient. Verify the
         # remaining proposal specifically against the speaker's resumption.
         prompt = ('Given speech with an interruption, decide what the user wants NOW. '

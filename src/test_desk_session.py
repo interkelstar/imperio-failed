@@ -137,6 +137,27 @@ class Guards(unittest.TestCase):
                 parse(invalid)
         self.assertTrue(freeze('Возможно. Нет, подожди.'))
 
+    def test_replacement_only_removes_an_identical_target_tool_and_still_requires_purpose(self):
+        from desk_intent import remaining, corroborate
+        engine = Mock()
+        current = lambda: True
+        words = 'Нет, другой.'
+        for ops in (('tab',), ('stop', 'tab'), ('tab', 'new'), ('new', 'new'),
+                    ('press', 'press'), ('down', 'down'), ('tab', 'tab', 'tab')):
+            commands = tuple(map(Order, ops))
+            self.assertEqual(commands, remaining(engine, words, commands, current))
+        engine.ask.assert_not_called()
+        pair = (Order('check'), Order('check'))
+        for label, expected in [('multiple', pair), ('replace', pair[1:]), ('decline', ()), ('', ())]:
+            engine.ask.return_value = label
+            self.assertEqual(expected, remaining(engine, words, pair, current))
+        for results, ok in [(['YES', 'OTHER'], False), (['YES', 'TEXT'], False),
+                            (['NO'], False), (['YES', 'CONTROL'], True)]:
+            engine.ask.side_effect = results
+            self.assertEqual(ok, corroborate(engine, words, pair[1:], current, replaced=True))
+        for command in ('press', 'launch', 'open', 'new', 'stop', 'switch'):
+            self.assertFalse(corroborate(engine, words, (Order(command),), current, replaced=True))
+
     def test_toggled_target_is_bound_to_desired_state(self):
         view = Mock()
         view.snapshot.return_value = SCENE
