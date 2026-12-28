@@ -77,6 +77,23 @@ No candidate promoted. The next 100-source holdout is still sealed.
 .local/py/python.exe -I -B -X utf8 bench/engine/publication_probe.py 0d652043a853b82fe5e97bc06a3b778009ed195ea2ece4049320997fe833ee9a
 ~~~
 
+## Conditional refusal protocol
+
+The [next comparison](conditional_veto.py) uses the same E5 or
+the mean evidence of E5 and MiniLM. Each converts its score into
+estimated log odds using six-way cross-validation by training
+topic with balanced classes. Apply only negative adjustments to
+the original two-label log odds. No model can promote a rejected
+title. The assumptions about calibration and dependence are only
+heuristics. The check is prospective for the closed 100 items,
+exploratory for the previous 239. Preserve all earlier criteria
+including zero mismatched admissions and at least 80% retention
+**within each** of direct, current and named matches. Require
+this on the public data as well as a fresh transfer before any
+runtime use. Keep the final comparative threshold at zero. No
+raw token probabilities from the product are recorded. The local
+diagnostic uses only synthetic text and numeric scores.
+
 ## Initial study
 
 0.2.23 answered from the wrong document after an initial Wait.
