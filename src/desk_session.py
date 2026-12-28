@@ -12,7 +12,8 @@ from desk_actions import execute, Order, Action, guard, relevant, require_eviden
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
-                         research_scope, scroll_here, sequence, narrow_motion, visible_question)
+                         research_scope, scroll_here, sequence, narrow_motion, visible_question,
+                         TRAVEL, visit_goal, visit_question)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
@@ -189,6 +190,7 @@ class Session:
         self.checked_source = None
         self.checked_strip = None
         self.checked_report = None
+        self.checked_visit = None
         self.anchor = None
         self.answer = None
         self.turn = 0
@@ -236,6 +238,7 @@ class Session:
         self.checked_source = None
         self.checked_strip = None
         self.checked_report = None
+        self.checked_visit = None
         self.anchor = None
         self.answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
@@ -729,14 +732,15 @@ class Session:
                 publish(commands, True)
                 previous = agreement(Proposal(speech, commands, previous))
 
-    def _remember(self, before, order, result, action):
+    def _remember(self, before, order, result, action, bound=None):
         self.memory.remember(before, order, result, action)
         self.feedback = feedback(action, result)
         scene = result.scene
         self.anchor = None
         self.answer = None
         if action.op in ('inspect', 'reveal') and result.detail:
-            self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene))
+            self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene),
+                           bound or self.speech)
         if scene.window.browser and scene.selected:
             doc = scene.documents[0].uid if scene.documents else None
             # A selected tab can briefly expose the departing page.
@@ -747,7 +751,9 @@ class Session:
     def _verify_answer(self, bound):
         # A hold can keep a previously verified result pending for seconds.
         # Re-read it on the owning apartment before handing it to the UI.
-        surface, uid, role, candidates = self.answer
+        surface, uid, role, candidates, request = self.answer
+        if not request.same_input(bound):
+            raise Changed()
         def current():
             return (not self.done.is_set() and self.speech == bound
                     and self.epoch == bound.epoch and self.flushed.is_set())
@@ -840,6 +846,26 @@ class Session:
             self.checked_report = check
         return check[1]
 
+    def _after_visit(self, engine, bound, current):
+        # A speech-only judgment. Do not retain a target, a passage or
+        # permission to move. The selected tab is checked separately.
+        check = self.checked_visit
+        if not check or not check[0].same_input(bound):
+            check = bound, visit_goal(engine, bound.words, current)
+            if not current():
+                raise InterruptedError
+            self.checked_visit = check
+        return check[1]
+
+    def _check_travel(self, bound, current, commands, i):
+        # A longer decoder suffix cannot erase a veto on the same prefix.
+        if (i != 1 or commands[0].op not in POSITION
+                or not self.scene.window.browser or commands[i].op not in TRAVEL):
+            return
+        engine, _ = self.intelligence()
+        if self._after_visit(engine, bound, current) != TRAVEL[commands[i].op]:
+            raise Refused('Уточни, как прокрутить')
+
     def _preview(self, draft, bound, completed, first_tab=None):
         """Perform at most one corroborated reversible operation, outside inference."""
         source, prior, ops = draft.source, draft.prior, draft.orders
@@ -901,6 +927,7 @@ class Session:
                 # move would rewrite the history that it must use.
                 return
             if order.op in SCROLL:
+                self._check_travel(bound, valid, ops, k)
                 before = self._document(before, valid, wait=False)
                 if not k:
                     self._check_source(before, bound, valid, single=len(ops) == 1)
@@ -914,7 +941,7 @@ class Session:
         if not result.verified:
             self.cancel(result.detail)
             return
-        self._remember(before, order, result, action)
+        self._remember(before, order, result, action, bound)
         self.detail = result.detail
         self.count += 1
         completed.append(order)
@@ -930,6 +957,11 @@ class Session:
             self.wake.wait(.045)
             self.wake.clear()
             bound, draft = self.speech, self.draft
+            if self.answer and not self.answer[-1].same_input(bound):
+                # Speech can change while an issued reveal is being
+                # verified, including a revision that drops the question.
+                self.answer = None
+                self.detail = ''
             if not bound.words or bound == seen or bound.epoch != self.epoch:
                 if self.flushed.is_set() and self.speech == bound:
                     if bound.words and bound.epoch != self.epoch:
@@ -1150,17 +1182,42 @@ class Session:
                 proposed = None
                 if not completed:
                     proposed = bind_tabs(engine, current, bound.words, commands, self.scene, self.memory)
-                for i, order in enumerate(commands[shared:], shared):
+                # Only after an independently verified visit may a second
+                # reading of speech recover a dropped factual question.
+                # Do not change the first target or infer any navigation.
+                revisit = (origin.browser and commands == draft.orders == (Order('tab'),)
+                           and not interrupted and not disputed and not bound.quoted
+                           and not freeze(bound.words) and not presentation(bound.words))
+                for i in range(shared, len(commands)+int(revisit)):
                     if not current():
                         raise InterruptedError
+                    supplement = i == len(commands)
+                    if supplement:
+                        if (not first_tab or completed != list(commands) or not self.anchor
+                                or not first_tab[2].same_input(bound)):
+                            break
+                        self._scope(self.scene)
+                        if self._after_visit(engine, bound, current) != 'answer':
+                            break
+                        self._scope(self.scene)
+                        if not visit_question(engine, bound.words, current):
+                            raise Refused('Уточни вопрос')
+                        commands += (Order('find'),)
+                        question = True
+                    order = commands[i]
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
+                    self._check_travel(bound, current, commands, i)
                     before = self.scene
                     reconfirmed = False
                     movement = order.op in SCROLL or (order.op == 'repeat' and self.memory.last in SCROLL)
                     if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
+                    if supplement and (before.window != origin or not before.selected
+                                       or before.private or before.incomplete
+                                       or before.selected.uid != first_tab[1].uid):
+                        raise Changed()
                     if not i and movement:
                         self._check_source(before, bound, current, single=len(commands) == 1)
                     if proposed is not None and order.op == 'tab':
@@ -1198,6 +1255,13 @@ class Session:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:
                             raise Refused('Не вижу ответа на экране')
+                        if supplement:
+                            if action.op != 'reveal' or target.role != 'Text' or target not in before.body:
+                                raise Refused('Не вижу ответа на экране')
+                            if target.visible:
+                                action = replace(action, op='inspect', value='visible-only')
+                            elif not requests_evidence(engine, bound.words, current):
+                                raise Refused('Уточни вопрос')
                         if passive:
                             if (action.op != 'inspect' or not target.visible or target.role != 'Text'
                                     or before.window != origin or not before.selected or before.private
@@ -1243,7 +1307,7 @@ class Session:
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
                                       'select', 'press', 'check', 'uncheck'):
                         bindings[len(completed)] = bound.words
-                    self._remember(before, order, result, action)
+                    self._remember(before, order, result, action, bound)
                     self.count += 1
                     completed.append(order)
                     # Do not carry private evidence from one surface onto

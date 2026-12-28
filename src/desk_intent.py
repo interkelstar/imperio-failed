@@ -305,6 +305,36 @@ def narrow_motion(engine, words, movement, current):
     return None
 
 
+AFTER_VISIT = """Что требуется в итоге, когда нужная вкладка окажется перед человеком? Если он поправился, учти только последний вариант. Ответь по его словам без домыслов. Упоминание темы страницы само по себе не требует ни чтения, ни движения.
+Искать — найти конкретные сведения на этой вкладке или ответить по ней.
+Сдвинуть — немного прокрутить текст в ту или другую сторону.
+Перелистнуть — переместиться на целый экран.
+Край — попасть в самое начало или самый конец страницы.
+Остаться — на вкладке делать нечего, непонятно, нет перехода, действие отменено или только процитировано.
+Высказывание: """
+DEMANDS = dict(Искать='answer', Сдвинуть='partial', Перелистнуть='page', Край='edge', Остаться='none')
+TRAVEL = dict(up='partial', down='partial', top='edge', bottom='edge', pageup='page', pagedown='page')
+AFTER_QUESTION = """Говорящий хочет увидеть ответ на определённый вопрос из содержимого запрошенной вкладки? Да только для прямого запроса конкретных данных. Нет для перехода без вопроса, описания темы, движения, отмены и обсуждения чужой просьбы.
+Речь: """
+
+
+def visit_goal(engine, words, current):
+    """Classify the remaining goal without seeing a proposed step or a page."""
+    prompt = AFTER_VISIT+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
+    key = engine.ask(prompt, 15, grammar='root ::= '+choices(DEMANDS), current=current, slot=1)
+    if not current():
+        raise InterruptedError
+    return DEMANDS[key]
+
+
+def visit_question(engine, words, current):
+    prompt = AFTER_QUESTION+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
+    reply = engine.ask(prompt, 15, grammar='root ::= "Да" | "Нет"', current=current, slot=1)
+    if not current():
+        raise InterruptedError
+    return reply == 'Да'
+
+
 ANSWER_TARGETS = ('видимая страница', 'другая страница', 'нет вопроса')
 ANSWER_PROMPT = """Пользователь управляет браузером голосом. Нужно ли найти ответ на конкретный вопрос или показать определённые сведения? Если да, укажи источник этих сведений.
 видимая страница — ответ требуется здесь, на уже открытой перед пользователем странице.

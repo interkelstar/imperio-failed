@@ -54,7 +54,9 @@ def run(revised):
                 if scene is origin or scene.tabs == origin.tabs:
                     if old==prefix and new==request:
                         return target
-            with patch.object(s.tabs,'match',match):
+            # Supply an agreeing speech-only distance judgment alongside
+            # the scripted tab and scroll proposals. No model is loaded.
+            with patch.object(s.tabs,'match',match), patch('desk_session.visit_goal',return_value='partial'):
                 planner.start()
                 wait(lambda: s.count>=1 and b.title().startswith(first+' · ')
                      and s.scene.scrollable and s.scene.documents
