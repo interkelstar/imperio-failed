@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. Version 0.2.6 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. Version 0.2.7 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,22 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 08:14 local
+### Known state · 08:24 local
+
+The [installation audit](installation.md) passed after the upgrade
+from 0.2.6 to 0.2.7 at 08:23:35. The installer returned 0, the
+old product is unregistered, all model files and the Start entry
+verify, and the preference hash is unchanged. Current release
+.local/delivery/release-vcoq5dzo. ProductCode
+{0CE60BB4-C05B-4EF4-B554-415F3D09D481}. Keep its adjacent cabinets.
+The seventh independent evaluator has exclusive use of the desktop
+and models for first exposure. Wait for release of that lease.
+The four earlier test folders still match their frozen scripts.
+Run installed regressions and ordinary standby checks after the new
+trial. Include bench/revision/subdocument.py on the installed interpreter.
+Keep the desktop app closed after testing.
+
+### Previous work · 08:14 local
 
 The candidate 0.2.7 is frozen at 513a018. Staging has 9,424 files,
 6,992,392,972 bytes. All 25 Python sources in the new application

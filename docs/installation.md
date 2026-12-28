@@ -157,6 +157,31 @@ their SHA-256. No installed model host was running before the upgrade.
 The separate end-to-end uninstall was on 0.2.0. It has not been repeated
 on this installation.
 
+## 0.2.7 media and validation
+
+The local candidate from 513a018 is in
+`.local\delivery\release-vcoq5dzo\setup`. The entire directory is
+the installation medium. ProductCode {0CE60BB4-C05B-4EF4-B554-415F3D09D481}.
+Imperio.msi SHA-256
+`FA7C6CAB77E7B2934C8674D5B4FFA87D5840DC9989203BE87E7ED3D3BE8C43EE`.
+The MSI plus six cabinets occupy 6,995,853,624 bytes. Staging took
+51.8 s, MSI generation 391.7 s, validation 128.3 s and the full build
+573.2 s. The staging tree had 9,424 files, 6,992,392,972 bytes. All
+25 application sources matched the frozen commit after line-ending
+normalization. Verification covered 9,427 package entries, all cabinet
+contents and assembly and removal of the split model under a temporary
+directory. The previous installation's full 0.2.6 inventory passed
+before the upgrade.
+
+On 28 December 2026 Windows Installer logged the transaction from
+08:21:05 to 08:23:35 local time and returned 0. Querying the old
+user registration returned 1605. The new one reported 0.2.7. The
+Start entry, shortcut, icon, product registration, model receipt and
+9,426 installed files totalling 6,992,398,462 bytes passed audit.
+The SHA-256 of the existing desktop preference file was unchanged.
+The end-to-end removal exercise was on 0.2.0. This later build
+remains installed for independent evaluation.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.
