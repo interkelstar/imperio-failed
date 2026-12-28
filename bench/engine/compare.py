@@ -65,6 +65,14 @@ ARRAY_PREFIX = ("""Возвращай самый короткий JSON-масс�
 
 
 def weights(name):
+    if name == 'tlite':
+        from hashlib import file_digest
+        path = LAB/'T-lite-it-2.1-Q4_K_M.gguf'
+        with path.open('rb') as stream:
+            if file_digest(stream, 'sha256').hexdigest() != (
+                    '68c75f5940c36baca18113058ad3d55f6d1d3e1123a8053bb4bba8481805c960'):
+                raise ValueError('Unverified language weights')
+        return path
     if name == 'e4':
         return local.ROOT/'models'/local.MODELS[name]
     if name == 'q4b':
