@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0,str(Path(__file__).parent))
 from threats import page
-from desk_actions import Action, Order, relevant
+from desk_actions import Action, Order, Result, relevant
 from desk_access import Refused
 from desk_session import Proposal, Session, Speech
 
@@ -109,6 +109,81 @@ class Motion(unittest.TestCase):
                 self.assertRaises(InterruptedError):
             self.s._preview(self.s.draft,self.s.speech,[])
         act.assert_called_once()
+
+    def test_partial_motion_revoked_on_repetition(self):
+        order = (Order('down'),)
+        prior = Proposal(self.s.speech, order)
+        self.s.speech = Speech(2, 'Earlier input continues')
+        self.s.draft = Proposal(self.s.speech, order, prior, False)
+        def extend(*args, **kwargs):
+            self.s.draft = replace(self.s.draft, orders=(*order, Order('repeat')))
+        with patch.object(self.s,'_check_source',side_effect=extend) as check, \
+                patch.object(self.s,'_apply', side_effect=AssertionError('issued revoked motion')):
+            self.s._preview(self.s.draft,self.s.speech,[])
+        check.assert_called_once()
+
+    def final(self, *steps):
+        self.s._publish('Earlier input continues',True,0)
+        self.s.draft = Proposal(self.s.speech,tuple(map(Order,steps)))
+        self.s.release()
+        self.s.flushed.set()
+
+    def test_repeat_cannot_bypass_whole_turn_report_check(self):
+        for steps in [('down','repeat'),('repeat','up'),('repeat','repeat')]:
+            with self.subTest(steps=steps):
+                self.setUp()
+                self.s.memory.last = 'down'
+                self.final(*steps)
+                with patch.object(self.s,'_reported',return_value=True) as outer, \
+                        patch.object(self.s,'_apply',side_effect=AssertionError('movement')):
+                    self.s._decide()
+                outer.assert_called_once()
+                self.assertEqual(self.s.outcome,'error')
+
+    def test_repeated_visit_cannot_bypass_endpoint_check(self):
+        self.s.memory.last = 'next'
+        self.final('repeat','bottom')
+        effects = []
+        def apply(action, before, valid):
+            effects.append(action.op)
+            self.s.scene = page(1)
+            return Result(self.s.scene)
+        with patch('desk_session.visit_position',return_value='top') as end, \
+                patch.object(self.s,'_apply',side_effect=apply):
+            self.s._decide()
+        self.assertEqual(effects,['tab'])
+        end.assert_called_once()
+        self.assertEqual(self.s.outcome,'error')
+
+    def test_only_known_repeatable_navigation_survives(self):
+        from desk_session import expand_repetitions
+        from desk_ground import ground
+        repeat = Order('repeat')
+        for op in ('down','up','next','previous','pageup','pagedown','top','bottom'):
+            step = Order(op)
+            self.assertEqual(expand_repetitions((repeat,repeat),(step,)),(step,step))
+            self.assertEqual(expand_repetitions((step,repeat),()),(step,step))
+        for history in ((),(Order('open'),),(Order('tab'),),(Order('back'),)):
+            with self.assertRaises(Refused):
+                expand_repetitions((repeat,),history)
+        self.s.memory.last = 'down'
+        with self.assertRaises(Refused):
+            ground(None,None,lambda:True,'',repeat,self.s.scene,self.s.memory)
+
+    def test_repetition_at_turn_onset_uses_verified_history(self):
+        self.s.memory.last = 'next'
+        self.final('repeat')
+        with patch.object(self.s,'_apply',return_value=Result(page(1))) as apply:
+            self.s._decide()
+        self.assertEqual(apply.call_args.args[0],Action('tab',page(0).tabs[1]))
+        self.assertEqual(self.s.outcome,'done')
+
+    def test_repetition_cannot_cross_stop(self):
+        self.s.memory.last = 'next'
+        self.final('stop','repeat')
+        with patch.object(self.s,'_apply',side_effect=AssertionError('unexpected repeat')):
+            self.s._decide()
+        self.assertEqual(self.s.outcome,'error')
 
     def test_corrected_view_cannot_reverse_or_expand_a_movement(self):
         from desk_intent import narrow_motion, VIEW_STATES

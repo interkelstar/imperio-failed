@@ -385,8 +385,6 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
     step = NAMES[op]
     if len(commands) > 1:
         step += ' (#'+str(index+1)+' in '+', '.join(NAMES[c.op] for c in commands)+')'
-    if op == 'repeat' and memory.last in (*SCROLL, 'next', 'previous'):
-        op = memory.last
     def choose(kind, entries, direct=True):
         return resolve(engine, retrieval, current, words, order, kind, entries, step=step, direct=direct)
     if op in ('open', 'settings'):

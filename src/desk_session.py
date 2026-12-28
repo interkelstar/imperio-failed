@@ -134,8 +134,31 @@ POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
-def motion_sequence(orders):
-    return len(orders) > 1 and all(step.op in TRAVEL for step in orders)
+def consecutive_motion(orders):
+    # The next tool can still be partial. Repeat after a movement is
+    # another movement even before the whole proposal is available.
+    return any(a.op in TRAVEL and (b.op in TRAVEL or b.op == 'repeat')
+               for a, b in zip(orders, orders[1:]))
+
+
+def expand_repetitions(orders, history):
+    """Make relative requests explicit before policy and prefix checks.
+
+    Start from the verified receipt at turn onset, never a later preview.
+    Within the turn a successor cannot run until its predecessor verifies.
+    """
+    if not any(step.op == 'repeat' for step in orders):
+        return orders
+    last = history[-1].op if history else ''
+    resolved = []
+    for step in orders:
+        if step.op == 'repeat':
+            if step.arg or last not in (*SCROLL, 'next', 'previous'):
+                raise Refused('Уточни, что повторить')
+            step = Order(last)
+        resolved.append(step)
+        last = step.op
+    return tuple(resolved)
 
 
 def feedback(action, result):
@@ -980,7 +1003,7 @@ class Session:
                     and latest.orders[:k+1] == ops[:k+1]
                     # A second step can arrive during source inference
                     # or the final UIA preflight without a speech revision.
-                    and not motion_sequence(latest.orders)
+                    and not consecutive_motion(latest.orders)
                     and all(c.op not in ('stop', 'wait') for c in latest.orders))
         if not valid():
             return
@@ -991,7 +1014,7 @@ class Session:
         order = ops[k]
         # A multi-scroll hypothesis needs the whole-turn check. In
         # particular do not deliver its tail during reconciliation.
-        if motion_sequence(ops):
+        if consecutive_motion(ops):
             return
         if stable and presentation(bound.words):
             engine, _ = self.intelligence()
@@ -1150,7 +1173,7 @@ class Session:
                         self.answer = None
                         self.checkpoint = bound
                         continue
-                    if bound.quoted:
+                    if bound.quoted or commands[0].op == 'repeat':
                         raise Refused('Уточни продолжение')
                     # A movement on the withdrawn side can neither pay for
                     # the resumed step nor be replayed as if it were unsent.
@@ -1159,6 +1182,7 @@ class Session:
                             and not (first_tab and commands[0].op == 'tab' and len(completed) == 1)):
                         raise Refused('Уточни продолжение')
                 commands = sequence(engine, bound.words, commands, current)
+                commands = expand_repetitions(commands, history)
                 # The action planner can abstain on a factual question. Allow
                 # a separate reader to show evidence without any native input.
                 passive = (commands == draft.orders == (Order('wait'),)
@@ -1176,7 +1200,7 @@ class Session:
                        for step, following in zip(commands, commands[1:])):
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                multiple_moves = motion_sequence(commands)
+                multiple_moves = consecutive_motion(commands)
                 if (effects and (multiple_moves or disputed or bound.quoted or caution(bound.words)
                                  or presentation(bound.words))
                         and self._reported(engine, bound, current)):
@@ -1200,7 +1224,7 @@ class Session:
                                        interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
                 if multiple_moves and (interrupted or freeze(bound.words)):
-                    if completed:
+                    if completed or not all(o.op in TRAVEL for o in commands):
                         # A prior effect may already be visible. Never infer
                         # whether a replacement should be relative to it.
                         raise Refused('Уточни продолжение')
@@ -1319,7 +1343,7 @@ class Session:
                     self._check_travel(bound, current, commands, i)
                     before = self.scene
                     reconfirmed = False
-                    movement = order.op in SCROLL or (order.op == 'repeat' and self.memory.last in SCROLL)
+                    movement = order.op in SCROLL
                     if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
