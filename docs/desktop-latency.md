@@ -13,6 +13,14 @@ no extra action, approval, timeout, fault or incomplete audio.
 Journal .local/independent/continuous-1798472989882368700.jsonl,
 SHA-256 417cb3f425e6673dfcbb45f94ed736ad240d7ab47caf7961f4cc3d65f550eb56.
 
+After review, 0c3ef4f passed 358 development checks in 28 programs
+and repeated the same score, exit 1. Only c09 was early. Median
+first effect 3,247 ms after the first part, 1,813 ms after speech.
+Final effect 2,708 ms after speech. Peak packet age 114 ms. No
+extra action, approval, timeout, fault or incomplete audio.
+Journal .local/independent/continuous-1798473446248403100.jsonl,
+SHA-256 64dead9814fb241fc15fb9f0c8bb2703ea98c58e1e17f7c85d23599b3104517d.
+
 ## Development replay after intermediate answer support
 
 At source 00967b9, the 28 test programs passed 350 checks. The

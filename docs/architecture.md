@@ -2,15 +2,22 @@
 
 ## Desktop application
 
-The 0.2.4 session stops spending compute on an obsolete first token if it
+The desktop session stops spending compute on an obsolete first token if it
 already has a compatible witness for a reversible step. Only a response to
 the current speech can act. Browser navigation checks project all password
 flags, identities, documents, tabs and potential scroll containers from a
 fresh provider cache. Actions that can change the page are followed by a
-full observation. A continuation remembers the selected tab and, when
-available, the new document identity. A switch of window also checks the
+full observation. A browser continuation between gestures requires both
+the selected tab and a known matching document. A switch of window also checks the
 complete destination caption before dispatch and after observing it.
 See [timing evidence](desktop-engine.md) and [boundary tests](../bench/revision/threats.py).
+
+Before any partial proposal, a [speech attribution check](desktop-safety.md#who-wants-the-operation)
+can reject the current utterance. This local linear head uses E5 token
+representations and never supplies a tool, argument or authority. When two
+different readings exist for the released audio, either can veto the plan.
+A declined revision also breaks continuity in the title ranking worker.
+The check can miss indirect speech and refuse genuine requests.
 
 The desktop host is `imperio_desktop.py`. The app and its private workers ship together. See [installation](installation.md), [delivery status](delivery.md), [model measurements](desktop-engine.md) and [input behavior](interface.md). The single input mutex also applies to the two preserved trials.
 

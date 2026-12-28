@@ -1,5 +1,26 @@
 # Desktop safety measurements
 
+## Large documents and cross-gesture scope
+
+An independent review found a minimum relative step of 0.05% and
+an endpoint tolerance of 0.1 percentage points. Before b746ee0,
+two [inert regression tests](../bench/revision/check.py) had nine
+failures, including a 1,000-pixel request instead of 264 on a
+2,000,000-pixel scroll range and a verified change on an unchanged
+99.95% position. Both directions now require the exact endpoint
+at UI Automation's cached precision. A relative step below the
+observable resolution is refused. No minimum displacement is added.
+All 24 tests in that module passed after the change.
+
+Browser selection can precede the arrival of the new document.
+The earlier controller let the next gesture inherit tab history
+whenever the tab still matched even if it had never observed a
+destination document. An [inert test](../bench/revision/document.py)
+confirmed this ambiguity. In da2ced4 a fresh gesture in that tab
+retains only the exclusion of the departed document. A matched
+verified destination still keeps the history. This can prevent a
+follow-up after a slow load. All seven document checks passed.
+
 ## Who wants the operation
 
 The [Loom error](desktop-loom-holdout.md) occurred after a complete,
@@ -64,6 +85,21 @@ checks remain. No unsolicited operation is acceptable. The head can
 discard a proposal before any partial plan, and a new speech revision
 requires its own decision. No result or feature survives the gesture.
 Journal .local/independent/fixed18/veto.txt.
+
+**Review before installation.** The first 0.2.18 media at 436a65f
+were withdrawn. Do not install release-tk6qj4yf. Two inert checks
+demonstrated that a whole-utterance rewrite could erase a speech
+veto. With synthetic guard decisions, the rejected primary and
+accepted second reading produced an OpenApp proposal. Different
+rejected readings also shared one proposal key. Neither check sent
+an operation. In 0c3ef4f both complete interpretations of the same
+PCM must pass, and the alternative participates in the proposal key.
+Only the selected speech is displayed. The recognition conflict
+and lost constraint checks remain in force. The separate title
+ranking worker also rejects an indirect revision before it can
+provide an anchor for later weak matches. The UI requests clarification
+on a veto. A short silence alone cannot make the suffix of a rejected
+utterance into an independent instruction.
 
 ## Which step does the verifier approve
 
