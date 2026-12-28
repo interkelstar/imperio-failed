@@ -87,6 +87,70 @@ The other three requests failed even on ordinary titles. Preserve
 the name and identity checks. This study does not change any original
 acceptance score.
 
+**Installed control exercises.** See .local/independent/installed23.
+These include deliberately scripted proposals, confirmations and faults.
+They measure individual components separately from the fresh evaluation.
+
+* The private installed interpreter passed the 12 gesture and choice
+  checks without creating a Qt application. The installed UI cleared
+  a result on loss of focus, selection, title, session and cancellation
+  events. A declined prompt revoked the gesture. All 32 rapid Chrome
+  selections were independently confirmed. The scripted native window
+  cases passed nine edit and name checks, two scroll boundaries and
+  the reviewed Qt click with current index and focus verified.
+* In the deliberately stalled provider trial, cancellation returned
+  in 0.04 ms with CUIAutomation8. The apartment drained 1,013 ms later
+  compared with 5,636 ms with the older client. The next observation
+  succeeded in 57 ms. This comparison excludes speech and planning.
+* A live-model forced Wait in Chrome showed two visible facts and
+  withheld the two hidden ones without input. The separate installed
+  [reading probe](../bench/revision/answer.py) with 3,840 ms of speech
+  switched, revealed and displayed the requested line. The logged
+  ready-to-display interval was 10,859 ms. The scoped result cleared
+  in 62 ms. An independently changed alternative blocked a stale
+  answer even while the old target remained visible.
+* Explorer selected the requested synthetic document in 6,656 ms from
+  activation with 3,660 ms of speech, one scripted approval and one
+  effect. In a separate run the app minimized Chrome and started
+  Calculator, returned to the owned Chrome instance on the next
+  request and maximized it on the third. All four effects were observed.
+* The windowed host took 23,313 ms to reach readiness in the synthetic
+  capture run. All 17 expected changes were observed, with 71 ms peak
+  packet age on the successful turns. Recovery from injected device,
+  queue, device overflow and child faults passed. Shutdown during work
+  took 3,672 ms and left no child. A separate Vulkan worker interruption
+  during preparation reached CPU readiness in 12.2 s. The answer still
+  confused screen movement and endpoint. Both workers exited.
+* The [application-level offline exercise](installation.md#installed-offline-trial)
+  sampled endpoints 316 times, including 272 observations of the
+  private loopback listener. No external endpoint was observed.
+  Selection, bottom, return and process cleanup passed. The Python
+  socket guards and sampled native endpoints do not establish physical
+  disconnection or continuous coverage of every native library.
+
+**Failures and rechecks.** Three of the first 46 installed checks
+returned nonzero. See also .local/independent/recheck23. No change
+to the installed code or acceptance cases in these rechecks.
+
+* The intermediate answer harness lacked the synthetic byline reply.
+  After adding that vote, the answer was painted before the next
+  selection, with no further effect under Esc, tab change or edit.
+  The original failure predates any action. This is a scripted model.
+* The new strip recheck made the interrupt harness issue Esc too
+  early in its second phase. The earlier probe stopped before any
+  input in both trials. The [updated exercise](../bench/revision/interrupt.py)
+  distinguished the initial intention to send, a fresh provider read
+  and the first verification after Select. Esc callbacks took 16 ms
+  and twice less than a clock tick. The actual input counts were
+  zero, zero and one. The independent browser caption confirmed only
+  the last tab switch. No subsequent movement or rollback.
+* One positional continuation after a verified selection stopped
+  with a window-change error. The second passed. Three repeats with
+  [provider tracing](../bench/revision/position_trace.py) passed both
+  cases each time. The original trace lacked a provider exception
+  location. Count the initial miss. This scripted proposal exercise
+  uses a stable interval after an early switch, without live speech.
+
 ### Installed 0.2.22
 
 The [twenty-second evaluation](desktop-steps-holdout.md) delivered

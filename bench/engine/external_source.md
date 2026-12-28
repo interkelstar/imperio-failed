@@ -82,3 +82,23 @@ decoding. Keep the same requirement of zero mismatched admissions
 and at least 80% retention in each group, including an independently
 reserved set of 64. Reject on any newly admitted source. Keep all
 other gates in force. Do not select another bias on those cases.
+
+The one-nat test at 85288ad, using [64 new cases](external_transfer.py)
+released at 59fa98c, **failed**. The simpler rule would have stopped
+the reported error and the prior new error. It retained 27/32 and
+17/21 correct decisions in those two disclosed groups. On transfer it
+kept 20/29, losing nine, and admitted two wrong sources out of 32.
+The ordinary check had admitted five wrong sources out of 32. Neither
+result gives permission to display a line on its own. No new approvals
+appeared. The baseline call took 224 ms median on transfer. The biased
+call reused its prompt, so its timing is not an independent estimate.
+Peak RSS was 7,069 MiB. No unexpected TCP endpoint was seen in 354
+samples. This change is excluded from 0.2.23. See
+.local/independent/recheck23/bylinetransfer.txt and
+.local/engine-lab/margin-transfer-795278906.json.
+
+~~~powershell
+.local/py/python.exe -I -B -X utf8 bench/engine/source_margin.py
+.local/py/python.exe -I -B -X utf8 bench/engine/source_separation.py
+.local/py/python.exe -I -B -X utf8 bench/engine/source_margin.py bench/engine/external_transfer.py 929a0fc65ac8980277b33c11fb3880e10c8677ae92498245497da19931653a43
+~~~
