@@ -26,6 +26,32 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 20:23 local
+
+Frozen 0.2.22 at fa00cdc. The offline build started at 20:22:31
+under .local/delivery/release-wnncg1z1. 0.2.21 remains installed.
+[Safety](desktop-safety.md) now records fresh pattern and catalog
+checks, including after a confirmed control. The [withdrawal test](../bench/safety/withdraw.md)
+passed the fixed margin test with five valid requests withheld.
+[Source verification](../bench/engine/foreground.md) admitted six
+correct current facts in twenty positive situations and no wrong
+source on the 60-case reserve. Direct questions now also require
+the current source, even with a single tab. The [streaming trial](desktop-latency.md#development-replay-for-0222)
+had 9/10 completed, no early response and a 2,674 ms median delay
+after speech in the first source run. The later 444 inert checks
+and all four forced Wait cases passed. No positive release decision.
+
+Check all seven media hashes and the exact 26 packaged sources.
+Audit the outgoing installation before upgrading with the verified
+MSI only. Repeat the inventory and Windows checks before handing
+the desktop exclusively to the independent evaluator. The sealed
+reservation is ecb6472512d76b2b15193dd70904d7eeb006946f292788b066a1b91140c9c7f8.
+After release, exercise the installed version on the previous
+withdrawal and motion failures and on different interfaces. Repeat
+direct and shortcut startup, five-minute standby, cancellation,
+model failure recovery, offline tests and prior speech controls.
+Keep independent and previously disclosed cases distinct.
+
 ### 20:07 local
 
 0.2.21 remains installed and unaccepted. [Earlier regressions](desktop-safety.md#replaying-prior-failures-on-0221)
