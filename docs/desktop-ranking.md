@@ -1,5 +1,38 @@
 # Grounding an evolving instruction
 
+## Extractive resolution of a revised choice
+
+The [extractive study](../bench/relations/reformulate.py), frozen
+in fc58798 before the [72 requests](../bench/relations/repair_blind.py)
+in 5d7c719, used the installed 0.2.14 interpreter and model.
+Reservation 72f8ea1f3d2daef5f4dd916c02ee0ec41974c43c359202a15e6fdd36cc5c7aca.
+No actual input or application observation. The alternate resolver
+can return NONE or a verbatim contiguous subject of up to seven
+tokens in the spoken request. It sees no titles. The ordinary
+grounder then binds the subject against all observed titles.
+Compare the two readings, including when both agree on a mistake.
+The evaluation tests a single requested visit only. A sequence
+of multiple distinct visits is not a valid single visit. Abstaining
+on a sequence counts for this binary distinction only. It would
+not fulfill the user's actual goal.
+
+| Speech first, then title | Repairs / 20 | Exclusions / 12 | Direct / 8 | Correct including abstentions / 72 | Incorrect nonempty |
+|---|---:|---:|---:|---:|---:|
+| Current single-visit proposal with checks | 2 | 4 | 7 | 38 | 11 |
+| Same proposal with extracted subject | 6 | 3 | 7 | 43 | 6 |
+| Require both original and extracted subject | 2 | 3 | 7 | 39 | 6 |
+
+Without checking the spoken request first, resolving the whole
+utterance yielded 36 incorrect nonempty choices. Using the span
+yielded 20 and requiring both yielded 16. Even with the single-visit
+proposal and agreement, one reported request, two sequences, two
+ambiguous or missing subjects and one wrong correction survived.
+Only 18 of 40 genuine single visits met the speech projection.
+Median span cost 675 ms. The second title lookup took a median
+274 ms including cases omitted when no span was chosen.
+Journal .local/d1-audio/repair-span.txt. This study cannot justify
+using an extracted phrase to redirect an authorized operation.
+
 ## Detecting the need for evidence
 
 The [historical comparison](../bench/postconditions/lookup.py)
