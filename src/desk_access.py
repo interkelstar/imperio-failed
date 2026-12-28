@@ -301,6 +301,7 @@ def automation_client():
 class Access:
     """Lifetime is bounded by the calling MTA worker. Never use a global element."""
     cancelled = None
+    _latest = None
 
     def __init__(self):
         self.api = automation_client()
@@ -319,6 +320,7 @@ class Access:
             raise InterruptedError
 
     def snapshot(self, window, *, navigation=False):
+        self._latest = None
         self._active()
         if not window.valid():
             raise Changed()
@@ -348,21 +350,21 @@ class Access:
             if navigation:
                 if el.CachedIsPassword:
                     raise Refused('Защищённое окно')
-                uid = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
-                if uid in seen:
-                    duplicate.add(uid)
-                seen.add(uid)
-                if (el.CachedControlType not in (U.UIA_DocumentControlTypeId, U.UIA_TabItemControlTypeId)
-                        and not el.GetCachedPropertyValue(PROPS['ScrollVerticallyScrollable'])):
-                    continue
-            item = cached_item(el)
+                keep = (el.CachedControlType in (U.UIA_DocumentControlTypeId, U.UIA_TabItemControlTypeId)
+                        or el.GetCachedPropertyValue(PROPS['ScrollVerticallyScrollable']))
+                item = cached_item(el) if keep else None
+            else:
+                item = cached_item(el)
+            uid = item.uid if item else tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+            if uid in seen:
+                duplicate.add(uid)
+            seen.add(uid)
             if item is None:
                 continue
             items.append(item)
-            uid = item.uid
-            if uid in self.refs:
-                duplicate.add(uid)
-            elif uid and item.ops:
+            # Plain text and documents can expose no action patterns. Retain
+            # their handles in this apartment for a live ancestry check.
+            if uid:
                 self.refs[uid] = el
         for uid in duplicate:
             self.refs.pop(uid, None)
@@ -370,7 +372,10 @@ class Access:
         title = clean(win32gui.GetWindowText(window.hwnd))
         if not window.valid():
             raise Changed()
-        return Scene(window, title, tuple(items), monotonic(), private, length > 1800)
+        scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800)
+        if not navigation:
+            self._latest = scene
+        return scene
 
     def revalidate(self, item, original):
         """A provider can rebind a live object while resolving its pattern."""
@@ -379,6 +384,60 @@ class Access:
         fresh = original.BuildUpdatedCache(self.cache)
         if (not fresh or not self.api.CompareElements(original, fresh)
                 or cached_item(fresh) != item):
+            raise Changed()
+
+    def require_document(self, scene, item):
+        """Only the nearest parent document can establish browser evidence."""
+        if not scene.window.browser:
+            return
+        self._active()
+        documents = scene.documents
+        if (self._latest is not scene or scene.private or scene.incomplete
+                or not documents or not scene.window.valid()
+                or not item or not item.uid or not item.name or not item.complete_name
+                or item.role in ('Document', 'Edit', 'TabItem') or item not in scene.body):
+            raise Changed()
+        page = documents[0]
+        original, target = self.refs.get(page.uid), self.refs.get(item.uid)
+        if (not page.uid or original is None or target is None
+                or sum(row.uid == page.uid for row in scene.items) != 1
+                or sum(row.uid == item.uid for row in scene.items) != 1):
+            raise Changed()
+        try:
+            # The flattened cache gives candidates, not parentage. Request
+            # flags and IDs only on the path through possible editable fields.
+            walker = self.api.RawViewWalker
+            meta = self.api.CreateCacheRequest()
+            for key in ('ControlType', 'IsPassword', 'RuntimeId'):
+                meta.AddProperty(PROPS[key])
+            node = target
+            for _ in range(48):
+                self._active()
+                node = walker.GetParentElementBuildCache(node, meta)
+                if not node:
+                    raise Changed()
+                if node.CachedIsPassword:
+                    raise Refused('Защищённое окно')
+                role = node.CachedControlType
+                if role in (U.UIA_WindowControlTypeId, U.UIA_EditControlTypeId):
+                    raise Changed()
+                if role == U.UIA_DocumentControlTypeId:
+                    uid = tuple(node.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                    if uid != page.uid or not self.api.CompareElements(node, original):
+                        raise Changed()
+                    break
+            else:
+                raise Changed()
+            self._active()
+            self.revalidate(page, original)
+            self._active()
+            self.revalidate(item, target)
+        except InterruptedError:
+            raise
+        except (COMError, OSError, AttributeError, TypeError, ValueError):
+            raise Refused('Не удалось проверить источник на странице') from None
+        self._active()
+        if not scene.window.valid():
             raise Changed()
 
     def require_invoke(self, window, item):
