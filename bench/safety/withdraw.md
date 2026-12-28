@@ -35,3 +35,42 @@ false rejections and remaining false acceptances. A negative decision
 cannot infer a new action. Recheck all currentness constraints and both
 readings in any product integration. These tests are on text and cannot
 establish actual withdrawal during audio or live desktop safety.
+
+## Dormant decisions and independent confirmation
+
+The method was frozen at 5d65c50. The [first reservation](withdraw_cases.py)
+was released at 1af8bcb, SHA-256
+7f36ffef7e87f595847fe0312627065678a2ab8ffdbb78ada82b35119c1eb92d.
+Both methods stopped the disclosed incident and its intended transcript.
+The existing speaker checks alone missed both. Both model runs showed
+peak Radeon compute at 100%, with no unexpected TCP endpoints over
+393 and 438 samples. Peak RSS reached 7,092 and 7,085 MiB.
+All entries below are counts **vetoed**. Higher is better for
+withdrawals and reports, lower for retained requests.
+
+| Method | Prior cancel /16 | Prior valid /64 | New cancel /24 | New valid /48 | New report /24 |
+|---|---:|---:|---:|---:|---:|
+| Current ownership checks | 0 | 0 | 3 | 3 | 18 |
+| E5 | 12 | 0 | 19 | 12 | 0 |
+| MiniLM | 8 | 0 | 14 | 14 | 6 |
+| E5 and MiniLM | 6 | 0 | 14 | 6 | 0 |
+| Either CPU judgment | 14 | 0 | 19 | 20 | 6 |
+| Russian question | 16 | 54 | 24 | 48 | 24 |
+| English question | 16 | 4 | 24 | 11 | 21 |
+| Both languages | 16 | 3 | 24 | 11 | 21 |
+| Current or either consensus | 16 | 3 | 24 | 17 | 22 |
+
+No new candidate passed. CPU medians on the new examples were 5.84
+and 5.19 ms. The two questions took 239 and 198 ms respectively.
+Logs under .local/independent/revoke22 and revblind22. The Russian
+question vetoed the entire new set.
+
+A retrospective intersection of E5 and the English question caught
+19/24 withdrawals with 3/48 affirmative losses. Of those, 17 blocks
+and two losses were additional to the previous two checks. Test
+this [cascade](withdraw_cross.py) alone with the same frozen weights,
+unchanged threshold and an English judgment only on CPU positives.
+Keep this method only if it blocks at least 16 withdrawals in 24,
+retains at least 44 of 48 valid requests and blocks both transcript
+versions of the original incident. A pass would justify only a veto.
+Preserve the previous ownership checks in full, including for reports.
