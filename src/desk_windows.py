@@ -134,16 +134,18 @@ def inventory():
     return rows
 
 
-def launch(name):
+def launch(name, before_dispatch):
     """Return the process ID where Windows gives us one. Never launch via PATH."""
     exe, suffix = ADDRESS[name]
     if exe in FAMILIES:
         manager = CoCreateInstance(GUID('{45BA127D-10A8-46EA-8AB7-56EA9078943C}'),
                                    interface=ActivationManager)
+        before_dispatch()
         pid = manager.ActivateApplication(FAMILIES[exe]+'!App', None, 0)
         if not pid:
             raise Refused('Не удалось проверить запуск')
         return pid
+    before_dispatch()
     if exe == 'explorer.exe':
         # The launcher hands off to the desktop shell in a different process.
         subprocess.Popen([str(SYSTEM_IMAGES[exe]), suffix])
@@ -318,17 +320,21 @@ def operate(access, before, action, valid, active, transition, issued):
     if before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title:
         raise Changed()
     guard(valid, win)
-    # Session._apartment clears this only *after* publishing the destination,
-    # including exceptional exits. Do not race the focus watchdog on return.
-    if transition:
-        transition(True)
-    guard(valid, win)
-    if issued:
-        issued()
-    guard(valid, win)
+    def before_dispatch():
+        # Leave focus monitoring active through COM construction and window
+        # lookup. Only the actual handoff may change the foreground.
+        guard(valid, win)
+        if transition:
+            transition(True)
+        guard(valid, win)
+        if issued:
+            issued()
+        guard(valid, win)
     if op == 'launch':
         try:
-            pid = launch(kind)
+            pid = launch(kind, before_dispatch)
+        except InterruptedError:
+            raise
         except OSError:
             raise Refused('Не удалось запустить приложение') from None
     elif op == 'switch':
@@ -336,12 +342,13 @@ def operate(access, before, action, valid, active, transition, issued):
         if (Window.identify(dest.hwnd) != dest
                 or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)):
             raise Changed()
-        guard(valid, win)
+        before_dispatch()
         if iconic:
             user.ShowWindowAsync(w.HWND(dest.hwnd), 9)
         else:
             user.SetForegroundWindow(w.HWND(dest.hwnd))
     else:
+        before_dispatch()
         user.ShowWindowAsync(w.HWND(win.hwnd), {'minimize': 6, 'maximize': 3, 'restore': 9}[op])
 
     started = monotonic()

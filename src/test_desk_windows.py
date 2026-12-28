@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 import desk_windows as bridge
 from desk_actions import Action
 from desk_access import Changed, Refused, Scene, U, Window
+from desk_windows import launch as original_launch
 
 
 class Transitions(unittest.TestCase):
@@ -18,6 +19,7 @@ class Transitions(unittest.TestCase):
             return context.enter_context(patch.object(bridge, name))
         self.user, self.gui = fake('user'), fake('win32gui')
         self.launch = fake('launch')
+        self.launch.side_effect = lambda name, check: (check(), self.launch.return_value)[1]
         self.candidates = fake('candidates')
         self.inventory = fake('inventory')
         self.identity = fake('identity')
@@ -54,6 +56,19 @@ class Transitions(unittest.TestCase):
     def run_action(self, op, arg='', window=None):
         return bridge.operate(self.access, self.before, Action(op, value=arg, window=window),
                               self.valid, self.active, self.transition, self.issued)
+
+    def test_revoke_while_preparing_packaged_activation(self):
+        manager = Mock()
+        def create(*args, **kwargs):
+            self.valid.return_value = False
+            return manager
+        self.launch.side_effect = original_launch
+        with patch.object(bridge, 'CoCreateInstance', side_effect=create):
+            with self.assertRaises(InterruptedError):
+                self.run_action('launch', 'Calculator')
+        manager.ActivateApplication.assert_not_called()
+        self.transition.assert_not_called()
+        self.issued.assert_not_called()
 
     def test_unknown_launch_cannot_dispatch(self):
         with self.assertRaises(Refused):
@@ -179,7 +194,7 @@ class Identities(unittest.TestCase):
         with patch.object(bridge, 'CoCreateInstance') as manager:
             activate = manager.return_value.ActivateApplication
             activate.return_value = 42
-            self.assertEqual(bridge.launch('Paint'), 42)
+            self.assertEqual(bridge.launch('Paint', lambda: None), 42)
             activate.assert_called_once_with('Microsoft.Paint_8wekyb3d8bbwe!App', None, 0)
 
     def test_foreign_image_or_package_cannot_pass_by_basename(self):
