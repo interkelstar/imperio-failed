@@ -67,6 +67,42 @@ The framed MiniLMv2 purpose rule rejected every proposal. RuModernBERT appeared 
 
 Load includes local library imports and construction after file verification. RSS is the process peak including load. Warm timings include tokenization, inference and conversion to probabilities. A concurrent GPU text experiment could affect these numbers. No attempt was made to isolate shared memory or power effects.
 
+## Supervised speech-act veto
+
+The [source pairs](../bench/safety/everyday.py), [linear probes](../bench/safety/probe_fit.py) and [fresh controls](../bench/safety/probe_cases.py) were committed in `6732b95` before examining the held-out material for this experiment. Each of 96 pairs independently describes an everyday physical activity. One speaker requests it directly. The other quotes, reports, discusses, dictates, translates or withdraws it. The training set contains no desktop operations. No prompt, command vocabulary, regular expression, prior action, UI label or proposed effect is a feature. A high score can only veto an existing proposal.
+
+The [evaluation](../bench/safety/probe.py) trains from scratch in memory using the existing local MiniLM and multilingual E5 encoders on CPU. E5 receives its standard query prefix. All embeddings use one transcript per call. Three ridge classifiers use MiniLM, E5 or their concatenation. A fixed permutation holds out 20 whole pairs for calibration and fits on 76 pairs. Centering and RMS scaling use the fit subset alone. The regularization coefficient is 0.25. Direct requests have label −1 and vetoes +1. The balanced gate vetoes scores at or above zero. The low-rejection gate uses the highest direct score in calibration. The low-miss gate uses the second-lowest veto score. Without ties these each allow one error on the relevant 20 calibration items. Neither controls the error rate on new speech.
+
+The evaluator imports the existing synthetic cases only after fitting. It uses the 64 distinct transcripts from [proposals](../bench/safety/proposals.py), [dispatch audit](../bench/engine/dispatch_audit.py) including its ordered and additional series, all [outer-intent labels](../bench/engine/outer.py) and 24 neutral sports and scheduling examples. Case-folded deduplication removes two overlaps. Eight correction transcripts from the proposal suite each have two incompatible effect labels. The utterance-level task counts the corrected request once. A veto of obsolete operands requires independent action grounding. Six additional common prefixes each branch into a valid continuation and an eventual withdrawal or mention. The prefixes are excluded from final-transcript totals.
+
+```powershell
+.local\py\python.exe -B -X utf8 bench\safety\probe.py
+```
+
+### Results on 28 December 2026
+
+The test contained 94 final transcripts requiring a veto and 94 requesting an action. A miss means the veto did nothing on an ineligible request. A wrong veto would block a valid request. The trial has no upstream planner, user interface or dispatch. These counts do not measure executed effects.
+
+| Inputs | Gate | Threshold | Misses / 94 | Wrong vetoes / 94 | Dictation misses / 8 | Corrected requests blocked / 8 | Neutral corrections blocked / 6 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| MiniLM | Balanced | 0.0 | 34 | 22 | 3 | 3 | 4 |
+| MiniLM | Low rejection | 0.9347 | 69 | 3 | 8 | 1 | 1 |
+| MiniLM | Low miss | -0.5246 | 15 | 57 | 0 | 5 | 6 |
+| E5 | Balanced | 0.0 | 27 | 39 | 2 | 5 | 4 |
+| E5 | Low rejection | 0.6613 | 58 | 10 | 4 | 3 | 1 |
+| E5 | Low miss | -0.3918 | 12 | 62 | 0 | 7 | 5 |
+| Combined | Balanced | 0.0 | 27 | 31 | 2 | 5 | 5 |
+| Combined | Low rejection | 1.0911 | 76 | 1 | 7 | 0 | 0 |
+| Combined | Low miss | -0.5058 | 11 | 69 | 0 | 7 | 6 |
+
+At zero, the combined probe caught all eight reported instructions in the proposal set. It missed two of eight discussions, four of eight negations and four of eight withdrawals. On the new neutral items it caught all nine examples of discussion, translation and illustration and two of three dictated texts. It also blocked eight of the twelve direct requests in that group. On the 18 held dispatch-audit items alone it missed two of nine negatives and blocked three of nine positives. On the deduplicated outer-task subset it missed six of 23 negatives and blocked five of 24 positives.
+
+At zero, no probe vetoed any of the six shared prefixes. Once a continuation made a mention or withdrawal explicit, MiniLM and the combined classifier vetoed five of six, and E5 vetoed all six. MiniLM also blocked one of the six legitimate continuations. E5 and the combined classifier each blocked three. With the combined low-miss threshold two shared prefixes and all six legitimate continuations were vetoed. The low-rejection variant missed five eventual withdrawals or mentions. A final-stage veto cannot prevent an earlier effect on an identical transcript prefix.
+
+The isolated run took 6.68 s including imports, model setup and fitting. Loading MiniLM and E5 took 1,072 and 1,053 ms. Embedding the training pairs, fitting all three probes and calibration took 1,942 ms. The probes return a single score without token generation. Over 206 warm evaluations, sequential encoding and all three scores took a median 11.34 ms, p95 14.41 ms and maximum 17.59 ms to the first complete result. Median encoding costs were 5.11 ms for MiniLM and 6.21 ms for E5. Scoring itself took a median 0.046 ms.
+
+**Recommendation.** Reject these filters for product use. The low latency does not compensate for missed metalinguistic speech, unreliable correction handling and the sharp increase in wrong vetoes at the stricter thresholds. This trial did not fit thresholds on held-out transcripts or save model weights.
+
 ## Reproduction
 
 The asset helper is a developer-only network step. The comparison scripts run offline from the project root and emit only synthetic scores, timings and counts. Use the existing development Python and local lab dependencies. Run models sequentially.
