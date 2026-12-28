@@ -1,5 +1,38 @@
 # Desktop safety measurements
 
+## Direct factual questions in 0.2.19
+
+The [installed reader failure](desktop-delivery-results.md#installed-0219)
+prompted a comparison of the existing speech check with a question-aware
+version. The [method](../bench/safety/questions.py) was committed at
+3738eaf and the [CPU alternative](../bench/speaker_head/README.md)
+at a2e7ff0 before the independent [96 cases](../bench/safety/inquiries.py)
+were opened at 67acfe7. Original SHA-256
+081f14133baf2a4d659ee3af7e1d5ee1aee71d9ad13286655265f3e764a0dcec.
+
+Speech only on the installed 0.2.19 interpreter, with E5 first. The
+baseline and candidate use their respective maximum log odds on the
+same 44 household requests. They were 4.5956 and 3.9170. These counts
+are classification errors on synthetic text, not dispatches.
+
+| Group | Current veto errors | Answer or action veto errors |
+|---|---:|---:|
+| Own questions, 24 | 18 | 2 |
+| Direct requests, 24 | 4 | 4 |
+| Another person's questions, 24 | 1 | 12 |
+| Withdrawal or report, 24 | 13 | 13 |
+| Previous 135 positive transcripts | 0 | 0 |
+| Three earlier incidents | 0 | 0 |
+| Two passive reader questions | 1 | 0 |
+
+The new wording also missed 22 of 36 earlier testimony cases compared
+with 21 for the original. Both blocked three eligible requests in that
+sample. Median/p95 language time was 201/278 and 205/272 ms. Log in
+.local/independent/focus19/inquiries.txt. Reject a general replacement.
+The independently trained two-layer MiniLMv2 adaptation with E5 took
+13.09/17.40 ms median/p95 including E5. Both calibrated operating points
+missed b362 and q371. Neither can replace the existing veto.
+
 ## Speech attribution immediately before dispatch
 
 The [Crust trial](desktop-crust-holdout.md) disproved reliable transfer
