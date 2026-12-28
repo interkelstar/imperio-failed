@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, FocusLost, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
-from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND,
+from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND, confirm_reference,
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope,
@@ -1562,6 +1562,12 @@ class Session:
                                 and target.role == 'Text' and 'ScrollItem' in target.ops
                                 and target in before.body and not before.incomplete):
                             raise Refused('Не вижу ответа на экране')
+                    disputed_visit = (order.op == 'tab' and len(commands) == 1
+                                      and before.window.browser and (
+                                          interrupted or replaced or disputed or bound.quoted
+                                          or freeze(bound.words) or presentation(bound.words)))
+                    if disputed_visit:
+                        confirm_reference(engine, bound.words, before, action.item, current)
                     try:
                         result = self._apply(action, before, current)
                     except TabAnnotationChanged:
@@ -1584,6 +1590,8 @@ class Session:
                         if confirm != action:
                             raise Changed()
                         before = latest
+                        if disputed_visit:
+                            confirm_reference(engine, bound.words, before, action.item, current)
                         result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
