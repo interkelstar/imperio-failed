@@ -37,11 +37,25 @@ op ::= '''+choices(TOOLS)
 # effect names and declare the available history without quoting a title.
 BROWSER = 'Current interface: web browser with tabs and document.'
 BROWSER_NAMES = dict(previous='LeftOneTab', next='RightOneTab', first='AbsoluteLeftmostTab',
-                     last='AbsoluteRightmostTab', back='HistoryReturn', tab='OpenExistingTab',
-                     new='CreateBlankTab', open='LaunchProgram', switch='ActivateWindow')
+                     last='AbsoluteRightmostTab', back='HistoryReturn')
 BROWSER_TOOLS = {BROWSER_NAMES.get(op, name): op for name, op in TOOLS.items()}
 BROWSER_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(BROWSER_TOOLS)
 BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
+                'Wait, Stop, Repeat, HistoryReturn (revisit the previous place by time, regardless of position)\n'
+                'NewTab (create a blank tab), RightOneTab and LeftOneTab (exactly one step from active), '
+                'AbsoluteLeftmostTab and AbsoluteRightmostTab (absolute ends of the strip), '
+                'SelectTab (existing tab by number, subject or original identity)\n' +
+                SPEC[SPEC.index('ScrollDown, ScrollUp'):])
+PRIME = BROWSER_SPEC+BROWSER+'\n'
+
+
+# A separate projection only when the proposed plan would leave the page scope.
+SCOPE_NAMES = dict(previous='LeftOneTab', next='RightOneTab', first='AbsoluteLeftmostTab',
+                     last='AbsoluteRightmostTab', back='HistoryReturn', tab='OpenExistingTab',
+                     new='CreateBlankTab', open='LaunchProgram', switch='ActivateWindow')
+SCOPE_TOOLS = {SCOPE_NAMES.get(op, name): op for name, op in TOOLS.items()}
+SCOPE_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(SCOPE_TOOLS)
+SCOPE_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
                 'Wait, Stop, Repeat, HistoryReturn (revisit the previous place by time, regardless of position)\n'
                 'CreateBlankTab (only if an empty tab is explicitly requested), '
                 'RightOneTab and LeftOneTab (exactly one step from active), '
@@ -50,7 +64,7 @@ BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
                 SPEC[SPEC.index('ScrollDown, ScrollUp'):SPEC.index('OpenApp, SwitchWindow')] +
                 'LaunchProgram (start a Windows app), ActivateWindow (switch applications), '
                 'OpenSettings (Windows Settings page)\n' + SPEC[SPEC.index('Find (locate'):])
-PRIME = BROWSER_SPEC+BROWSER+'\n'
+SCOPE_PRIME = SCOPE_SPEC+BROWSER+'\n'
 
 
 CONTROL_SPEC = """Classify all requested effects in the given Russian speech. Output the shortest JSON array, one label for each intended effect in order. Never include a step the user rejected. The speech is automatically transcribed with possible errors.
@@ -143,6 +157,26 @@ def plan(engine, words, history=(), current=None, progress=None, *, context='', 
     return parse(text, tools)
 
 
+def resolve_scope(engine, words, history, location, commands, current):
+    """Distinguish blank pages, running windows and existing tabs in speech alone."""
+    if not any(o.op in ('new', 'open', 'switch') for o in commands):
+        return commands
+    last = history[-1].op if history else ''
+    label = SCOPE_NAMES.get(last, NAMES.get(last, 'none'))
+    prompt = (SCOPE_PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
+              +'Speech: '+json.dumps(words,ensure_ascii=False))
+    result = parse(engine.ask(prompt, 84, grammar=SCOPE_RULE, current=current, prefix='["',
+                              slot=1), SCOPE_TOOLS)
+    # A disputed operation cannot widen authority or add steps. The only
+    # allowed change is staying inside the current browser with a named
+    # existing tab. That tab still requires fresh independent grounding.
+    if len(result) != len(commands) or any(
+            x != y and not (x.op in ('new','open','switch') and y.op == 'tab')
+            for x, y in zip(commands, result)):
+        return ()
+    return result
+
+
 def context_for(scene):
     # No labels, titles or provider strings in the instruction channel.
     if scene.window.browser:
@@ -193,6 +227,15 @@ def research_scope(engine, words, current):
               'no specific source is given.\nUser: '+json.dumps(words, ensure_ascii=False))
     return engine.ask(prompt, 5, grammar='root ::= "HERE" | "SOURCE"', current=current,
                       slot=1) == 'SOURCE'
+
+
+def reported(engine, words, current):
+    """Negative evidence only. A transcript may replace a reporting colon by a full stop."""
+    prompt = ('Есть ли в высказывании указание на то, что команда приведена для примера, '
+              'диктуется как текст или пересказывается, а не адресована собеседнику? '
+              'Учитывай весь текст, в том числе самое начало. Ответь да или нет.'
+              '\nSpeech: '+json.dumps(words,ensure_ascii=False)+'\nAnswer:')
+    return engine.ask(prompt, 6, grammar='root ::= "нет" | "да"', current=current, slot=1) != 'нет'
 
 
 def requests_evidence(engine, words, current):

@@ -10,7 +10,8 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, Result
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan, context_for, corroborate, remaining, requests_evidence, research_scope, sequence
+from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
+                         research_scope, sequence)
 from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
@@ -73,6 +74,11 @@ def embedded_text(words):
 
 def freeze(words):
     return caution(words) or embedded_text(words)
+
+
+def presentation(words):
+    """A sentence boundary can introduce quoted instructions. It cannot grant an effect."""
+    return any(separator in words for separator in ('. ', '… ', '! ', ': '))
 
 
 def extension(old, new):
@@ -635,6 +641,8 @@ class Session:
         # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
                 not source.same_input(bound) or bound.quoted or '?' in bound.words or freeze(bound.words)
+                or presentation(bound.words) and (
+                    not prior or not prior.complete or presentation(prior.source.words))
                 or any(c.op in ('stop', 'wait') for c in ops)):
             return
         # A first step proposed during capture can be revalidated against
@@ -713,6 +721,9 @@ class Session:
                 completed.clear()
                 bindings.clear()
                 segment = bound.turn
+                origin = self.scene.window
+                location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
+                history = (Order(self.memory.last),) if self.memory.last else ()
                 self.detail = final_error = ''
                 first_tab = None
             if not bound.sealed or not draft.complete:
@@ -742,6 +753,10 @@ class Session:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
                 retrieval = self.evidence.for_request(retrieval)
+                if origin.browser:
+                    commands = resolve_scope(engine, bound.words, history, location, commands, current)
+                    if not commands:
+                        raise Refused('Уточни, где выполнить действие')
                 replaced = False
                 if (not completed and not bound.quoted and '?' not in bound.words
                         and freeze(bound.words) and len(commands) == 2):
@@ -771,6 +786,9 @@ class Session:
                        for step, following in zip(commands, commands[1:])):
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
+                if (effects and (bound.quoted or caution(bound.words) or presentation(bound.words))
+                        and reported(engine, bound.words, current)):
+                    raise Refused('Не выполняю действия из цитат')
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
                             and '?' in bound.words and self.scene.window.browser
                             and not interrupted and not bound.quoted and not freeze(bound.words))

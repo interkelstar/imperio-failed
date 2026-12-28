@@ -19,6 +19,50 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_external_projection_cannot_add_steps_or_authority(self):
+        from desk_intent import resolve_scope
+        engine = Mock()
+        def recheck(*ops):
+            return resolve_scope(engine, 'Request', (), 'none', tuple(map(Order, ops)), lambda: True)
+        self.assertEqual(recheck('down'), (Order('down'),))
+        engine.ask.assert_not_called()
+        engine.ask.return_value = '["OpenExistingTab","Find"]'
+        self.assertEqual(recheck('open','find'), (Order('tab'), Order('find')))
+        self.assertEqual(recheck('new','find'), (Order('tab'), Order('find')))
+        self.assertFalse(recheck('open'))
+        self.assertFalse(recheck('new','down'))
+        engine.ask.return_value = '["LaunchProgram"]'
+        self.assertFalse(recheck('new'))
+        self.assertFalse(recheck('switch'))
+        self.assertEqual(recheck('open'), (Order('open'),))
+
+    def test_reported_request_veto_precedes_grounding(self):
+        for answer in ('да', '', 'unknown'):
+            engine = Mock()
+            engine.ask.return_value = answer
+            s = Session(WINDOW, None, lambda: (engine, None))
+            s.scene = SCENE
+            s._publish('The guide reads. Scroll down.', True, 0)
+            s.draft = Proposal(s.speech, (Order('down'),))
+            s.release()
+            s.flushed.set()
+            with patch('desk_session.ground') as bind:
+                s._decide()
+            self.assertEqual(s.outcome, 'error')
+            self.assertEqual(engine.ask.call_count, 1)
+            bind.assert_not_called()
+
+    def test_reported_instruction_cannot_speculate_after_an_introduction(self):
+        session = Session(WINDOW, None, None)
+        session.scene = SCENE
+        intro = Speech(1, 'A story. Scroll')
+        session.speech = Speech(2, 'A story. Scroll down')
+        first = Order('down'),
+        session.draft = Proposal(session.speech, first, Proposal(intro, first), False)
+        with patch.object(session,'_apply') as act:
+            session._preview(session.draft,session.speech,[])
+            act.assert_not_called()
+
     def test_denial_of_text_does_not_authorize_embedded_tools(self):
         self.assertFalse(embedded_text('Открой вкладку про набережную'))
         self.assertFalse(embedded_text('Найди описание печатных изданий'))
