@@ -204,6 +204,36 @@ installed.json SHA-256 is
 `A4F74B8099BF4C83B4375A75975BBC3E121145DDB49F7232D6CD3461B813D454`.
 This verifies the package independently of task success.
 
+## Installed upgrade to 0.2.9
+
+The private release folder is `.local/delivery/release-t2eoid7m`.
+Version 0.2.9 uses source 4b853d8 and ProductCode
+`{574FD574-5757-4621-A957-D184C87C79A6}`. The installation media
+occupy 6,995,859,414 bytes in `setup`. Open Imperio.msi with all
+six adjacent cabinets. The MSI SHA-256 is
+`01071CA657E0A7EE3794528EEB4F8FBE6D8D3302900F140E53FA97C976AA6184`.
+All 25 application sources matched the frozen commit allowing for
+line endings. The staged app held 9,424 files, 6,992,398,762 bytes.
+The builder checked 9,427 package entries, including the transport
+parts, extracted cabinets, and temporary assembly and removal of
+the model. Staging took 55.1 s, generation 201.5 s, verification
+105.9 s, and total build 364.2 s.
+
+The 0.2.8 registration and all installed bytes passed a fresh audit.
+Windows Installer upgraded the per-user application from 09:21:59
+through 09:23:55 on 28 December, exit 0. The removed product returned
+1605. The 0.2.9 audit verified the registration, Start shortcut, icon,
+receipt and all 9,426 installed files with 6,992,404,252 bytes. The
+preferences digest did not change. The installed.json SHA-256 is
+`5974AAD9DE2CB6C971476F7C7164429A71C63880E9F3F481E99BF4D53DB6A9A5`.
+
+The development workspace keeps the older installer media and
+inventories. Retiring 81 duplicate model files from nine earlier
+staging trees recovered 76,878,572,706 bytes. The files came from
+this session, outside setup and the install location. Each had
+matching pinned and retained SHA-256 values. These older scratch
+app folders no longer contain runnable model sets.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.

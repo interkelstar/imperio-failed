@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. Version 0.2.8 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. Version 0.2.9 is installed. It has not passed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,19 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 09:18 local
+### Known state · 09:24 local
+
+The [0.2.9 upgrade and inventory](installation.md) passed, including
+the previous installation's full audit. Active installed build 4b853d8.
+The ninth independent evaluator now has exclusive hardware and desktop
+access. Do not run any other Windows application test before release.
+The next work is the installed regression schedule below including
+both native sets, synthetic host and the long standby. Run one
+controller at a time. A clean process exit is not evidence that
+every goal passed. Preserve failures and distinguish automated
+approvals, verified observation and full success.
+
+### Previous work · 09:18 local
 
 The [eighth assessment](desktop-terminal-holdout.md) on installed
 0.2.8 scored 9/16, including 6/13 positive requests, no early effects,
