@@ -49,7 +49,7 @@ class Fixture(Engine):
             return popen(args, **kw)
 
         with patch.object(subprocess, 'Popen', launch):
-            super().__init__()
+            super().__init__(policy_cache=False)
 
     def _request(self, conn, method, path, body):
         if path == '/completion':

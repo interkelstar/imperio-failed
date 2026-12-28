@@ -166,7 +166,7 @@ def resolve_scope(engine, words, history, location, commands, current):
     prompt = (SCOPE_PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
               +'Speech: '+json.dumps(words,ensure_ascii=False))
     result = parse(engine.ask(prompt, 84, grammar=SCOPE_RULE, current=current, prefix='["',
-                              slot=1), SCOPE_TOOLS)
+                              slot=2), SCOPE_TOOLS)
     # A disputed operation cannot widen authority or add steps. The only
     # allowed change is staying inside the current browser with a named
     # existing tab. That tab still requires fresh independent grounding.
@@ -204,7 +204,7 @@ def sequence(engine, words, commands, current):
     def ask(prompt, left, right):
         question = (prompt+'\nA. '+left+'\nB. '+right+'\nРечь: '+
                     json.dumps(words, ensure_ascii=False)+'\nОтвет:')
-        return engine.ask(question,4,grammar='root ::= "A" | "B"',current=current,slot=1)
+        return engine.ask(question,4,grammar='root ::= "A" | "B"',current=current,slot=2)
 
     # With a prior selection, spatial and historical destinations may
     # differ. Neither an unobserved window nor a new operation is a choice.
@@ -226,7 +226,7 @@ def research_scope(engine, words, current):
               'if both are present. Return HERE if asking about the current page or '
               'no specific source is given.\nUser: '+json.dumps(words, ensure_ascii=False))
     return engine.ask(prompt, 5, grammar='root ::= "HERE" | "SOURCE"', current=current,
-                      slot=1) == 'SOURCE'
+                      slot=2) == 'SOURCE'
 
 
 def reported(engine, words, current):
@@ -235,7 +235,7 @@ def reported(engine, words, current):
               'диктуется как текст или пересказывается, а не адресована собеседнику? '
               'Учитывай весь текст, в том числе самое начало. Ответь да или нет.'
               '\nSpeech: '+json.dumps(words,ensure_ascii=False)+'\nAnswer:')
-    return engine.ask(prompt, 6, grammar='root ::= "нет" | "да"', current=current, slot=1) != 'нет'
+    return engine.ask(prompt, 6, grammar='root ::= "нет" | "да"', current=current, slot=2) != 'нет'
 
 
 def requests_evidence(engine, words, current):
@@ -244,7 +244,7 @@ def requests_evidence(engine, words, current):
               'или элемент на странице прямо сейчас. NO для цитаты, примера, обсуждения слов, '
               'отказа от поиска, неопределённости или только перехода без поиска.\nUser: '+
               json.dumps(words, ensure_ascii=False)+'\nAnswer:')
-    return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) == 'YES'
+    return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=2) == 'YES'
 
 
 TARGET_EFFECTS = {'check': 'turn a checkbox on', 'uncheck': 'turn a checkbox off',
@@ -261,7 +261,7 @@ def remaining(engine, words, commands, current):
     if len(commands) != 2 or commands[0] != commands[1] or commands[0].op not in TARGET_EFFECTS:
         return commands
     result = engine.ask(REPAIR+'\nUser: '+json.dumps(words, ensure_ascii=False)+'\nAnswer:', 8,
-                        grammar='root ::= "replace" | "multiple" | "decline"', current=current, slot=1)
+                        grammar='root ::= "replace" | "multiple" | "decline"', current=current, slot=2)
     if result == 'multiple':
         return commands
     if result == 'replace':
@@ -296,7 +296,7 @@ def corroborate(engine, words, commands, current, *, interrupted=False, replaced
                   'NO for withdrawal, reported speech, examples or any ambiguity.\nUser: '+
                   json.dumps(words, ensure_ascii=False)+'\nProposed: '+
                   ', '.join(NAMES[c.op] for c in commands)+'\nAnswer:')
-    if engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) != 'YES':
+    if engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=2) != 'YES':
         return False
     # A model doing entailment may mistake an imperative within a dictation
     # for the outer request. Check the speaker's purpose without proposed tools.
@@ -306,4 +306,4 @@ def corroborate(engine, words, commands, current, *, interrupted=False, replaced
                'OTHER for hypotheticals, refusals and unclear fragments.\nUser: '+
                json.dumps(words, ensure_ascii=False))
     return engine.ask(purpose, 6, grammar='root ::= "TEXT" | "CONTROL" | "OTHER"',
-                      current=current, slot=1) == 'CONTROL'
+                      current=current, slot=2) == 'CONTROL'

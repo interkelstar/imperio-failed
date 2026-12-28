@@ -72,7 +72,7 @@ class Fixture(Engine):
             return popen(args, **kw)
 
         with patch.object(subprocess, 'Popen', launch):
-            super().__init__('vulkan')
+            super().__init__('vulkan', policy_cache=False)
 
     def _request(self, conn, method, path, body):
         if path == '/completion' and self.stage == 'policy' and body['id_slot'] == 1:
@@ -174,7 +174,7 @@ def main():
     cases = [c for c in fixtures() if not args.cases or c.key in args.cases]
     if not cases or set(args.cases)-{c.key for c in cases}:
         parser.error('Choose tab tasks from the published flow journal')
-    original = ground.catalog
+    original = ground.base_catalog
 
     def catalog(kind, labels):
         if args.shared_source and kind != ground.TAB_KIND:

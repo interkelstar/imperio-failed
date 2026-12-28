@@ -1,10 +1,47 @@
 """Cold-start races without graphics, native processes, keyboard or microphone."""
 from contextlib import ExitStack
-from threading import Event
+from threading import Event, Lock
 from unittest.mock import patch, Mock
 import unittest
 
 import desk_resident as runtime
+from desk_intent import PRIME, SCOPE_PRIME
+
+
+class ContextReset(unittest.TestCase):
+    def engine(self):
+        engine = runtime.Engine.__new__(runtime.Engine)
+        engine._guard, engine._lease = Lock(), Lock()
+        engine._closed, engine._cancelled = Event(), None
+        engine._reader = None
+        engine._head = 'Template'
+        engine._public, engine._screen, engine._policy = PRIME, True, True
+        engine._post = Mock(return_value={'stop': True})
+        engine.close = Mock()
+        return engine
+
+    def test_retirement_replaces_all_three_contexts(self):
+        engine = self.engine()
+        engine.forget()
+        bodies = [call.args[2] for call in engine._post.call_args_list]
+        self.assertEqual({row['id_slot']: row['prompt'] for row in bodies}, {
+            1: '.', 0: engine._head+PRIME, 2: engine._head+SCOPE_PRIME})
+        self.assertEqual(len(bodies), 3)
+        self.assertFalse(engine._screen)
+        engine.close.assert_not_called()
+
+    def test_failed_policy_clear_closes_the_worker(self):
+        engine = self.engine()
+        engine._post.side_effect = [{'stop': True}, {'stop': True}, {'truncated': True}]
+        with self.assertRaises(RuntimeError):
+            engine.forget()
+        engine.close.assert_called_once()
+
+    def test_two_slot_mode_never_uses_an_unallocated_context(self):
+        engine = self.engine()
+        engine._policy = False
+        engine.forget()
+        self.assertEqual([call.args[2]['id_slot'] for call in engine._post.call_args_list], [1, 0])
 
 
 class FirstUse(unittest.TestCase):

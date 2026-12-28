@@ -45,11 +45,11 @@ class _BackendUnavailable(RuntimeError):
 
 
 class Engine:
-    """One active request. Speech and screen ranking have separate volatile KV slots."""
+    """One active request. Isolate speech, observed labels and semantic checks."""
 
     supports_grammar = True
 
-    def __init__(self, backend='auto', model='auto', *, cancelled=None):
+    def __init__(self, backend='auto', model='auto', *, cancelled=None, policy_cache=True):
         self.model = 'e4' if model == 'auto' else model
         if self.model not in MODELS or backend not in BACKENDS:
             raise ValueError('Unknown engine setting')
@@ -62,6 +62,7 @@ class Engine:
         self._demand = 0
         self._epoch = 0
         self._public = ''
+        self._policy = policy_cache and self.model == 'e4'
         self._screen = False
         self._token = secrets.token_urlsafe(32)
         self.ms = self.ttft_ms = 0
@@ -120,18 +121,20 @@ class Engine:
         with socket.socket() as sock:
             sock.bind((LOOPBACK, 0))
             self.port = sock.getsockname()[1]
+        self._policy = self._policy and self.backend == 'vulkan'
+        contexts = 3 if self._policy else 2
         args = [str(executable), '--model', str(weights), '--alias', 'imperio',
                 '--host', LOOPBACK, '--port', str(self.port),
                 '--offline', '--log-disable', '--no-webui', '--no-agent',
                 '--cors-origins', 'localhost', '--no-mmproj', '--reasoning', 'off',
                 '--cache-ram', '0', '--no-cache-idle-slots', '--no-context-shift',
-                '--parallel', '2', '--threads-http', '2', '--timeout', '25',
+                '--parallel', str(contexts), '--threads-http', '2', '--timeout', '25',
                 '--threads', '4', '--threads-batch', '4', '--poll', '0',
-                '--ctx-size', '8192', '--fit', 'off']
+                '--ctx-size', str(4096*contexts), '--fit', 'off']
         if self.backend == 'vulkan':
             # With the target Gemma model the rolling checkpoint cache loses
             # prefix tokens on successive short updates. Keep the full local
-            # attention cache in the existing two volatile slots.
+            # attention cache in volatile memory.
             args += ['--device', 'Vulkan0', '--gpu-layers', 'all', '--swa-full']
         else:
             args += ['--device', 'none', '--gpu-layers', '0', '--no-op-offload']
@@ -281,8 +284,10 @@ class Engine:
             raise ValueError('Invalid generation limit')
         if not isinstance(prefix, str) or len(prefix) > 64 or '<|' in prefix:
             raise ValueError('Invalid response prefix')
-        if type(slot) is not int or slot not in (0, 1):
+        if type(slot) is not int or slot not in (0, 1, 2):
             raise ValueError('Invalid context slot')
+        if slot == 2 and not self._policy:
+            slot = 1
         with self._guard:
             epoch = self._epoch
 
@@ -377,10 +382,15 @@ class Engine:
                     # The pinned server gates /slots/0?action=erase on a disk
                     # save directory. Never enable that feature. Replacing the
                     # slot by the public instruction trims all dynamic suffixes.
-                    for slot in ((1, 0) if self._screen else (0,)):
-                        keep = bool(prefix) and slot == 0
+                    restore = [(1, '')] if self._screen else []
+                    restore.append((0, prefix))
+                    if self._policy:
+                        from desk_intent import PRIME, SCOPE_PRIME
+                        restore.append((2, SCOPE_PRIME if prefix == PRIME else ''))
+                    for slot, instruction in restore:
+                        keep = bool(instruction)
                         result = self._post('POST', '/completion', dict(
-                            prompt=self._head+prefix if keep else '.', n_predict=1,
+                            prompt=self._head+instruction if keep else '.', n_predict=1,
                             temperature=0, id_slot=slot, cache_prompt=keep), timeout=20)
                         if not result.get('stop') or result.get('truncated'):
                             raise RuntimeError('Slot did not clear')
