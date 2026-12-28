@@ -118,7 +118,8 @@ def watch(process, browser, root, folder):
     """Inspect only this trial's process tree. Export counts and booleans only."""
     import psutil
     host = psutil.Process(process.pid)
-    workers, children = set(), set()
+    workers, children, consoles = set(), set(), set()
+    system = Path(os.environ['SystemRoot']).resolve() / 'System32'
     expected = {root / 'bin/Imperio.exe', root / PYTHON, root / SERVER}
     started = monotonic()
     samples = listeners = 0
@@ -134,8 +135,14 @@ def watch(process, browser, root, folder):
         for proc in group:
             try:
                 exe = Path(proc.exe()).resolve()
-                if exe not in expected:
-                    raise RuntimeError('Unexpected desktop descendant')
+                if exe == system / 'conhost.exe':
+                    parent = proc.parent()
+                    if not parent or Path(parent.exe()).resolve() not in (root / PYTHON, root / SERVER):
+                        raise RuntimeError('Unexpected console owner')
+                    consoles.add(proc.pid)
+                elif exe not in expected:
+                    name = exe.name if exe.parent == system or exe.is_relative_to(root) else 'unknown'
+                    raise RuntimeError('Unexpected desktop descendant: '+name)
                 if proc != host:
                     children.add(proc)
                 if exe == root / PYTHON:
@@ -163,6 +170,7 @@ def watch(process, browser, root, folder):
                all((folder / f'worker-{pid}.log') in marks for pid in workers) and
                all(file.read_text('ascii') == 'guarded\n' for file in marks))
     result = dict(exit=code, measurements=samples, loopback_listener_samples=listeners,
+                  private_console_hosts=len(consoles),
                   guarded=guarded, speech_processes=len(workers), switched=saw_switch,
                   bottom=saw_bottom, returned=saw_return, children_gone=not any(
                       child.is_running() for child in children))
