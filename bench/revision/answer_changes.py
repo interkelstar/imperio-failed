@@ -60,6 +60,59 @@ class Answers(unittest.TestCase):
         self.assertEqual(s.count,1)
         self.assertTrue(s.answer)
 
+    def intermediate(self, *, change_after=False, host=True, abort=False):
+        source = self.base
+        access = Mock()
+        access.snapshot.return_value = source
+        s = Session(source.window, None, lambda: (Mock(),None))
+        s.scene = source
+        s._publish('Find and proceed',True,0)
+        s.release()
+        s.flushed.set()
+        s.draft = Proposal(s.speech,(Order('read'),Order('next')))
+        order = []
+        def verify(work, current):
+            order.append('verify')
+            return work(access)
+        def apply(action, before, current):
+            order.append(action.op)
+            return Result(source,self.answer.name,False) if action.op=='inspect' else Result(source)
+        if host:
+            s.before_answer = lambda session: order.append('arm')
+        def tick(session, transfer, event):
+            if event is transfer.read:
+                order.append('read')
+                if abort:
+                    session.cancel()
+                if change_after:
+                    access.snapshot.return_value = self.changed
+            else:
+                self.assertTrue(transfer.verified.is_set())
+                order.append('clear')
+            event.set()
+        with patch.object(s,'_submit',side_effect=verify),patch.object(s,'_apply',side_effect=apply), \
+                patch.object(s,'_wait_display',side_effect=lambda t,e:tick(s,t,e)), \
+                patch('desk_session.research_scope',return_value=False), \
+                patch.object(Window,'valid',return_value=True), \
+                patch('desk_session.ground',side_effect=[Action('inspect',self.answer),
+                                                         Action('tab',source.tabs[1])]):
+            s._decide()
+        return s, order
+
+    def test_present_and_validate_before_leaving_the_source(self):
+        s, order = self.intermediate()
+        self.assertEqual(order,['inspect','arm','verify','read','verify','clear','tab'])
+        self.assertEqual(s.outcome,'done')
+        self.assertFalse(s.answer)
+        self.assertFalse(s.detail)
+
+    def test_no_following_action_without_current_presentation(self):
+        for kwargs in (dict(host=False),dict(change_after=True),dict(abort=True)):
+            with self.subTest(kwargs=kwargs):
+                s, order = self.intermediate(**kwargs)
+                self.assertNotIn('tab',order)
+                self.assertNotEqual(s.outcome,'done')
+
     def test_passive_question_cannot_authorize_motion_or_cancel_a_constraint(self):
         for kwargs in (dict(accept=False), dict(here=False), dict(named=True),
                        dict(command='tab'), dict(command='reveal'), dict(start=self.native),

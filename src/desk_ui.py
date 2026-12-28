@@ -378,7 +378,7 @@ class Panel(Overlay):
                     scope.close()
                     self.interrupt()
                     return
-            self.present(phase, text, timeout=max(5000, min(28000, 1600 + 65*len(text))), scope=scope)
+            self.present(phase, text, timeout=self.reading_ms(text), scope=scope)
             self.watch.start()
         elif terminal:
             # A local postcondition cannot establish completion of every
@@ -387,6 +387,10 @@ class Panel(Overlay):
                          timeout=1900 if phase == 'done' else 3400)
         else:
             self.present(phase, text, level)
+
+    @staticmethod
+    def reading_ms(text):
+        return max(5000, min(28000, 1600 + 65*len(text)))
 
     def shutdown(self):
         if self.closing_app:

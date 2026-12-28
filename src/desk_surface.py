@@ -158,6 +158,7 @@ class Overlay(QWidget):
         self.animate = QTimer(self, interval=16, timerType=Qt.PreciseTimer)
         self.animate.timeout.connect(self.frame)
         self.phase, self.words, self.previous = 'idle', '', None
+        self.fully_painted = False
         self.scope = None
         self.body = QRectF()
         self.extra = 0
@@ -166,6 +167,7 @@ class Overlay(QWidget):
 
     def clear(self):
         self.expire.stop()
+        self.fully_painted = False
         self.animate.stop()
         self.phase, self.words = 'idle', ''
         self.scope = None
@@ -181,6 +183,7 @@ class Overlay(QWidget):
 
     def present(self, phase, text, level=0., timeout=0, *, scope=None):
         self.expire.stop()
+        self.fully_painted = False
         top = self.prefs.position == 'top'
         opening = not self.isVisible() or top != self.top
         detail = phase in ('done', 'error')
@@ -250,6 +253,9 @@ class Overlay(QWidget):
             p.setOpacity(self.alpha)
             p.translate(0., (1-self.alpha)**2 * (-12 if self.top else 8))
             bubble(p, self.body, self.top, self.phase, self.words, self.amplitude, time.monotonic())
+        self.fully_painted = (self.phase == 'done' and self.alpha == 1.
+                              and self.span == self.target_span and self.growth == self.extra
+                              and not self.closing)
 
 
 class Confirmation(QWidget):

@@ -45,7 +45,8 @@ class Status(unittest.TestCase):
 
     def answer(self):
         s = self.host.session = Mock(outcome='done', message='evidence', feedback='',
-                                    arm_answer=Event(), answer_armed=Event(), done=Event())
+                                    arm_answer=Event(), answer_armed=Event(), done=Event(),
+                                    intermediate=None)
         self.host.capture = Mock()
         self.host.prompt = s.prompt = None
         s.answer = ((s.window, 'synthetic'),)
@@ -75,6 +76,76 @@ class Status(unittest.TestCase):
         self.assertIs(self.panel.update_status.call_args.kwargs['scope'], watch)
         self.assertIsNone(self.host.armed)
         watch.close.assert_not_called()
+
+    def intermediate(self):
+        s = self.answer()
+        s.flushed.is_set.return_value = s.released.is_set.return_value = True
+        s.detail = 'Synthetic text'
+        watch = Mock()
+        p = self.panel
+        p.busy, p.closing, p.prompt, p.scope, p.words = True, False, None, None, ''
+        p.isVisible.return_value = True
+        p.reading_ms.return_value = 5000
+        p.in_scope.return_value = True
+        def display(phase, text, *, scope):
+            p.phase, p.words, p.scope = phase, text, scope
+        def hide():
+            p.words, p.scope = '', None
+            p.isVisible.return_value = False
+        p.present.side_effect = display
+        p.clear.side_effect = hide
+        s.intermediate = item = SimpleNamespace(
+            read=Event(), hidden=Event(), verified=Event(), until=None, answer=s.answer)
+        p.fully_painted = False
+        with patch.dict(self.Host.refresh.__globals__, AnswerScope=Mock(return_value=watch)):
+            self.deliver()
+        return s, item, watch
+
+    def test_intermediate_read_holds_until_paint_and_second_source_check(self):
+        s, item, watch = self.intermediate()
+        self.assertIs(self.panel.scope, watch)
+        self.assertIsNone(item.until)
+        self.assertFalse(item.read.is_set())
+        self.panel.fully_painted = True
+        with patch.dict(self.Host.refresh.__globals__, monotonic=lambda: 1.):
+            self.deliver()
+        self.assertEqual(item.until,6.)
+        with patch.dict(self.Host.refresh.__globals__, monotonic=lambda: 6.):
+            self.deliver()
+            self.assertTrue(item.read.is_set())
+            self.assertFalse(item.hidden.is_set())
+            self.assertEqual(self.panel.words,s.detail)
+            item.verified.set()
+            self.deliver()
+        self.assertTrue(item.hidden.is_set())
+        self.assertFalse(self.panel.words)
+        self.assertTrue(self.panel.busy)
+        self.assertFalse(s.arm_answer.is_set() or s.answer_armed.is_set())
+        self.assertIsNone(s.intermediate)
+        self.assertIsNone(self.host.armed)
+        self.panel.update_status.assert_not_called()
+
+    def test_hidden_read_never_acknowledged_on_revocation(self):
+        for fault in ('scope', 'lock', 'hidden', 'clear', 'request'):
+            with self.subTest(fault=fault):
+                self.setUp()
+                s, item, watch = self.intermediate()
+                self.panel.fully_painted = True
+                item.verified.set()
+                item.until = 0.
+                if fault == 'scope':
+                    self.panel.in_scope.return_value = False
+                elif fault == 'lock':
+                    self.panel.lock_sink = None
+                elif fault == 'hidden':
+                    self.panel.isVisible.return_value = False
+                elif fault == 'clear':
+                    self.panel.clear.side_effect = None
+                else:
+                    s.answer = None
+                self.deliver()
+                self.assertFalse(item.hidden.is_set())
+                s.cancel.assert_called_once()
 
     def test_revoked_answer_has_no_text_or_lingering_scope(self):
         for cancel in (False, True):

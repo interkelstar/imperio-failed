@@ -57,6 +57,14 @@ class Proposal:
     complete: bool = True
 
 
+class Reading:
+    """A read that must be presented before a subsequent effect."""
+    def __init__(self, answer):
+        self.answer = answer
+        self.read, self.verified, self.hidden = Event(), Event(), Event()
+        self.until = None  # GUI clock, starts only after a fully painted frame
+
+
 # This veto can only *withdraw* permission for speculative work. All requests
 # still go through the semantic model, including corrections and continuation.
 def lexical(text):
@@ -224,6 +232,7 @@ class Session:
         self.arrival = None
         self.answer = None
         self.before_answer = None
+        self.intermediate = None
         self.arm_answer, self.answer_armed = Event(), Event()
         self.turn = 0
         self.seen_scene = Event()
@@ -276,6 +285,7 @@ class Session:
         self.arrival = None
         self.answer = None
         self.before_answer = None
+        self.intermediate = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = self.feedback = ''
@@ -831,7 +841,7 @@ class Session:
         self._same_neighbours(initial, scene, target)
         return live, True
 
-    def _verify_answer(self, bound):
+    def _verify_answer(self, bound, *, arm=True):
         # A hold can keep a previously verified result pending for seconds.
         # Re-read it on the owning apartment before handing it to the UI.
         surface, uid, role, candidates, request = self.answer
@@ -852,11 +862,47 @@ class Session:
             access.require_document(scene, item)
             guard(current, scene.window)
             return Result(scene, changed=False)
-        if self.before_answer:
+        if arm and self.before_answer:
             self.before_answer(self)
         self._submit(check, current)
         if not current():
             raise InterruptedError
+
+    def _wait_display(self, transfer, event):
+        while not event.wait(.02):
+            if self.done.is_set() or self.intermediate is not transfer:
+                raise InterruptedError
+
+    def _read_before_leaving(self, bound, current):
+        # While listening, keep the overlay available for live speech.
+        # No next operation may overtake an undelivered answer.
+        if not self.before_answer or not self.detail:
+            raise Refused('Не удалось показать ответ')
+        while not self.flushed.wait(.02):
+            if self.done.is_set() or self.speech != bound or self.epoch != bound.epoch:
+                raise InterruptedError
+        if not current():
+            raise InterruptedError
+        try:
+            self._verify_answer(bound)
+            transfer = self.intermediate = Reading(self.answer)
+            self._wait_display(transfer, transfer.read)
+            if not current():
+                raise InterruptedError
+            # Keep the original subscription active through a second
+            # evidence check. The GUI hides the text before acknowledging.
+            self._verify_answer(bound, arm=False)
+            transfer.verified.set()
+            self._wait_display(transfer, transfer.hidden)
+            if not current():
+                raise InterruptedError
+            self.answer = None
+            self.detail = ''
+        except InterruptedError:
+            # The sealed capture is immutable. A dispatch interruption
+            # here must never retry the display or the following effect.
+            self.cancel()
+            raise
 
     def _scope(self, scene):
         """A focus check alone cannot detect another tab in the same window."""
@@ -1340,6 +1386,8 @@ class Session:
                     order = commands[i]
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
+                    if self.answer:
+                        self._read_before_leaving(bound, current)
                     self._check_travel(bound, current, commands, i)
                     before = self.scene
                     reconfirmed = False

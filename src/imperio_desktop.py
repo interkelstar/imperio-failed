@@ -98,6 +98,8 @@ class Host:
     def _retire(self):
         self.last = monotonic()
         if self.armed:
+            if self.panel.scope is self.armed[1]:
+                self.panel.clear()
             self.armed[1].close()
             self.armed = None
         self.draining.append((self.session, self.capture))
@@ -156,6 +158,50 @@ class Host:
         self.panel.model_state('error', 'Распознавание остановлено. Нажмите «Повторить».')
         return False
 
+    def _read_in_place(self, s, transfer):
+        panel = self.panel
+        if (not self.armed or self.armed[0] is not transfer.answer or s.answer is not transfer.answer
+                or not s.released.is_set() or not s.flushed.is_set() or not s.detail
+                or not panel.busy or panel.prompt or not panel.lock_sink
+                or not panel.in_scope(self.armed[1])):
+            panel.clear()
+            s.cancel('Не удалось безопасно показать ответ')
+            return
+        watch = self.armed[1]
+        if panel.scope is not watch:
+            if transfer.until is not None or panel.scope is not None:
+                s.cancel('Источник ответа изменился')
+                return
+            # Do not mark the session finished or expose the text in
+            # tray status. No action may run while the overlay is visible.
+            panel.previous = None
+            panel.present('done', s.detail, scope=watch)
+            panel.watch.start()
+        if (panel.scope is not watch or panel.phase != 'done' or not panel.words
+                or not panel.isVisible() or panel.closing or not panel.in_scope(watch)):
+            panel.clear()
+            s.cancel('Не удалось показать ответ')
+            return
+        if not panel.fully_painted:
+            transfer.until = None
+            return
+        if transfer.until is None:
+            transfer.until = monotonic()+panel.reading_ms(s.detail)/1000
+        if monotonic() < transfer.until:
+            return
+        transfer.read.set()
+        if not transfer.verified.is_set():
+            return
+        panel.clear()
+        self.armed = None
+        if panel.isVisible() or panel.scope is not None or panel.words:
+            s.cancel('Не удалось скрыть ответ')
+            return
+        s.arm_answer.clear()
+        s.answer_armed.clear()
+        s.intermediate = None
+        transfer.hidden.set()
+
     def refresh(self):
         if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:
             self.panel.configure()
@@ -206,6 +252,9 @@ class Host:
                 return
             self.armed = answer, watch
             s.answer_armed.set()
+        if s.intermediate is not None:
+            self._read_in_place(s, s.intermediate)
+            return
         if self.prompt != s.prompt:
             self.panel.dismiss()
             self.prompt = s.prompt
