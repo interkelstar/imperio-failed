@@ -20,7 +20,7 @@ MODELS = {'e4': 'gemma-4-E4B_q4_0-it-00001-of-00004.gguf'}
 BACKENDS = ('auto', 'cpu', 'vulkan')
 LOOPBACK = '127.0.0.1'
 CONTEXT = 4096
-CHECK_BUDGET = 3*CONTEXT
+CHECK_BUDGET = 6144
 
 
 def _environment(token):
@@ -133,6 +133,7 @@ class Engine:
         self._used = set(self._checks)
         contexts = 3 + len(self._checks) if self._policy else 2
         shared = contexts > 5
+        capacity = 2*CONTEXT+CHECK_BUDGET if shared else CONTEXT*contexts
         # The pinned b13219 build handles serve in this child. Never start
         # an updater, shared daemon or a service in a user's profile.
         args = [str(executable), 'serve', '--model', str(weights), '--alias', 'imperio',
@@ -142,9 +143,9 @@ class Engine:
                 '--cache-ram', '0', '--no-cache-idle-slots', '--no-context-shift',
                 '--parallel', str(contexts), '--threads-http', '2', '--timeout', '25',
                 '--threads', '4', '--threads-batch', '4', '--poll', '0',
-                '--ctx-size', str(CONTEXT*min(5, contexts)), '--fit', 'off']
+                '--ctx-size', str(capacity), '--fit', 'off']
         if shared:
-            args += ['--kv-unified', '--kv-unified-per-slot', str(CONTEXT)]
+            args += ['--kv-unified', '--kv-unified-per-slot', str(CONTEXT), '--ubatch-size', '128']
         if self.backend == 'vulkan':
             # With the target Gemma model the rolling checkpoint cache loses
             # prefix tokens on successive short updates. Keep the full local
@@ -191,6 +192,7 @@ class Engine:
             if rendered.count(marker) != 1:
                 raise RuntimeError('Unsupported local prompt template')
             self._head, self._tail = rendered.split(marker)
+            self._static = None
             self._reserve_public()
             self._pristine = True
         except BaseException:
@@ -207,13 +209,26 @@ class Engine:
             api.RESEARCH_SCOPE), 3))
 
     def _reserve_public(self):
+        """Size only fixed instructions on this worker. No speech or observations."""
         self._reserved = {}
-        if len(self._checks) > 2:
+        if len(self._checks) <= 2:
+            return
+        if getattr(self, '_static', None) is None:
             from desk_intent import ATTRIBUTION
+            limits = {}
             for slot, instruction in [(2, ATTRIBUTION), *self._checks.items()]:
-                self._reserved[slot] = len((self._head+instruction).encode())+32
-            if max(self._reserved.values()) > CONTEXT or sum(self._reserved.values()) > CHECK_BUDGET:
+                prefix = self._head+instruction
+                result = self._post('POST', '/tokenize', dict(
+                    content=prefix, add_special=True, parse_special=True), timeout=5)
+                ids = result.get('tokens') if isinstance(result, dict) else None
+                if (not isinstance(ids, list) or not 0 < len(ids) <= len(prefix.encode())
+                        or any(type(i) is not int or i < 0 for i in ids)):
+                    raise RuntimeError('Invalid public prefix measurement')
+                limits[slot] = len(ids)+32
+            if max(limits.values()) > CONTEXT or sum(limits.values()) > CHECK_BUDGET:
                 raise RuntimeError('Public instructions exceed local context pool')
+            self._static = limits
+        self._reserved = self._static.copy()
 
     def _route(self, slot, formatted, limit):
         """Under the lease, bound shared KV even if a partial request is cancelled."""

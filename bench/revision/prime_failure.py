@@ -23,6 +23,8 @@ class Inert(runtime.Engine):
             return {'status': 'ok'}
         if path == '/apply-template':
             return {'prompt': self.backend+':'+body['messages'][0]['content']+'.'}
+        if path == '/tokenize':
+            return {'tokens': [1]*100}
         if path != '/completion':
             raise AssertionError(path)
         self.sent.append((self.backend, body['id_slot'], body['prompt']))
@@ -51,10 +53,11 @@ class PrimeFailure(unittest.TestCase):
                 previous.job.Close.assert_called_once()
             child = Mock()
             child.slots = int(args[args.index('--parallel')+1])
-            self.assertEqual(int(args[args.index('--ctx-size')+1]),20480 if child.slots == 15 else 8192)
+            self.assertEqual(int(args[args.index('--ctx-size')+1]),14336 if child.slots == 15 else 8192)
             self.assertEqual('--kv-unified' in args,child.slots == 15)
             if child.slots == 15:
                 self.assertEqual(args[args.index('--kv-unified-per-slot')+1],'4096')
+                self.assertEqual(args[args.index('--ubatch-size')+1],'128')
             child.poll.return_value = 1 if self.exit_on_launch and not self.children else None
             child.terminate.side_effect = lambda: setattr(child.poll, 'return_value', 1)
             self.children.append(child)

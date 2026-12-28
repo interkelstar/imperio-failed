@@ -16,8 +16,12 @@ class Inert(Engine):
         self.fail = None
         self.cleared = []
         self.decoded = []
+        self.measured = []
 
     def _post(self, method, path, body, timeout):
+        if path == '/tokenize':
+            self.measured.append(body)
+            return dict(tokens=[0]*100)
         self.cleared.append((body['id_slot'], body['prompt']))
         return dict(stop=True,truncated=body['id_slot']==self.fail)
 
@@ -31,6 +35,28 @@ class Inert(Engine):
 
 
 class Checks(unittest.TestCase):
+    def test_only_public_text_is_measured_once_per_worker(self):
+        with Inert() as engine:
+            engine.prime(PRIME)
+            baseline = dict(engine._reserved)
+            engine.ask(api.WITHDRAWAL+'private speech',slot=1)
+            self.assertNotEqual(baseline,engine._reserved)
+            engine.forget()
+            self.assertEqual(baseline,engine._reserved)
+            self.assertEqual(engine.measured, [
+                dict(content='public:'+prefix, add_special=True, parse_special=True)
+                for prefix in (ATTRIBUTION,*engine._checks.values())])
+
+    def test_invalid_prefix_counts_never_create_a_partial_reservation(self):
+        for reply in (None, {}, {'tokens':[]}, {'tokens':[True]}, {'tokens':[-1]},
+                      {'tokens':[5]*4096}, {'tokens':'invalid'}):
+            with Inert() as engine:
+                engine._post = lambda *a, **k: reply
+                with self.assertRaises(RuntimeError):
+                    engine._reserve_public()
+                self.assertFalse(engine._reserved)
+                self.assertIsNone(getattr(engine,'_static',None))
+
     def test_idle_uses_only_public_instructions(self):
         with Inert() as engine:
             engine.prime(PRIME)
@@ -128,10 +154,26 @@ class Checks(unittest.TestCase):
                     engine.ask(engine._checks[slot],slot=slot)
                 with self.assertRaises(InterruptedError):
                     engine.ask(engine._checks[slot]+'sample',slot=1,on_token=lambda _:engine.cancel())
-            self.assertEqual(engine.decoded,[1,*range(5,15)])
+            # Long runs with no resets can spill into scratch. Check
+            # both paths and every dirty slot, including cancellations.
+            self.assertEqual(len(engine.decoded),11)
+            self.assertEqual(engine.decoded[0],1)
+            for requested,actual in enumerate(engine.decoded[1:],5):
+                self.assertIn(actual,(1,requested))
+            self.assertIn(1,engine.decoded[1:])
+            used = sorted(set(engine.decoded)-{1})
+            self.assertTrue(used)
             engine.forget()
-            self.assertEqual([k for k,_ in engine.cleared],[1,0,2,*range(5,15)])
+            self.assertEqual([k for k,_ in engine.cleared],[1,0,2,*used])
             self.assertNotIn('sample',str(engine.cleared))
+            for slot in range(5,15):
+                engine.cleared.clear()
+                with self.assertRaises(InterruptedError):
+                    engine.ask(engine._checks[slot]+'sample',slot=1,on_token=lambda _:engine.cancel())
+                self.assertEqual(engine.decoded[-1],slot)
+                engine.forget()
+                self.assertEqual([k for k,_ in engine.cleared],[0,2,slot])
+                self.assertNotIn('sample',str(engine.cleared))
 
     def test_cancelled_check_cannot_survive_reset(self):
         with Inert() as engine:
