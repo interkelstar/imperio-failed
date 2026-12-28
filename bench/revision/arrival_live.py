@@ -1,6 +1,7 @@
 """Follow rapid tab moves with scrolls and verify every page's independent position."""
 from pathlib import Path
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).parent))
 from strip_live import Trace, Window, execute, Action, controller
@@ -35,11 +36,16 @@ def test(ready=False):
         reader.trace = []
         session = Session(win, None, None)
         if ready:
-            initial = target.observe()
-            assert initial['key'] == target.order[0] and initial['y'] == 0
-        scene = reader.snapshot(win)
-        if ready:
-            assert scene.documents
+            deadline = time.monotonic() + 3
+            while True:
+                initial = target.observe()
+                assert initial['key'] == target.order[0] and initial['y'] == 0
+                scene = reader.snapshot(win)
+                if scene.documents and initial['percent'] == 0:
+                    break
+                assert time.monotonic() < deadline
+        else:
+            scene = reader.snapshot(win)
         session._begin_scope(scene)
         positions = dict.fromkeys(target.order, 0)
         assert len(scene.tabs) == len(positions) == 5
