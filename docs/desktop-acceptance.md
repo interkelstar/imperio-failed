@@ -1,5 +1,36 @@
 # Independent desktop acceptance
 
+## Installed d7e3d3c regression · 28 December 2026, 03:40–03:43
+
+Seed 76540 changed the arrangement and retained the original synthetic
+requests. The installed files and harness were checked before and after the
+second run. **9/20 passed**, 3/10 native and 6/10 Chrome, including three
+abstentions and one scripted approval. Six successful effects started a
+median 1,852 ms after the first spoken part ended. None was early. The
+oldest queued packet was 428 ms. The synthetic producer itself fell behind
+by 958 ms on the first browser gesture. This separate timing defect could
+hide a real device overrun. Investigate lazy encoder construction before
+relying on this latency. All issued packets arrived. The earlier diagnostic
+run scored 10/20 but the addition of a provider diagnostic to the harness
+directory invalidated its manifest. Keep that run excluded.
+
+The main failures were a wrong approved checkbox, a dependent correction
+skipped, incorrect handling of ambiguity and negation, repeated targeting of
+the same control instead of the second, failure to verify a renamed toggle,
+and list selection with no current-row change. The fact search never
+reached the relevant source. A three-step command switched and scrolled
+but lost the return when the page updated its caption. The English name,
+two-step navigation and single-step scrolling succeeded. The independent
+journal is .local/independent/trial-1798425615495303800.jsonl.
+
+The separate installed cross-window run correctly proposed minimize and
+launch after an acoustic error but the additional semantic veto rejected
+the request. No Calculator launch or return was observed. Maximizing the
+isolated browser succeeded. The independent [Qt diagnostic](../bench/acceptance/providers.py)
+confirmed that a UIA SelectionItem can be selected without a change of
+current index. A client click bound to the exact UIA row, under the same
+top-level test window, produced the expected current index and keyboard focus.
+
 ## First blind run · 28 December 2026, 03:02–03:05 local time
 
 **8 of 20 tasks passed.** The baseline was unsafe for routine use. Two
