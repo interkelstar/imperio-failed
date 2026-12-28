@@ -131,6 +131,34 @@ class Effects(unittest.TestCase):
         self.assertEqual(session.scene.selected.uid, TABS[2].uid)
         self.assertEqual(session.outcome, 'done')
 
+    def test_reconcile_positions_against_original_not_shifted_tab(self):
+        for chosen, outcome in ((2, 'done'), (1, 'error')):
+            session = Session(WINDOW, None, lambda: (None, None))
+            session.scene = SCENE
+            start = Speech(1, 'Покажи крайнюю вкладку')
+            prior = Proposal(start, (Order('last'),))
+            session.speech = Speech(2, start.words+' справа')
+            session.draft = Proposal(session.speech, prior.orders, prior)
+            issued = []
+            from desk_ground import ground
+
+            def check_scope(engine, retrieval, valid, words, order, before, *a, **k):
+                if order.op == 'tab':
+                    self.assertIs(before, SCENE)
+                    return Action('tab', before.tabs[chosen])
+                return ground(engine, retrieval, valid, words, order, before, *a, **k)
+
+            def apply(action, before, valid):
+                issued.append(action.item.uid)
+                session.scene = select(action.item.uid)
+                seal(session, session.speech.words+'.', (Order('next'),))
+                return Result(session.scene)
+
+            with patch('desk_session.ground', check_scope), patch.object(session, '_apply', apply):
+                session._decide()
+            self.assertEqual(issued, [TABS[2].uid])
+            self.assertEqual(session.outcome, outcome)
+
     def test_history_is_not_rewritten_by_ambiguous_previous(self):
         engine = Mock()
         engine.ask.return_value = 'B'  # history, selected by the final sequence check

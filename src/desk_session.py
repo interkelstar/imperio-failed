@@ -78,6 +78,7 @@ def automatic_text(words):
     return ' '.join(words.translate(str.maketrans('','', '"«»„“”')).split())
 
 
+POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
@@ -528,7 +529,7 @@ class Session:
         self.memory.remember(before, order, result, action)
         self.count += 1
         completed.append(order)
-        if order.op == 'tab':
+        if action.op == 'tab' and k == 0:
             return before, action.item, bound.words
 
     def _decide(self):
@@ -607,6 +608,22 @@ class Session:
                     if a != b:
                         break
                     shared += 1
+                if (not shared and first_tab and completed and commands[0].op in POSITION
+                        and completed[0].op in POSITION):
+                    # An adjacent step is relative to the original tab. Never
+                    # reapply it relative to the destination we just reached.
+                    old_scene, target, _ = first_tab
+                    if (len(completed) != 1 or old_scene.window != self.scene.window
+                            or not self.scene.selected or self.scene.selected.uid != target.uid):
+                        raise Changed()
+                    chosen = ground(engine, retrieval, current, bound.words, Order('tab'),
+                                    old_scene, Memory(), commands=commands)
+                    if chosen.item.uid == target.uid:
+                        shared = 1
+                        completed[0] = commands[0]
+                        first_tab = old_scene, target, bound.words
+                    elif commands[0].op in ('previous', 'next'):
+                        raise Refused('Уточни, на какую вкладку перейти')
                 if shared and first_tab and commands[0].op == 'tab':
                     old_scene, old_target, anchor = first_tab
                     if bound.words != anchor:
@@ -667,7 +684,7 @@ class Session:
                     # A correction can arrive during verification, before the
                     # turn retires. Preserve the actual target even if the
                     # proposal was sealed when dispatch started.
-                    if order.op == 'tab' and not completed:
+                    if order.op in POSITION and not completed:
                         first_tab = before, action.item, bound.words
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
                                       'select', 'press', 'check', 'uncheck'):
