@@ -765,6 +765,11 @@ class Session:
                     # operation, and must be rebound before any continuation.
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
+                # Creating an empty page cannot supply source material
+                # for a following search. Reject before changing anything.
+                if any(step.op == 'new' and following.op in ('read', 'find', *SCROLL)
+                       for step, following in zip(commands, commands[1:])):
+                    raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
                             and '?' in bound.words and self.scene.window.browser
@@ -855,9 +860,15 @@ class Session:
                     self._scope(before)
                     action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
                                     commands=commands, index=i)
-                    if question and (action.op not in ('inspect', 'reveal')
-                                     or not action.item or not action.item.visible):
-                        raise Refused('Не вижу ответа на экране')
+                    if question:
+                        target = action.item
+                        if action.op not in ('inspect', 'reveal') or not target:
+                            raise Refused('Не вижу ответа на экране')
+                        if not target.visible and not (
+                                order.op == 'find' and action.op == 'reveal'
+                                and target.role == 'Text' and 'ScrollItem' in target.ops
+                                and target in before.body and not before.incomplete):
+                            raise Refused('Не вижу ответа на экране')
                     result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:

@@ -80,6 +80,40 @@ class Guards(unittest.TestCase):
             self.assertEqual(apply.call_count, expected)
             self.assertEqual(s.outcome, 'done' if expected else 'error')
 
+    def test_no_blank_page_as_input_to_a_following_read(self):
+        for op in ('read','find','down','top'):
+            s = Session(WINDOW, None, lambda: (None, None))
+            s.scene = SCENE
+            s._publish('Sample', True, 0)
+            s.draft = Proposal(s.speech, (Order('new'), Order(op)))
+            s.release()
+            s.flushed.set()
+            with patch('desk_session.corroborate', return_value=True), patch.object(s,'_apply') as action:
+                s._decide()
+            action.assert_not_called()
+            self.assertEqual(s.outcome, 'error')
+
+    def test_explicit_find_question_can_reveal_only_observed_page_text(self):
+        from dataclasses import replace
+        win = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+        doc = replace(BUTTON, role='Document', box=(5, 65, 900, 600))
+        target = replace(BUTTON, uid=(10,), name='Passage', role='Text', visible=False,
+                         ops=frozenset({'ScrollItem'}))
+        for item, missing, ok in [(target, False, True), (target, True, False),
+                                  (replace(target, role='Button'), False, False),
+                                  (replace(target, ops=frozenset()), False, False)]:
+            s = Session(win, None, lambda: (None, None))
+            s.scene = Scene(win, 'Browser', (doc,) if missing else (doc, item), now())
+            s._publish('Покажи здесь, какова продолжительность?', True, 0)
+            s.draft = Proposal(s.speech, (Order('find'),))
+            s.release()
+            s.flushed.set()
+            with patch('desk_session.requests_evidence', return_value=True), \
+                    patch('desk_session.ground', return_value=Action('reveal',item)), \
+                    patch.object(s, '_apply', return_value=Result(s.scene,'Passage')) as call:
+                s._decide()
+            self.assertEqual(call.called, ok)
+
     def test_incomplete_or_disguised_label_cannot_reach_review(self):
         from dataclasses import replace
         for value in ('A'*150+'B', 'before\u202eafter', 'hidden\x00tail'):
