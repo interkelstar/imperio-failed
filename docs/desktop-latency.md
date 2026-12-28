@@ -1,5 +1,18 @@
 # First movement during installed synthetic speech
 
+## Development replay after intermediate answer support
+
+At source 00967b9, the 28 test programs passed 350 checks. The
+same ten [known requests](../bench/continuous/check.py) passed
+9/10 including one negative. Again c06 requested clarification.
+No early effect this time. No extra effect, approval, timeout,
+fault or incomplete audio. Peak packet age 256.6 ms. On the eight
+completed positive requests, median first effect was 5,040 ms
+from activation, 3,347 ms after the first part and 1,905 ms after
+speech. Median final effect after speech 2,724 ms. Exit 1. Journal
+.local/independent/continuous-1798471058701795200.jsonl, SHA-256
+3bc64cf9d2322a4accf962ae01a0eb78c04adc91fa9e7185df26a25324e03ed6.
+
 ## Development replay for 0.2.16
 
 In the [same ten requests](../bench/continuous/check.py), 06d45bd

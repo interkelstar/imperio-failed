@@ -39,6 +39,7 @@ total. Successful changes sometimes required scripted consent.
 | [Communications museum, editor and windows](desktop-mailroom-holdout.md) | Installed 0.2.14 | 15/28 | 0 | One missing answer after a switch, two observed but unverified focus transfers, no successful spoken corrections |
 | [Circus school, timetable and windows](desktop-ring-holdout.md) | Installed 0.2.15 | 18/28 | 0 | One extra scroll after the correction was fully available, no successful spoken corrections |
 | [Harbour guide, Qt and windows](desktop-tide-holdout.md) | Installed 0.2.16 | 18/30 | 0 | Two correct tab switches with unresolved questions, no successful corrections |
+| [Second voice on new Chrome pages](../bench/dusk_holdout/RESULTS.md) | Installed 0.2.16 | 10/14 | 0 | No successful corrections, one missed answer on the current page |
 
 ### Installed 0.2.16
 
@@ -61,6 +62,18 @@ were consumed. Peak age 371 ms. None of the 19 dispatches preceded
 speech end. Median first effect on the 11 completed positive tasks
 was 5,585 ms from activation and 2,481 ms from speech end. Median
 final effect after speech was 3,248 ms.
+
+The [separate Denis voice trial](../bench/dusk_holdout/RESULTS.md)
+used fresh pages, different requests and the unmodified Ring scorer.
+Six of ten positive tasks and four of four abstentions passed. The two
+questions after a visit passed, a question about the current page
+failed and all three corrections failed. All 1,009 packets were
+consumed with a peak age of 214.4 ms. Longest internal quiet per clip
+was 0–60 ms. No proposal or dispatch occurred before speech end.
+Median first effect over the six positive successes was 5,000 ms
+from activation and 1,688 ms after speech. This design cannot
+isolate a causal effect of the voice. The [Denis test asset](https://huggingface.co/rhasspy/piper-voices/tree/375a0fe641dea077c2a47b4e9a056d6da521eed3/ru/ru_RU/denis/medium)
+is separate from the application and its installed models.
 
 ### Installed 0.2.15
 
