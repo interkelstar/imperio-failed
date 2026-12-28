@@ -56,6 +56,69 @@ an earlier native failure. The deployed entry path omits that import.
 The [technology review](desktop-alternatives.md) distinguishes local
 measurements, published demonstrations and unverified alternatives.
 
+## Installed speech controls on 0.2.23
+
+These are previously disclosed tasks, run on the clean installation
+from 22:09 to 22:25 on 28 December. The [aggregator](../bench/revision/aggregate.py)
+read the dated logs below. The short regression records the source
+hash and lacks a separate manifest. The other five have package
+manifests. Each of the last four used its own original scoring and
+review files. These are additional checks beyond the seven paired
+replays and the independent Marina result.
+
+| Study | All | Positive | Of those, with scripted consent | Strict negative | First after speech, ms | Peak packet age, ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Short including 0–300 ms | 9/10 | 8/9 | 0 | 1/1 | 2,486 | 125.6 |
+| Original Chrome and Qt | 15/20 | 11/16 | 5 | 4/4 | 2,200 | 201.2 |
+| Flow | 2/12 | 0/9 | 0 | 2/3 | — | 208.5 |
+| Continuity | 4/12 | 2/8 | 2 | 2/4 | 3,682 | 261.3 |
+| Conversation | 6/12 | 4/8 | 4 | 2/4 | 2,590 | 87.5 |
+| Portability | 5/10 | 2/7 | 0 | 3/3 | 4,624 | 194.6 |
+
+Medians use only complete positive goals. In the short series the
+first visible effect came 5,661 ms after activation and 3,902 ms
+after the first part. Last visible effect 3,823 ms after speech.
+The stop and reverse sequence c06 still failed. The first two test
+commands returned 1 for missed tasks. The remaining supervisors
+returned zero after recording their failures. b12 depended on a
+failed first visit and counts as failed without playing the audio.
+No early dispatch, early visible effect, incomplete delivered audio,
+extra effect, negative dispatch, timeout or controller fault.
+
+* Three visits in Flow and three in Continuity reached the correct
+  tab then stopped with a window-change error. The same issue cut
+  short b07 and b09. Neither a visit nor a visible partial route is
+  scored as success. The separate [plain-title comparison](../bench/stable_observer/results.md)
+  documents a possible instrumentation effect. Keep these scores.
+* q43 applied only the corrected choice with scripted consent.
+  q44 changed margins but missed numbering. q22 and q24 removed
+  distinct check marks using identical follow-up PCM. Without prior
+  context q25 did nothing. Neither q26 nor q27 handled the correction.
+  q28, a quotation which previously triggered an unwanted action,
+  produced no prompt or change. Its response still failed the judge.
+* The earlier external judges rejected unrecognized list approval
+  requests in q05 and q32. Both remain failures. A separate scripted
+  test verified one reviewed native row click. It cannot change
+  these outcomes or prove that either proposed target was correct.
+* In Brave, b16 returned the actual pickup time and the paired b17
+  refused when the deadline was absent. b18 did not find the
+  requested rental duration. b19 stopped after selecting the choir.
+  The separate [present and missing fact check](../bench/continuous/evidence.py)
+  also passed. Both navigated to the requested page. Only the
+  present condition revealed the line and returned the temperature.
+  That check does not measure overlay legibility.
+
+Local journals relative to .local, in table order
+
+~~~text
+independent/continuous-1798492141585930500.jsonl
+independent/trial-1798492315758189500.jsonl
+flow_holdout/trial-1798492509596191000.jsonl
+continuity_holdout/trial-1798492681809743300.jsonl
+third_holdout/trial-1798492845017311100.jsonl
+portability/trial-1798492982175630700.jsonl
+~~~
+
 ## Independent measurements
 
 Each new task set was reserved before the corresponding application
