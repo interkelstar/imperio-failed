@@ -26,6 +26,17 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:38 local
+
+The [paired source comparison](desktop-latency.md#development-replay-for-0219)
+still had zero early successes. Version 0.2.19 is frozen at 1b96f13
+and building under .local/delivery/release-bmdmkk7e. Compare the
+cabinet inventory, all seven media hashes and 26 Python files against
+the source freeze. Audit 0.2.18 before replacement. Verify the new
+registration, inventory, preferences and shortcut before handing the
+installed build to the evaluator. Then repeat earlier failures and
+the full installed suite, including the new Chrome form.
+
 ### 17:36 local
 
 The [Loom replay](desktop-delivery-results.md#installed-0218) on

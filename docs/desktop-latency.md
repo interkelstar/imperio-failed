@@ -1,5 +1,38 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.19
+
+The [calibrated veto](desktop-safety.md#speech-attribution-immediately-before-dispatch)
+adds a model request on the critical path. The earlier edit exclusion also
+adds two browser metadata checks to every snapshot. 993c760 used the old
+Vulkan policy cache layout. 3d5ad9d primes the public speaker instruction
+in place of the second browser scope instruction, keeping five 4,096-token
+contexts. Disputed launches can thus need more compute. Only about 2.3 GB of
+physical memory was available at one sample during the first run. Avoid
+another full cache allocation. There is no change to the CPU layout.
+
+| Source | Full tasks | Early | First from activation | First after first part | First after speech | Last after speech | Peak packet age |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 993c760 | 9/10 | 0 | 5,287 | 3,495 | 2,068 | 3,062 | 162 |
+| 3d5ad9d | 9/10 | 0 | 5,407 | 3,630 | 2,268 | 3,160 | 305 |
+
+Medians in ms over the eight successful positive tasks, except the peak
+over all ten. Both runs refused the negative case. Both missed c06, the
+stop and reversal. Both exited 1. No scripted consent, additional effects,
+lost audio, internal fault or timeout. No measured improvement from changing
+the public prefix in this sample. The release includes the more frequently
+needed warm speaker instruction. Neither the timing nor the task score
+supports a claim of continuous control. The first passive-answer mock
+failed to supply the extra judgment. After adding explicit mock replies
+and negative coverage, the source suite passed 371 tests in 28 programs.
+
+Journals under .local/independent
+
+* continuous-1798475597527927300.jsonl, SHA-256
+  098fdc62a7192584c7996bb195f91a6429bf2ca1961c3f665d796904d4c6bb38.
+* continuous-1798475759148537000.jsonl, SHA-256
+  b69e60a1ff07a307deb5c1b9e94945f63076ba9ad384a2350fba9f3325e43013.
+
 ## Development replay for 0.2.18
 
 The [speech-attribution veto](desktop-safety.md#who-wants-the-operation)
