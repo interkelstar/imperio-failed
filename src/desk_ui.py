@@ -1,6 +1,9 @@
 """Imperio's tray, activation routing and transient Windows surfaces."""
+import ctypes
+from ctypes import wintypes
 from dataclasses import replace
 import time
+import unicodedata
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
@@ -56,10 +59,22 @@ class Panel(Overlay):
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.activated)
         self.refresh()
+        self.lock_sink = None
         if self.native:
-            self.raw = Input(int(self.winId()), self.key, self.mouse, self.reset)
+            hwnd = int(self.winId())
+            self.raw = Input(hwnd, self.key, self.mouse, self.reset)
             app.installNativeEventFilter(self.raw)
+            if ctypes.windll.wtsapi32.WTSRegisterSessionNotification(wintypes.HWND(hwnd), 0):
+                self.lock_sink = hwnd
             self.tray.show()
+
+    def nativeEvent(self, kind, message):
+        if kind == b'windows_generic_MSG' and getattr(self, 'lock_sink', None):
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x02B1 and msg.wParam in (2, 4, 6, 7):  # disconnect, logoff, lock
+                self.reset()
+                self.clear()
+        return False, 0
 
     def activated(self, reason):
         if reason == QSystemTrayIcon.Trigger:
@@ -80,6 +95,8 @@ class Panel(Overlay):
     def model_state(self, state, detail=''):
         self.state, self.detail = state, detail
         self.refresh()
+        if state == 'error' and self.welcome and not self.enabled:
+            self.present('error', 'Сбой запуска. Откройте настройки Imperio в трее', timeout=6200)
 
     def status_name(self):
         if not self.enabled and self.state != 'error':
@@ -139,7 +156,7 @@ class Panel(Overlay):
         # A completed session can leave short-lived context in the host.
         # Esc, device and power changes and intervening physical input
         # discard it even after the completion surface has faded.
-        if active or self.context:
+        if active or self.context or self.scope is not None:
             self.context = False
             self.cancel()
             self.dismiss()
@@ -215,16 +232,25 @@ class Panel(Overlay):
                     if self.keys.owner:
                         self.interrupt()
                     self.keys.modifiers.discard(key)
-        if (self.busy or self.prompt is not None) and not self.focused():
+        if ((self.busy or self.prompt is not None) and not self.focused() or
+                self.scope is not None and not self.in_scope(self.scope)):
             self.interrupt()
-        if not self.keys.held and not self.busy and self.prompt is None:
+        if not self.keys.held and not self.busy and self.prompt is None and self.scope is None:
             self.watch.stop()
+
+    @staticmethod
+    def in_scope(scope):
+        try:
+            return bool(scope())
+        except Exception:
+            return False
 
     def confirm(self, app_name, action, callback, timeout_ms=10000):
         """Only show a complete, bounded label while the original target retains focus."""
-        app_name, action = plain(app_name), plain(action)
         if (self.closing_app or self.prompt or not self.focused() or not app_name or not action
-                or len(app_name) > 64 or len(action) > 160 or timeout_ms <= 0):
+                or len(app_name) > 64 or len(action) > 160 or timeout_ms <= 0
+                or any(unicodedata.category(c) in ('Cf', 'Cc', 'Cs') for c in app_name + action)
+                or not plain(app_name) or not plain(action)):
             callback(False)
             return
         self.clear()
@@ -236,6 +262,9 @@ class Panel(Overlay):
 
         self.prompt = Confirmation(app_name, action, finish, min(timeout_ms, 15000), self.native,
                                    self.keys.listening)
+        if not self.prompt.fits():
+            self.dismiss()
+            return
         self.prompt.show()
         self.watch.start()
 
@@ -243,7 +272,7 @@ class Panel(Overlay):
         if self.prompt:
             self.prompt.resolve(False)
 
-    def update_status(self, phase, text, level=0.):
+    def update_status(self, phase, text, level=0., *, scope=None):
         if self.closing_app:
             return
         if self.prompt is not None:
@@ -264,6 +293,16 @@ class Panel(Overlay):
             self.refresh()
         if phase == 'idle':
             self.fade()
+        elif phase == 'done' and text:
+            if not self.in_scope(scope):
+                self.interrupt()
+                return
+            if self.native and not self.lock_sink:
+                self.interrupt()
+                self.present('error', 'Не удалось безопасно показать ответ', timeout=3400)
+                return
+            self.present(phase, text, timeout=max(5000, min(28000, 1600 + 65*len(text))), scope=scope)
+            self.watch.start()
         elif terminal:
             self.present(phase, text or ('Готово' if phase == 'done' else 'Не удалось'),
                          timeout=1900 if phase == 'done' else 3400)
@@ -277,6 +316,9 @@ class Panel(Overlay):
         self.enabled = False
         self.interrupt()
         self.watch.stop()
+        if self.lock_sink is not None:
+            ctypes.windll.wtsapi32.WTSUnRegisterSessionNotification(wintypes.HWND(self.lock_sink))
+            self.lock_sink = None
         if self.raw is not None:
             QApplication.instance().removeNativeEventFilter(self.raw)
             try:

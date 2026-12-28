@@ -10,13 +10,14 @@ import unittest
 from unittest.mock import Mock, patch
 
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
-from PySide6.QtCore import QEventLoop, Qt, QTimer
+from PySide6.QtCore import QEventLoop, QRect, Qt, QTimer
 from PySide6.QtGui import QFont, QFontDatabase
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import desk_preferences
 from desk_preferences import Choices
 from desk_keys import COPILOT, ESC, F8, INPUT_TAG, LEFT_DOWN, LEFT_UP, ClickGate, Gestures, Input, Probe
+from desk_surface import plain, wrap
 from desk_surface_settings import ShortcutEditor
 from desk_ui import Panel
 
@@ -255,7 +256,9 @@ class SurfaceTests(unittest.TestCase):
     def test_idle_esc_and_power_discard_completed_context(self):
         p = self.panel
         for action in (lambda: p.key(ESC, True), p.reset, p.configure):
-            p.update_status('done', 'Готово')
+            p.update_status('done', '')
+            self.assertTrue(p.context)
+            self.assertEqual(p.expire.interval(), 1900)
             p.clear()
             action()
             self.assertFalse(p.context)
@@ -272,6 +275,87 @@ class SurfaceTests(unittest.TestCase):
         p.key(F8, True)
         self.assertFalse(self.events)
         p.key(F8, False)
+
+    def test_first_start_failure_is_visible_before_activation(self):
+        p = self.panel
+        p.welcome, p.enabled = True, False
+        p.model_state('error')
+        self.assertIn('Imperio', p.words)
+        self.assertEqual(p.phase, 'error')
+        self.assertFalse(self.events)
+
+    def test_reading_shows_complete_text_in_both_positions(self):
+        p = self.panel
+        answer = 'Приём с 12 до 15 часов. ' + 'Перед входом подготовьте пропуск. ' * 6 + 'Окно 24.'
+        for placement in ('capsule', 'top'):
+            p.apply(replace(p.prefs, position=placement))
+            p.update_status('work', 'Текст')
+            p.update_status('done', answer, scope=lambda: self.focus)
+            self.assertEqual(plain(p.words), answer)
+            self.assertNotIn(answer, str(p.previous))
+            self.assertNotIn(answer, p.tray.toolTip())
+            self.assertGreaterEqual(p.expire.interval(), 15000)
+            self.assertLessEqual(p.expire.interval(), 28000)
+            self.assertTrue(p.watch.isActive())
+            for _ in range(6):
+                p.last_frame -= .08
+                p.frame()
+            bounds = p.fontMetrics().boundingRect(QRect(), Qt.AlignLeft, p.words)
+            self.assertLessEqual(bounds.width(), p.body.width()-55)
+            self.assertLessEqual(bounds.height(), p.body.height()-12)
+            self.assertFalse(p.grab().isNull())
+            self.assertFalse(p.animate.isActive())
+            self.assertEqual(p.body.top() == 0, placement == 'top')
+            p.expire.timeout.emit()
+            for _ in range(2):
+                p.last_frame -= .08
+                p.frame()
+            p.check()
+            self.assertFalse(p.watch.isActive())
+            self.assertFalse(p.words)
+            self.assertIsNone(p.scope)
+        token = 'Тест🧩' * 40
+        self.assertEqual(wrap(token, p.font(), 134).replace('\n', ''), token)
+
+    def test_reading_loses_scope_or_is_interrupted(self):
+        p = self.panel
+        answer = 'Строка для чтения'
+        for action in ('invalid', 'error', 'focus', 'escape', 'lock', 'start'):
+            valid = Mock(return_value=action != 'invalid')
+            p.update_status('done', answer, scope=valid)
+            if action != 'invalid':
+                self.assertEqual(p.words, answer)
+            if action in ('focus', 'error'):
+                valid.return_value = False
+                if action == 'error':
+                    valid.side_effect = OSError()
+                p.check()
+            elif action == 'escape':
+                p.key(ESC, True)
+            elif action == 'lock':
+                msg = wintypes.MSG()
+                msg.message, msg.wParam = 0x02B1, 7
+                with patch.object(p, 'lock_sink', 1):
+                    p.nativeEvent(b'windows_generic_MSG', ctypes.addressof(msg))
+            elif action == 'start':
+                p.key(F8, True, 200)
+                self.assertEqual(p.phase, 'listen')
+            self.assertFalse(p.words)
+            self.assertIsNone(p.scope)
+            self.assertFalse(p.context)
+            self.assertFalse(p.expire.isActive())
+        self.assertEqual(self.events, ['cancel'] * 5 + ['start'])
+
+    def test_narrow_settings_keep_controls_reachable(self):
+        p = self.panel
+        with patch('desk_surface_settings.active_area', return_value=QRect(0, 0, 540, 750)):
+            p.configure()
+        for index in (0, 3):
+            p.settings.show_page(index)
+            spin(30)
+            page = p.settings.stack.currentWidget()
+            if page.horizontalScrollBar().maximum():
+                self.assertTrue(page.horizontalScrollBar().isVisible())
 
     def test_overlay_motion_interruption_and_clear(self):
         p = self.panel
@@ -414,6 +498,32 @@ class SurfaceTests(unittest.TestCase):
         p.key(ESC, True)
         self.assertEqual(replies[-2:], [False, False])
         self.assertIsNone(p.prompt)
+
+    def test_consent_wraps_identifiers_and_rejects_clipping(self):
+        replies = []
+        p = self.panel
+        action = 'Нажать «' + 'Ц'*139 + 'МАРКЕР»'
+        with patch('desk_surface.active_area', return_value=QRect(0, 0, 768, 432)):
+            p.confirm('W'*64, action, replies.append)
+            prompt = p.prompt
+            self.assertTrue(prompt.fits())
+            labels = {w.accessibleName(): w for w in prompt.findChildren(QLabel)}
+            for original in ('Imperio   /   ' + 'W'*64, action):
+                label = labels[original]
+                self.assertIn('\n', label.text())
+                self.assertEqual(label.text().replace('\n', '').replace(' ', ''), original.replace(' ', ''))
+                self.assertLessEqual(label.sizeHint().width(), label.width())
+                self.assertLessEqual(label.sizeHint().height(), label.height())
+            self.assertFalse(prompt.grab().isNull())
+            labels[action].setFixedWidth(20)
+            prompt.resolve(True)
+        self.assertEqual(replies, [False])
+        with patch('desk_surface.active_area', return_value=QRect(0, 0, 400, 180)):
+            p.confirm('Окно', action, replies.append)
+        self.assertIsNone(p.prompt)
+        p.confirm('Окно', 'Операция\u202eabc', replies.append)
+        self.assertIsNone(p.prompt)
+        self.assertEqual(replies, [False] * 3)
 
     def test_consent_cannot_reuse_press_or_cover_live_status(self):
         p = self.panel

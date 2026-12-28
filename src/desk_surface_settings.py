@@ -356,7 +356,6 @@ class Settings(QDialog):
             nav.addWidget(link)
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
-            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
             page = QWidget(objectName='page')
             box = QVBoxLayout(page)
             box.setContentsMargins(30, 25, 30, 24)
