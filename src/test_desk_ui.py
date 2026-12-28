@@ -89,6 +89,43 @@ class PreferenceTests(unittest.TestCase):
 
 
 class GestureTests(unittest.TestCase):
+    def test_explicit_tap_chord_is_independent_of_release_order(self):
+        for key,mods,mask in ((F8,(17,),2),(71,(17,16),6)):
+            for primary_first in (True,False):
+                prefs = Choices(((key,mask),),'tap')
+                g = Gestures()
+                for mod in mods:
+                    self.assertIsNone(g.feed(prefs,mod,True,0,True))
+                self.assertEqual(g.feed(prefs,key,True,1,True),'start')
+                if primary_first:
+                    self.assertIsNone(g.feed(prefs,key,False,80,True))
+                for mod in mods:
+                    self.assertIsNone(g.feed(prefs,mod,False,90,True))
+                if not primary_first:
+                    self.assertEqual(g.owner[0],key)
+                    self.assertIsNone(g.feed(prefs,key,True,100,True))
+                    self.assertIsNone(g.feed(prefs,key,False,550,True))
+                self.assertTrue(g.listening)
+                self.assertIsNone(g.owner)
+                for mod in mods:
+                    self.assertIsNone(g.feed(prefs,mod,True,600,True))
+                self.assertEqual(g.feed(prefs,key,True,650,True),'release')
+                self.assertFalse(g.listening)
+
+    def test_broken_hold_or_copilot_chord_can_never_start_a_latch(self):
+        for key,mods,mask in ((F8,(17,),2),(COPILOT,(91,16),12)):
+            for mode in ('hold','both') + (('tap',) if key==COPILOT else ()):
+                for age in (20,349,350,380):
+                    prefs = Choices(((key,mask),),mode)
+                    g = Gestures()
+                    for mod in mods:
+                        self.assertIsNone(g.feed(prefs,mod,True,0,True))
+                    self.assertEqual(g.feed(prefs,key,True,10,True),'start')
+                    self.assertEqual(g.feed(prefs,mods[0],False,10+age,True),'release')
+                    self.assertIsNone(g.feed(prefs,key,True,20+age,True))
+                    self.assertIsNone(g.feed(prefs,key,False,30+age,True))
+                    self.assertFalse(g.listening)
+
     def test_timing_rollover_and_autorepeat(self):
         for mode, ms, closes in (('tap', 800, False), ('hold', 1, True),
                                  ('both', 349, False), ('both', 350, True)):
@@ -234,6 +271,42 @@ class SurfaceTests(unittest.TestCase):
         spin(1)
         self.saves.assert_not_called()
         self.reg.assert_not_called()
+
+    def test_tap_modifier_first_keeps_owner_for_watchdog_and_escape(self):
+        p = self.panel
+        p.apply(Choices(((F8,2),),'tap'))
+        for key,down,ms in ((17,True,0),(F8,True,10),(17,False,40)):
+            p.key(key,down,ms)
+        self.assertEqual(self.events,['start'])
+        self.assertEqual(p.keys.owner[0],F8)
+        with patch.object(p,'native',True), patch('desk_ui.user') as user:
+            user.GetAsyncKeyState.return_value = 0
+            p.check()
+        self.assertEqual(self.events,['start','cancel'])
+        self.assertNotIn(F8, p.keys.held)
+        for key,down,ms in ((17,True,60),(F8,True,75),(17,False,110),(F8,False,150),(ESC,True,200)):
+            p.key(key,down,ms)
+        self.assertEqual(self.events,['start','cancel','start','cancel'])
+        self.assertFalse(p.busy)
+
+    def test_position_preview_matches_selection_and_failed_save(self):
+        from desk_surface_settings import bubble
+        p = self.panel
+        p.configure()
+        settings = p.settings
+        settings.show_page(2)
+        buttons = {b.text():b for b in settings.findChildren(QPushButton)}
+        for choice,ok,top in [('Верхний край',True,True),('Капсула',False,True),('Капсула',True,False)]:
+            with patch.object(p,'apply',wraps=p.apply) if ok else patch.object(p,'apply',return_value=False):
+                buttons[choice].click()
+            spin(5)
+            self.assertEqual(p.prefs.position,'top' if top else 'capsule')
+            self.assertEqual(buttons['Верхний край'].isChecked(),top)
+            self.assertEqual(buttons['Капсула'].isChecked(),not top)
+            with patch('desk_surface_settings.bubble',wraps=bubble) as paint:
+                self.assertFalse(settings.example.grab().isNull())
+                self.assertEqual(paint.call_args.args[2],top)
+                self.assertEqual(paint.call_args.args[1].y()==0,top)
 
     def test_replacement_and_physical_priority(self):
         p = self.panel

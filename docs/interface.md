@@ -4,7 +4,10 @@ The installed app lives in the Windows notification area. Click the orange wavef
 
 ## Input
 
-- The default is F8 with both gestures enabled. A press starts capture on key-down. A tap shorter than 350 ms latches listening until the next assigned press. A longer hold stops capture at key-up. Tap-only and hold-only are separate options. Breaking a held modifier chord ends the hold. Esc interrupts pending work. Already delivered actions can remain visible.
+- The default is F8 with both gestures enabled. A press starts capture on key-down. A tap shorter than 350 ms latches listening until the next assigned press. A longer hold stops capture at key-up. Tap-only and hold-only are separate options. In tap-only mode a regular shortcut works in either release order.
+For a mixed-mode tap, release the main key before its modifiers.
+Breaking a chord while its main key is still down ends capture in
+hold and mixed modes and for a modified Copilot signal in every mode. Esc interrupts pending work. Already delivered actions can remain visible.
 - Assign up to four shortcuts through the settings recorder. Press and release an allowed combination before saving. Function keys F1–F11, F13–F22 and F24 optionally take Ctrl and Shift. Letters and digits require both modifiers. Existing applications still receive these keys. Avoid shortcuts already in use.
 - Copilot requires a make and break pair in the recorder, either F23 or Win+Shift+F23. The exact observed form is saved. The recorder cannot start capture. No remap, keyboard hook, shell key provider or hotkey reservation is installed. PowerToys, Wispr Flow and Windows can still handle the same input. A physical Copilot signal and microphone behavior remain owner-only checks.
 - The Raw Input sink watches the Windows x64 keyboard and mouse button packets. Idle input tracking keeps only modifier state and held activation keys. A mouse click, wheel event, unexpected key, loss of target focus or power event can interrupt a running session. The assistant tags its own injected events. That tag only prevents self-cancellation and cannot grant permission. The watchdog cancels a held activation if key-up is missed.
@@ -53,6 +56,26 @@ Choosing **Отмена** explicitly ends the active gesture, including
 capture. Replacing a card automatically after a speech revision
 declines that proposal only. A retired card cannot cancel or approve
 the replacement.
+
+## Activation regression after 0.2.22
+
+[Independent review](desktop-ux-review.md) identified a Ctrl-first
+release in tap mode that ended capture before the actual primary
+break. A synthetic trace reproduced the issue in both the event
+state and the GUI callback. For tap-only shortcuts the handler
+now retains ownership until primary key-up. This also keeps
+auto-repeat suppression and the missing-release watchdog active.
+An interrupted key still cannot restart a gesture. Hold and mixed
+modes retain their conservative stop on a broken chord, even under
+350 ms. Modified Copilot packets retain the conservative stop
+until physical acceptance. No mapping was changed.
+
+The offscreen selector and preview both showed the top-edge
+position after selecting it, retained it on simulated write failure
+and then both switched to the capsule. This checked the actual
+paint arguments as well as the checked button and saved preference.
+It did not reproduce a mismatch suggested by an older static image.
+All 31 offscreen UI and gesture tests passed.
 
 ## Independent UI checks
 

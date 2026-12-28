@@ -57,6 +57,10 @@ class Gestures:
             # Breaking a held chord ends the hold, even if the primary
             # key is still down. A lost chord must never silently latch.
             if self.owner and self.owner[2] & mask != self.owner[2]:
+                if prefs.activation == 'tap' and self.owner[0] != COPILOT:
+                    # A toggle has no hold to release. Still require the
+                    # primary break so repeats and the watchdog keep working.
+                    return
                 self.finish()
                 return 'release'
             return
