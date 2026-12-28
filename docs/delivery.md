@@ -17,7 +17,28 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 15:25 local
+### Known state · 15:50 local
+
+The [motion replay](desktop-safety.md#real-document-replay) found
+two inappropriate movements in 0.2.15 that the revised controller
+stopped. It failed to complete either revised goal. Both runs
+scored 9/17. The [tail-only goal editor](../bench/edits/README.md)
+fell to 14/48 with 20 erroneous prefixes. Structured UIA reading
+is a [separate comparison](../bench/structured/README.md). Multiple
+judgments can still select a field from an ambiguous record. Keep
+these experiments outside the release.
+
+Run the development battery and live regression before the next
+MSI upgrade. Preserve developer and installed journals separately.
+Two independent reservations exist for this upgrade. Run the one
+below first, then the second voice reservation
+92c3e7d98f84fa505b275278aa07b7fad0b267d6d3697972988f15df6a5cad2c.
+The new synthetic Russian voice is in .local/voices/denis for
+testing only, separate from the installed components. Test only
+one host at a time. Repeat installed startup, idle, recovery, offline
+and controlled application checks and the historical regressions.
+
+### Previous work · 15:25 local
 
 0.2.15 remains installed. Its 33-program checks and score are in
 [delivery results](desktop-delivery-results.md). A 16th independent
