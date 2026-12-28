@@ -54,7 +54,7 @@ def offline(event, args):
         raise OSError('Offline experiment')
 
 
-def compact(torch, mg, load_file, mark):
+def compact(torch, mg, load_file, mark, scratch=False):
     # Keep MelSpectrogram and both normal heads on CPU. Only encoder
     # construction is shape-only inside this single-purpose child.
     cfg = mg.omegaconf.OmegaConf.create(json.loads((LAB/'config.json').read_bytes())['cfg'])
@@ -72,7 +72,11 @@ def compact(torch, mg, load_file, mark):
     mark('constructed')
     params = load_file(str(LAB/'model.safetensors'), device='cpu')
     mark('source')
-    model.load_state_dict({k.removeprefix('model.'): v for k,v in params.items()},
+    # Unchanged FP32 heads and buffers must not retain the mapping that
+    # also contains the large encoder after all FP16 weights are replaced.
+    model.load_state_dict({k.removeprefix('model.'): (
+                          v.clone() if scratch and v.dtype == torch.float32 else v)
+                          for k,v in params.items()},
                           strict=True, assign=True)
     del params
     assert not any(t.is_meta for t in (*model.parameters(), *model.buffers()))
@@ -107,7 +111,7 @@ def prepare(mode, mark):
                 patch('safetensors.torch.load_file', load):
             model = g.load()
     else:
-        model = compact(torch, mg, load_file, mark)
+        model = compact(torch, mg, load_file, mark, mode == 'scratch')
     mark('loaded')
     torch.set_num_threads(2)
     from torch.ao.nn.quantized.dynamic import Linear
@@ -120,11 +124,27 @@ def prepare(mode, mark):
     else:
         # Cast each FP16 linear to the same FP32 used by the stock copy
         # before packing. At most one such dense matrix is needed at once.
+        if mode == 'scratch':
+            work = torch.empty(max(active.get_submodule(k).weight.numel() for k in names),
+                               dtype=torch.float32)
         for name in names:
-            piece = torch.nn.ModuleList([active.get_submodule(name).float()]).eval()
+            layer = active.get_submodule(name)
+            if mode == 'scratch':
+                target = work[:layer.weight.numel()].view(layer.weight.shape)
+                target.copy_(layer.weight.detach())
+                layer.weight = torch.nn.Parameter(target, requires_grad=layer.weight.requires_grad)
+                # Packed operators can keep a bias. Never share that storage.
+                if layer.bias is not None:
+                    layer.bias = torch.nn.Parameter(layer.bias.detach().float(),
+                                                    requires_grad=layer.bias.requires_grad)
+            else:
+                layer.float()
+            piece = torch.nn.ModuleList([layer]).eval()
             quantize_dynamic(piece, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
             active.set_submodule(name, piece[0])
-            del piece
+            del piece, layer
+        if mode == 'scratch':
+            del target, work
         # Restore the CPU dtype for convolutions, RoPE and other operators.
         model.encoder.float()
     assert names == [name for name,m in active.named_modules() if isinstance(m, Linear)]
@@ -206,7 +226,7 @@ def child(mode, *args):
         sys.argv = [str(ACOUSTIC/'render.py'), '--render', seed, path]
         runpy.run_path(sys.argv[0], run_name='__main__')
         return
-    assert mode in ('stock','compact') and not args
+    assert mode in ('stock','compact','scratch') and not args
     ref = check()
     bank = {k:b64decode(v, validate=True) for k,v in json.loads(raw[3:]).items()}
     del raw
@@ -346,7 +366,8 @@ def verify(results):
 
 
 def main(args):
-    assert args in (['--check'],['--live'],['--live','--mirror'])
+    assert args in (['--check'],['--live'],['--live','--mirror'],['--live','--scratch'],
+                    ['--live','--pair'])
     sys.path[:0] = [str(HERE),str(ACOUSTIC)]
     ref = check()
     import recover
@@ -365,6 +386,13 @@ def main(args):
         results = []
         (out/'renders.json').write_text(json.dumps(renders))
         modes = ['stock','compact']
+        if '--pair' in args:
+            modes = ['stock','scratch']
+        if '--scratch' in args:
+            previous = LOCAL/'giga-load-tlidrm59/0-stock.json'
+            assert digest(previous) == '0a9e63febc576052c87d63cb316971b80327a592028f1db37a129455c1bc707a'
+            results.append(json.loads(previous.read_bytes()))
+            modes = ['scratch']
         for index, mode in enumerate(modes+modes[::-1] if '--mirror' in args else modes):
             raw, stats = spawn(out,mode,bank=bank)
             r = json.loads(raw)
