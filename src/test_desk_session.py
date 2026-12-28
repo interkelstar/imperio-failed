@@ -19,6 +19,81 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_slow_decoder_holds_the_inflight_packet_until_recognition(self):
+        reached, release = Event(), Event()
+        received = []
+        def decode(data):
+            if not received:
+                reached.set()
+                self.assertTrue(release.wait(2))
+            received.append(data)
+            return ''
+        @contextmanager
+        def decoding(*args):
+            yield lambda: SimpleNamespace(feed=decode)
+        worker = SimpleNamespace(decoding=decoding)
+        session = Session(WINDOW, worker, None)
+        session.feed(FRAME)
+        listen = Thread(target=session._listen)
+        listen.start()
+        try:
+            self.assertTrue(reached.wait(2))
+            for _ in range(3):
+                session.feed(FRAME)
+            self.assertFalse(session._behind())
+            session.feed(FRAME)
+            self.assertTrue(session._behind())
+            session.release()
+            self.assertFalse(session.flushed.is_set())
+        finally:
+            release.set()
+            session.release()
+            listen.join(2)
+        self.assertFalse(listen.is_alive())
+        self.assertEqual(received,[FRAME]*5+[None])
+        self.assertFalse(session._behind())
+        self.assertTrue(session.flushed.is_set() and session.intent.is_set())
+        self.assertFalse(session.audio_fault)
+
+    def test_backlog_interrupts_the_plan_and_recovers_without_a_text_change(self):
+        for at_return in (False,True):
+            with self.subTest(at_return=at_return):
+                session = Session(WINDOW, None, lambda: (None, None))
+                session.scene = SCENE
+                session._publish('Пожалуйста, вниз',False,0)
+                suspended, restored = Event(), Event()
+                schedule = []
+                def infer(engine,words,history,useful,progress,**kwargs):
+                    schedule.append(words)
+                    if len(schedule)==1:
+                        # The epoch and the text remain exactly the same.
+                        for _ in range(5):
+                            session.feed(bytes(len(FRAME)))
+                        self.assertFalse(useful())
+                        suspended.set()
+                        if not at_return:
+                            raise InterruptedError
+                    else:
+                        self.assertTrue(useful())
+                        restored.set()
+                        session.cancel()
+                    return (Order('down'),)
+                with patch('desk_session.plan',infer):
+                    worker = Thread(target=session._infer)
+                    worker.start()
+                    try:
+                        self.assertTrue(suspended.wait(1))
+                        self.assertFalse(restored.wait(.1))
+                        self.assertIsNone(session.draft)
+                        session._decoded_samples = session.captured_samples
+                        session.intent.set()
+                        self.assertTrue(restored.wait(1))
+                    finally:
+                        session.cancel()
+                        worker.join(1)
+                self.assertEqual(schedule,[session.speech.words]*2)
+                self.assertEqual(session.sent,0)
+
     def test_inquiry_can_never_clear_a_native_operation_or_scroll(self):
         from desk_intent import INQUIRY, ATTRIBUTION
         engine = Mock()

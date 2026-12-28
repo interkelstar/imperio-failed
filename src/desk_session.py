@@ -20,7 +20,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
-from next_audio import Ingress
+from next_audio import FRAME_SAMPLES, Ingress
 
 
 @dataclass(frozen=True)
@@ -251,7 +251,7 @@ class Session:
         self.level = 0.
         self.start_time = self.last_frame = clock()
         self.last_voice, self.epoch, self.onset = 0, 0, 0
-        self.captured_samples = 0
+        self.captured_samples = self._decoded_samples = 0
         self.boundary = (0, 0)
         self.busy = self.transitioning = self.opaque = False
         self.message = self.detail = self.feedback = ''
@@ -412,6 +412,12 @@ class Session:
         self.tabs.offer('' if speech.lost_guard or speech.quoted or '?' in words or presentation(words)
                         or freeze(words) else words)
 
+    def _behind(self):
+        # Count even the frame inside the synchronous recognizer. One
+        # streaming window can normally arrive during a decoder call.
+        # This is only a scheduling signal, independent of packet expiry.
+        return self.captured_samples - self._decoded_samples > 4*FRAME_SAMPLES
+
     def _listen(self):
         prefix, active, quiet, samples, stamp = '', False, 0, 0, -1
         edge = consumed = 0
@@ -432,6 +438,8 @@ class Session:
                 try:
                     _, pcm = self.frames.get(timeout=.012)
                 except Empty:
+                    if self.done.is_set():
+                        return
                     if not self.released.is_set() or not self.frames.empty():
                         continue
                     pcm = None
@@ -459,6 +467,13 @@ class Session:
                     text = decoder.feed(pcm)
                     if active and text:
                         recognized(text, False)
+                    delayed = self._behind()
+                    self._decoded_samples = consumed
+                    if delayed and not self._behind():
+                        # The newest speech may have arrived while the other
+                        # workers were yielding, even without a text change.
+                        self.intent.set()
+                        self.wake.set()
                     if quiet < 540*32 and samples < 32000*30:
                         continue
                 # Only a final release can request the extra right context.
@@ -509,12 +524,13 @@ class Session:
         visited = set()
         while not self.done.is_set() and not self.released.is_set():
             scene = self.scene
-            if (not scene or scene.private or scene.incomplete or scene.surface in visited
+            if (self._behind() or not scene or scene.private or scene.incomplete or scene.surface in visited
                     or not scene.tabs and not scene.documents):
                 self.done.wait(.09)
                 continue
             def current():
-                return (not self.done.is_set() and not self.released.is_set() and self.focused()
+                return (not self.done.is_set() and not self.released.is_set() and not self._behind()
+                        and self.focused()
                         and not self.scene.private and not self.scene.incomplete
                         and self.scene.surface == scene.surface)
             try:
@@ -538,12 +554,21 @@ class Session:
             scene = self.scene
             items = scene.tabs if scene else ()
             key = (scene.window, items) if items and not scene.private and not scene.incomplete else None
+            if self._behind():
+                last = None
+                self.done.wait(.04)
+                continue
             if not key or key == last:
                 last = key
                 self.done.wait(.055)
                 continue
             last = key
             def current():
+                nonlocal last
+                if self._behind():
+                    # Permit rebuilding on the same surface when caught up.
+                    last = None
+                    return False
                 live = self.scene
                 return (not self.done.is_set() and not self.released.is_set()
                         and not live.private and not live.incomplete
@@ -793,7 +818,7 @@ class Session:
             self.intent.clear()
             speech = self.speech
             key = speech.key
-            if (self.done.is_set() or not self.scene or not speech.words or speech.lost_guard
+            if (self.done.is_set() or self._behind() or not self.scene or not speech.words or speech.lost_guard
                     or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
                 continue
@@ -810,7 +835,8 @@ class Session:
 
             def compatible():
                 fresh = self.speech
-                return (not self.done.is_set() and not fresh.lost_guard and speech.epoch == self.epoch
+                return (not self.done.is_set() and not self._behind()
+                        and not fresh.lost_guard and speech.epoch == self.epoch
                         and speech.turn == fresh.turn and
                         (key == fresh.key or (
                             not fresh.sealed and not speech.sealed
@@ -896,6 +922,12 @@ class Session:
                 self.report('plan', tuple(map(str, commands)))
                 publish(commands, True, denied=veto)
                 previous = None if veto else agreement(Proposal(speech, commands, previous))
+            if self.speech.key == key and not (self.draft and self.draft.complete
+                                               and self.draft.source.key == key):
+                # The last token can arrive while a decoder call is late.
+                # Catch-up need not change the transcript, so allow a retry.
+                seen = None
+                previous = None
 
     def _remember(self, before, order, result, action, bound=None):
         self.memory.remember(before, order, result, action)
@@ -1245,7 +1277,8 @@ class Session:
         self._scope(before)
         def valid():
             latest = self.draft
-            return (not self.done.is_set() and self.speech.same_input(bound) and self.epoch == bound.epoch
+            return (not self.done.is_set() and not self._behind()
+                    and self.speech.same_input(bound) and self.epoch == bound.epoch
                     and (not self.released.is_set() or bound.sealed and self.flushed.is_set())
                     and latest and latest.source.same_input(bound)
                     and latest.orders[:k+1] == ops[:k+1]
