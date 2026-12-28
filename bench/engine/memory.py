@@ -38,6 +38,7 @@ WEIGHTS = (
 # (shared capacity, microbatch ceiling, optional quantization)
 ARMS = {
     'control': (20480, None, False),
+    'table': (20480, None, False),
     'u128': (20480, 128, False),
     'u64': (20480, 64, False),
     'bytes': (17408, 128, False),
@@ -242,6 +243,9 @@ def profile_args(args, arm):
         args += ['--ubatch-size', str(micro)]
     if q8:
         args += ['--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0', '--flash-attn', 'on']
+    if arm == 'table':
+        # Only Gemma's per-layer lookup table, the sole tensor in shard 2.
+        args += ['--override-tensor', '^per_layer_token_embd[.]weight$=CPU']
     return args
 
 
