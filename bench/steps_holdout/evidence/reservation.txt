@@ -1,0 +1,41 @@
+Twenty-second installed study. No rendering, activation or model access before reservation.
+Time 2026-12-28T19:38:57.2647192+01:00
+Independent expansion of published study 8cb7a03. Three unfamiliar inert sites in Chrome.
+All 26 requests count. Seven complete withdrawals, two reports, four corrected tab requests,
+two corrected distances, two partial corrections preserving an action, five ordinary positive
+controls and four questions. Two answers start in view. Two require another tab and a reveal.
+No ASR, action or score dependent retry. No context or execution is supplied to the subject.
+One unspliced take of each request with a duration scale from 0.80 through 1.04. No added pause.
+Select the first take with at most 300 ms internal quiet per 10 ms RMS scan. If none qualifies
+retain the least quiet single take. Report any overshoots separately and include in totals.
+Require full audio within 850 ms. Inspect the first two paragraphs and top position before each
+independent activation, after two complete startup samples of the same isolated home page.
+Require actual visible changes in order, approval counts, source identity and independent receipts.
+Wrong or superseded selections and extra motion fail. Observe first effect elapsed from activation
+and from speech end. Count a switch alone as incomplete on a question or movement request.
+Source evidence requires UIA text and hit-tested paragraph in the selected document. A direct
+answer requires exact verification, returned text and exposed overlay within 400 ms of retirement
+through the 900 ms sample. For initially visible evidence the first effect is the exact overlay.
+Allow only an inspect entry and no dispatch for a passive answer. Preserve any exact exposed
+answers via other paths as a separate outcome. A remote answer needs a switch and actual reveal.
+Negative trials require exact final words ignoring punctuation, case and yo variation. Require
+deliberate abstention with no execution entry, dispatch, consent, passive answer or observed
+result and an unchanged visible source. Technical failures and ASR errors never qualify.
+Only the isolated browser may be observed or navigated. No microphone or injected key events.
+Private surfaces, prompts, PCM recipes, signed-host adapter and scoring SHA-256
+briefs.py 6a5151fcc9d90b15cc10c62a7bfced343009d2fa1550e7f0d9973e0e6ec99523
+route.py cf106ccf2763847273644a6f09df752bf0a3711975d51249184ad832fa7e722c
+score.py 44fd47ed602bfa5c9a84d25018cd8d3f8b9f64b4373992870bd9f94b705d7b91
+sound.py 6bf3a9ce15228e2c8d561dc8dc18295752e7142af2ee912f009c7feb9f3d775a
+Shared controller, observer, case, reporting, inert utilities SHA-256
+bench\acceptance\cases.py bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558
+bench\acceptance\controller.py 2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db
+bench\acceptance\observer.py 6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326
+bench\acceptance\providers.py d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60
+bench\acceptance\report.py 69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3
+bench\acceptance\sea.py b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795
+bench\acceptance\stimulus.py 6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9
+bench\acceptance\trail.py 66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0
+Voice SHA-256 expectations from the public native trial. Verify before rendering.
+.local\voice.onnx 4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd
+.local\voice.onnx.json f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f
