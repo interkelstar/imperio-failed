@@ -93,3 +93,13 @@ SHA-256 `4bb1484099e2eeefaabfef2c473279a2a57e9a666fbc1e15eea8078de88babe2`.
 It contains only inventory, placement and model metadata. No scored
 trials or calibration records were emitted. It cannot be used to
 claim either success or absence of adverse opportunities.
+
+For the technical retry, leave four fixed seconds after the first
+successful UIA read and verify all initial labels and the intended
+selection again before establishing the baseline for both modes.
+This tests whether initialization had not settled. No capture is
+in progress then. The scene equality assertions before and after each
+trial remain exact. A failure now logs which categories changed without
+logging their values. Keep all original inputs, clocks, guards, order
+and score criteria. The reserve was already open when this fixture
+change was made.

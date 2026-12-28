@@ -153,6 +153,16 @@ def strip(names, active, untouched):
                            for t, j in zip(scene.tabs, permutation, strict=True))
                 index = scene.tabs.index(scene.selected)
                 if permutation[index] == active:
+                    # The first UIA request may initialize the browser's
+                    # accessibility tree. Establish the baseline after a
+                    # fixed startup interval, before the first capture.
+                    sleep(4.)
+                    assert browser.focused() and untouched()
+                    scene = client.snapshot(win)
+                    assert scene.selected and not scene.private and not scene.incomplete
+                    assert len(scene.tabs) == len(names) and scene.tabs.index(scene.selected) == index
+                    assert all(t.name.startswith(names[j]) and t.complete_name
+                               for t, j in zip(scene.tabs, permutation, strict=True))
                     yield browser, client, scene, permutation
                     assert browser.focused() and untouched()
                     assert win32gui.GetWindowText(browser.hwnd).startswith(names[active])
@@ -251,6 +261,15 @@ def run():
 
 
 def check_frame(scene, before):
+    if (scene.window != before.window or scene.surface != before.surface or scene.tabs != before.tabs
+            or scene.private or scene.incomplete):
+        # Never record a caption, HWND, RuntimeId, document or screen.
+        fields = ('window', 'caption', 'tab_catalog', 'document')
+        changed = [key for key, a, b in zip(fields, before.surface, scene.surface, strict=True) if a != b]
+        for field in ('uid', 'selected', 'name', 'complete_name', 'box'):
+            if [getattr(t, field) for t in scene.tabs] != [getattr(t, field) for t in before.tabs]:
+                changed.append('tab_'+field)
+        emit(group='rejected', changed=changed, incomplete=scene.incomplete, private=scene.private)
     assert scene.window == before.window and scene.surface == before.surface
     assert scene.tabs == before.tabs and not scene.private and not scene.incomplete
 
