@@ -481,6 +481,27 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue(editor.save.isEnabled())
         self.assertFalse(self.events)
 
+    def test_cancel_button_retires_gesture_but_refresh_does_not(self):
+        p = self.panel
+        replies = []
+        p.key(F8, True, 0)
+        p.confirm('Окно', 'Действие', replies.append)
+        old = p.prompt
+        p.dismiss()
+        self.assertTrue(p.keys.listening)
+        p.confirm('Окно', 'Другая операция', replies.append)
+        old.no.click()
+        self.assertTrue(p.keys.listening)
+        self.assertEqual(self.events, ['start'])
+        self.assertEqual(replies, [False])
+        p.prompt.no.click()
+        self.assertIsNone(p.prompt)
+        self.assertFalse(p.busy)
+        self.assertFalse(p.keys.listening)
+        p.key(F8, False, 650)
+        self.assertEqual(self.events, ['start', 'cancel'])
+        self.assertEqual(replies, [False,False])
+
     def test_consent_rechecks_focus_and_expires_once(self):
         p = self.panel
         replies = []

@@ -33,6 +33,24 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_new_boundary_cannot_bypass_reported_speech_check(self):
+        for sealed in (False, True):
+            with self.subTest(sealed=sealed):
+                engine = Mock()
+                engine.ask.return_value = 'да'
+                s = Session(WINDOW, None, lambda: (engine, None))
+                s.scene = SCENE
+                first = (Order('next'),)
+                prior = Proposal(Speech(1,'В инструкции написано'),first)
+                s.speech = Speech(2,prior.source.words+'. Перейди вправо',sealed)
+                s.draft = Proposal(s.speech,first,prior,False)
+                if sealed:
+                    s.release()
+                    s.flushed.set()
+                with patch.object(s,'_apply',return_value=Result(SCENE)) as act:
+                    s._preview(s.draft, s.speech, [])
+                    act.assert_not_called()
+
     def test_expired_observation_neither_starts_nor_publishes(self):
         for stage in ('waiting', 'snapshot', 'queued'):
             with self.subTest(stage=stage):
