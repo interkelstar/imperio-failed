@@ -90,3 +90,63 @@ $log = ".local\witness-$([guid]::NewGuid().ToString('N')).jsonl"
 if ($LASTEXITCODE -ne 0) { throw 'Worker failed' }
 & .\.local\py\python.exe -I -B -S -X utf8 bench\batched\witness.py --audit $log
 ~~~
+
+## Result on the archived clocks
+
+**One distinct opportunity on b74 in both repetitions.** The seven-update
+policy cleared its speech and title checks with 104.05 and 137.66 ms
+remaining. Both adjacent controls had zero opportunities. No adverse
+opportunity qualified. These observations support testing a real two-read
+boundary with the actuator disconnected. They do not establish that there
+is enough time for it or that a user could see any change during speech.
+
+Method ace658b, [original journal](evidence/witness.jsonl), SHA-256
+`829f8574016cf5980aca7b122f07e9ead40dd331859f3dac81f02e0a5dc746a1`.
+Audit exited 0. No comparable live decisions or sealed plans differed
+from the archived uninterrupted **native joint** controls. This does
+not resolve the earlier HTTP difference. Unfinished comparisons do
+not enter agreement counts.
+
+~~~powershell
+& .\.local\py\python.exe -I -B -S -X utf8 bench\batched\witness.py --audit bench\batched\evidence\witness.jsonl
+~~~
+
+Each mode saw 114 live updates and six seals on the same three schedules.
+Each matched 22 live titles, rejected 24 texts for the title path and
+found no title for 68. CPU title and speaker work took about 23 ms at
+the median in all three modes. Times below are in ms. A timely tool can
+be a wait or the wrong type. Joint A counts include calls without a
+valid earlier witness. Cancellation measures the cost after expiry.
+
+| Policy | Timely tools / admitted | Joint A / joint calls | Opportunities | Cancellation median / p95 | Median seal to completion |
+|---|---:|---:|---:|---:|---:|
+| coissue | 31 / 114 | 2 / 20 | 0 | 49.22 / 86.23 | 884.47 |
+| one | 28 / 113 | 0 / 1 | 0 | 57.01 / 137.74 | 893.06 |
+| seven | 30 / 111 | 2 / 14 | 2 | 53.86 / 154.34 | 902.85 |
+
+* **b74.** Stable title index 6 from revisions 9 through 18. In the
+  seven-update runs the earlier revision 10 completed at 3238.50 and
+  3262.79, before expiry at 3289.78. Each scheduled revisions 11–17
+  jointly. Only revision 15 produced both required judgments in time.
+  Published at 3943.52, it waited 107.05 and 70.82 to start the model.
+  The new A arrived at 4249.71 and 4195.57. The tab proposal followed
+  at 4317.79 and 4284.18, both before expiry at 4421.84. Neither current
+  plan completed. Waiting for post-plan label collection would lose both.
+  Both opportunities survive an added 100 ms. Neither survives 138.67 ms,
+  the illustrative two-read split. The second adjacent-only control
+  also lost its earlier witness to expiry, so run order and variability
+  remain relevant.
+* **b77.** Only revision 8 matched the withdrawn title. Original coissue
+  obtained both A and a tab tool there twice. No earlier complete,
+  matching proposal existed. This single withdrawal tests a missing
+  predecessor, not the case where a valid witness precedes a reversal.
+* **b97.** No tab matched any revision. This negative control contributes
+  no evidence of improved scrolling.
+
+Total wall time was 153.75 seconds. The 296-token template, attribution
+bias 4.596, direct and reported-speech probes and fixed browser plan
+agreed across preflights. All 43 layers were on Radeon 840M Vulkan with
+five contexts. Peak sampled process RSS was 7069 MiB for the template
+server and 9718 MiB for the subsequent combined CPU and Vulkan process.
+Neither sampling interval detected unexpected TCP or counter errors.
+No browser, microphone, input, visible latency or installation was tested.
