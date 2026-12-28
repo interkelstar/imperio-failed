@@ -22,6 +22,7 @@ class Speech:
     sealed: bool = False
     epoch: int = 0
     quoted: bool = False
+    turn: int = 0
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,8 @@ class Session:
         self.tabs = TabTracker()
         self.intent = Event()
         self.draft = None
+        self.checkpoint = None
+        self.turn = 0
         self.seen_scene = Event()
         self.threads = []
         self.level = 0.
@@ -108,7 +111,7 @@ class Session:
 
     def discard(self):
         """Only after all owners retire. Break callbacks and drop transient data."""
-        self.scene = self.tabs = self.intelligence = self.prompt = self.draft = None
+        self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = ''
         self.frames.discard()
@@ -172,7 +175,7 @@ class Session:
         old = self.speech
         if (words, sealed, epoch, quoted) == (old.words, old.sealed, old.epoch, old.quoted):
             return
-        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted)
+        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted, self.turn)
         self.tabs.offer(words)
         self.intent.set()
         self.report('speech', (words, sealed))
@@ -192,6 +195,12 @@ class Session:
                 if pcm:
                     samples += len(pcm)
                     if audioop.rms(pcm, 2) > 150:
+                        if not active and prefix and self.checkpoint == self.speech:
+                            # Only retire a sentence whose work completed before
+                            # the next onset. Overlapping repairs keep the whole
+                            # transcript. Keep navigational memory in either case.
+                            prefix = ''
+                            self.turn += 1
                         # Never let a slow decoder carry a previous final
                         # across a new acoustic onset at the capture boundary.
                         stamp = self.epoch if received >= self.onset else -1
@@ -354,26 +363,29 @@ class Session:
 
     def _infer(self):
         """One producer. An incomplete JSON stream can never block observation."""
-        previous = context = seen = None
+        previous = context = seen = segment = None
         history = (Order(self.memory.last),) if self.memory.last else ()
         while not self.done.is_set():
             self.intent.wait(.04)
             self.intent.clear()
             speech = self.speech
-            key = (speech.epoch, speech.words, speech.quoted)
+            key = (speech.epoch, speech.words, speech.quoted, speech.turn)
             if (not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and len(speech.words) < 5):
                 continue
-            if context is None:
+            if segment != speech.turn:
                 # The speech projection always describes the entire turn, from
                 # its original scope. Ground each step on the post-action scene.
                 context = context_for(self.scene)
+                segment = speech.turn
+                history = (Order(self.memory.last),) if self.memory.last else ()
+                previous = None
             seen = key
 
             def useful():
                 fresh = self.speech
                 return (not self.done.is_set() and speech.epoch == self.epoch and
-                        (key == (fresh.epoch, fresh.words, fresh.quoted) or (
+                        (key == (fresh.epoch, fresh.words, fresh.quoted, fresh.turn) or (
                             not fresh.sealed and not speech.sealed and not fresh.quoted
                             and fresh.words.startswith(speech.words)
                             and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
@@ -435,7 +447,7 @@ class Session:
 
     def _decide(self):
         completed = []
-        seen = early_tab = None
+        seen = early_tab = segment = None
         final_error = ''
         while not self.done.is_set():
             self.wake.wait(.045)
@@ -449,6 +461,13 @@ class Session:
                 continue
             if not self.scene or not draft:
                 continue
+            if draft.source.turn != bound.turn:
+                continue
+            if segment != bound.turn:
+                completed.clear()
+                segment = bound.turn
+                self.detail = final_error = ''
+                early_tab = None
             if not bound.sealed:
                 try:
                     early_tab = self._preview(draft, bound, completed) or early_tab
@@ -474,8 +493,9 @@ class Session:
                 engine, retrieval = self.intelligence()
                 if any(c.op == 'stop' for c in commands):
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
-                    commands = commands[cut:]
-                    completed.clear()
+                    commands = commands[cut+1:]
+                    if not commands:
+                        self.detail = 'Остановлено'
                     early_tab = None
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
@@ -541,6 +561,8 @@ class Session:
                     if result.detail:
                         self.detail = result.detail
                     final_error = ''
+                if current() and not final_error:
+                    self.checkpoint = bound
             except InterruptedError:
                 if self.released.is_set() and self.speech.sealed and not self.done.is_set():
                     seen = None

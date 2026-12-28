@@ -19,6 +19,7 @@ def subject(folder, root, browser):
     from next_giga import Worker
     from desk_intent import PRIME
     from desk_engine import Engine
+    import desk_resident
     from next_relevance import Retrieval
     assert Path(desk_session.__file__).resolve().is_relative_to(root)
     with ExitStack() as stack:
@@ -53,7 +54,7 @@ def subject(folder, root, browser):
         stack.callback(worker.close)
         e = stack.enter_context(Engine())
         e.prime(PRIME)
-        r = Retrieval()
+        r = getattr(desk_resident, 'screen_models', Retrieval)()
         memory = None
         def speak(index):
             nonlocal memory
@@ -97,8 +98,15 @@ def subject(folder, root, browser):
             approved.add(directory)
             # Set up the task, only via the two approved test handles.
             from desk_access import Access
-            desk_windows.try_focus(Access(), chrome, directory, lambda: True)
-            sleep(.25)
+            for attempt in range(4):
+                if chrome.valid():
+                    break
+                assert directory.valid()
+                desk_windows.try_focus(Access(), chrome, directory, lambda: True)
+                for _ in range(12):
+                    if chrome.valid():
+                        break
+                    sleep(.05)
             assert chrome.valid()
             speak(0)
             print('Observed minimized', bool(win32gui.IsIconic(chrome.hwnd)), flush=True)

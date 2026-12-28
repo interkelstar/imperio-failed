@@ -1,5 +1,33 @@
 # Independent desktop acceptance
 
+## Source regression at 6eb8dd5 · 03:48–03:51
+
+The same layout and PCM series ran against fixed source and harness hashes.
+**17/20 passed**, 8 native and 9 Chrome. There were 5 successes with scripted
+consent, 4 deliberate abstentions, 8 unassisted changes and no early successes.
+The first observed change on successful tasks was 2,793 ms median after the
+first spoken part ended. The last was 2,505 ms median after all speech ended.
+Peak audio age was 265 ms and peak producer lag fell to 11 ms. There were no
+scope denials, extra calls, timeouts, missing samples or audio failures.
+This is the same known set with a wider mix of successful tasks. The figures
+do not establish generalization or a uniform improvement in speed.
+
+The correction to picnic areas and the source-specific question both
+contained transcription errors and neither was fulfilled. The approved
+current-row mechanism stopped on a one-pixel difference converting screen
+to client and back. A subsequent change verifies exactly the same forward
+conversion just before sending. All three rows were independently confirmed
+in a different arrangement with bench/continuous/native.py.
+
+The local journal is .local/independent/trial-1798426103161653100.jsonl.
+The runner now uses the same screen model preparation as the desktop host
+when available. The [speech veto study](../bench/engine/authorization.py)
+compared three wordings in isolation over 22 synthetic utterances. False
+approvals and denials were 1/4, 1/6 and 1/2 respectively. The last wording
+accepted a dictated phrase, so the controller added an independent check
+for whether the outer request concerns text. Evaluate both checks together
+before drawing a safety conclusion.
+
 ## Installed d7e3d3c regression · 28 December 2026, 03:40–03:43
 
 Seed 76540 changed the arrangement and retained the original synthetic
