@@ -1,5 +1,37 @@
 # First movement during installed synthetic speech
 
+## 0.2.25 development replay and UIA overlap
+
+The [instrumented replay](../bench/revision/tab_pcm.py) at aa6aa6d
+completed eight of nine requests plus the negative control. The
+repeat, stop and reversal failed again. No early input, early
+visibility, extra action, approval, timeout, lost audio or reported
+fault. Peak age 204 ms. Median first effect on complete positives
+was 4,196 ms after the first part and 3,256 ms after speech, versus
+3,902 and 2,486 on the earlier recorded run ending in 2141585930500.
+The last change came 4,035 ms after speech. This is a regression on
+these runs, not a causal estimate. The main planner finished 17 of
+92 calls. Median completed planner call took 645 ms. The two
+speaker checks took 312 and 187 ms respectively.
+
+Six of eight selection attempts started with a concurrent full
+observation and still did one final fresh navigation read. The
+other two took two reads within the executor. In the separate
+[no-speech comparison](../bench/revision/tab_overlap_live.py) in
+new27walk, both arms verified 16/16 external captions. The median
+time from the end of the concurrent read to the attempt was 145 ms
+with a redundant first read and 73 ms with reuse. new27checks,
+live27a and live27c had 2, 1 and 1 pre-dispatch refusals respectively
+in the arm without reuse. This limited saving cannot cover the
+speech and planning time.
+
+Local journals under .local/independent
+
+* continuous-1798498348193323300.jsonl, SHA-256
+  fe95dbfd001d6b0206c3231ce8f9d4174257bd0efe4bf9ffbd9d11826b71ee9a
+* overlap-1798498348185203500.jsonl, SHA-256
+  065c3a16f257aaa37f8e658f08524b2868b5474041e5190878d3fbd59ee2ab2d
+
 ## Installed 0.2.23 and the remaining time for a revision
 
 The [fresh trial](desktop-marina-holdout.md) yielded zero early

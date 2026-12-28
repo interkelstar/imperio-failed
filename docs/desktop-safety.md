@@ -1,5 +1,48 @@
 # Desktop safety measurements
 
+## Destination identity in the corrected 0.2.25 source
+
+An [independent reproduction](../bench/revision/guard25.py) at
+80182be gave one valid selection and scroll and three unsafe results
+against the first build. The provider stub preserved the entire
+Session decision and execution chain. It supplied a stale page with
+either a newly assigned ID or an ID that had been offscreen on
+departure. Both scrolled the old page. A duplicate selection ID also
+allowed a scroll. No real input was sent in these tests.
+
+aa6aa6d retains the IDs of hidden documents on departure, checks
+duplicates even across filtered rows and compares the selected provider
+at receipt. A tab receipt is insufficient to identify its content.
+A new document needs a unique ID, a corresponding complete tab caption
+and agreement with the native title when that relation was available
+before the visit. A provider with an unrelated permanent application
+title still needs the tab and document evidence. A subsequent gesture
+cannot inherit history from a missing receipt. Identity and caption
+checks do not establish the truth of a passage.
+
+c124413 rejects ambiguous caption frames. A browser's selected
+annotation may change as its native caption catches up only if the
+document stays fixed. All other candidates must stay unchanged.
+The [provider test](../bench/revision/strip_race.py) reproduced a
+refusal before this fix. The final 471 inert checks passed, including
+the new duplicate, offscreen, provider replacement and ambiguity
+cases. Logs under .local/independent/unit27d.
+
+The [Chrome circuit](../bench/revision/arrival_live.py) exercises
+five local documents. It selects each page and verifies its previous
+position externally, scrolls each to the bottom, revisits and returns
+each to the top, then revisits all five without scrolling. This tests
+execution and receipts without speech or model decisions. The first
+run stopped on the second selection during caption settlement. Two
+full runs passed in live27b. Under c124413 one full run passed in
+live27d. Cold launches in live27c and live27d also failed, with
+zero documents at grounding and one at final inspection. The first
+ready check could also miss a document. 20a1e60 separates this cold
+start from a control requiring both independent and product evidence
+of the initial page. During packaging one such run refused a late
+tab annotation at final preflight. Another never acquired foreground.
+These runs remain failed and no refused operation was retried.
+
 ## Installed 0.2.23 · identical speech replays
 
 From 21:42 to 22:09 on 28 December 2026 the installed application
