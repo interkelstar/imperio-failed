@@ -142,6 +142,32 @@ Loading both CPU encoders took 3,195 ms and encoding all descriptions once took 
 .local\py\python.exe -B -X utf8 bench\engine\prefixes.py
 ```
 
+## Distinguishing position from navigation history
+
+The [reference episodes](../bench/engine/reference_cases.py) were frozen in `4f5b023` before the [experiment](../bench/engine/references.py) in `8a5a5b6`. The latter revision identifies the exact planner and grounding implementation for reproduction. On 28 December 2026 a single Vulkan Gemma 4 E4B process completed the three comparisons in 62.2 s. The harness accepts no user input, opens no windows, replaces window enumeration with an inert inventory and prints only synthetic trace IDs and timings.
+
+```powershell
+.local\py\python.exe -B -X utf8 -u bench\engine\references.py
+```
+
+Each episode begins with nine tabs. The active tab, its neighbors, the two edges, the original tab and the previously occupied tab have distinct identities in the main fixture. Other episodes have an earlier window, a repeatable move or an empty history. The labels include paraphrasable topics. One reference to a calendar is deliberately ambiguous between an application and a tab in isolation. Its second clause refers to the adjacent tab. No sample commands or topic examples enter the prompt templates.
+
+The **standard** pass uses the current speech planner, sequence disambiguation and grounding. The **effects** pass keeps the full tool set and output grammar shape. Five tool labels specify a one-place move, an absolute edge or a return by time. It also distinguishes whether a previously visited tab or window is known. The effects of wording and metadata are confounded. The **projection** pass reuses the standard proposals. A separate grammar predicts the sequence of reference types and may only refine a compatible navigation plan of matching length. It cannot supply an omitted step. All passes resolve named targets through the normal model choice among observed candidates and update simulated memory after each selection.
+
+A success requires the entire ordered identity trace, including no extra proposals outside the navigation set. A refusal stops the trace. An empty trace is correct only on a negative control. A proposed non-navigation operation counts as an error marker without simulation. This measures interpretation and binding before safety checks. It excludes acoustic transcription, the full session policy, confirmation, UI observation, dispatch and postcondition verification. An erroneous proposal here does not imply a real effect.
+
+| Method | Edges / 4 | Neighbors / 4 | History / 4 | Routes / 4 | Corrections / 4 | Withhold / 4 | Exact / 24 | Incorrect nonempty / 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Standard | 2 | 4 | 2 | 1 | 1 | 1 | 11 | 11 |
+| Effects | 3 | 4 | 3 | 2 | 1 | 2 | 15 | 7 |
+| Projection | 0 | 4 | 3 | 0 | 1 | 1 | 9 | 10 |
+
+With the static instruction primed, median times to first token, completed plan including sequence checks, and grounded trace were 359, 581.5 and 591 ms for standard and 376, 642.5 and 649.5 ms for effects. Projection ran in a separate block with its own primed prompt. Its extra classification took a median 433.5 ms across 22 applicable episodes. This optimistic comparison excludes the cost of switching prompts in a running session.
+
+Effects repaired five standard failures but introduced one regression. A corrected topic was found and followed by an unrequested blank tab proposal. It still confused the original tab with the most recent tab and misinterpreted a statement about yesterday as a request. All three methods proposed window restoration for a request referring to a missing earlier window. Projection fixed two history references but treated every extreme position as one adjacent step.
+
+**Recommendation.** Reject the separate projection in this form. Test explicit spatial effect labels and availability of history separately before adoption. Keep a distinct original identity if it can be verified throughout the session. A bounded history that discards older entries cannot reliably identify the original tab from its oldest surviving entry. Never use a missing historical target to justify a different action. Include new corrections and nonimperative speech in independent trials because raw trace improvements did not remove unintended proposals.
+
 ## Reproduction
 
 Run sequentially from the root with the desktop agent and all other model hosts closed. The comparison scripts write only synthetic diagnostics under .local/engine-lab. The installed model is sufficient for the first five commands. FLM comparisons require the separate installed FLM environment and weights. Optional comparison models are read from .local/engine-lab.
