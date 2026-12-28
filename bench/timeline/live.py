@@ -146,7 +146,10 @@ def summarize(row, points):
 def main():
     require(sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.utf8_mode)
     require(Path(sys.executable).resolve()==APP/'.local/py/python.exe')
-    require(WORK.resolve()==WORK and files(WORK)==files(TEST))
+    expected = files(TEST)
+    # The independent offline reviewer is deliberately outside the runtime.
+    expected.pop('review.py')
+    require(WORK.resolve()==WORK and files(WORK)==expected)
     require(sys.argv[1:] in (['--check'], ['--live']))
     code = runpy.run_path(str(WORK/'score.py'))
     coordinator = code['c']
