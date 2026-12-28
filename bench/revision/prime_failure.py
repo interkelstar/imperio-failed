@@ -1,0 +1,215 @@
+"""First public prefill fallback with inert processes, transport and jobs."""
+from concurrent.futures import ThreadPoolExecutor
+import http.client
+from threading import Event
+from unittest.mock import Mock, patch
+import unittest
+
+import desk_engine as runtime
+from desk_intent import PRIME, SCROLL_SOURCE
+
+
+class Inert(runtime.Engine):
+    def _listening(self):
+        return True
+
+    def _connect(self, timeout):
+        endpoint = Mock()
+        endpoint.getresponse.return_value.status = 401
+        return endpoint
+
+    def _post(self, method, path, body=None, timeout=5):
+        if path == '/health':
+            return {'status': 'ok'}
+        if path == '/apply-template':
+            return {'prompt': self.backend+':'+body['messages'][0]['content']+'.'}
+        if path != '/completion':
+            raise AssertionError(path)
+        self.sent.append((self.backend, body['id_slot'], body['prompt']))
+        if self.failure:
+            return self.failure(body['id_slot'])
+        return {'stop': True}
+
+    def _receive(self, body, epoch, replies, abandon):
+        self.sent.append((self.backend, body['id_slot'], body['prompt']))
+        replies.put('HERE')
+        replies.put({})
+
+
+class PrimeFailure(unittest.TestCase):
+    def setUp(self):
+        self.children = []
+        self.exit_on_launch = False
+
+        def launch(args, **kw):
+            if self.children:
+                previous = self.children[-1]
+                previous.wait.assert_called()
+                previous.job.Close.assert_called_once()
+            child = Mock()
+            child.slots = int(args[args.index('--parallel')+1])
+            child.poll.return_value = 1 if self.exit_on_launch and not self.children else None
+            child.terminate.side_effect = lambda: setattr(child.poll, 'return_value', 1)
+            self.children.append(child)
+            return child
+
+        self.enterContext(patch.object(runtime.Path, 'is_file', return_value=True))
+        sock = self.enterContext(patch.object(runtime.socket, 'socket'))
+        sock.return_value.__enter__.return_value.getsockname.return_value = ('127.0.0.1', 42)
+        self.enterContext(patch.object(runtime.subprocess, 'Popen', side_effect=launch))
+        self.enterContext(patch.object(runtime, 'keep_child_local', side_effect=lambda p: p.job))
+
+    def engine(self, *args, **kw):
+        engine = Inert(*args, **kw)
+        self.addCleanup(engine.close)
+        engine.sent, engine.failure = [], None
+        return engine
+
+    def crash(self, slot):
+        self.children[-1].poll.return_value = 1
+        raise http.client.RemoteDisconnected()
+
+    def test_exit_during_last_public_context_restarts_with_cpu_template(self):
+        engine = self.engine()
+        engine.failure = lambda slot: self.crash(slot) if slot == 4 else {'stop': True}
+        engine.prime(PRIME)
+        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual([s for _, s, _ in engine.sent], [0, 2, 3, 4, 0])
+        self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
+        self.assertEqual(engine._checks, {})
+        self.assertEqual(engine._used, set())
+        engine.ask(SCROLL_SOURCE+'synthetic', slot=4)
+        self.assertEqual(engine.sent[-1][1], 1)
+        engine.forget()
+        self.assertEqual([s for _, s, _ in engine.sent[-2:]], [1, 0])
+
+    def test_waiting_request_uses_new_layout_once(self):
+        engine = self.engine()
+        entered, waiting = Event(), Event()
+
+        def crash(slot):
+            if engine.backend == 'cpu':
+                return {'stop': True}
+            entered.set()
+            self.assertTrue(waiting.wait(2))
+            self.crash(slot)
+
+        def current():
+            waiting.set()
+            return True
+
+        engine.failure = crash
+        with ThreadPoolExecutor(1) as pool:
+            prime = pool.submit(engine.prime, PRIME)
+            self.assertTrue(entered.wait(2))
+            engine.ask(SCROLL_SOURCE+'synthetic', current=current, slot=4)
+            prime.result(2)
+        self.assertEqual([s for _, s, _ in engine.sent], [0, 0, 1])
+
+    def test_exit_after_last_reply_is_still_seen(self):
+        engine = self.engine()
+
+        def finish(slot):
+            if slot == 4:
+                engine.proc.poll.return_value = 1
+            return {'stop': True}
+
+        engine.failure = finish
+        engine.prime(PRIME)
+        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
+
+    def test_worker_dead_before_prime_is_outside_retry_window(self):
+        engine = self.engine()
+        engine.proc.poll.return_value = 1
+        engine.failure = self.crash
+        with self.assertRaises(http.client.RemoteDisconnected):
+            engine.prime(PRIME)
+        self.assertEqual(len(self.children), 1)
+
+    def check_failed_cpu(self):
+        engine = self.engine()
+        engine.failure = self.crash
+        with self.assertRaises(http.client.RemoteDisconnected):
+            engine.prime(PRIME)
+        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertTrue(engine._closed.is_set())
+
+    def test_no_retry_after_cpu_prefill_failure(self):
+        self.check_failed_cpu()
+
+    def test_no_retry_after_prior_startup_fallback(self):
+        self.exit_on_launch = True
+        self.check_failed_cpu()
+
+    def test_no_retry_after_prior_input_or_reset(self):
+        for action in (lambda e: e.ask('synthetic'), lambda e: e.prepare('synthetic'),
+                       lambda e: e.prime(PRIME), lambda e: e.prime(''), lambda e: e.forget()):
+            with self.subTest(action=action), self.engine() as engine:
+                count = len(self.children)
+                action(engine)
+                engine.failure = self.crash
+                with self.assertRaises(http.client.RemoteDisconnected):
+                    engine.prime(PRIME)
+                self.assertEqual(len(self.children), count)
+                self.assertTrue(engine._closed.is_set())
+
+    def test_forget_never_restarts(self):
+        engine = self.engine()
+        engine.prime(PRIME)
+        engine.failure = self.crash
+        with self.assertRaises(http.client.RemoteDisconnected):
+            engine.forget()
+        self.assertEqual(len(self.children), 1)
+
+    def test_no_retry_for_explicit_backend_or_nonpublic_prefix(self):
+        for backend, prefix in [('vulkan', PRIME), ('cpu', PRIME), ('auto', 'other')]:
+            with self.subTest(backend=backend), self.engine(backend) as engine:
+                count = len(self.children)
+                engine.failure = self.crash
+                with self.assertRaises(http.client.RemoteDisconnected):
+                    engine.prime(prefix)
+                self.assertEqual(len(self.children), count)
+
+    def test_http_rejection_even_if_worker_exits(self):
+        engine = self.engine()
+
+        def reject(slot):
+            engine.proc.poll.return_value = 1
+            return engine._request(engine._connect(1), 'POST', '/completion', {})
+
+        engine.failure = reject
+        with self.assertRaisesRegex(RuntimeError, 'HTTP 401'):
+            engine.prime(PRIME)
+        self.assertEqual(len(self.children), 1)
+
+    def test_live_transport_error_never_restarts(self):
+        engine = self.engine()
+        engine.failure = Mock(side_effect=ConnectionResetError())
+        with self.assertRaises(ConnectionResetError):
+            engine.prime(PRIME)
+        self.assertEqual(len(self.children), 1)
+        engine.proc.terminate.assert_called_once()
+
+    def test_cancelled_crash_never_restarts(self):
+        for external in (True, False):
+            stop = Event()
+            with self.subTest(external=external), self.engine(cancelled=stop.is_set) as engine:
+                count = len(self.children)
+
+                def cancelled(slot):
+                    if external:
+                        stop.set()
+                    else:
+                        engine.cancel()
+                    self.crash(slot)
+
+                engine.failure = cancelled
+                with self.assertRaises((InterruptedError, http.client.RemoteDisconnected)):
+                    engine.prime(PRIME)
+                self.assertEqual(len(self.children), count)
+                self.assertTrue(engine._closed.is_set())
+
+
+if __name__ == '__main__':
+    unittest.main()

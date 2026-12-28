@@ -70,16 +70,17 @@ class Engine:
         self.ms = self.ttft_ms = 0
         self.usage = {}
         with self._interruptible():
-            files = ROOT/'runtime/llama-server.exe', ROOT/'models'/MODELS[self.model]
+            self._files = ROOT/'runtime/llama-server.exe', ROOT/'models'/MODELS[self.model]
             try:
-                self._launch(*files)
+                self._launch(*self._files)
             except _BackendUnavailable:
                 if backend != 'auto' or self._stopping():
                     raise
                 # Retry startup only, after the failed worker is gone. Never
                 # resubmit a speech request after an inference failure.
                 self.backend = 'cpu'
-                self._launch(*files)
+                self._launch(*self._files)
+        self._retry_prime = backend == 'auto' and self.backend == 'vulkan'
 
     def _stopping(self):
         return self._closed.is_set() or (self._cancelled is not None and self._cancelled())
@@ -295,14 +296,8 @@ class Engine:
             raise ValueError('Invalid response prefix')
         if type(slot) is not int or slot not in (0, 1, 2, 3, 4):
             raise ValueError('Invalid context slot')
-        if slot in self._checks:
-            if not prompt.startswith(self._checks[slot]):
-                raise ValueError('Unexpected check prefix')
-        elif slot >= 3:
-            slot = 1 if slot == 3 else 2
-        if slot == 2 and not self._policy:
-            slot = 1
         with self._guard:
+            self._retry_prime = False
             epoch = self._epoch
 
         def check():
@@ -329,6 +324,14 @@ class Engine:
                 check()
                 self._reader.join(.015)
             check()
+            # The first public prime may have switched to CPU while waiting.
+            if slot in self._checks:
+                if not prompt.startswith(self._checks[slot]):
+                    raise ValueError('Unexpected check prefix')
+            elif slot >= 3:
+                slot = 1 if slot == 3 else 2
+            if slot == 2 and not self._policy:
+                slot = 1
             started = monotonic()
             if not warm:
                 self.ms = self.ttft_ms = 0
@@ -388,6 +391,25 @@ class Engine:
             self._epoch += 1
             _interrupt(self._socket)
 
+    def _restore(self, prefix):
+        # The pinned server gates /slots/0?action=erase on a disk
+        # save directory. Never enable that feature. Replacing the
+        # slot by the public instruction trims all dynamic suffixes.
+        restore = [(1, '')] if self._screen else []
+        restore.append((0, prefix))
+        if self._policy:
+            from desk_intent import PRIME, SCOPE_PRIME
+            restore.append((2, SCOPE_PRIME if prefix == PRIME else ''))
+            reset = self._checks if prefix != self._public else self._used
+            restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
+        for slot, instruction in restore:
+            keep = bool(instruction)
+            result = self._post('POST', '/completion', dict(
+                prompt=self._head+instruction if keep else '.', n_predict=1,
+                temperature=0, id_slot=slot, cache_prompt=keep), timeout=20)
+            if not result.get('stop') or result.get('truncated'):
+                raise RuntimeError('Slot did not clear')
+
     def prime(self, prefix):
         """Replace prior inputs with a static, public instruction and an empty scene."""
         with self._interruptible(), self._lease:
@@ -397,23 +419,34 @@ class Engine:
                         self._reader.join(20)
                         if self._reader.is_alive():
                             raise TimeoutError('Native inference did not stop')
-                    # The pinned server gates /slots/0?action=erase on a disk
-                    # save directory. Never enable that feature. Replacing the
-                    # slot by the public instruction trims all dynamic suffixes.
-                    restore = [(1, '')] if self._screen else []
-                    restore.append((0, prefix))
-                    if self._policy:
-                        from desk_intent import PRIME, SCOPE_PRIME
-                        restore.append((2, SCOPE_PRIME if prefix == PRIME else ''))
-                        reset = self._checks if prefix != self._public else self._used
-                        restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
-                    for slot, instruction in restore:
-                        keep = bool(instruction)
-                        result = self._post('POST', '/completion', dict(
-                            prompt=self._head+instruction if keep else '.', n_predict=1,
-                            temperature=0, id_slot=slot, cache_prompt=keep), timeout=20)
-                        if not result.get('stop') or result.get('truncated'):
-                            raise RuntimeError('Slot did not clear')
+                    with self._guard:
+                        retry = self._retry_prime
+                        self._retry_prime = False
+                    if retry:
+                        from desk_intent import PRIME
+                        retry = (prefix is PRIME and self.proc is not None
+                                 and self.proc.poll() is None and not self._epoch)
+                    try:
+                        self._restore(prefix)
+                        if retry and self.proc.poll() is not None:
+                            raise _BackendUnavailable('Worker exited during initial prefill')
+                    except (ConnectionError, http.client.IncompleteRead, _BackendUnavailable):
+                        # Only a confirmed child exit during the first static
+                        # prefill can retry. Never retry an HTTP rejection,
+                        # dynamic request, cancellation or erasure.
+                        if not retry or self._epoch or self._stopping() or self.proc.poll() is None:
+                            raise
+                        self._reap()
+                        if self._epoch or self._stopping():
+                            raise InterruptedError('Engine shutdown')
+                        self.backend = 'cpu'
+                        self._token = secrets.token_urlsafe(32)
+                        self._launch(*self._files)
+                        if self._epoch or self._stopping():
+                            raise InterruptedError('Engine shutdown')
+                        self._restore(prefix)
+                        if self.proc.poll() is not None:
+                            raise _BackendUnavailable('CPU worker exited during initial prefill')
                     self._public = prefix
                     self._screen = False
                     self._used.clear()
