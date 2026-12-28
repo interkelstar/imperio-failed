@@ -397,6 +397,20 @@ It gives no permission to reuse a superseded decision.
   operating controls and outstanding work. [Startup diagnosis](next-startup.md)
   documents the native failure in the earlier implementation.
 
+## Ordinary installed startup on 0.2.14
+
+The bare installed EXE reached the ready indicator after 19.27 s.
+A second launch showed settings in the same process. Average CPU in
+15 seconds of idle sampling was 0.051% of total machine capacity.
+Peak resident sum was 9,501 MiB and last sum 9,319 MiB. The ordinary
+Start shortcut reached readiness in 19.44 s. Over 325 seconds it
+averaged 0.106% CPU, peaked at 9,470 MiB and ended at 2,689 MiB.
+The Gemma process exited after 300.89 seconds of idle sampling.
+The recognizer and encoders remain available. Summing working sets
+can include shared pages more than once. Sampling saw only loopback
+connections. The in-app exit button closed the host and all four
+observed child processes in each trial. No microphone activation.
+
 ## Ordinary installed startup on 0.2.9
 
 The direct EXE reached a verified ready state in 20.19 s. The second
