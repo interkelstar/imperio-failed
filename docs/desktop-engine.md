@@ -1,5 +1,27 @@
 # Desktop inference on the HP laptop
 
+## Overlapping selection and speech · 07:38 local
+
+The [overlap experiment](../bench/revision/overlap.py) uses one Vulkan
+E4B server and two client leases, separate KV contexts and a warm catalog.
+It submits the speech request and a hypothetical first SelectTab binding
+on the same transcript, with no GUI. The eight synthetic cases come from
+the fifth independent set. Baseline and concurrent runs alternate in
+order. Only a single matching SelectTab proposal could reuse that exact
+query without losing arguments, step order or source role. Only one of
+eight raw proposals was eligible. No safety checks or dispatch are timed.
+
+| Median | First proposed tool | Full plan | Selection | Both finished |
+|---|---:|---:|---:|---:|
+| Serial | 336 ms | 758 ms | 1,094 ms | 1,094 ms |
+| Concurrent | 633 ms | 1,078 ms | 618 ms | 1,078 ms |
+
+Both orders returned the same choices, seven correct, and identical tool
+proposals. Concurrent evaluation delayed the first speech tool 297 ms.
+Keep the single inference lease. Faster speculative binding offers little
+benefit when the critical path is an evolving utterance. See
+.local/engine-lab/overlap.txt.
+
 ## Separate semantic checks from observed labels · 06:58 local
 
 The [context comparison](../bench/revision/slots.py) replayed eight

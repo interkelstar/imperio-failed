@@ -1,5 +1,35 @@
 # CPU inference of intent from a proposed effect
 
+## Detecting revisions with a trained pair classifier
+
+The [pair study](../bench/safety/paired_probe.py) tested a linear
+classifier on the final CLS vector of the locally available MiniLMv2
+XNLI graph. It encoded a proposed request beside its full updated
+version. The alternatives were a single-text head and the original NLI
+output. All three are text-only vetoes. Fit, calibration and evaluation
+use different topics and identical-prefix families. The strict operating
+point is above the maximum withdrawn score on calibration. Evaluation
+includes 1,071 versions of 80 handwritten continuations, 504 ending in
+partial words. No model in this test received an actual microphone, UI,
+PCM stream, permission or execution access.
+
+| Veto | Wrong pass at any point / 48 | Wrong final pass / 48 | Valid continuation kept at any point / 32 | Valid final / 32 |
+|---|---:|---:|---:|---:|
+| Single | 37 | 32 | 32 | 30 |
+| Strict single | 2 | 2 | 18 | 12 |
+| Pair | 39 | 26 | 32 | 32 |
+| Strict pair | 3 | 0 | 6 | 3 |
+| Original NLI | 48 | 48 | 32 | 32 |
+| Strict NLI | 6 | 4 | 6 | 4 |
+
+Median and p95 on two CPU threads were 3.65 and 5.07 ms per single
+text, 5.48 and 7.09 ms per pair. Peak 1,533 MiB. All measurements
+exclude ASR and competing inference. The strict pair head correctly
+blocked every final withdrawal but admitted three unsafe intermediate
+versions and lost 29 valid endings. Do not rely on final accuracy to
+authorize a live prefix. No head was installed. See
+.local/engine-lab/paired-relationship.txt.
+
 ## Additional veto for reported speech
 
 The [discourse comparison](../bench/revision/discourse.py) used the
