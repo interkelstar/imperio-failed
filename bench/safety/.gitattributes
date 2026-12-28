@@ -3,3 +3,4 @@ indirect.py text eol=lf
 testimony.py text eol=lf
 inquiries.py text eol=lf
 withdraw_cases.py text eol=lf
+withdraw_final.py text eol=lf
