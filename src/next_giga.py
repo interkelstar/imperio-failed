@@ -86,7 +86,7 @@ def serve(desktop=False):
     sys.addaudithook(offline)
     model = load()
     def stream():
-        return Decoder(model, 160 if desktop else 320, punctuated=desktop)
+        return Decoder(model, 320, punctuated=desktop)
     warm = stream()
     for _ in range(12):
         warm.feed(bytes(1280))

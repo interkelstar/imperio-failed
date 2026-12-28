@@ -8,9 +8,10 @@ from time import monotonic as clock
 import comtypes
 
 from desk_access import Access, Window, Changed, Refused
-from desk_actions import execute, Order
+from desk_actions import execute, Order, Action
 from desk_ground import Memory, SCROLL, ground
 from desk_intent import plan, context_for, corroborate
+from desk_match import TabIndex, prefix
 from next_audio import Ingress
 
 
@@ -57,6 +58,8 @@ class Session:
         self.frames = Ingress(self)
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
+        self.tabs = None
+        self.seen_scene = Event()
         self.threads = []
         self.level = 0.
         self.start_time = self.last_frame = clock()
@@ -69,7 +72,7 @@ class Session:
 
     def begin(self):
         self.start_time = self.last_frame = clock()
-        for work in (self._listen, self._observe, self._decide, self._watch):
+        for work in (self._listen, self._observe, self._decide, self._watch, self._prepare):
             t = Thread(target=self._safe, args=(work,), name='Imperio '+work.__name__)
             self.threads.append(t)
             t.start()
@@ -192,6 +195,26 @@ class Session:
         finally:
             comtypes.CoUninitialize()
 
+    def _prepare(self):
+        # Never populate a slot from an idle or background window. The
+        # foreground check in _apply is still required on every cache hit.
+        if not self.seen_scene.wait(.6) or self.done.is_set() or self.speech.words:
+            return
+        scene = self.scene
+        if not scene.tabs or scene.private or scene.incomplete:
+            return
+        def current():
+            return (not self.done.is_set() and not self.released.is_set() and self.focused() and
+                    self.scene.window == scene.window and self.scene.tabs == scene.tabs)
+        try:
+            engine, retrieval = self.intelligence()
+            if not self.speech.words and current():
+                engine.prepare(prefix(scene, self.memory), current)
+            if current():
+                self.tabs = TabIndex.create(scene, retrieval, current)
+        except Exception as e:
+            self.report('preparation', type(e).__name__)
+
     def _apartment(self, access):
         misses = 0
         while not self.done.is_set():
@@ -202,6 +225,7 @@ class Session:
                     continue
                 try:
                     self.scene = access.snapshot(self.window)
+                    self.seen_scene.set()
                     self.wake.set()
                     misses = 0
                 except Refused:
@@ -278,6 +302,7 @@ class Session:
         seen = None
         final_error = ''
         context = None
+        early_tab = None
         while not self.done.is_set():
             self.wake.wait(.045)
             self.wake.clear()
@@ -307,10 +332,13 @@ class Session:
                           extension(previous[0].words, speech.words) else ())
 
                 def preview(orders):
+                    nonlocal early_tab
                     # The first complete tool token is available while later
                     # steps are still being decoded on the accelerator.
                     bound = self.speech
-                    if (completed or not stable or orders[0] != stable[0] or orders[0].op not in EARLY
+                    named = orders[0].op == 'tab' and self.tabs is not None
+                    if (completed or (not named and (
+                            not stable or orders[0] != stable[0] or orders[0].op not in EARLY))
                             or bound.sealed or self.released.is_set() or not useful()
                             or freeze(bound.words) or not bound.words.startswith(speech.words)):
                         return
@@ -319,13 +347,23 @@ class Session:
                         return (alive() and self.speech == bound and self.epoch == bound.epoch
                                 and not self.released.is_set())
                     try:
-                        action = ground(engine, retrieval, valid, bound.words, orders[0], before, self.memory)
+                        if named:
+                            if not extension(speech.words, bound.words) and not stable:
+                                return
+                            target = self.tabs.early_match(before, speech.words, bound.words)
+                            if not target:
+                                return
+                            action = Action('tab', target)
+                        else:
+                            action = ground(engine, retrieval, valid, bound.words, orders[0], before, self.memory)
                         result = self._apply(action, before, valid)
                     except (Refused, InterruptedError):
                         if self.sent > self.count:
                             raise
                         return
                     self.memory.remember(before, orders[0], result, action)
+                    if named:
+                        early_tab = (before, target, bound.words)
                     self.report('observed', (orders[0].op, result.verified, result.detail))
                     self.count += 1
                     completed.append(orders[0])
@@ -354,6 +392,11 @@ class Session:
                     final_error = ''
                 if not final:
                     continue
+                if any(c.op == 'stop' for c in commands):
+                    cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
+                    commands = commands[cut:]
+                    completed.clear()
+                    early_tab = None
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if final and effects and (
                         freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
@@ -365,6 +408,19 @@ class Session:
                     if a != b:
                         break
                     shared += 1
+                if shared and early_tab and commands[0].op == 'tab':
+                    old_scene, old_target, anchor = early_tab
+                    if bound.words != anchor:
+                        # The complete request can replace an already visible
+                        # topic. A match of tool names alone is insufficient.
+                        revised = ground(engine, retrieval, current, bound.words, commands[0],
+                                         old_scene, Memory(), commands=commands)
+                        if revised.item.uid != old_target.uid:
+                            if not self.scene.by_id(revised.item.uid):
+                                raise Changed()
+                            completed.clear()
+                            shared = 0
+                    early_tab = None
                 if shared < len(completed):
                     if not final:
                         continue

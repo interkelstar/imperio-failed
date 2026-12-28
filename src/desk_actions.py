@@ -152,7 +152,17 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op == 'choose':
             if item.selected:
                 return Result(now, changed=False)
-            send = access.pattern(item, 'SelectionItem').Select
+            select = access.pattern(item, 'SelectionItem')
+            def send():
+                select.Select()
+                # Some providers distinguish the selected set from the
+                # current item. Move focus only to the same approved row.
+                if item.role == 'ListItem':
+                    el = access.refs[item.uid]
+                    if (not el.CurrentHasKeyboardFocus and el.CurrentIsKeyboardFocusable
+                            and select.CurrentIsSelected and el.CurrentIsEnabled):
+                        guard(valid, win)
+                        el.SetFocus()
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
             if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
@@ -164,7 +174,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         def observed(s):
             row = s.by_id(item.uid)
             if op == 'toggle':
-                return row and row.name == item.name and str(row.toggle) == action.value
+                return (row and row.role == item.role and str(row.toggle) == action.value
+                        and (row.name == item.name or item.role == 'Button' and row.box == item.box))
             if op == 'choose':
                 return row and row.name == item.name and row.selected
             # A changed invocation target is useful evidence of delivery only.
