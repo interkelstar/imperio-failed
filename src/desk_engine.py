@@ -275,18 +275,19 @@ class Engine:
             return False
 
     def ask(self, prompt, limit=96, *, current=None, on_token=None, grammar=None,
-            stop=None, prefix='', slot=0):
+            stop=None, prefix='', slot=0, attribution=False):
         with self._guard:
             self._demand += 1
         try:
             return self._infer(prompt, limit, current=current, on_token=on_token,
-                               grammar=grammar, stop=stop, prefix=prefix, slot=slot)
+                               grammar=grammar, stop=stop, prefix=prefix, slot=slot,
+                               attribution=attribution)
         finally:
             with self._guard:
                 self._demand -= 1
 
     def _infer(self, prompt, limit, *, current=None, on_token=None, grammar=None,
-               stop=None, prefix='', slot=0, warm=False):
+               stop=None, prefix='', slot=0, warm=False, attribution=False):
         """Check the caller's revision on its own thread, including during prefill."""
         if not isinstance(prompt, str) or not 0 < len(prompt) <= 16384:
             raise ValueError('Invalid prompt length')
@@ -296,6 +297,9 @@ class Engine:
             raise ValueError('Invalid response prefix')
         if type(slot) is not int or slot not in (0, 1, 2, 3, 4):
             raise ValueError('Invalid context slot')
+        if attribution and (limit != 1 or slot != 2 or prefix or stop or on_token
+                            or grammar != 'root ::= "A" | "B"'):
+            raise ValueError('Unexpected attribution request')
         with self._guard:
             self._retry_prime = False
             epoch = self._epoch
@@ -348,6 +352,11 @@ class Engine:
                         stream=True, id_slot=slot, cache_prompt=True, seed=0)
             if grammar is not None:
                 body['grammar'] = grammar
+            if attribution:
+                # Only test for strong counterevidence. The maximum log odds
+                # on 44 direct calibration examples, rounded to three decimals.
+                # No sampling or probability data outside the model worker.
+                body['logit_bias'] = [['A', 4.596]]
             if stop:
                 body['stop'] = [stop] if isinstance(stop, str) else list(stop)
             replies = SimpleQueue()

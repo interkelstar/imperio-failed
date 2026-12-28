@@ -19,6 +19,62 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_attribution_precedes_approval_and_passive_answers(self):
+        for operation in ('invoke','inspect','down','tab'):
+            for label in ('B','','AB','a','A '):
+                engine = Mock()
+                engine.ask.return_value = label
+                s = Session(WINDOW, None, lambda: (engine, None))
+                s._publish('Пока только общий вопрос', operation != 'down', 0)
+                with patch.object(s, '_dispatch') as submit:
+                    for _ in range(2):
+                        with self.assertRaisesRegex(Refused, 'Уточни'):
+                            s._apply(Action(operation, BUTTON), SCENE, lambda: True)
+                    submit.assert_not_called()
+                engine.ask.assert_called_once()
+                self.assertNotIn(BUTTON.name, engine.ask.call_args.args[0])
+                self.assertTrue(engine.ask.call_args.kwargs['attribution'])
+                self.assertIsNone(s.prompt)
+                s.discard()
+                self.assertIsNone(s.checked_attribution)
+
+    def test_attribution_checks_both_readings_and_expires_on_revision(self):
+        engine = Mock()
+        engine.ask.side_effect = ('A','B','A')
+        s = Session(WINDOW, None, lambda: (engine, None))
+        s._publish('Разговаривали о камнях', True, 0, refinement='Покажи камни')
+        self.assertTrue(s.speech.alternate)
+        with patch.object(s, '_dispatch') as dispatch:
+            with self.assertRaises(Refused):
+                s._apply(Action('down'), SCENE, lambda: True)
+            dispatch.assert_not_called()
+            self.assertIn(s.speech.alternate, engine.ask.call_args.args[0])
+            s._publish('Покажи камни', True, 0)
+            for _ in range(2):
+                s._apply(Action('down'), SCENE, lambda: True)
+            self.assertEqual(dispatch.call_count, 2)
+            self.assertEqual(engine.ask.call_count, 3)
+
+    def test_attribution_is_revoked_during_inference(self):
+        for change in ('speech','cancel'):
+            engine = Mock()
+            s = Session(WINDOW, None, lambda: (engine, None))
+            s._publish('Листай', False, 0)
+            def replace(*args, current, **kw):
+                self.assertTrue(current())
+                if change == 'speech':
+                    s._publish('Листай дальше', False, 0)
+                else:
+                    s.cancel()
+                self.assertFalse(current())
+                return 'A'
+            engine.ask.side_effect = replace
+            with patch.object(s, '_dispatch') as dispatch:
+                with self.assertRaises(InterruptedError):
+                    s._apply(Action('down'), SCENE, lambda: not s.done.is_set())
+                dispatch.assert_not_called()
+            self.assertIsNone(s.checked_attribution)
+
     def test_release_cannot_erase_speaker_veto_from_either_reading(self):
         readings = ('Он предложил открыть выставку', 'Открыть выставку')
         for veto in readings:
@@ -754,7 +810,7 @@ class Guards(unittest.TestCase):
             worker.start()
             try:
                 with self.assertRaises(InterruptedError):
-                    s._apply(Action('tab', item), surface, lambda: s.speech is earlier)
+                    s._dispatch(Action('tab', item), surface, lambda: s.speech is earlier)
                 access.revalidate.assert_called_once()
                 access.pattern.return_value.Select.assert_not_called()
                 self.assertFalse(s.done.is_set())
@@ -778,7 +834,7 @@ class Guards(unittest.TestCase):
             t = Thread(target=responder)
             t.start()
             with self.assertRaises(InterruptedError):
-                s._apply(Action('top'), SCENE, lambda: True)
+                s._dispatch(Action('top'), SCENE, lambda: True)
             t.join()
         self.assertTrue(s.done.is_set())
         self.assertEqual(s.outcome, 'error')
@@ -797,7 +853,7 @@ class Guards(unittest.TestCase):
             worker.start()
             try:
                 with self.assertRaisesRegex(Refused, 'Manual operation'):
-                    s._apply(Action('invoke', item), scene, lambda: True)
+                    s._dispatch(Action('invoke', item), scene, lambda: True)
                 review.assert_not_called()
                 self.assertEqual(s.sent, 0)
                 api.require_invoke.assert_called_once_with(WINDOW, item)

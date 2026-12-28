@@ -12,7 +12,8 @@ from desk_actions import execute, Order, Action, guard, relevant, require_eviden
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND,
                          competing_title, strip_signature)
-from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
+from desk_intent import (attribution_conflict, plan, context_for, corroborate, remaining, reported,
+                         requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
@@ -229,6 +230,7 @@ class Session:
         self.checked_source = None
         self.checked_strip = None
         self.checked_report = None
+        self.checked_attribution = None
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
@@ -282,6 +284,7 @@ class Session:
         self.checked_source = None
         self.checked_strip = None
         self.checked_report = None
+        self.checked_attribution = None
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
@@ -645,6 +648,35 @@ class Session:
             self.prompt = None
 
     def _apply(self, action, before, current):
+        # All paths, including early navigation and passive reads, must pass
+        # this last speech-only veto before a prompt or a native request.
+        bound = self.speech
+        def exact():
+            return current() and bound.same_input(self.speech)
+        if not exact() or not bound.words or bound.lost_guard:
+            raise InterruptedError
+        check = self.checked_attribution
+        if not check or not check[0].same_input(bound):
+            engine, _ = self.intelligence()
+            denied = True
+            for words in (bound.words, bound.alternate):
+                if not words:
+                    continue
+                if not exact():
+                    raise InterruptedError
+                denied = attribution_conflict(engine, words, exact)
+                if not exact():
+                    raise InterruptedError
+                if denied:
+                    break
+            check = self.checked_attribution = bound, denied
+        if not exact():
+            raise InterruptedError
+        if check[1]:
+            raise Refused('Уточни, нужно ли выполнить действие')
+        return self._dispatch(action, before, exact)
+
+    def _dispatch(self, action, before, current):
         if (action.op in SCROLL and not action.value
                 and self.checked_strip == (self.speech.key, before.window, before.tabs)):
             action = replace(action,value='source-check')

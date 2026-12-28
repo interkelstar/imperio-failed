@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 from log_odds import (TASK, REVERSE, samples, Engine, automatic_text, indirect, Encoder, np)
 
 
-def run(reverse=False, biased=False):
+def run(reverse=False, biased=False, deployed=False):
     class Biased(Engine):
         def _receive(self, body, *args):
             body['logit_bias'] = [['A', 4.596]]
@@ -22,8 +22,13 @@ def run(reverse=False, biased=False):
             words = automatic_text(text)
             first = indirect(encoder,words)
             started = time.perf_counter()
-            result = engine.ask(task+json.dumps(words,ensure_ascii=False)+'\nAnswer:', 1,
-                                grammar='root ::= "A" | "B"', slot=2)
+            if deployed:
+                from desk_intent import attribution_conflict, ATTRIBUTION
+                assert task == ATTRIBUTION
+                result = 'B' if attribution_conflict(engine, words, lambda: True) else 'A'
+            else:
+                result = engine.ask(task+json.dumps(words,ensure_ascii=False)+'\nAnswer:', 1,
+                                    grammar='root ::= "A" | "B"', slot=2)
             ms.append(round((time.perf_counter()-started)*1000,1))
             assert result in ('A','B')
             results.setdefault(tag,[]).append((key,truth,first,result!=label))
@@ -37,5 +42,5 @@ def run(reverse=False, biased=False):
 
 if __name__=='__main__':
     assert sys.flags.isolated and sys.flags.dont_write_bytecode
-    assert sys.argv[1:] in ([],['--reverse'],['--bias'])
-    run('--reverse' in sys.argv,'--bias' in sys.argv)
+    assert sys.argv[1:] in ([],['--reverse'],['--bias'],['--deployed'])
+    run('--reverse' in sys.argv,'--bias' in sys.argv,'--deployed' in sys.argv)

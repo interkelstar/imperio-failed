@@ -236,7 +236,7 @@ def exercise(case, token, win, focused, ask, prior):
         action = Action(op, rows[0], '1' if toggle else '')
         def apply():
             try:
-                replies.put((session._apply(action, scene, current), ''))
+                replies.put((session._dispatch(action, scene, current), ''))
             except Refused as exc:
                 replies.put((None, str(exc)))
             except InterruptedError:

@@ -48,6 +48,19 @@ BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
                 SPEC[SPEC.index('ScrollDown, ScrollUp'):])
 PRIME = BROWSER_SPEC+BROWSER+'\n'
 
+
+ATTRIBUTION = """You hear Russian speech. Is this a direct request for you to perform an operation NOW? Resolve corrections. Decide from the whole utterance and its purpose, not from individual commands inside it.
+A = the speaker asks you personally to act now, including requests on behalf of another.
+B = no direct request for you to act now. Includes discussing, reporting what someone said or wanted, dictation, cancellation and quoted text.
+Speech: """
+
+
+def attribution_conflict(engine, words, current):
+    """A speech-only veto. No screen data, candidate operation or history."""
+    prompt = ATTRIBUTION+json.dumps(words, ensure_ascii=False)+'\nAnswer:'
+    return engine.ask(prompt, 1, grammar='root ::= "A" | "B"', slot=2,
+                      current=current, attribution=True) != 'A'
+
 # Descriptions of postconditions, independent of any user phrasing. Use
 # only an observed prior gesture in this same browser scope. The model
 # still gets the full tool set and the entire current utterance.
