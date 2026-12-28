@@ -11,7 +11,8 @@ import distinct
 import references as ref
 
 MODES = {
-    'base': {},
+    'base': dict(next='OneTabRight', previous='OneTabLeft',
+                 first='LeftmostTab', last='RightmostTab'),
     'absolute': dict(next='RightOneTab',previous='LeftOneTab',
                      first='AbsoluteLeftmostTab', last='AbsoluteRightmostTab'),
     'direction': dict(next='RightNeighbor',previous='LeftNeighbor',

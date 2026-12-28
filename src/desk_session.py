@@ -517,7 +517,8 @@ class Session:
 
             def compatible():
                 fresh = self.speech
-                return (not self.done.is_set() and speech.epoch == self.epoch and
+                return (not self.done.is_set() and speech.epoch == self.epoch
+                        and speech.turn == fresh.turn and
                         (key == fresh.key or (
                             not fresh.sealed and not speech.sealed
                             and fresh.quoted == speech.quoted
@@ -535,6 +536,18 @@ class Session:
                     return False
                 if latest.key == key:
                     return True
+                # The first response to an older transcript may still
+                # corroborate the current one. Once we have that witness,
+                # do not spend a third prefill on an obsolete revision.
+                if (previous and self.count == turn_start and previous.orders
+                        and previous.orders[0].op in EARLY
+                        and previous.source.epoch == latest.epoch
+                        and previous.source.turn == latest.turn
+                        and not previous.source.sealed and not previous.source.quoted
+                        and not any(op.op in ('stop', 'wait') for op in previous.orders)
+                        and extension(previous.source.words, latest.words)
+                        and not freeze(previous.source.words)):
+                    return False
                 # When the recognizer has closed a phrase, or is catching up
                 # with a quiet input packet, spend prefill on that revision.
                 # This scheduling hint cannot authorize an effect.
@@ -559,7 +572,9 @@ class Session:
                 engine, _ = self.intelligence()
                 commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
             except InterruptedError:
-                if streamed and compatible():
+                if not compatible():
+                    previous = None
+                elif streamed:
                     previous = agreement(streamed)
                 seen = None
                 continue

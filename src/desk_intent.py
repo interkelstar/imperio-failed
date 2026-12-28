@@ -36,14 +36,14 @@ op ::= '''+choices(TOOLS)
 # A browser has both spatial order and a temporal back stack. Use distinct
 # effect names and declare the available history without quoting a title.
 BROWSER = 'Current interface: web browser with tabs and document.'
-BROWSER_NAMES = dict(previous='OneTabLeft', next='OneTabRight', first='LeftmostTab',
-                     last='RightmostTab', back='HistoryReturn')
+BROWSER_NAMES = dict(previous='LeftOneTab', next='RightOneTab', first='AbsoluteLeftmostTab',
+                     last='AbsoluteRightmostTab', back='HistoryReturn')
 BROWSER_TOOLS = {BROWSER_NAMES.get(op, name): op for name, op in TOOLS.items()}
 BROWSER_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(BROWSER_TOOLS)
 BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
                 'Wait, Stop, Repeat, HistoryReturn (revisit the previous place by time, regardless of position)\n'
-                'NewTab (create a blank tab), OneTabRight and OneTabLeft (exactly one step from active), '
-                'LeftmostTab and RightmostTab (absolute ends of the strip), '
+                'NewTab (create a blank tab), RightOneTab and LeftOneTab (exactly one step from active), '
+                'AbsoluteLeftmostTab and AbsoluteRightmostTab (absolute ends of the strip), '
                 'SelectTab (existing tab by number, subject or original identity)\n' +
                 SPEC[SPEC.index('ScrollDown, ScrollUp'):])
 PRIME = BROWSER_SPEC+BROWSER+'\n'

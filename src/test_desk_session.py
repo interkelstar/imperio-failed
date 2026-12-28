@@ -115,16 +115,16 @@ class Guards(unittest.TestCase):
         markers = []
         engine = Mock()
         def ask(prompt, *args, on_token, **kw):
-            on_token('["OneTab')
+            on_token('["R')
             self.assertFalse(markers)
-            on_token('R')
+            on_token('ight')
             self.assertEqual(markers, [(Order('next'),)])
-            on_token('ight","Scroll')
+            on_token('OneTab","Scroll')
             self.assertEqual(len(markers), 1)
             on_token('To')
             self.assertEqual(len(markers), 1)
             on_token('Bottom"]')
-            return '["OneTabRight","ScrollToBottom"]'
+            return '["RightOneTab","ScrollToBottom"]'
         engine.ask = ask
         result = plan(engine, 'Speech', context=BROWSER, location='none', progress=markers.append)
         self.assertEqual(result, (Order('next'), Order('bottom')))
@@ -251,6 +251,33 @@ class Guards(unittest.TestCase):
         s._decide()
         self.assertEqual(s.outcome, 'error')
         self.assertEqual(s.sent, 0)
+
+    def test_replace_unstarted_tokens_after_the_first_witness(self):
+        session = Session(WINDOW, None, lambda: (None, None))
+        session.scene = SCENE
+        session._publish('Пожалуйста, вниз', False, 0)
+        seen = []
+        def fake(engine, words, history, useful, progress, **kwargs):
+            seen.append(words)
+            if len(seen) == 1:
+                session._publish(words+' и', False, 0)
+                self.assertTrue(useful())
+                progress((Order('down'),))
+                self.fail('old tail was completed')
+            elif len(seen) == 2:
+                session._publish(words+' дальше', False, 0)
+                self.assertFalse(useful())
+                raise InterruptedError
+            else:
+                progress((Order('down'),))
+                self.assertEqual(session.draft.prior.source.words, seen[0])
+                self.assertEqual(session.draft.source, session.speech)
+                session.cancel()
+                return ()
+        with patch('desk_session.plan', fake):
+            session._infer()
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(session.sent, 0)
 
     def test_cancel_during_inference(self):
         s = Session(WINDOW, None, lambda: (None, None))
