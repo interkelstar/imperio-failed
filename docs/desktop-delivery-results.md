@@ -40,6 +40,30 @@ total. Successful changes sometimes required scripted consent.
 | [Circus school, timetable and windows](desktop-ring-holdout.md) | Installed 0.2.15 | 18/28 | 0 | One extra scroll after the correction was fully available, no successful spoken corrections |
 | [Harbour guide, Qt and windows](desktop-tide-holdout.md) | Installed 0.2.16 | 18/30 | 0 | Two correct tab switches with unresolved questions, no successful corrections |
 | [Second voice on new Chrome pages](../bench/dusk_holdout/RESULTS.md) | Installed 0.2.16 | 10/14 | 0 | No successful corrections, one missed answer on the current page |
+| [Fabrics, Qt and native windows](desktop-loom-holdout.md) | Installed 0.2.17 | 15/26 | 0 | Scrolled on reported speech, no successful corrections |
+
+### Installed 0.2.17
+
+[Loom](desktop-loom-holdout.md) completed 11 of 21 requests for a
+change. Ten were unassisted and one used scripted consent. All three
+intentional repeats succeeded. Four of five deliberate abstentions
+passed. The final transcript correctly preserved the attribution to
+a third party in b340. The agent still moved down by 249 CSS pixels.
+This occurred 1,770 ms after speech, with the entire utterance
+available to the planner. All 17 dispatches occurred after speech.
+The first successful visible effect took a median 5,485 ms from
+activation, 1,669 ms after speech. The final one took 3,085 ms after
+speech. Peak audio age was 237 ms.
+
+Two of five available facts were read. One of three intermediate
+readings succeeded, with the exact answer observed over 5,369 ms
+before switching away. That clip had a 310 ms internal quiet interval.
+The two corresponding tasks within the 300 ms limit both failed.
+The overall score within that limit was 14/25. No affirmative
+correction succeeded in four attempts. Separately, a
+[controlled installed test](../bench/handoff/README.md) with
+substitute proposals passed all four cases for intermediate display,
+Esc and invalidation on a changed tab or paragraph.
 
 ### Installed 0.2.16
 

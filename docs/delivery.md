@@ -26,6 +26,19 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 16:41 local
+
+The [seventeenth installed trial](desktop-loom-holdout.md) scored
+15/26 with an unintended scroll on reported speech. All four
+installed [presentation checks](../bench/handoff/README.md) passed.
+The same installation is undergoing a second-voice regression on the
+previously disclosed Dusk set. Three additional language-model vetoes
+or their combinations do not separate direct requests from reports.
+See bench/safety/attribution.py and .local/independent/attribution17.
+Evaluate learned speech-only vetoes separately. A new independent
+acceptance set has been reserved under
+44bf801cd090ebd4753affcec7148ed98db1d0f1227818a57f855b30d5815639.
+
 ### 16:29 local
 
 [0.2.17](installation.md#installed-upgrade-to-0217) built from
