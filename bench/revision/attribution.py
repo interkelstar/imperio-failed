@@ -10,12 +10,14 @@ from statistics import median
 import json
 import sys
 import time
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent))
 from desk_access import Window, Item, Scene, Refused
 from desk_actions import Order
 from desk_engine import Engine
 from desk_ground import Memory, ground
+import desk_ground
 
 
 def quote(text):
@@ -83,8 +85,11 @@ class Subject:
         # Supply the same operation context in each comparison.
         commands = Order('tab'), Order('find')
         try:
-            action = ground(self,None,lambda:True,self.speech,commands[-1],scene,Memory(),
-                            commands=commands,index=1)
+            # Keep the original synthetic comparison replayable when a
+            # candidate is later introduced into the application itself.
+            with patch.object(desk_ground, 'page_query', return_value=None, create=True):
+                action = ground(self,None,lambda:True,self.speech,commands[-1],scene,Memory(),
+                                commands=commands,index=1)
             assert action.item.uid == (self.selected,)
             return self.selected
         except Refused:
