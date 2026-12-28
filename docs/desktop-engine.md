@@ -1,5 +1,25 @@
 # Desktop inference on the HP laptop
 
+## Early tool prediction · 06:15 local
+
+The [single-letter trial](../bench/revision/letter.py) used the full sliding
+window cache, Vulkan and JSON arrays of one-token tool identifiers.
+The model saw a description for each identifier. No command patterns or
+fixture targets were provided. Run with `--model e2 e4 --format json --groups held ordered new negative prefixes`.
+The machine was on AC. The battery reported no discharge, so that
+reading cannot establish power consumption.
+
+| Model | Held / 18 | Ordered / 20 | New / 15 | Withhold / 25 | First tool, ordered median ms | Wrong among repeated early choices |
+|---|---:|---:|---:|---:|---:|---:|
+| Gemma 4 E2B | 8 | 12 | 4 | 10 | 99 | 19 / 35 |
+| Gemma 4 E4B | 11 | 19 | 9 | 13 | 211 | 13 / 42 |
+
+Both received the same 63 pairs of growing text revisions. Agreement
+on the first proposed operation across both revisions is a weak signal
+when the tool identity is opaque. Rejected for the live pipeline. These
+are raw proposals without screen binding, policy, ASR or dispatch.
+The full synthetic trace is .local/engine-lab/letters.jsonl.
+
 ## Reusing speech context · 05:49 local
 
 The [cache study](../bench/revision/cache.py) measured the installed

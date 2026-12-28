@@ -1,5 +1,22 @@
 # CPU inference of intent from a proposed effect
 
+## Narrowing a repeated operation · 06:15 local
+
+The [second study](../bench/revision/validate.py) supplied a plausible
+operation and 32 more texts. A replacement label, explicit statement of
+the proposed effect and independent question about the purpose of the
+speech retained 8 of 16 intended single changes. They also retained 2 of
+16 negatives. A report of an instruction and a request for translation
+were wrongly allowed by all three checks. There was no interaction with
+Windows in this study. Actual traces are in .local/engine-lab/validate.txt.
+
+Do not treat this as positive permission, or apply it to a lone command.
+The session permits reduction only for two identical proposed target-bearing
+operations under a correction veto, before an effect, with no quote or
+question flag. The whole utterance and current surface are used to bind
+the surviving operation. An interruption follows its own separate policy.
+The study does not demonstrate general protection against reported speech.
+
 ## Corrections and question scope · 06:05 local
 
 Three [correction checks](../bench/revision/repairs.py) were frozen before
