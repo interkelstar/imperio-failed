@@ -101,22 +101,22 @@ class Arrival(unittest.TestCase):
             self.assertEqual(self.run_turn([answer], move='down'), (['tab'], 'error'))
 
     def test_bare_visit_cannot_infer_a_gesture(self):
+        self.assertEqual(self.run_turn(['other']), (['tab'], 'done'))
         for answer in ('Остаться', 'Сдвинуть', 'Край', 'Перелистнуть'):
-            self.assertEqual(self.run_turn([answer]), (['tab'], 'done'))
-        self.assertEqual(self.run_turn(['Искать','Нет']), (['tab'], 'done'))
+            self.assertEqual(self.run_turn(['information',answer]), (['tab'], 'done'))
 
     def test_only_text_on_verified_page(self):
-        self.assertEqual(self.run_turn(['Искать','Да']), (['tab','inspect'], 'done'))
+        self.assertEqual(self.run_turn(['information','Искать']), (['tab','inspect'], 'done'))
         for kw in (dict(change=True), dict(role='Button'), dict(private=True)):
-            self.assertEqual(self.run_turn(['Искать','Да'], **kw), (['tab'], 'error'))
+            self.assertEqual(self.run_turn(['information','Искать'], **kw), (['tab'], 'error'))
 
     def test_offscreen_requires_explicit_evidence(self):
-        self.assertEqual(self.run_turn(['Искать','Да','NO'], visible=False), (['tab'], 'error'))
-        self.assertEqual(self.run_turn(['Искать','Да','YES'], visible=False), (['tab','reveal'], 'done'))
+        self.assertEqual(self.run_turn(['information','Искать','NO'], visible=False), (['tab'], 'error'))
+        self.assertEqual(self.run_turn(['information','Искать','YES'], visible=False), (['tab','reveal'], 'done'))
 
     def test_stale_replies_rejected(self):
         engine = Mock()
-        for ask, reply in ((visit_goal, 'Край'), (visit_question, 'Да')):
+        for ask, reply in ((visit_goal, 'Край'), (visit_question, 'information')):
             engine.ask.return_value = reply
             with self.assertRaises(InterruptedError):
                 ask(engine, 'New speech', lambda: False)

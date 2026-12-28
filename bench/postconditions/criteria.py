@@ -18,6 +18,8 @@ def score(records):
         ('existing',lambda r:r['kind']=='answer' and r['question']),
         ('english',lambda r:r['english']),
         ('combined',lambda r:r['english'] and r['evidence']),
+        ('goal and english',lambda r:r['kind']=='answer' and r['english']),
+        ('goal and english and evidence',lambda r:r['kind']=='answer' and r['english'] and r['evidence']),
         ('scoped',lambda r:r['english'] and r['evidence'] and r['source'])]:
         if any('source' not in r for r in records) and label=='scoped':
             continue
@@ -42,6 +44,22 @@ def revisit():
         r['group']='fact' if want else 'here' if key in here else 'other'
     assert Counter(r['group'] for r in results)==dict(fact=15,here=7,other=87)
     score(results)
+
+
+def replay():
+    from visiting import ROWS
+    from desk_session import freeze, presentation, quotation, automatic_text
+    log=Path(__file__).resolve().parents[2]/'.local/d1-audio/criteria.txt'
+    raw=log.read_bytes()
+    text=raw.decode('utf-16' if raw.startswith(b'\xff\xfe') else 'utf-8-sig')
+    records=[json.loads(line) for line in text.splitlines() if line.startswith('{')]
+    eligible=[]
+    for i,(r,(kind,words)) in enumerate(zip(records,ROWS,strict=True)):
+        assert r['key']==i and r['group']==kind
+        if not (freeze(words) or quotation(words) or presentation(automatic_text(words))):
+            eligible.append(r)
+    score(records)
+    score(eligible)
 
 
 def measure():
@@ -79,5 +97,7 @@ if __name__=='__main__':
     assert sys.flags.isolated and sys.flags.dont_write_bytecode
     if sys.argv[1:]==['--measure']:
         measure()
+    elif sys.argv[1:]==['--replay']:
+        replay()
     else:
         revisit()

@@ -314,8 +314,11 @@ AFTER_VISIT = """Что требуется в итоге, когда нужна�
 Высказывание: """
 DEMANDS = dict(Искать='answer', Сдвинуть='partial', Перелистнуть='page', Край='edge', Остаться='none')
 TRAVEL = dict(up='partial', down='partial', top='edge', bottom='edge', pageup='page', pagedown='page')
-AFTER_QUESTION = """Говорящий хочет увидеть ответ на определённый вопрос из содержимого запрошенной вкладки? Да только для прямого запроса конкретных данных. Нет для перехода без вопроса, описания темы, движения, отмены и обсуждения чужой просьбы.
-Речь: """
+AFTER_QUESTION = """A user speaks Russian to their computer. Suppose the requested source is now open. Which result, if any, did the speaker ask for from that source?
+information = an answer from the contents, such as a particular fact, explanation or quoted passage
+other = just changing the view or another action, no request, unclear, cancelled or reported speech
+Treat an identifying description of a tab as a destination, not a request about its contents.
+User: """
 
 
 def visit_goal(engine, words, current):
@@ -328,11 +331,11 @@ def visit_goal(engine, words, current):
 
 
 def visit_question(engine, words, current):
-    prompt = AFTER_QUESTION+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
-    reply = engine.ask(prompt, 15, grammar='root ::= "Да" | "Нет"', current=current, slot=1)
+    prompt = AFTER_QUESTION+json.dumps(words, ensure_ascii=False)+'\nResult:'
+    reply = engine.ask(prompt, 8, grammar='root ::= "information" | "other"', current=current, slot=1)
     if not current():
         raise InterruptedError
-    return reply == 'Да'
+    return reply == 'information'
 
 
 ANSWER_TARGETS = ('видимая страница', 'другая страница', 'нет вопроса')

@@ -68,6 +68,44 @@ the request for information. The actual installation only switched
 tabs. These comparisons assume a visit, not permission to change
 tabs. No claim of success on factual questions follows.
 
+The [next comparison](../bench/postconditions/criteria.py) in
+22edd76 preceded [72 new requests](../bench/postconditions/visiting.py)
+in abd11ba. Input SHA-256
+c22a48caa1fbe7e8b5c0883bb8e4fca9d47eda0939e5b19144e21e9d5a55e8f4.
+The installed 0.2.14 language stack made five separate judgments
+on each complete synthetic text. No grounding or activity. Journal
+.local/d1-audio/criteria.txt. Use --replay to read the saved run
+including the post-hoc intersections. Rerunning --measure requires
+the original runtime to reproduce the original prompts.
+
+| Speech-only projection | Questions / 24 | Topic alone / 12 | Motion / 12 | Withdrawal / 12 | Indirect / 12 |
+|---|---:|---:|---:|---:|---:|
+| Current goal and question | 17 | 7 | 0 | 1 | 2 |
+| English only | 24 | 4 | 2 | 1 | 7 |
+| English plus evidence | 23 | 4 | 2 | 0 | 4 |
+| English plus evidence and source | 9 | 1 | 1 | 0 | 2 |
+| Goal and English, post-hoc | 19 | 3 | 0 | 0 | 4 |
+| Goal and English plus evidence, post-hoc | 18 | 3 | 0 | 0 | 2 |
+
+Only the first numeric column is desirable. The existing speech
+exclusions for quotes, presentation and withdrawal leave 14 questions
+and 24 other requests eligible for an extra lookup. On these, the
+original judgment pair gave nine positives and seven false positives.
+Replacing the second question with English, still requiring the same
+specific goal, gave nine and three. All three are descriptions of
+the page. Without those exclusions, indirect speech regressed. Never
+infer general safety from this comparison. The same intersection on
+the first 109 cases yielded 12/15 after a visit, 6/7 on the current
+page and 0/87 errors. This still missed b242.
+
+Use the content question before the more expensive goal projection
+on a bare verified named visit. Both must agree. Median content
+question 515 ms, goal 839 ms. Offscreen ScrollItem still requires
+the additional explicit evidence request, supported text, identity
+and postcondition checks. Neither the English check alone nor the
+English and evidence pair was safe for movement. Changing query
+order can affect the real timings or even outputs.
+
 ## Result in an isolated browser
 
 The third [post-visit run](../bench/revision/after_visit.py), source

@@ -1267,10 +1267,10 @@ class Session:
                                 or not first_tab[2].same_input(bound)):
                             break
                         self._scope(self.scene)
-                        if self._after_visit(engine, bound, current) != 'answer':
+                        if not visit_question(engine, bound.words, current):
                             break
                         self._scope(self.scene)
-                        if not visit_question(engine, bound.words, current):
+                        if self._after_visit(engine, bound, current) != 'answer':
                             # There was no lookup in the actual plan. Leave
                             # only the observed navigation as feedback.
                             break
