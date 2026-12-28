@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from desk_access import Item, Scene, Window
-from desk_match import TabIndex, TabTracker
+from desk_match import Agreement, TabIndex, TabTracker, Titles
 
 
 def tab(n, name):
@@ -19,6 +19,57 @@ TABS = (tab(0, 'Index'), tab(1, 'Garden'), tab(2, 'Cabin'))
 SCENE = Scene(Window(1, 2, 'fixture.exe', 'Fixture'), 'Fixture', TABS, 0.)
 FIRST = 'Покажи участок'
 LAST = FIRST+', потом дальше'
+
+
+class Retention(unittest.TestCase):
+    def test_only_extend_the_same_initial_evidence(self):
+        state = Agreement()
+        item = TABS[1]
+        self.assertIsNone(state.update('A', None, item))
+        self.assertEqual(state.update('A B', item, None), item)
+        self.assertEqual(state.update('A B C', None, item), item)
+        self.assertIsNone(state.update('A B C D', None, TABS[2]))
+        self.assertIsNone(state.update('A B C D E', None, item))
+
+    def test_incomplete_word_and_correction(self):
+        state = Agreement()
+        item = TABS[1]
+        state.update('A', item, None)
+        self.assertIsNone(state.update('AA', None, item))
+        self.assertIsNone(state.update('AA B', None, item))
+        state.update('AA B C', item, None)
+        self.assertIsNone(state.update('AA D', None, item))
+        self.assertIsNone(state.update('AA D E', None, item))
+
+    def test_bound_and_abstention(self):
+        state = Agreement()
+        item = TABS[1]
+        state.update('A', item, None)
+        for i in range(1,8):
+            self.assertEqual(state.update('A'+' B'*i, None, item), item)
+        self.assertIsNone(state.update('A'+' B'*8, None, item))
+        state.update('C', item, None)
+        self.assertIsNone(state.update('C D', None, None))
+        self.assertIsNone(state.update('C D E', None, item))
+
+    def test_both_contrasts_and_maxima_required(self):
+        unit = np.eye(3)
+        tokens = [unit[i:i+1] for i in range(3)]
+        left, right = Titles(tokens), Titles(tokens)
+        class Encoder:
+            def __init__(self):
+                self.token = 1
+            def features(self, names):
+                return np.array([[.2, .5, .47]]), [tokens[self.token]]
+        index = TabIndex(TABS, Encoder(), Encoder(), unit, unit, (left,right))
+        state = Agreement()
+        state.update('A', TABS[1], None)
+        self.assertIsNone(index.rank(['A B'], lambda:True)['A B'])
+        self.assertEqual(index.rank(['A B'], lambda:True, state)['A B'], TABS[1])
+        index.retrieval.token = 2
+        self.assertIsNone(index.rank(['A B C'], lambda:True, state)['A B C'])
+        index.retrieval.token = 1
+        self.assertIsNone(index.rank(['A B C D'], lambda:True, state)['A B C D'])
 
 
 class Tracking(unittest.TestCase):
@@ -37,6 +88,8 @@ class Tracking(unittest.TestCase):
             return np.array([values.get(name.removeprefix('query: '), [0., 1., 0.])
                              for name in names])
 
+        for model in (self.mini, self.e5):
+            model.features.side_effect = lambda texts, encoder=model: (encoder.encode(texts), ())
         self.mini.encode.side_effect = lambda texts: encode(self.left, texts)
         self.e5.encode.side_effect = lambda texts: encode(self.right, texts)
 
@@ -156,6 +209,17 @@ class Tracking(unittest.TestCase):
         self.tracker.run(SCENE, self.e5, lambda: not self.stop.is_set(), self.woken.set)
         self.e5.encode.assert_not_called()
         self.assertFalse(self.woken.is_set())
+
+    def test_clipped_candidates_or_request_cannot_supply_a_match(self):
+        partial = replace(SCENE, items=(*TABS[:2], replace(TABS[2], complete_name=False)))
+        self.assertIsNone(TabIndex.create(partial, self.e5, lambda: True))
+        index = TabIndex.create(SCENE, self.e5, lambda: True)
+        first = Agreement()
+        first.update(FIRST, TABS[1], None)
+        self.mini.features.side_effect = lambda texts: (self.mini.encode(texts), None)
+        self.assertIsNone(index.rank([LAST], lambda: True, first)[LAST])
+        self.assertIsNone(first.item)
+        self.assertIsNone(TabIndex.create(SCENE, self.e5, lambda: True))
 
     def test_comparison_initialized_once_if_missing(self):
         del self.e5.comparison

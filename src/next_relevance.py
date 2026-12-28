@@ -21,6 +21,10 @@ class Encoder:
                                           providers=['CPUExecutionProvider'])
 
     def encode(self, texts):
+        return self.features(texts, tokens=False)[0]
+
+    def features(self, texts, *, tokens=True):
+        """Return optional per-input vectors to the caller, never cache them here."""
         items = self.tokens.encode_batch(texts)
         mask = np.array([t.attention_mask for t in items], dtype=np.int64)
         inputs = {
@@ -30,7 +34,10 @@ class Encoder:
         }
         hidden = self.model.run(None, {k.name: inputs[k.name] for k in self.model.get_inputs()})[0]
         pooled = (hidden * mask[:, :, None]).sum(axis=1)
-        return pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-8)
+        means = pooled / np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-8)
+        if not tokens or any(t.overflowing for t in items):
+            return means, None
+        return means, tuple(v[:n] for v, n in zip(hidden, mask.sum(axis=1)))
 
 
 class Retrieval(Encoder):

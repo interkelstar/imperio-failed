@@ -45,6 +45,7 @@ class Tab:
     key: str
     name: str
     selected: bool
+    complete_name: bool = True
 
 
 @dataclass(frozen=True)

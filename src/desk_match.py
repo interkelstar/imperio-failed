@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from threading import Event
 
+import numpy as np
+
 from desk_ground import tab_rows, catalog, comparable, TAB_KIND
 from next_relevance import Encoder, clear_winner
 
@@ -42,7 +44,6 @@ class EvidenceIndex:
 
     def scores(self, words, names):
         encoder = self._encoder
-        import numpy as np
         cached = self._rows.copy()
         missing = list(dict.fromkeys(n for n in names if n not in cached))
         query = self._query
@@ -55,6 +56,68 @@ class EvidenceIndex:
         return np.stack([cached[n] for n in names]) @ query[1]
 
 
+def unit(x):
+    return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-8)
+
+
+def pooled(tokens, distinct):
+    # Give every token a positive weight, including shared text and digits.
+    weight = np.square(np.maximum(distinct, 0.))
+    return unit((weight + weight.mean() + 1e-8) @ tokens)
+
+
+class Titles:
+    """Transient local token comparison against every title on the strip."""
+    def __init__(self, documents):
+        self.start = np.cumsum([0]+[len(d) for d in documents[:-1]])
+        self.tokens = unit(np.concatenate(documents))
+        features = []
+        for i, (start, name) in enumerate(zip(self.start, documents)):
+            # Tile by title to bound the temporary matrix even at 24 x 128 tokens.
+            rows = self.tokens[start:start+len(name)]
+            part = np.maximum.reduceat(rows @ self.tokens.T, self.start, axis=1)
+            part[:, i] = -1
+            features.append(pooled(name, 1.-part.max(axis=1)))
+        self.keys = np.stack(features)
+
+    def ranks(self, query):
+        interaction = np.maximum.reduceat(unit(query) @ self.tokens.T, self.start, axis=1)
+        best = np.partition(interaction, -2, axis=1)[:, -2:]
+        focus = pooled(query, best[:, 1]-best[:, 0])
+        return focus @ self.keys.T, int(interaction.mean(axis=0).argmax())
+
+
+def distinct(a, b, best):
+    return clear_winner(a, best, .40, .12) and (
+        clear_winner(b, best, .84, .04)
+        or clear_winner(a, best, .55, .25) and clear_winner(b, best, .80, .03))
+
+
+class Agreement:
+    """Never start a match on the supplementary view. Drop a broken chain."""
+    def __init__(self):
+        self.anchor = self.last = ''
+        self.item = None
+        self.depth = 0
+
+    def update(self, phrase, primary, secondary):
+        target = primary or secondary
+        if not target or target != self.item or not phrase.startswith(self.last) or self.depth >= 8:
+            self.anchor = ''
+            self.depth = 0
+        self.last = phrase
+        self.item = target
+        self.depth += 1
+        if primary:
+            self.anchor = phrase
+            self.depth = 1
+            return primary
+        if self.anchor:
+            suffix = phrase[len(self.anchor):].lstrip('.,!?…:;')
+            if suffix and suffix[0].isspace() and any(ch.isalnum() for ch in suffix):
+                return secondary
+
+
 @dataclass
 class TabIndex:
     items: tuple
@@ -62,11 +125,14 @@ class TabIndex:
     retrieval: object
     names: object
     topics: object
+    tokens: tuple = ()
 
     @classmethod
     def create(cls, scene, retrieval, current):
         items = scene.tabs
         if not current() or not 2 <= len(items) <= 24 or scene.incomplete or scene.private:
+            return
+        if not all(item.complete_name for item in items):
             return
         names = [i.name for i in items]
         normalized = {comparable(name) for name in names}
@@ -77,25 +143,42 @@ class TabIndex:
             if not current():
                 return
         mini = retrieval.comparison
-        encoded = mini.encode(names)
+        encoded, left = mini.features(names)
         if not current():
             return
-        topics = retrieval.encode(['passage: '+n for n in names])
-        if current():
-            return cls(items, mini, retrieval, encoded, topics)
+        topics, right = retrieval.features(['passage: '+n for n in names])
+        if current() and left is not None and right is not None:
+            tokens = (Titles(left), Titles(right)) if left and right else ()
+            return cls(items, mini, retrieval, encoded, topics, tokens)
 
-    def rank(self, parts, current):
-        lexical = self.mini.encode(parts) @ self.names.T
+    def rank(self, parts, current, retain=None):
+        left, raw = self.mini.features(parts)
+        lexical = left @ self.names.T
         if not current():
             return {}
-        meaning = self.retrieval.encode(['query: '+v for v in parts]) @ self.topics.T
+        right, query = self.retrieval.features(['query: '+v for v in parts])
+        if raw is None or query is None:
+            # A clipped tail could contain a replacement or withdrawal.
+            if retain is not None:
+                retain.update('', None, None)
+            return dict.fromkeys(parts)
+        meaning = right @ self.topics.T
         results = {}
-        for phrase, a, b in zip(parts, lexical, meaning):
+        for i, (phrase, a, b) in enumerate(zip(parts, lexical, meaning)):
             best = int(a.argmax())
-            confident = clear_winner(a, best, .40, .12) and (
-                clear_winner(b, best, .84, .04)
-                or clear_winner(a, best, .55, .25) and clear_winner(b, best, .80, .03))
-            results[phrase] = self.items[best] if confident and not self.items[best].selected else None
+            target = self.items[best]
+            primary = target if distinct(a, b, best) and not target.selected else None
+            if retain is None:
+                results[phrase] = primary
+                continue
+            secondary = None
+            if (not primary and self.tokens and raw and query and not target.selected
+                    and best == int(b.argmax()) and retain.anchor and retain.item == target):
+                x, u = self.tokens[0].ranks(raw[i])
+                y, v = self.tokens[1].ranks(query[i])
+                if best == u == v and distinct(x, y, best):
+                    secondary = target
+            results[phrase] = retain.update(phrase, primary, secondary)
         return results
 
 
@@ -127,7 +210,7 @@ class TabTracker:
             index = TabIndex.create(scene, retrieval, current)
             if index is None:
                 return
-            previous, scores = None, {}
+            previous, scores, retain = None, {}, Agreement()
             while current():
                 if not self._changed.wait(.04):
                     continue
@@ -139,7 +222,10 @@ class TabTracker:
                 parts = [phrase for phrase in pair if phrase not in scores]
                 if not parts or not current():
                     continue
-                scores.update(index.rank(parts, current))
+                if (len(parts) == len(pair) or retain.last not in pair
+                        or not all(text.startswith(retain.last) for text in parts)):
+                    retain = Agreement()
+                scores.update(index.rank(parts, current, retain))
                 if not current():
                     return
                 if self._pending[0] is not chain:

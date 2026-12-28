@@ -245,10 +245,19 @@ class Session:
             return
         update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed)
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
-        self.tabs.offer(words)
+        if (old.epoch, old.turn) != (epoch, self.turn):
+            self.tabs.offer('')
+        self._offer_tabs(self.speech)
         self.intent.set()
         self.report('speech', (words, sealed))
         self.wake.set()
+
+    def _offer_tabs(self, speech):
+        words = speech.words
+        # A new acoustic epoch, an interruption or indirect speech cannot
+        # extend target evidence established by the previous request.
+        self.tabs.offer('' if speech.quoted or '?' in words or presentation(words)
+                        or freeze(words) else words)
 
     def _listen(self):
         prefix, active, quiet, samples, stamp = '', False, 0, 0, -1
@@ -387,7 +396,7 @@ class Session:
                 _, retrieval = self.intelligence()
                 # The previous worker retires its scores on a surface change.
                 # Replay only current speech against the new set of candidates.
-                self.tabs.offer(self.speech.words)
+                self._offer_tabs(self.speech)
                 self.tabs.run(scene, retrieval, current, self.wake.set)
             except Exception as exc:
                 self.report('ranking', type(exc).__name__)
