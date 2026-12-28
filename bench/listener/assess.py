@@ -18,7 +18,12 @@ import ranker
 
 
 def held_rows():
-    from held import ROWS
+    import ast
+    raw=(HERE/'held.py').read_bytes()
+    assert sha256(raw).hexdigest()=='a89b1568214a356174f4350669a5ae971de1425bc5084ed2a7c0dc70082b8149'
+    assignment,=ast.parse(raw).body
+    assert isinstance(assignment,ast.Assign) and assignment.targets[0].id=='ROWS'
+    ROWS=ast.literal_eval(assignment.value)
     assert len(ROWS)==72 and Counter(x[0] for x in ROWS)==dict.fromkeys(
         ('visit','compound','repair','withdraw','ambiguous','other'),12)
     for kind,words,titles,active,target in ROWS:
