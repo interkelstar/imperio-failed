@@ -33,6 +33,20 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_speech_only_quote_veto_precedes_grounding(self):
+        engine = Mock()
+        engine.ask.return_value = 'да'
+        session = Session(WINDOW, None, lambda: (engine, None))
+        session.scene = SCENE
+        seal(session, 'Так учат в школе. Перейди направо.', (Order('tab'),))
+        with patch('desk_session.ground') as bind, patch.object(session, '_apply') as apply:
+            session._decide()
+        engine.ask.assert_called_once()
+        bind.assert_not_called()
+        apply.assert_not_called()
+        self.assertEqual(session.outcome, 'error')
+        self.assertIn('цитат', session.message)
+
     def test_cancel_between_dispatch_report_and_provider(self):
         alive = Event()
         alive.set()
@@ -92,7 +106,7 @@ class Effects(unittest.TestCase):
                     return Result(session.scene, '' if review else action.item.name, changed=review)
 
                 with patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
-                        patch.object(session, '_apply', apply):
+                        patch('desk_session.reported', return_value=False), patch.object(session, '_apply', apply):
                     session._decide()
                 if review:
                     self.assertEqual(sent, [choices[1].uid])
@@ -125,7 +139,7 @@ class Effects(unittest.TestCase):
             return Result(session.scene)
 
         with patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
-                patch.object(session, '_apply', apply):
+                patch('desk_session.reported', return_value=False), patch.object(session, '_apply', apply):
             session._decide()
         self.assertEqual(sent, [TABS[1].uid, TABS[2].uid])
         self.assertEqual(session.scene.selected.uid, TABS[2].uid)

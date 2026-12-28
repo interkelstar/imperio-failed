@@ -68,7 +68,7 @@ def followup(*, interrupted=False, drift=False):
         s.flushed.set()
 
     s._apply, s.report = apply, report
-    with patch('desk_session.corroborate', return_value=True):
+    with patch('desk_session.corroborate', return_value=True), patch('desk_session.reported', return_value=False):
         s.wake.set()
         s._decide()
     return effects, s.outcome
