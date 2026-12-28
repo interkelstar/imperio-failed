@@ -17,7 +17,25 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 08:03 local
+### Known state · 08:14 local
+
+The candidate 0.2.7 is frozen at 513a018. Staging has 9,424 files,
+6,992,392,972 bytes. All 25 Python sources in the new application
+match that revision. The installer is building in
+.local/delivery/release-vcoq5dzo. Wait for verification of the full
+cabinet inventory before considering an upgrade. Audit the existing
+0.2.6 under .local/delivery/release-5knkr39u first. The exact ProductCode
+is {D9D6F81B-4F00-4FED-AF25-2377B48051C7}. Never run simultaneous input
+owners. The signed windowed app is closed and the new native test set
+is still sealed. Give it exclusive first use after audit.
+
+The [timing record](desktop-ranking.md) covers the late scope projection,
+including the failed live counterpart and its reversal, and a fresh
+24-item interruption comparison. A [real nested browser fixture](../bench/revision/subdocument.py)
+in Chrome refused both inner passages and accepted the outer one under
+the new development runtime. It still needs an installed rerun.
+
+### Previous work · 08:03 local
 
 Installed 0.2.6 is exited. The next candidate is under test at c47a4f0.
 The [source and timing study](desktop-ranking.md) and
