@@ -47,3 +47,19 @@ trial. In assessment of a recovered prior error, distinguish a prevented
 effect from a successful correction. Do not mix the old cases into
 the new scores. Both data files are literal assignments held separately
 until the benchmark is frozen.
+
+## Additional veto after the first E4B run
+
+The first E4B trial admitted a possible lookup for six wrong sources
+with the counterfactual reader, even after retaining the old purpose
+check. Do not ship either. In [elsewhere.py](elsewhere.py), add an
+independent negative test for external requirements. Compare a Russian
+and an English prompt, and their intersection. On the first diagnostic
+reuse previously recorded judgments. On a new 80-item set run all
+judgments again. The initial proposed candidate for any change is the
+intersection of both new checks with all previous checks from the
+counterfactual and purpose variant. Reject if a single negative is
+incorrectly admitted or fewer positive questions are retained than
+at baseline. No verdict may itself open a source, enter a control,
+scroll or supply the answer. Historical counter questions use only
+the new source checks, unconditionally, for attribution of failures.
