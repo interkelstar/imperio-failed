@@ -1,5 +1,49 @@
 # Grounding an evolving instruction
 
+## What survives into a follow-up?
+
+The [motion comparison](../bench/relations/repeat.py) was frozen in
+05c7475 before a separate evaluator supplied [32 new requests](../bench/relations/repeat_cases.py)
+in a724047. The only history supplied is a verified action type in the
+same context. Repeat is expanded to that prior operation when scoring.
+Eleven requests repeat one action exactly once. Nine ask for something
+different, including one double repeat. The other twelve require no action.
+
+| Prior result supplied to E4B | Same / 11 | Other / 9 | Abstained / 12 | Wrong nonempty / 32 | Median model time |
+|---|---:|---:|---:|---:|---:|
+| Current tool metadata | 7 | 6 | 8 | 9 | 371 ms |
+| Description of effect | 9 | 8 | 10 | 5 | 475 ms |
+| Effect and meaning of repetition | 10 | 9 | 9 | 4 | 548 ms |
+
+These are complete proposed sequences without any actual effect or
+speech processing. The third method missed a whole-screen distance,
+interpreted two mentions as operations, and misinterpreted a question
+about past speech. The choices still need the same speech policy and
+verification as an initial request. A prior effect cannot provide
+permission. See .local/engine-lab/repeat.txt.
+
+The [checkbox comparison](../bench/relations/subject.py) was frozen
+in 2fcae72 before [32 other items](../bench/relations/cases.py) in
+29bba3a. Each included the intended direction, a previous verified
+interaction and four to six synthetic current options. The new method
+identifies that previous interaction and the current checkbox values
+directly in the catalog. The original resolver supplies the previous
+item index inside its question. Reversal changes only enumeration,
+preserving geometry and identities.
+
+| Selector | Prior item / 12 | Other / 10 | Abstained / 10 | Wrong nonempty / 32 | Median |
+|---|---:|---:|---:|---:|---:|
+| Original | 11 | 9 | 7 | 3 | 642 ms |
+| State and history | 10 | 10 | 6 | 6 | 913 ms |
+| State and history, reversed | 10 | 10 | 5 | 7 | 674 ms |
+| Require both orders to agree | 8 | 10 | 8 | 2 | 1,585 ms |
+
+Keep the original resolver. The alternative failed to improve both
+recall and abstention. Even consistent answers on both orders can
+choose an incorrect item. The original also uses the production
+competitor and uniqueness checks. No change was executed, no person
+confirmed a choice. See .local/engine-lab/relations.txt.
+
 ## Is a requested page the destination or a source for an answer?
 
 The [comparison](../bench/revision/route_scope.py) was frozen at
