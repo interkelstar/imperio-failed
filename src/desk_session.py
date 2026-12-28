@@ -9,7 +9,7 @@ import comtypes
 
 from desk_access import Access, Window, Changed, FocusLost, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
-from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
+from desk_actions import TabAnnotationChanged, annotation_changed, caption_frame, evidence_set
 from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND, confirm_reference,
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
@@ -942,8 +942,9 @@ class Session:
                 or not scene.window.browser):
             raise Changed()
         doc = scene.documents[0]
+        frame = caption_frame(selected.name, doc.name)
         if (not doc.uid or not doc.name or not doc.complete_name or scene.title.count(doc.name) != 1
-                or not selected.name.startswith(doc.name)):
+                or not selected.complete_name or not frame):
             raise Changed()
         body = scene.body
         if not body or not all(i.uid and i.complete_name for i in body):
@@ -955,9 +956,9 @@ class Session:
         # A navigation can reuse document IDs and identical page text.
         # Keep all other observable state, including browser controls,
         # off-screen alternatives, geometry and viewport.
-        rows = tuple(replace(i, name=i.name[len(doc.name):]) if i is selected or i is doc else i
+        rows = tuple(replace(i, name='') if i is selected or i is doc else i
                      for i in scene.items)
-        return doc.name, (scene.title.partition(doc.name)[::2], rows)
+        return doc.name, (scene.title.partition(doc.name)[::2], frame, rows)
 
     def _pin_visit(self, settled, latest, current):
         if not current():
@@ -988,7 +989,7 @@ class Session:
         doc = scene.documents[0]
         if (self.anchor != (scene.window, target.uid, doc.uid) or doc.uid in self.memory.departed
                 or not doc.name or not doc.complete_name or doc.name not in scene.title
-                or not scene.selected.name.startswith(doc.name) or self.arrival[0] != evidence_set(scene)):
+                or not caption_frame(scene.selected.name, doc.name) or self.arrival[0] != evidence_set(scene)):
             raise Changed()
         self._same_neighbours(initial, scene, target)
         if named:

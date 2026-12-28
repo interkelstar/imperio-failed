@@ -37,6 +37,16 @@ ORDERS = Order('tab'), Order('find')
 
 
 class Retitle(unittest.TestCase):
+    def test_only_the_document_caption_can_change_inside_a_frame(self):
+        def annotate(scene, tail=' stable'):
+            return replace(scene, items=tuple(
+                replace(i,name='Note «'+i.name+'»'+tail) if i is scene.selected else i
+                for i in scene.items))
+        frame = Session._named_source
+        self.assertEqual(frame(annotate(ARRIVAL))[1],frame(annotate(UPDATED))[1])
+        self.assertNotEqual(frame(annotate(ARRIVAL))[1],frame(annotate(UPDATED,' altered'))[1])
+        self.assertNotEqual(frame(annotate(ARRIVAL))[1],frame(UPDATED)[1])
+
     def turn(self, *, change_at=1, drift_at=None, replies=(), op='find', veto=False,
              arrival=ARRIVAL, updated=UPDATED, pending=None):
         engine = Mock()

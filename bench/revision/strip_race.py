@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desk_access import Access, Changed, FocusLost, Item, Scene, Window
-from desk_actions import Action, TabAnnotationChanged, execute
+from desk_actions import Action, TabAnnotationChanged, annotation_changed, caption_frame, execute
 from rebind import Element
 
 
@@ -138,6 +138,27 @@ class StripRace(unittest.TestCase):
                 self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
                 self.assertEqual(len(f.reads), 5)
                 f.reads[0].Select.assert_called_once_with()
+
+    def test_browser_can_frame_the_exact_caption_without_renaming_a_competitor(self):
+        for label in ('Status "Bravo" (31%)','«Bravo» · background task','Title 「Bravo」'):
+            wrapped = replace(END, items=tuple(
+                replace(i, name=label) if i is END.selected else i for i in END.items))
+            self.assertTrue(annotation_changed(END, wrapped))
+            self.assertTrue(annotation_changed(wrapped, END))
+            f = Fixture()
+            f.arrivals = (replace(wrapped, title='Loading'), wrapped, END)
+            self.assertIs(f.run().scene, END)
+            self.assertEqual(len(f.reads),5)
+            f = Fixture(wrapped,wrapped.tabs[0],START)
+            f.live = END
+            with self.assertRaises(TabAnnotationChanged):
+                f.run()
+            self.assertEqual(f.events,[])
+        for label in ('Other Bravo','Other "Bravo II"','Other «Bravo"','"Bravo" or "Bravo"','xBravo'):
+            self.assertIsNone(caption_frame(label,'Bravo'))
+            mismatch = replace(END,items=tuple(
+                replace(i,name=label) if i is END.selected else i for i in END.items))
+            self.assertFalse(annotation_changed(END,mismatch))
 
     def test_immediate_return_uses_the_new_snapshot_without_bypassing_preflight(self):
         previous = Fixture()

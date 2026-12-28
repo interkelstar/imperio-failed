@@ -77,6 +77,23 @@ class TabAnnotationChanged(Changed):
     """Only the active label differed before the first pattern lookup."""
 
 
+def caption_frame(label, caption):
+    """Keep both sides of a complete document name inside a browser label."""
+    if not caption:
+        return None
+    before, found, after = label.partition(caption)
+    if not found:
+        return None
+    if not before:
+        return before, after
+    # Accessibility providers can put a quoted document title between
+    # localized status fields. A matching substring alone is insufficient.
+    if (after and caption not in after
+            and before[-1]+after[0] in ('""', "''", '«»', '“”', '„“', '‘’', '「」', '『』')):
+        return before, after
+    return None
+
+
 def annotation_changed(before, latest):
     """Only the current tab's displayed name may gain or lose an annotation."""
     if (before is latest or not before.window.browser or before.window != latest.window
@@ -88,7 +105,7 @@ def annotation_changed(before, latest):
     doc = before.documents[0]
     if (not old or not new or not old.uid or not old.complete_name or not new.complete_name
             or not doc.uid or not doc.name or not doc.complete_name or doc.name not in latest.title
-            or not old.name.startswith(doc.name) or not new.name.startswith(doc.name)
+            or not caption_frame(old.name, doc.name) or not caption_frame(new.name, doc.name)
             or old.name == new.name or replace(old,name=new.name) != new):
         return False
     return tuple(new if item == old else item for item in before.tabs) == latest.tabs
@@ -340,7 +357,7 @@ def arrived_tab(access, before, after, active):
     old, new = before.documents[0], after.documents[0]
     if (old.uid == new.uid or not old.name or old.name not in before.title
             or not new.uid or not new.name or not new.complete_name
-            or new.name in after.title or not after.selected.name.startswith(new.name)):
+            or new.name in after.title or not caption_frame(after.selected.name, new.name)):
         return after
     deadline = monotonic()+.65
     while True:
