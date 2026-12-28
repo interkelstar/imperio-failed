@@ -47,6 +47,7 @@ original = runtime.Session._infer
 publish = runtime.Session._publish
 launch = subprocess.Popen
 counts = dict(probe=0, hit=0, reject=0, superseded=0, pending=0)
+relay = False
 
 
 class Reader(raw):
@@ -70,6 +71,12 @@ def speech(s, text, sealed, epoch, formed=None):
     if span and not sealed and span[0] and span[0] == text.strip() and (
             span[1].startswith(span[0]) and len(span[1])>len(span[0])):
         s.ahead = (epoch, s.turn, runtime.automatic_text(text), span[1])
+    elif relay and not sealed and span and getattr(s,'ahead',None) and (
+            s.ahead[:2] == (epoch,s.turn) and s.ahead[3].startswith(text.strip())
+            and len(text.strip()) < len(s.ahead[3]) and text.strip().startswith(s.ahead[2])):
+        # A partial word can bridge two snapshots of the same spoken prefix.
+        # It may schedule a new computation but never consume a partial hit.
+        s.ahead = (epoch,s.turn,runtime.automatic_text(text),s.ahead[3])
     elif (sealed or not span or not getattr(s,'ahead',None)
           or s.ahead[:3] != (epoch,s.turn,runtime.automatic_text(text))):
         s.ahead = None
@@ -136,6 +143,9 @@ def schedule(engine, words, history, valid, partial, *, context='', location=Non
 
 if __name__ == '__main__':
     assert Path(runtime.__file__).resolve().parent == ROOT/'src'
+    if sys.argv[-1:] == ['--relay']:
+        relay = True
+        sys.argv.pop()
     assert sys.argv[1:] in (['short'],['long'])
     try:
         with patch.object(next_giga,'Stream',Reader), patch.object(subprocess,'Popen',open_child), \
