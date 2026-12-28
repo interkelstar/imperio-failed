@@ -9,11 +9,12 @@ from unittest.mock import patch
 
 
 def subject(folder, root, browser):
+    import importlib.util
     import pywin32_bootstrap
     import win32gui
     import win32api
     import win32event
-    from desk_access import Window, user, owner, Refused, clean
+    from desk_access import Window, owner, Refused, clean
     import desk_session
     import desk_windows
     from next_giga import Worker
@@ -56,6 +57,14 @@ def subject(folder, root, browser):
         e.prime(PRIME)
         r = getattr(desk_resident, 'screen_models', Retrieval)()
         memory = None
+        # Use the same verified shell fixture as the standalone Explorer
+        # test. Explicit path only, without adding development modules to
+        # the private interpreter's path.
+        probe = Path(__file__).resolve().parents[1]/'bench/explorer/check.py'
+        spec = importlib.util.spec_from_file_location('folder_fixture', probe)
+        fixture = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fixture)
+        outcomes = []
         def speak(index):
             nonlocal memory
             data = (folder/f'{index}.raw').read_bytes()
@@ -74,27 +83,16 @@ def subject(folder, root, browser):
                 s.release()
                 assert s.done.wait(timeout=31)
                 print('case', index, s.speech.words, s.outcome, s.message, flush=True)
+                outcomes.append((s.outcome, s.sent, s.count))
                 memory = s.memory
             finally:
                 s.cancel()
                 s.join()
                 e.forget()
-        test = folder/'Beacon_Trial'
-        test.mkdir()
-        (test/'Triangle.txt').write_text('Synthetic notes')
-        old = desk_windows.candidates('explorer.exe')
-        subprocess.Popen([str(desk_windows.WINDOWS/'explorer.exe'), str(test)])
-        directory = None
+        folder_path, _, state = stack.enter_context(fixture.fixture())
+        directory, _, verify = stack.enter_context(fixture.explorer(folder_path, state))
+        verify()
         try:
-            for _ in range(50):
-                sleep(.1)
-                new = desk_windows.candidates('explorer.exe')-old
-                if len(new) == 1 and next(iter(new)).valid():
-                    w = next(iter(new))
-                    if test.name in win32gui.GetWindowText(w.hwnd):
-                        directory = w
-                        break
-            assert directory
             approved.add(directory)
             # Set up the task, only via the two approved test handles.
             from desk_access import Access
@@ -109,21 +107,24 @@ def subject(folder, root, browser):
                     sleep(.05)
             assert chrome.valid()
             speak(0)
-            print('Observed minimized', bool(win32gui.IsIconic(chrome.hwnd)), flush=True)
+            minimized = bool(win32gui.IsIconic(chrome.hwnd))
+            print('Observed minimized', minimized, flush=True)
+            assert minimized
             if desk_windows.candidates('calculatorapp.exe') & approved:
-                print('Observed Calculator foreground', Window.active() in
-                      desk_windows.candidates('calculatorapp.exe'), flush=True)
+                calculator = Window.active() in desk_windows.candidates('calculatorapp.exe') & approved
+                print('Observed Calculator foreground', calculator, flush=True)
+                assert calculator
                 speak(1)
                 print('Observed Chrome foreground', chrome.valid(), flush=True)
             if chrome.valid():
                 speak(2)
-                print('Observed maximized', win32gui.GetWindowPlacement(chrome.hwnd)[1] == 3, flush=True)
+                maximized = win32gui.GetWindowPlacement(chrome.hwnd)[1] == 3
+                print('Observed maximized', maximized, flush=True)
+                assert maximized
+            assert outcomes == [('done', 2, 2), ('done', 1, 1), ('done', 1, 1)], outcomes
         finally:
             for w in desk_windows.candidates('calculatorapp.exe') & approved:
                 win32gui.PostMessage(w.hwnd, 0x10, 0, 0)
-            if (directory and owner(directory.hwnd) == directory.pid and
-                    test.name in win32gui.GetWindowText(directory.hwnd)):
-                win32gui.PostMessage(directory.hwnd, 0x10, 0, 0)
             sleep(.35)
 
 
