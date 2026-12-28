@@ -69,6 +69,47 @@ class PrimeFailure(unittest.TestCase):
         self.children[-1].poll.return_value = 1
         raise http.client.RemoteDisconnected()
 
+    def fake_clock(self, tick=None):
+        pauses = []
+
+        def advance(duration):
+            self.assertGreater(duration, 0)
+            self.assertLessEqual(duration, .02)
+            pauses.append(duration)
+            self.assertLessEqual(len(pauses), 102)
+            if tick:
+                tick(len(pauses))
+
+        self.enterContext(patch.object(runtime, 'monotonic', lambda: sum(pauses)))
+        self.enterContext(patch.object(runtime, 'sleep', advance))
+        return pauses
+
+    def test_disconnect_precedes_process_signal(self):
+        engine = self.engine()
+        child = engine.proc
+
+        def signal(step):
+            if step == 6:
+                child.poll.return_value = 1
+
+        pauses = self.fake_clock(signal)
+        engine.failure = Mock(side_effect=[ConnectionResetError(10054, 'reset'), {'stop': True}])
+        engine.prime(PRIME)
+        self.assertEqual(len(pauses), 6)
+        child.terminate.assert_not_called()
+        self.assertEqual([p.slots for p in self.children], [5, 2])
+        self.assertEqual(engine.sent[-1], ('cpu', 0, 'cpu:'+PRIME))
+
+    def test_cancel_during_exit_check_aborts_fallback(self):
+        engine = self.engine()
+        pauses = self.fake_clock(lambda step: engine.cancel())
+        engine.failure = Mock(side_effect=http.client.IncompleteRead(b''))
+        with self.assertRaises(InterruptedError):
+            engine.prime(PRIME)
+        self.assertEqual(len(pauses), 1)
+        self.assertEqual(len(self.children), 1)
+        self.assertTrue(engine._closed.is_set())
+
     def test_exit_during_last_public_context_restarts_with_cpu_template(self):
         engine = self.engine()
         engine.failure = lambda slot: self.crash(slot) if slot == 4 else {'stop': True}
@@ -157,9 +198,11 @@ class PrimeFailure(unittest.TestCase):
     def test_forget_never_restarts(self):
         engine = self.engine()
         engine.prime(PRIME)
-        engine.failure = self.crash
-        with self.assertRaises(http.client.RemoteDisconnected):
+        pauses = self.fake_clock()
+        engine.failure = Mock(side_effect=ConnectionResetError())
+        with self.assertRaises(ConnectionResetError):
             engine.forget()
+        self.assertFalse(pauses)
         self.assertEqual(len(self.children), 1)
 
     def test_no_retry_for_explicit_backend_or_nonpublic_prefix(self):
@@ -185,9 +228,11 @@ class PrimeFailure(unittest.TestCase):
 
     def test_live_transport_error_never_restarts(self):
         engine = self.engine()
+        pauses = self.fake_clock()
         engine.failure = Mock(side_effect=ConnectionResetError())
         with self.assertRaises(ConnectionResetError):
             engine.prime(PRIME)
+        self.assertAlmostEqual(sum(pauses), 2)
         self.assertEqual(len(self.children), 1)
         engine.proc.terminate.assert_called_once()
 

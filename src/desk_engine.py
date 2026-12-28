@@ -410,6 +410,19 @@ class Engine:
             if not result.get('stop') or result.get('truncated'):
                 raise RuntimeError('Slot did not clear')
 
+    def _exited_after_disconnect(self):
+        # Windows can reset the socket before the process handle signals.
+        # Only observe our own child. Never force an exit to enable a retry.
+        deadline = monotonic()+2
+        while not self._epoch and not self._stopping():
+            if self.proc.poll() is not None:
+                return True
+            remaining = deadline-monotonic()
+            if remaining <= 0:
+                return False
+            sleep(min(.02, remaining))
+        raise InterruptedError('Engine shutdown')
+
     def prime(self, prefix):
         """Replace prior inputs with a static, public instruction and an empty scene."""
         with self._interruptible(), self._lease:
@@ -428,14 +441,16 @@ class Engine:
                                  and self.proc.poll() is None and not self._epoch)
                     try:
                         self._restore(prefix)
-                        if retry and self.proc.poll() is not None:
-                            raise _BackendUnavailable('Worker exited during initial prefill')
-                    except (ConnectionError, http.client.IncompleteRead, _BackendUnavailable):
+                    except (ConnectionError, http.client.IncompleteRead):
                         # Only a confirmed child exit during the first static
                         # prefill can retry. Never retry an HTTP rejection,
                         # dynamic request, cancellation or erasure.
-                        if not retry or self._epoch or self._stopping() or self.proc.poll() is None:
+                        if not retry or not self._exited_after_disconnect():
                             raise
+                        failed = True
+                    else:
+                        failed = retry and self.proc.poll() is not None
+                    if failed:
                         self._reap()
                         if self._epoch or self._stopping():
                             raise InterruptedError('Engine shutdown')
