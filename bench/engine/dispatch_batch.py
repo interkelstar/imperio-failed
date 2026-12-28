@@ -76,7 +76,12 @@ def read(e,q,origin,barrier):
                     continue
                 reply=json.loads(line[5:])
                 assert not reply.get('error') and not reply.get('truncated')
-                assert reply.get('id_slot',q['id_slot'])==q['id_slot']
+                # The native server marks intermediate pieces as unassigned.
+                # Require the explicit worker identity on the terminal receipt.
+                assert (reply['id_slot']==q['id_slot'] or
+                        not reply['stop'] and reply['id_slot']==-1), (
+                    q['id_slot'],reply.get('id_slot'),reply.get('stop'),
+                    len(parts),sorted(reply))
                 if reply.get('content'):
                     parts.append((ms(origin),reply['content']))
                 if reply.get('stop'):
@@ -134,7 +139,7 @@ def reset(e,pool,workers,*,touched=None):
         q=dict(prompt=e._head+values[k],n_predict=1,temperature=0,id_slot=k,cache_prompt=True)
         ans=e._post('POST','/completion',q,timeout=20)
         assert ans.get('stop') and not ans.get('truncated')
-        assert ans.get('id_slot',k)==k
+        assert ans['id_slot']==k
         return (ans.get('tokens_evaluated'),ans.get('tokens_predicted'))
     t=clock()
     stats=[]
