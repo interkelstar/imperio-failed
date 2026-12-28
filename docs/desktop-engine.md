@@ -1,5 +1,28 @@
 # Desktop inference on the HP laptop
 
+## Admission after cancellation and first-load recovery
+
+The model owner used to enqueue a context reset without revoking
+readiness. A rapid replacement could acquire the inference lock before
+the reset began. No cross-request text disclosure was demonstrated.
+In b15a452 the owner counts outstanding retirements independently
+of load readiness. Capture and recognition still start immediately.
+New requests check both signals and cancellation while taking the
+model reference under the owner lock. A failed reset closes the
+worker. The [concurrency checks](../bench/revision/cold.py) cover two
+outstanding resets interleaved with a load, a cancelled waiter, a
+failed reset and a cancelled request with both signals ready.
+
+In a542c29, automatic device choice can also retry on CPU after
+the Vulkan child exits during the first static public prefill.
+Close the old process and job, renew credentials, authenticate
+the replacement, then initialize the two CPU contexts. A receiver
+waiting for inference must resolve its slot against the new layout.
+No retry for explicit device choice, cancellation, HTTP rejection,
+reset after use or dynamic user requests. The [inert process tests](../bench/revision/prime_failure.py)
+cover these distinctions. [warm_recovery.py](../bench/revision/warm_recovery.py)
+targets only its own verified Vulkan child while priming slot 3.
+
 ## Dedicated checks after a visit and before the first scroll
 
 The [mirror-order comparison](../bench/revision/slot_cost.md)

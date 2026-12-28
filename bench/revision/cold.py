@@ -18,6 +18,7 @@ class ContextReset(unittest.TestCase):
         engine._head = 'Template'
         engine._public, engine._screen, engine._policy = PRIME, True, True
         engine._checks, engine._used = {}, set()
+        engine._retry_prime = False
         engine._post = Mock(return_value={'stop': True})
         engine.close = Mock()
         return engine
