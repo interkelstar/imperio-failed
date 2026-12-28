@@ -88,10 +88,21 @@ def pulse(session):
 
 
 def run(app, browser, desktop, ui, subject):
+    import ctypes
     from desk_access import Access
-    from desk_keys import F8
+    from desk_keys import Device, F8, user
     from desk_preferences import Choices
     import sounddevice
+
+    def registrations():
+        # Current process only. Count registrations, never read keystrokes.
+        n = ctypes.c_uint(32)
+        devices = (Device * n.value)()
+        count = user.GetRegisteredRawInputDevices(devices, ctypes.byref(n), ctypes.sizeof(Device))
+        require(0 <= count <= len(devices), 'Cannot query raw input registration')
+        return {d.usage for d in devices[:count] if d.page == 1 and d.usage in (2, 6)}
+
+    require(not registrations(), 'Another input sink')
 
     window = browser.window
     require(window.browser and (window.pid, window.hwnd) == (browser.pid, browser.hwnd),
@@ -264,11 +275,15 @@ def run(app, browser, desktop, ui, subject):
         try:
             spin(lambda: panel.enabled and panel.state == 'ready')
             require(panel.lock_sink and not panel.persist, 'Unsafe panel')
+            require(registrations() == {2, 6}, 'Missing input owner')
             for changed in (False, True):
                 exercise(changed)
         finally:
             host.close()
             app.processEvents()
+        print(json.dumps(dict(registered=sorted(registrations()), reference=panel.raw is not None,
+                              actions=attempts, faults=issued, mic=mic.called)),flush=True)
+        require(not registrations(), 'Retained process input registrations')
         require(not mic.called and attempts == ['inspect', 'inspect'] and not issued and not ui._sinks
                 and panel.raw is None and panel.lock_sink is None and not host.draining
                 and host.session is None and host.armed is None and not host.timer.isActive(),

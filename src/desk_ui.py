@@ -404,6 +404,10 @@ class Panel(Overlay):
                 self.raw.shutdown()
             except OSError:
                 pass  # The OS also removes this sink with its window.
+            finally:
+                # Break the filter's references to panel callbacks after
+                # Qt no longer owns the event filter.
+                self.raw = None
         self.tray.hide()
         self.tray.setContextMenu(None)
         if self.settings is not None:
