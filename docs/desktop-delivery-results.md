@@ -61,6 +61,12 @@ The six successful positive requests had a median first visible
 change of 6,694 ms from activation and 4,684 ms after speech.
 No early effect, approval, blocked dispatch, fault or timeout.
 
+In the separate [replay of 183 known requests](desktop-safety.md#installed-0223--identical-speech-replays),
+44/134 positive goals completed, 8 with scripted consent. The
+49 negative controls had no effect. Legitimate continuations and
+answers were lost. The first 0.2.23 exposure above is the relevant
+independent evaluation.
+
 The app answered three of six direct or indirect questions with a
 visible source. Neither cross-tab question passed. One of two
 corrected destinations and two of three ordinary visits worked.
