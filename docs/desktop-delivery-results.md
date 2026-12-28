@@ -55,6 +55,14 @@ updates, four delayed selections after scroll and two nested document
 rejections with a positive outer document. The separate controlled
 preview experiment [found a stale effect](desktop-safety.md).
 
+Replay of the tenth set on 0.2.11 scored 15/20 including 10/15
+positive goals, two assisted completions, 5/5 refusals, 2/3 follow-ups,
+3/5 multiple transitions, 0/2 corrections and 2/3 answers. The repeated
+movement in the second gesture now worked. First and last successful
+effects came 1,778 and 1,973 ms after speech, medians. No early effect.
+All 1,420 packets, peak 219 ms. No blocked action, timeout or extra
+effect. Journal .local/link-d0b23f25-9245-468a-81d4-0e15d3959237/trial-1798450595093787000.jsonl.
+
 ### Installed 0.2.10
 
 The [independent evaluator](desktop-link-holdout.md) scored 9/15

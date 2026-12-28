@@ -85,6 +85,19 @@ def exercise(root):
             spin(.25)
             assert within() and not panel.isVisible() and not panel.words and not desk_ui._sinks
             print('Observed scoped', change, 'clear', flush=True)
+        # A scripted negative click in the real Windows platform plugin.
+        # This panel has neither a capture callback nor an input executor.
+        cancelled, decisions = [], []
+        panel.cancel = lambda: cancelled.append(True)
+        panel.busy = panel.keys.listening = True
+        panel.confirm('Inert', 'Synthetic operation', decisions.append)
+        spin(.1)
+        assert panel.prompt and panel.prompt.isVisible() and within()
+        panel.prompt.no.click()
+        spin(.1)
+        assert decisions == [False] and cancelled == [True]
+        assert not panel.busy and not panel.keys.listening and panel.prompt is None
+        print('Observed explicit decline revoke live gesture', flush=True)
     finally:
         if panel:
             panel.shutdown()

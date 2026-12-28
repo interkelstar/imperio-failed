@@ -17,7 +17,29 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 10:31 local
+### Known state · 10:39 local
+
+The [eleventh series](desktop-orbit-holdout.md) failed 11 of 20
+including two wrong movements. Its reservation is open. The next
+independent set is reserved under SHA-256
+22da7acd5c516c169d0501a773c58861dba80f0b3c22e12f4d9611dffe4553d5.
+The [replays](desktop-delivery-results.md) include all changed 0.2.11
+scope and passage tests and the tenth independent suite at 15/20.
+Source is ahead of the installed version. The reported preview and
+confirmation defects were reproduced and repaired in d30e81e and
+8044de0, with focus detection from 9651a84. Repeat the operand and
+decline checks on the next package. Use the real Windows platform
+in bench/revision/surface.py on installed bytes. Offscreen tests
+require the checkout's Qt plugins.
+
+Work in bench/postconditions compares alternative judgments of the
+requested final position and source. Do not mix it with the batched
+native inference experiment or any desktop test. Latest release and
+installer details are in [installation](installation.md). Freeze and
+verify all runtime bytes, run the reserved independent assessment
+first, then the native, speech, direct launch and standby schedule.
+
+### Previous work · 10:31 local
 
 The [removal and clean installation](installation.md) passed.
 The eleventh independent observer owns the desktop exclusively.
