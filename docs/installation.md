@@ -125,6 +125,16 @@ the current user context. Get-StartApps listed Imperio. The post-install
 audit verified the Start shortcut, icon, registration, 9,426 files totaling
 6,992,367,280 bytes and the model receipt. Settings kept their SHA-256.
 
+**Skip 0.2.5.** This package was built at 3d31a72 in
+.local/delivery/release-0gyvifdt/setup. Windows Installer product
+{225F705A-5896-4A1C-BA21-C0CB1E841C60}, MSI SHA-256
+`883e2ba5c85b82a252320f2d95cb1620478d04e9f709092e24e2eeb4d7a03c66`.
+All 25 staged scripts matched the revision. The installer and six
+cabinets occupy 6,995,827,613 bytes. Stage, build and verification took
+33.3, 304.7 and 132.2 s. The verifier checked the 9,427 packaged entries
+and model assembly and removal. This is build evidence only. Additional
+privacy and cancellation changes were needed before installation.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.

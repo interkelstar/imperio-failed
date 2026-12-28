@@ -1,5 +1,55 @@
 # CPU inference of intent from a proposed effect
 
+## Additional veto for reported speech
+
+The [discourse comparison](../bench/revision/discourse.py) used the
+desktop GPU model on 14 indirect and 12 direct utterances from the
+previous experiments, with the same automatic quote normalization as
+the application. All results are development data. The counts measure
+the additional veto alone, independent of the planner and action policy.
+
+| Question | Missed indirect speech / 14 | Direct speech blocked / 12 | Median with warm prefix |
+|---|---:|---:|---:|
+| English attribution | 9 | 0 | 292.5 ms |
+| Russian attribution | 9 | 1 | 293.5 ms |
+| English example | 7 | 0 | 261.5 ms |
+
+Only the Russian question declined both known harmful examples b60 and
+q28. Version 153f77f uses it as a supplementary veto in utterances with
+possible corrections, quote markers or sentence breaks. It cannot confer
+permission. Never assume arbitrary quoted speech is safe. Some mentions
+still pass the veto. Real corrections can be lost. Partial speech can
+also be indistinguishable from an imperative before its conclusion.
+See .local/engine-lab/discourse.txt.
+
+## Native review and evidence boundaries
+
+An independent review identified that an editable field in a neighboring
+group or scrolled off the screen escaped the preflight for Invoke. Five
+inert assertions failed before the change, including two invocations
+after an intervening form edit. After 3864e5e all 14 rebind checks passed.
+The two [additional Qt forms](../bench/revision/forms.py) passed in the
+development environment with --source --boundaries. Neither generated
+a confirmation or button signal. All nine original cases passed too.
+Fields remain subject to accessibility provider coverage.
+
+In e007d79 and 336d14d Windows activation rechecks focus and cancellation
+after acquiring the COM manager. A simulated cancellation inside the
+constructor prevented ActivateApplication. The existing switch test
+caught a target rename between the last check and the effect in the
+first change. The second change restores the final identity check.
+
+In 0f0eda9 a pending answer is verified again at release on the UIA
+apartment. A same-caption tab change, document replacement, new or
+hidden text and privacy changes all withheld the simulated answer.
+After display the foreground, physical input and session checks remain
+in force. Process-scoped Windows accessibility notifications can dismiss
+the answer without polling a document. The [surface test](../bench/revision/surface.py)
+in two real Qt windows passed focus, simulated lock, selection notification,
+title change and cancellation. The registration was released in each case.
+A provider that silently updates a page with no event can still evade
+notification. A stalled foreign COM provider can delay orderly shutdown.
+
 ## Resumption and quotation context · 06:39 local
 
 The [resumption comparison](../bench/revision/breakpoints.py) compared

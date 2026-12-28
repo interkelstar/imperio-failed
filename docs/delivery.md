@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. The sixth MSI, version 0.2.4, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. Version 0.2.4 remains installed, with the host stopped. It failed independent acceptance. Do not start it on personal data. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,22 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 06:37 local
+### Known state · 06:56 local
+
+The 0.2.5 build from 3d31a72 passed cabinet validation. Skip its
+installation. Independent review identified lifecycle and consent defects
+during packaging. See [safety and privacy](desktop-safety.md) for fixes
+through 0f0eda9, and [scope and timing](desktop-engine.md) for the latest
+source regressions. None of these fixes is in the installed application.
+Test the slot layout experiment at e8406eb before building 0.2.6. Compare
+the complete 0.2.4 installation to its release manifest before upgrading.
+Only after verifying 0.2.6 in Windows may the independent evaluator use
+the next sealed series. Repeat both Qt form groups including --boundaries,
+the new surface and cancellation probes, all earlier series, cold launch,
+restart, offline and standby. Do not share the desktop or GPU during PCM
+acceptance. Keep remaining failures in the delivery record.
+
+### Previous work · 06:37 local
 
 The [fifth blind trial](desktop-flow-holdout.md) of 0.2.4 failed, 3/12
 including two correct refusals, one of nine tasks requiring action,

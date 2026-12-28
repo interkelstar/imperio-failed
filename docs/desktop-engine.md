@@ -26,6 +26,32 @@ Median first operation and complete times on transfer were 267/487 ms
 original, 332/663 ms global, 274/674 ms specialized. 1f7b505 uses the
 global variant and separately rejects a blank page as a data source.
 
+On the short continuous speech regression, replacing the main planner
+with the global variant lost one route and two early completions
+(8/10, two early, .local/independent/continuous-1798436362939513200.jsonl,
+versus 9/10, four early in continuous-1798435083198830000.jsonl).
+In 153f77f the original planner again handles the growing transcript.
+Only a proposed blank page, launch or window activation from a browser
+receives the additional projection at finalization. The operations have
+to agree, except that a disputed one may be narrowed to an existing tab.
+Every selection still requires a real observed candidate and revalidation.
+The second projection cannot add steps.
+
+Development replays using 153f77f scored 9/10 with two early successes
+on the short set (continuous-1798436672737819700.jsonl), median 2,263 ms
+to first visible effect after the first part, 1,339 ms after all speech,
+and 1,593 ms after all speech to the last effect on eight successes.
+The complex Chrome and Brave set yielded 5/12 on its original rules
+(.local/dev-flow/trial-1798436510372424300.jsonl). The three successful
+positive cases included two independently observed facts, one after a tab
+change. Median first effect after the first part was 3,315 ms, none early.
+On the other cross-tab question the correct page was selected but the
+requested information was missing from the result. The former quotation
+error no longer sent an action. Its explicit refusal did not match the
+judge's frozen allowlist. It remains a failed case. A real correction
+was also rejected as a quotation. These runs are regressions on known
+inputs, outside the installed build.
+
 ## Scheduling on growing speech · 06:20 local
 
 The [spatial identifier study](../bench/revision/edges.py) used the same
