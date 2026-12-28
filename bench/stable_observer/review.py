@@ -13,6 +13,23 @@ finally:
 def audit(folder, inventory, checksum):
     require(digest(inventory) == checksum, 'Release inventory mismatch')
     inv = json.loads(inventory.read_bytes())
+    if folder.resolve() == HERE/'evidence':
+        hashes = folder/'digests.txt'
+        require(digest(hashes) == '3c99c94fcb3cf5a8df7cf83a9bc5a04c88d44d53fb7fb0127228ca9bdac72d6a',
+                'Changed archive list')
+        for line in hashes.read_text('ascii').splitlines():
+            expected, name = line.split('  ')
+            require(digest(folder/name) == expected, 'Changed archive receipt '+name)
+        for suite in SCHEDULE:
+            path = folder/'probe'/(suite+'.jsonl')
+            probe = json.loads(path.with_suffix('.manifest.json').read_bytes())
+            checks = [json.loads(line) for line in path.read_bytes().splitlines()]
+            require(probe['probe'] and probe['complete'] and probe['sha256'] == digest(path)
+                    and probe['subject']['inventory'] == checksum
+                    and [r['variant'] for r in checks] == ['marked', 'plain']
+                    and all(r['before']['first_pair'] and r['before']['centre_hit']
+                            and r['before']['fact'] and r['before']['percent'] == 0 for r in checks),
+                    'Incomplete UIA calibration')
     witness = json.loads((folder/'inventory.json').read_bytes())
     require(witness['verified_files'] == len(inv['files']) and witness['inventory'] == checksum
             and witness['version'] == inv['version'] and witness['product'] == inv['product']

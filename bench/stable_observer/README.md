@@ -1,5 +1,9 @@
 # Does an instrumented title affect finding a fact after a switch?
 
+The [installed 0.2.23 comparison](results.md) found two complete
+answers on plain titles and none on instrumented titles. One pair
+matched the planned operations, transcript and input exactly.
+
 This is a development comparison on disclosed inputs. The independent
 acceptance records, controllers, frozen scoring rules and installed
 application stay unchanged.
@@ -70,8 +74,8 @@ is printed by each command.
 
 ```powershell
 $runner = Join-Path $env:LOCALAPPDATA 'Programs/Imperio/.local/py/python.exe'
-$inventory = '.local/delivery/release-wnncg1z1/installed.json'
-$expected = '8c3b73cbc2830e8707a1f351e9273f3b015d2466cecf6b8d3a4d7dc42ec006ee'
+$inventory = '.local/delivery/release-17gcnvvq/installed.json'
+$expected = '2b9684c3bc328e01640755537edddfcdee848c3d0fed7490d118e60d890bc92a'
 & $runner -I -B -X utf8 bench/stable_observer/paired.py --probe $inventory $expected
 if ($LASTEXITCODE) {throw 'Inconclusive UIA probe'}
 & $runner -I -B -X utf8 bench/stable_observer/paired.py --run $inventory $expected
