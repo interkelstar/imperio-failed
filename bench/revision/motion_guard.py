@@ -67,6 +67,39 @@ class Motion(unittest.TestCase):
             self.s._check_source(self.original,self.s.speech,lambda:False)
         self.assertIsNone(self.s.checked_source)
 
+    def test_partial_refusal_survives_plan_extension_and_flush(self):
+        steps = (Order('down'),)
+        prior = Proposal(self.s.speech, steps)
+        self.s.speech = Speech(2, 'Earlier input continued')
+        self.s.draft = Proposal(self.s.speech, steps, prior, False)
+        with patch.object(self.s, '_apply', side_effect=Refused('Unexpected send')) as act:
+            with self.assertRaises(Refused):
+                self.s._preview(self.s.draft, self.s.speech, [])
+            extended = (*steps, Order('find'))
+            self.s.draft = Proposal(self.s.speech, extended, prior)
+            with self.assertRaises(Refused):
+                self.s._preview(self.s.draft, self.s.speech, [])
+            self.s._publish('Earlier input continued.', True, 0)
+            self.s.draft = Proposal(self.s.speech, extended, prior)
+            self.s.release()
+            self.s.flushed.set()
+            self.s._decide()
+            act.assert_not_called()
+        self.assertEqual(self.s.outcome, 'error')
+        self.engine.ask.assert_called_once()
+
+    def test_repeated_motion_cannot_bypass_source(self):
+        self.s.memory.last = 'down'
+        self.s._publish('One final instruction', True, 0)
+        self.s.draft = Proposal(self.s.speech, (Order('repeat'),))
+        self.s.release()
+        self.s.flushed.set()
+        with patch.object(self.s, '_apply', side_effect=Refused('Unexpected send')) as act:
+            self.s._decide()
+            act.assert_not_called()
+        self.engine.ask.assert_called_once()
+        self.assertEqual(self.s.outcome, 'error')
+
 
 if __name__ == '__main__':
     unittest.main()

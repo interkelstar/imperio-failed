@@ -2,6 +2,18 @@
 
 ## Where a proposed scroll belongs
 
+Post-freeze review of 0.2.8 found two ways to lose a refusal. In an
+inert [controller test](../bench/revision/motion_guard.py) an initial
+movement vetoed for the current text reached the mock actuator twice
+after the proposed plan grew, once before release and again at flush.
+A repeated scroll reached it once without a check. No real input was
+sent. The revised controller applies the existing denial to the first
+movement even if later tools arrive. It also checks a repeated movement
+after resolving its history. Both reproductions and all four earlier
+guard checks passed. This does not resolve source ambiguity when the
+first proposal is already a multi-step plan or the model mishears the
+destination.
+
 The [source comparison](../bench/revision/source_motion.py) replayed
 [36 additional independent judgments](../bench/revision/scroll_sources.py)
 from an evaluator without access to the tests. The positive half needs

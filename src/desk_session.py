@@ -711,13 +711,16 @@ class Session:
             scene = latest
         raise InterruptedError
 
-    def _check_source(self, before, bound, valid):
-        if not before.window.browser or len(before.tabs) < 2:
-            return
+    def _check_source(self, before, bound, valid, *, single=True):
         # A proposed first scroll might omit a required trip to a different
         # page. The answer can veto motion, never supply a missing step.
+        # A longer decoder output for the same speech cannot clear a veto.
+        # Only ask a new question for a single proposed movement. The check
+        # cannot distinguish later navigation from a prerequisite.
         check = self.checked_source
         if not check or check[0] != bound.key:
+            if not single or not before.window.browser or len(before.tabs) < 2:
+                return
             engine, _ = self.intelligence()
             check = bound.key, scroll_here(engine, bound.words, valid)
             if not valid():
@@ -772,8 +775,8 @@ class Session:
                 # move would rewrite the history that it must use.
                 return
             if order.op in SCROLL:
-                if not k and len(ops) == 1:
-                    self._check_source(before, bound, valid)
+                if not k:
+                    self._check_source(before, bound, valid, single=len(ops) == 1)
                 before = self._document(before, valid, wait=False)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
@@ -982,10 +985,10 @@ class Session:
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
                     before = self.scene
-                    if not i and len(commands) == 1 and order.op in SCROLL:
-                        self._check_source(before, bound, current)
-                    if order.op in ('find', 'read', *SCROLL, 'check', 'uncheck', 'select', 'press') or (
-                            order.op == 'repeat' and self.memory.last in SCROLL):
+                    movement = order.op in SCROLL or (order.op == 'repeat' and self.memory.last in SCROLL)
+                    if not i and movement:
+                        self._check_source(before, bound, current, single=len(commands) == 1)
+                    if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
                     if proposed is not None and order.op == 'tab':
