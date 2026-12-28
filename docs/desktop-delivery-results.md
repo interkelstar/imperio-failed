@@ -4,11 +4,20 @@
 
 ## Decision
 
-**Installed 0.2.25 is under evaluation.** Use only the corrected
-[package](installation.md#corrected-0225-package) from c124413.
-[Startup](desktop-engine.md) now reaches the GPU. The limited
-[controls below](#installed-0225-controls) are separate from new
-speech and independent task success.
+**Installed 0.2.25 failed independent acceptance.** The corrected
+[package](installation.md#corrected-0225-package) from c124413
+used the GPU and received all 1,372 frames, maximum age 134 ms.
+On [Lantern](../bench/lantern_holdout/results.md) only 4/16 positive
+goals and 2/4 strict negatives passed. Three of the four positive
+successes needed scripted confirmations in Qt, median first effect
+2,354 ms after speech. One Chrome answer was visible 3,598 ms after
+speech. Zero early effects, 0/7 requested changes of destination,
+0/3 retrievals at a new source. Only 3/10 positive goals with exact
+normalized speech passed. No effect or answer on any negative.
+The [historical controls](#installed-0225-controls) cannot establish
+transfer. Separate [inert reproductions](../bench/revision/guard25_followup.py)
+also expose wrong scroll recipients outside this blind trial.
+Do not use this build for everyday work.
 
 **0.2.24 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0224) completed only

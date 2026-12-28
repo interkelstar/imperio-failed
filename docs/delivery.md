@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.25 is installed. Independent acceptance pending.** Start with the
+**0.2.25 is installed and failed independent acceptance.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -25,6 +25,19 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 00:33 local · first speech and new safety failures
+
+The [Lantern audit](../bench/lantern_holdout/results.md) at 20cfb93
+scored 6/20. All four positive successes followed speech. Seven
+requested destinations were missed. The [source study](../bench/referents/protocol.md)
+at 8abcd6b separates a speech-only authority to visit from a title
+decision in a synthetic shadow trial. No runtime routing yet.
+ed2d54a reproduces five stale scroll recipients including regressions
+after a previously valid receipt. Recheck a real return and new
+gesture against the fix before packaging. The independent memory
+experiment owns the model lease. Remaining tests include cold startup,
+recovery, offline checks, original PCM and installation lifecycle.
 
 ### 00:22 local · installed checks
 

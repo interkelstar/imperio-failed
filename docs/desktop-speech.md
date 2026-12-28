@@ -8,8 +8,8 @@ the original PCM hashes and a disposable Chrome fixture per request.
 These are previously disclosed tasks. Each arm started with the
 same four inputs in the same order. Automatic selected Vulkan.
 The second used the CPU preference for language decisions only.
-Both used the same two-thread CPU speech model. The action column
-shows the time from activation to independent observation in ms.
+Both used the same two-thread CPU speech model. Observed times run
+from activation to independent observation of a movement or answer.
 
 | Input | Frames per arm | Max age GPU / CPU ms | Observed GPU / CPU ms |
 |---|---:|---:|---:|
