@@ -6,6 +6,97 @@ model experiment using only synthetic text and retrospective ASR timestamps.
 It never opens the desktop, captures input, asks for a real tab list or performs
 an operation. It is not evidence that an action took place.
 
+## One ambiguous first token
+
+The [new comparison](lookahead.py) uses the five volatile contexts of
+3d5ad9d, including speaker attribution in slot 2, the post-visit question
+in slot 3 and scroll source in slot 4. The three-slot measurements below
+describe their historical revisions. Compare the new treatments within
+one run. Old logs remain readable with audit.py.
+
+Run on native Windows from the root with the development interpreter.
+Only the check commands below are inert. They use a causal table and
+invented timing data and read pinned binaries as files. They need no
+engine, model files, audio, browser, GPU or trial journal.
+
+~~~powershell
+& .\.local\py\python.exe -I -B -X utf8 bench\batched\compare.py --check --modes serial one --singleton --details --paired
+& .\.local\py\python.exe -I -B -X utf8 bench\batched\source.py short --check --one
+& .\.local\py\python.exe -I -B -X utf8 bench\batched\source.py long --check --one
+~~~
+
+For timing with exclusive model access, use new output names. Keep the
+default three episodes, mode pair and detailed events for one_audit.py.
+The smoke check has two fixed probes only. The main run adds eight fixed
+probes in total, the original three recorded schedules, and, with
+--paired, all their individual publications run to completion. The
+latter is a cost and correctness control outside the live schedule.
+
+~~~powershell
+$id = [guid]::NewGuid().ToString('N')
+$p = '.\.local\py\python.exe'
+$options = '-I','-B','-X','utf8'
+$study = 'bench\batched\compare.py','--live','--singleton','--details','--modes','serial','one'
+& $p @options @study --smoke > ".local\one-smoke-$id.jsonl"
+& $p @options bench\batched\one_audit.py ".local\one-smoke-$id.jsonl" --smoke
+& $p @options @study --paired > ".local\one-$id.jsonl"
+& $p @options bench\batched\one_audit.py ".local\one-$id.jsonl" --paired
+~~~
+
+* HTTP uses the ordinary planner and authenticated server. Serial and
+  one both use the same direct ABI and singleton grammar shortcut.
+  Track the first actual ID only if its rendered prefix still admits
+  multiple names in the full browser grammar. Only a strictly growing
+  speech string with the same preceding prompt may reuse that guess.
+  Do not guess for source, catalog or safety judgments. Clear on reset,
+  changed history, repeated or conflicting input, or unambiguous output.
+* Serial tracks the same opportunities without adding rows. One adds
+  at most a single ID after the last prompt token to compute a second
+  logits row. The real first ID comes from the current prompt. Only
+  exact ID equality permits sampling the next row with the updated
+  grammar. Mismatches truncate to the actual verified ancestry and
+  continue normally. A canceled pass cannot supply a reply. All new
+  requests start with a fresh grammar.
+* With the current policy, use the actual Engine request to obtain the
+  one-token positive bias and verify the corresponding token ID. For
+  this terminal binary question only, compare the ordinary constrained
+  greedy winner with the boosted legal token using the read-only logits.
+  Reject ties, invalid outputs, unrecognized bias layouts or differing
+  preflight results on two public synthetic attribution probes. Do not
+  reuse the terminal sampler or its state. This check alone does not
+  establish numerical parity on unknown input.
+* The serial timing replay charges the new veto after the lease becomes
+  available for every eligible first movement, even without an actual
+  target. Raw pairs and the old HERE metric remain separate. The
+  after-veto metric requires a timely previous raw witness and a new
+  current type with all timed checks complete, including HERE for
+  scrolls and A for attribution. It omits target grounding, concurrent
+  recognition, the full session policy, screen changes and dispatch.
+  A pair on the withdrawn case is adverse exposure. It is possible for
+  proposal latency to improve without a single useful pair.
+* Report all attempts and censored starts. Distinguish an eligible
+  extension, an actual speculative submission, a matched first ID and
+  sampling the second row. The paired report gives delta in milliseconds
+  against the same prompts, including misses, and separately for subsets
+  chosen by the control only. Negative delta means faster. A two-piece
+  tool count uses stream chunks, which the server may group differently.
+  The audit prints fixed and final disagreements, coverage and all
+  uninterrupted differences. Exit 2 means differing decisions. Reject a
+  speed claim based on lost checks, changes of meaning or additional
+  exposure. Agreement with a mistaken reference is still a mistake.
+
+For the separate real-time source trial, use the original source commands
+below for a direct serial control and add --one for the treatment. Use
+--http alone for the installed transport on the same source revision.
+These commands additionally require an exclusive test desktop. Do not
+run multiple variants together. Keep the same suite, source digest,
+synthetic PCM hashes and scheduling flags. The JSON sidecars include
+the initial visible change from the first part and from the actual
+speech end, final change from speech end, motion counts, failures,
+reviews, peak audio age and guess counts. Summarize delays on completed
+positives and check individual outcomes and common successful cases,
+including corrections and refusals, before attributing any difference.
+
 ## Reproduce
 
 Use the repository root, an idle AMD GPU, the prepared development interpreter

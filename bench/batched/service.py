@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from abi import BATCH, WINDOW, verify, require
 from decode import Decoder, Request, shared
+from lookahead import FirstPiece
 
 LIMIT = 262144
 
@@ -54,7 +55,9 @@ def serve(decoder, request, current, stream, stats):
         return True
     require(request['cmd'] == 'ask', 'Unexpected request')
     q = Request(**request['query'])
-    require(q.slot in (0, 1, 2) and q.grammar and 1 <= q.limit <= 512, 'Expected a bounded grammar')
+    require(q.slot in range(5) and q.grammar and 1 <= q.limit <= 512, 'Expected a bounded grammar')
+    if q.slot >= 3:
+        require(q.prompt.startswith(decoder.checks[q.slot]), 'Unexpected check prefix')
     # Grammar-only answers can contain Russian characters split across pieces.
     tokens = decoder.backend.tokens(decoder.render(q))
     require(len(tokens)+q.limit <= WINDOW, 'Context overflow')
@@ -76,7 +79,12 @@ def worker(reader, writer):
         active, total = backend.placement.get('layers', (0, 0))
         require(active == total and active > 0, 'Incomplete Vulkan placement')
         require(backend.tokens(config['test']) == config['ids'], 'Tokenizer mismatch')
-        decoder = Decoder(backend, config['head'], config['tail'])
+        if config['bias']:
+            backend.configure_bias(*config['bias'])
+        first = FirstPiece(config['grammar'], config['names'], config['one'])
+        decoder = Decoder(backend, config['head'], config['tail'], first)
+        decoder.checks = {int(k): v for k,v in config['checks'].items()}
+        require(set(decoder.checks) == {3, 4}, 'Expected five public contexts')
         put(writer, ['ready', backend.placement])
 
         def current():

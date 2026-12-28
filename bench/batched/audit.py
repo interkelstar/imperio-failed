@@ -44,7 +44,7 @@ def check_event(event):
                 fresh=check is not None and (end is None or check < end))
 
 
-def audit(data, smoke, corrected=False):
+def audit(data, smoke, corrected=False, modes=MODES):
     records = [json.loads(line) for line in data.splitlines()]
     assert records[0]['group'] == 'abi' and records[0]['weights'] and records[-1]['group'] == 'done'
     static = [r for r in records if 'mode' not in r]
@@ -55,8 +55,8 @@ def audit(data, smoke, corrected=False):
         assert p['unexpected_tcp'] == 0 and not p['errors'] and not p['pdh_errors']
     assert static[3]['layers'] == [43, 43] and static[3]['vulkan_model_mib'] > 0
     cases = [] if smoke else list(handoff.episodes(('b74', 'b77', 'b97')))
-    assert set(r['mode'] for r in records if 'mode' in r) == set(MODES)
-    for mode in MODES:
+    assert set(r['mode'] for r in records if 'mode' in r) == set(modes)
+    for mode in modes:
         groups = [r for r in records if r.get('mode') == mode]
         tests = [r for r in groups if r['group'] == 'probe']
         assert len(tests) == (2 if smoke else 8)
@@ -137,7 +137,7 @@ def audit(data, smoke, corrected=False):
                     assert value == distribution(replacements if a == 'expiry' else rows, a, b)
         direct = sum((Counter(r['cost']) for r in tests+live+sealed), Counter())
         assert cost == dict(mode=mode, group='direct_cost', **direct)
-        if corrected and mode != 'http':
+        if corrected and mode != 'http' and live:
             started = [r for r in live if 'first_batch_us' in r['cost']]
             delays = [r['cost']['first_batch_us']/1000 for r in started]
             assert all(0 < r['cost']['first_batch_us'] <= r['cost']['process_us'] and

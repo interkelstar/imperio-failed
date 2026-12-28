@@ -1,5 +1,6 @@
 """The isolated benchmark child's sole llama.cpp context. One caller, no UI, no dispatch."""
 from contextlib import contextmanager, ExitStack
+from math import isfinite
 from types import SimpleNamespace
 import re
 
@@ -53,22 +54,22 @@ class Native:
         stack.callback(lib.model_free, model)
         self.vocab = checked(lib.model_get_vocab(model), 'vocabulary')
         cp = lib.context_default_params()
-        cp.n_seq_max, cp.n_ctx = 3, 3*WINDOW
+        cp.n_seq_max, cp.n_ctx = 5, 5*WINDOW
         cp.n_threads = cp.n_threads_batch = 4
         cp.n_batch = cp.n_ubatch = BATCH
         cp.kv_unified = cp.swa_full = True
         self.ctx = checked(lib.init_from_model(model, cp), 'context')
         stack.callback(lib.free, self.ctx)
-        self.placement.update(context_per_slot=lib.n_ctx_seq(self.ctx))
+        self.placement.update(context_per_slot=lib.n_ctx_seq(self.ctx), sequences=cp.n_seq_max)
         require(lib.n_ctx_seq(self.ctx) >= WINDOW, 'Insufficient context per sequence')
         self.memory = checked(lib.get_memory(self.ctx), 'memory')
         self.batch = checked(lib.batch_ext_init(self.ctx), 'batch')
         stack.callback(lib.batch_ext_free, self.batch)
 
-    def tokens(self, text):
+    def tokens(self, text, *, special=True):
         raw = text.encode('utf-8')
         output = (I*WINDOW)()
-        n = self.api.tokenize(self.vocab, raw, len(raw), output, WINDOW, True, True)
+        n = self.api.tokenize(self.vocab, raw, len(raw), output, WINDOW, special, special)
         require(0 < n <= WINDOW, 'Tokenization overflow')
         return output[:n]
 
@@ -79,6 +80,33 @@ class Native:
         n = self.api.token_to_piece(self.vocab, token, buf, len(buf), 0, False)
         require(0 < n <= len(buf), 'Invalid token piece')
         return buf.raw[:n]
+
+    def configure_bias(self, weight, expected_id):
+        # Cross-check the server's one-token bias against this vocabulary.
+        token, = self.tokens('A', special=False)
+        require(token == expected_id and token >= 0 and self.piece(token) == b'A'
+                and isfinite(weight) and 0 < weight < 100, 'Unsupported attribution token')
+        self.bias = token, C.c_float(weight).value
+
+    def attributed(self, index, winner):
+        """One terminal A/B answer. No logit modification or second sample.
+
+        For a single positive bias, only the winner of the complete unmodified
+        grammar or the boosted legal token can win. The grammar is discarded
+        immediately. This shortcut would be invalid for a continued stream.
+        """
+        token, weight = self.bias
+        value = self.piece(winner)
+        require(value in (b'A', b'B'), 'Unexpected attribution answer')
+        if value == b'A':
+            return winner
+        # Both IDs come from this same pinned model. No input-supplied offsets.
+        logits = C.cast(checked(self.api.get_logits_ith(self.ctx, index), 'attribution logits'),
+                        C.POINTER(C.c_float))
+        boosted, best = C.c_float(logits[token]+weight).value, logits[winner]
+        require(isfinite(boosted) and isfinite(best) and boosted != best,
+                'Ambiguous attribution result')
+        return token if boosted > best else winner
 
     @contextmanager
     def sampler(self, grammar):

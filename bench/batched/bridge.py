@@ -5,25 +5,52 @@ import subprocess
 import sys
 from threading import Lock, Thread
 from time import perf_counter_ns
+from unittest.mock import patch
 
 from abi import HERE, require
 from service import get, put
 from monitor import observe
 
 
+ATTRIBUTION_PROBES = ('Перейди на соседнюю вкладку.',
+                      'Он просил меня перейти на соседнюю вкладку.')
+
+
+def attribution_setup(server, api):
+    """Observe the actual Engine's positive bias on public synthetic probes only."""
+    if not hasattr(api, 'attribution_conflict'):
+        return None, []
+    receive, settings = server._receive, []
+
+    def observe_request(body, *args):
+        settings.append(body.get('logit_bias'))
+        return receive(body, *args)
+
+    with patch.object(server, '_receive', observe_request):
+        results = [api.attribution_conflict(server, text, lambda: True)
+                   for text in ATTRIBUTION_PROBES]
+    require(len(settings) == len(results) and all(s == settings[0] for s in settings),
+            'Unexpected per-request attribution bias')
+    (label, weight), = settings[0]
+    require(label == 'A' and 0 < weight < 100, 'Unsupported attribution policy')
+    token, = server._post('POST', '/tokenize', dict(content=label, add_special=False,
+                                                   parse_special=False))['tokens']
+    return (weight, token), results
+
+
 class Serial:
     backend, model, supports_grammar = 'vulkan', 'e4', True
 
-    def __init__(self, server_class, stats):
+    def __init__(self, server_class, stats, *, one=False):
         from desk_engine import _environment
-        from desk_intent import PRIME
+        import desk_intent as api
         from next_child import keep_child_local
 
         self.stats = stats
         self.lease, self.guard = Lock(), Lock()
         self.closed = False
         self.epoch = self.demand = 0
-        self.public = PRIME
+        self.public = api.PRIME
         self.calls = []
         self.queue = SimpleQueue()
         self.stack = ExitStack()
@@ -31,9 +58,11 @@ class Serial:
         # before the worker starts. No gesture or browser exists at this point.
         with server_class('vulkan', 'e4') as server:
             head, tail = server._head, server._tail
-            sample = head + PRIME + 'Speech: "Синтетическая запись"' + tail + '["'
+            sample = head + self.public + 'Speech: "Синтетическая запись"' + tail + '["'
             ids = server._post('POST', '/tokenize', dict(content=sample, add_special=True,
                                                         parse_special=True))['tokens']
+            checks = server._check_prefixes()
+            bias, expected = attribution_setup(server, api)
         require(server.proc.poll() is not None, 'Template server did not exit')
         env = _environment('')
         env.pop('LLAMA_API_KEY')
@@ -46,12 +75,18 @@ class Serial:
             self.stack.callback(keep_child_local(self.proc).Close)
             self.reader = Thread(target=self._read, name='Synthetic local inference responses')
             self.reader.start()
-            self.send(dict(cmd='begin', head=head, tail=tail, test=sample, ids=ids))
+            self.send(dict(cmd='begin', head=head, tail=tail, test=sample, ids=ids, bias=bias,
+                           checks=checks, one=one, grammar=api.BROWSER_RULE, names=list(api.BROWSER_TOOLS)))
             phase, placement = self.receive(60)
             require(phase == 'ready', 'Unexpected startup response')
             self.stats['runtime'] = placement
             self.monitor = self.stack.enter_context(ExitStack())
             self.monitor.enter_context(observe(self.proc.pid, emit=lambda **v: stats.update(counters=v)))
+            if expected:
+                decisions = [api.attribution_conflict(self, text, lambda: True)
+                             for text in ATTRIBUTION_PROBES]
+                stats['attribution'] = dict(server=expected, direct=decisions, bias=bias[0])
+                require(decisions == expected, 'Attribution probe mismatch')
         except BaseException:
             self.stack.close()
             raise
@@ -181,9 +216,10 @@ class Serial:
                 self.calls.append(stamp)
 
     def prime(self, prefix):
-        from desk_intent import PRIME, SCOPE_PRIME
-        require(prefix == PRIME, 'Unexpected policy')
-        self._call(dict(cmd='reset', public={0: PRIME, 2: SCOPE_PRIME}))
+        import desk_intent as api
+        require(prefix == api.PRIME, 'Unexpected policy')
+        self._call(dict(cmd='reset', public={0: api.PRIME, 2: getattr(api, 'ATTRIBUTION', api.SCOPE_PRIME),
+                                            3: api.AFTER_VISIT, 4: api.SCROLL_SOURCE}))
 
     def forget(self):
         self.prime(self.public)
@@ -194,10 +230,14 @@ class Serial:
         return self._call(dict(cmd='prepare', text=prompt[:600]), current)
 
     def ask(self, prompt, limit=96, *, current=None, on_token=None, grammar=None,
-            stop=None, prefix='', slot=0):
+            stop=None, prefix='', slot=0, attribution=False):
         require(not stop and grammar and 0 < len(prompt) <= 16384 and
                 0 <= len(prefix) <= 64 and '<|' not in prefix,
                 'Unsupported desktop inference request')
+        require(not attribution or (limit == 1 and slot == 2 and not prefix and not on_token
+                                     and grammar == 'root ::= "A" | "B"'),
+                'Unexpected attribution request')
         return self._call(dict(cmd='ask', query=dict(slot=slot, prompt=prompt,
-                                                    grammar=grammar, limit=limit, prefix=prefix)),
+                                                    grammar=grammar, limit=limit, prefix=prefix,
+                                                    attribution=attribution)),
                           current, on_token)

@@ -4,10 +4,12 @@ from io import BytesIO
 from threading import Lock
 
 from abi import require
-from bridge import Serial
+from bridge import Serial, attribution_setup
 from checks import Table, run_tests
 from decode import Decoder
+from lookahead import FirstPiece
 from service import get, put, serve
+from study import api
 
 
 def check():
@@ -32,6 +34,34 @@ def check():
     require(result == 'нет' and ''.join(chunks) == result, 'Incorrect byte-piece conversion')
     require(sim.cache[0] == sim.tokens('^'+'a'*2350+'$'), 'Incorrect long prompt cache')
     require(sim.cache[1] == sim.tokens('^labels'), 'Corrupted catalog cache')
+
+    sim.script = {0: 'SelectTab"]', 2: 'A', 4: 'HERE'}
+    decoder.first = FirstPiece(api.BROWSER_RULE, api.BROWSER_TOOLS, True)
+    decoder.checks = {3: api.AFTER_VISIT, 4: api.SCROLL_SOURCE}
+    for i, words in enumerate(('one', 'one two')):
+        request = dict(slot=0, prompt=f'Speech: "{words}"', prefix='["',
+                       grammar=api.BROWSER_RULE, limit=84)
+        cost = Counter()
+        answer = serve(decoder, dict(cmd='ask', query=request), current, chunks.append, cost)
+        require(answer == '["SelectTab"]' and cost['second_row'] == i, 'Lost first observation')
+        check = dict(slot=4, prompt=api.SCROLL_SOURCE+words, grammar='table', limit=6)
+        require(serve(decoder, dict(cmd='ask', query=check), current, chunks.append, Counter()) == 'HERE',
+                'Missing source context')
+    if hasattr(api, 'attribution_conflict'):
+        class PolicyServer:
+            def _receive(self, body):
+                return 'A'
+
+            def ask(self, prompt, limit, **kwargs):
+                require(kwargs['attribution'] and limit == 1, 'Missing attribution')
+                return self._receive({'logit_bias': [['A', 2.]]})
+
+            def _post(self, method, url, params):
+                require(url == '/tokenize' and not params['add_special'], 'Bad bias tokenization')
+                return dict(tokens=[65])
+
+        require(attribution_setup(PolicyServer(), api) == ((2., 65), [False, False]),
+                'Unexpected attribution policy')
 
     trial = Serial.__new__(Serial)
     trial.lease, trial.guard = Lock(), Lock()

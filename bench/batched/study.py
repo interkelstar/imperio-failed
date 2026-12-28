@@ -1,4 +1,4 @@
-"""Same synthetic text and grammars through a sequential server and three direct policies."""
+"""Same synthetic text and grammars through a sequential server and direct policies."""
 from collections import Counter, namedtuple
 from pathlib import Path
 import sys
@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from abi import require
 from decode import Request
+from lookahead import FirstPiece
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'latency'))
 import handoff
@@ -36,6 +37,7 @@ FIXED = (
     ('Переключись на вкладку про сад и поднимись там в самое начало', ['tab', 'top'], False),
 )
 SCROLL = {'up', 'down', 'pagedown', 'pageup', 'top', 'bottom'}
+LIVE = SCROLL | {'tab', 'next', 'previous', 'first', 'last'}
 
 
 def source_prompts(speech, catalog):
@@ -43,7 +45,7 @@ def source_prompts(speech, catalog):
 
     def capture(prompt, limit, *, slot, grammar, **options):
         requests.append(Request(slot, prompt, grammar, limit))
-        return {2: 'HERE', 1: 'SILENT'}[slot]
+        return {4: 'HERE', 1: 'SILENT'}[slot]
 
     engine = SimpleNamespace(ask=capture)
     api.scroll_here(engine, speech, lambda: True)
@@ -57,17 +59,22 @@ def now():
 
 
 class Policy:
-    def __init__(self, mode, backend):
+    def __init__(self, mode, backend, *, attribution=False):
         self.mode, self.backend = mode, backend
+        self.attribution = attribution
         self.http = mode == 'http'
         self.predicted = None
+        if not self.http:
+            backend.first = (FirstPiece(api.BROWSER_RULE, api.BROWSER_TOOLS, mode == 'one')
+                             if mode in ('serial', 'one') else None)
 
     def prime(self):
         self.predicted = None
         if self.http:
             self.backend.prime(api.PRIME)
         else:
-            self.backend.reset({0: api.PRIME, 2: api.SCOPE_PRIME})
+            self.backend.reset({0: api.PRIME, 2: getattr(api, 'ATTRIBUTION', api.SCOPE_PRIME),
+                                3: api.AFTER_VISIT, 4: api.SCROLL_SOURCE})
 
     def attempt(self, text, clock, onset, deadline=None, *, fixed=False):
         stamp = dict(onset=onset, deadline=deadline, started=clock(), sealed=deadline is None)
@@ -82,7 +89,7 @@ class Policy:
                 raise InterruptedError
             if 'tool' not in stamp:
                 self.predicted = orders[0].op
-                stamp.update(tool=clock(), op=self.predicted)
+                stamp.update(tool=clock(), op=self.predicted, pieces=stamp['chunks'])
 
         def ask(prompt, limit, *, grammar, prefix, on_token, **unused):
             request = Request(0, prompt, grammar, limit, prefix)
@@ -90,6 +97,7 @@ class Policy:
             def piece(slot, chunk):
                 if slot == 0:
                     stamp.setdefault('token', clock())
+                    stamp['chunks'] = stamp.get('chunks', 0) + 1
                     on_token(chunk)
 
             def done(slot, value):
@@ -98,6 +106,9 @@ class Policy:
                 if slot == 0:
                     stamp['plan_done'] = clock()
                 elif slot == 2:
+                    require(value in ('A', 'B'), 'Invalid attribution reply')
+                    stamp.update(attribution=value, attributed=clock())
+                elif slot == 4:
                     require(value in ('HERE', 'OTHER'), 'Invalid source reply')
                     stamp.update(here=value, source=clock())
                 elif slot == 1:
@@ -109,6 +120,7 @@ class Policy:
                     for q in batch:
                         reply = self.backend.ask(q.prompt, q.limit, grammar=q.grammar, prefix=q.prefix,
                                                  current=current, slot=q.slot,
+                                                 **({'attribution': True} if q.attribution else {}),
                                                  on_token=(lambda value: piece(0, value))
                                                  if q.slot == 0 else None)
                         done(q.slot, reply)
@@ -124,6 +136,16 @@ class Policy:
             if not together and (fixed or stamp.get('op') in SCROLL):
                 for question in source_prompts(text, fixed):
                     submit([question])
+            if self.attribution and (fixed or stamp.get('op') in LIVE):
+                # Session must wait until the sole lease is free, even when
+                # the planner identifies the first operation before its tail.
+                # Probe every eligible type without pretending a valid target.
+                def check(prompt, limit, *, slot, grammar, attribution, **options):
+                    require(slot == 2 and attribution, 'Missing attribution check')
+                    stamp['checking'] = clock()
+                    submit([Request(slot, prompt, grammar, limit, attribution=True)])
+                    return answers[slot]
+                api.attribution_conflict(SimpleNamespace(ask=check), text, current)
             return answers[0]
 
         try:
@@ -141,6 +163,8 @@ class Policy:
                 stamp['checked'] = stamp['tool']
             elif stamp.get('here') == 'HERE':
                 stamp['checked'] = max(stamp['tool'], stamp['source'])
+            if stamp.get('attribution') == 'A' and 'checked' in stamp and stamp['op'] in LIVE:
+                stamp['after_veto'] = max(stamp['checked'], stamp['attributed'])
         return stamp
 
 
@@ -176,16 +200,44 @@ def replay(policy, episode, timer=now, pause=time.sleep):
     return rows
 
 
-def gated(records):
+def uninterrupted(policy, episode):
+    """Run every identical input to completion, outside wall-clock scheduling.
+
+    These exhaustive pairs cannot establish that the combination would still
+    be current on an actual timeline. Keep them out of replay statistics.
+    """
+    policy.prime()
+    rows = []
+    for i, (_, text) in enumerate(episode.live + [(episode.seal, episode.final)]):
+        start = now()
+        r = policy.attempt(text, lambda: now()-start, 0)
+        rows.append(dict(index=i, **r))
+    emit(group='uninterrupted', mode=policy.mode, case=episode.key, events=rows)
+
+
+def gated(records, gate='checked'):
     """Apply the exact-revision HERE completion requirement to current scroll witnesses."""
     output = []
     for r in records:
-        current = ('checked' in r and (r['sealed'] or r['checked'] < r['deadline']))
+        current = (gate in r and (r['sealed'] or r[gate] < r['deadline']))
         v = dict(r, fresh=current)
         if current:
-            v['tool'] = r['checked']
+            v['tool'] = r[gate]
         output.append(v)
     return output
+
+
+def after_veto(episode, records):
+    """Keep earlier raw witnesses. Only the current action needs the final veto."""
+    counts = Counter()
+    before = 0
+    for i, row in enumerate(records[:-1]):
+        paired = handoff.score(episode, records[:i+1]+records[-1:])['paired']
+        if paired > before and row.get('after_veto', float('inf')) < row['deadline']:
+            counts['paired'] += 1
+            counts['spare_100'] += int(row['deadline']-row['after_veto'] > 100)
+        before = paired
+    return counts
 
 
 def latency(records, start, *fields):
@@ -207,8 +259,10 @@ def compare(mode, tests, traces, baseline, details):
     for (episode, records), (_, base) in zip(traces, reference_traces, strict=True):
         raw = handoff.score(episode, records)
         checked = handoff.score(episode, gated(records))
+        after = after_veto(episode, records)
         emit(mode=mode, group='episode', **raw, checked_pairs=checked['paired'],
              checked_spare_100=checked['spare_100'],
+             after_veto_pairs=after['paired'], after_veto_spare_100=after['spare_100'],
              **({'events': records} if details else {}))
         for kind, score in (('raw', raw), ('checked', checked)):
             if score['paired']:

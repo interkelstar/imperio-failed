@@ -1,5 +1,6 @@
 """Development-only transport comparison with independent, isolated PCM browser scorers."""
 import argparse
+from collections import Counter
 from contextlib import ExitStack, redirect_stdout
 from hashlib import file_digest, sha256
 import json
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+from statistics import median
 import sys
 import time
 from unittest.mock import patch
@@ -86,7 +88,7 @@ def trial(args, details):
 
     def make():
         if not args.http:
-            return Serial(original, details)
+            return Serial(original, details, one=args.one)
         engine = original('vulkan', 'e4')
         try:
             monitor = observe(engine.proc.pid, engine.port, emit=lambda **v: details.update(counters=v))
@@ -160,11 +162,25 @@ def trial(args, details):
         faults = [q for q in meta['inference'] if q['state'] == 'fault']
         meta.update(passed=bool(row['ok'] and row['full_audio'] and not faults and not row['reviews']
                                 and not meta['attempted'] and not row['blocked'] and not row['extra']),
-                    early=row['early'], positive=bool(row['case']['transitions']))
+                    early=row['early'], positive=bool(row['case']['transitions']),
+                    pcm_sha256=row['pcm_sha256'], first_after_part=row['first_visible_ms'],
+                    first_after_end=row['times'][0]-row['speech_end'] if row['times'] else None,
+                    last_after_end=row['last_visible_ms'])
     successes = [d for d in calls.values() if d['passed']]
+    completed = [d for d in successes if d['positive']]
+    times = {key: median(t) if (t := [r[key] for r in completed if r[key] is not None]) else None
+             for key in ('first_after_part', 'first_after_end', 'last_after_end')}
+    cost = sum((Counter(r.get('cost', {})) for d in calls.values() for r in d['inference']), Counter())
+    stats = dict(**times, peak_age_ms=max(row['peak_age_ms'] or 0 for row in rows),
+                 extras=sum(row['extra'] for row in rows), approvals=sum(d['attempted'] for d in calls.values()),
+                 denied=sum(bool(row['blocked']) for row in rows),
+                 failures=sum(bool(row['faults']) or row['timeout'] or not row['full_audio'] for row in rows),
+                 **{k: cost[k] for k in ('browser', 'sampled_first', 'ambiguous', 'eligible',
+                                         'lookahead', 'same_id', 'second_row', 'mismatch')})
     details.update(journal=str(output.path.relative_to(ROOT)), sha256=digest(output.path),
-                   cases=calls, passed=len(successes), positive=sum(c['positive'] for c in successes),
+                   cases=calls, totals=stats, passed=len(successes), positive=len(completed),
                    early=sum(c['early'] and c['positive'] for c in successes))
+    print(json.dumps(stats))
     print('All, successful positives, early successful positives:',
           len(successes), details['positive'], details['early'])
     return len(successes) == len(calls)
@@ -177,7 +193,9 @@ def main():
     action.add_argument('--check', action='store_true')
     action.add_argument('--live', action='store_true')
     parser.add_argument('--fresh', action='store_true', help='Withdraw planning at any key replacement')
-    parser.add_argument('--http', action='store_true', help='Use the regular private Engine as control')
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument('--http', action='store_true', help='Use the regular private Engine as control')
+    transport.add_argument('--one', action='store_true', help='Verify one ambiguous first ID in a causal batch')
     args = parser.parse_args()
     require(sys.flags.isolated and sys.flags.utf8_mode and sys.dont_write_bytecode and __debug__ and
             Path(sys.executable).resolve() == ROOT/'.local/py/python.exe', 'Use the local -I -B -X utf8 Python')
