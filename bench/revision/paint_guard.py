@@ -8,11 +8,28 @@ from unittest.mock import Mock, patch
 sys.path.insert(0,str(Path(__file__).parent))
 from document import scene, change
 from desk_access import Changed, Window
-from desk_actions import Action, Order, Result, execute
-from desk_session import Proposal, Session, annotation_changed
+from desk_actions import Action, Order, Result, execute, TabAnnotationChanged, annotation_changed
+from desk_session import Proposal, Session
 
 
 class ActiveLabel(unittest.TestCase):
+    def test_only_preflight_can_request_a_second_binding(self):
+        start = replace(scene(), title='North - Browser')
+        tagged = change(start,1,name='North · additional detail')
+        with patch.object(Window,'valid',return_value=True):
+            for other, expected in ((tagged,TabAnnotationChanged),
+                                    (change(tagged,2,name='Replaced'),Changed),
+                                    (change(tagged,3,uid=(555,)),Changed)):
+                access = Mock()
+                access.snapshot.return_value = other
+                sent = Mock()
+                with self.assertRaises(Changed) as caught:
+                    execute(access,start,Action('tab',start.tabs[1]),lambda:True,lambda:True,
+                            issued=sent,attempting=sent)
+                self.assertIs(type(caught.exception),expected)
+                sent.assert_not_called()
+                access.pattern.assert_not_called()
+
     def test_require_the_same_choice_again_before_sending(self):
         start = replace(scene(), title='North - Browser')
         tagged = change(start,1,name='North · additional detail')

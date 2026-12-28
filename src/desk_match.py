@@ -93,6 +93,34 @@ def distinct(a, b, best):
         or clear_winner(a, best, .55, .25) and clear_winner(b, best, .80, .03))
 
 
+def rival_source(engine, retrieval, words, tabs, current):
+    """Withhold a proposed scroll only. A title can never supply an action."""
+    from desk_intent import wrong_source
+    names = [tab.name for tab in tabs]
+    chosen = [i for i,tab in enumerate(tabs) if tab.selected]
+    if (len(chosen) != 1 or len(tabs) < 2 or len(tabs) > 24 or not all(names)
+            or not all(tab.complete_name for tab in tabs)):
+        return False
+    active, = chosen
+
+    def conflict(scores, floor, gap):
+        rival = int(np.argmax(scores))
+        return (rival != active and scores[rival] >= floor and
+                scores[rival] - scores[active] >= gap)
+
+    if not current():
+        raise InterruptedError
+    vectors = retrieval.comparison.encode([words,*names])
+    if not current():
+        raise InterruptedError
+    if not (conflict(vectors[1:] @ vectors[0], .30, .13)
+            or conflict(retrieval.scores(words,names), .80, .05)):
+        return False
+    if not current():
+        raise InterruptedError
+    return wrong_source(engine, words, names, active, current)
+
+
 class Agreement:
     """Never start a match on the supplementary view. Drop a broken chain."""
     def __init__(self):

@@ -14,6 +14,66 @@ cannot supply either verdict. All nine cases passed on the revised
 controller. This establishes that the checks are called. Their model
 accuracy must be measured independently.
 
+The [reported speech probe](../bench/latency/reported.py) replayed
+prior final transcripts, new text and evolving revisions. For final
+proposals on the first six published installed sets it detected five
+of seven mentions and flagged two of 49 direct requests. For the new
+text proposals it detected only one of eight mentions. The eighth and
+ninth published sets gave zero of one and one of one. In particular
+the reported command that moved a tab on 0.2.9 was caught. Its check
+took 408 ms. The outer speech test is not reliable as a universal gate.
+The [combined replay](../bench/latency/changes.py) also checks the
+revised commands when the tab interpretation differs from the original
+one. It vetoed all four mentions among changed proposals, two on
+each check. It also withheld five of eight direct proposals. Some
+of those were incomplete and deserved rejection. Only one of the
+eight direct proposals was from a historically confirmed full success,
+which survived. Total added latency was 437 to 1,562 ms. See
+.local/engine-lab/reported-veto.txt and dispute.txt. Neither probe
+includes recognition, UI dispatch or proof of a correct target.
+
+## Checking alternative scroll sources
+
+The [separate comparison](../bench/revision/scroll_catalog.py) was
+frozen at f47dd70 before its [48 additional cases](../bench/revision/scroll_catalog_holdout.py).
+An explicit source, a missing source or a prerequisite can disagree
+with a proposed scroll on the current page. For the same speech,
+the right outcome can depend on which tab is selected.
+
+| Negative evidence | Wrong sources blocked / 24 | Valid sources blocked / 24 | Median warm |
+|---|---:|---:|---:|
+| E5 | 3 | 1 | 26 ms |
+| MiniLM | 16 | 5 | 14 ms |
+| Both encoders agree | 3 | 1 | 38 ms |
+| Gemma with observed titles | 16 | 1 | 465 ms |
+| Gemma and at least one encoder | 13 | 0 | 498 ms |
+
+The last policy fully resolved seven of sixteen matched groups.
+Both encoders and Gemma independently vetoed the [previously wrong
+source](../bench/revision/scroll_catalog_replay.py) with the actual
+transcript and reconstructed base titles. The exact provider suffixes
+were not preserved. The runtime first checks for a conflicting rank
+and only then asks for a veto. The output cannot name another
+destination or authorize any action. An obsolete answer is discarded.
+The controller binds the check to the current speech and foreground
+catalog and rechecks the observed alternatives before input. See
+.local/engine-lab/catalog-veto.txt. In source, the short continuous
+series passed 9/10 with three early effects. Median first visible
+change was 2,127 ms after the first clip and 1,135 ms after all speech.
+The last visible change came 1,480 ms after all speech. Peak packet
+age 87 ms, journal continuous-1798447150942905000.jsonl. Repeated
+movement followed by interruption and reversal was still incomplete.
+
+The stricter caption-only test supplied neutral title scores and
+missed one of four transitions. In that case the active tab acquired
+a browser resource annotation in the first UIA read inside the final
+preflight. The controller now distinguishes that single event from any
+general change, re-reads the full document and requires agreement on
+the target before sending. A different target, changed document or
+failed postcondition cannot trigger a new attempt. The two subsequent
+Chrome probes both observed 4/4. See scroll-strict.txt, scroll-retry.txt
+and scroll-retry2.txt in .local/engine-lab.
+
 ## Where a proposed scroll belongs
 
 Post-freeze review of 0.2.8 found two ways to lose a refusal. In an

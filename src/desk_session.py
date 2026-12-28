@@ -9,10 +9,11 @@ import comtypes
 
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
+from desk_actions import TabAnnotationChanged, annotation_changed
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence)
-from desk_match import EvidenceIndex, TabTracker, prefix
+from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
 
@@ -79,23 +80,6 @@ def freeze(words):
 def presentation(words):
     """A sentence boundary can introduce quoted instructions. It cannot grant an effect."""
     return any(separator in words for separator in ('. ', '… ', '! ', ': '))
-
-
-def annotation_changed(before, latest):
-    """Only the current tab's displayed name may gain or lose an annotation."""
-    if (before is latest or not before.window.browser or before.window != latest.window
-            or before.title != latest.title or before.private or latest.private
-            or before.incomplete or latest.incomplete or not before.documents
-            or before.documents != latest.documents):
-        return False
-    old, new = before.selected, latest.selected
-    doc = before.documents[0]
-    if (not old or not new or not old.uid or not old.complete_name or not new.complete_name
-            or not doc.uid or not doc.name or not doc.complete_name or doc.name not in latest.title
-            or not old.name.startswith(doc.name) or not new.name.startswith(doc.name)
-            or old.name == new.name or replace(old,name=new.name) != new):
-        return False
-    return tuple(new if item == old else item for item in before.tabs) == latest.tabs
 
 
 def extension(old, new):
@@ -168,6 +152,7 @@ class Session:
         self.draft = None
         self.checkpoint = None
         self.checked_source = None
+        self.checked_strip = None
         self.anchor = None
         self.answer = None
         self.turn = 0
@@ -213,6 +198,7 @@ class Session:
         """Only after all owners retire. Break callbacks and drop transient data."""
         self.evidence = None
         self.checked_source = None
+        self.checked_strip = None
         self.anchor = None
         self.answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
@@ -479,6 +465,8 @@ class Session:
                 reply.put(result)
             except InterruptedError:
                 reply.put(None)
+            except TabAnnotationChanged:
+                reply.put(TabAnnotationChanged())
             except Refused as e:
                 reply.put(Refused(str(e)))
             except Exception as e:
@@ -509,6 +497,8 @@ class Session:
             self.prompt = None
 
     def _apply(self, action, before, current):
+        if action.op in SCROLL and self.checked_strip == (self.speech.key, before.window, before.tabs):
+            action = replace(action,value='source-check')
         if action.op == 'invoke':
             # A label alone cannot bind an operation on an editable form.
             # Withhold the prompt entirely if its implications are opaque.
@@ -735,16 +725,32 @@ class Session:
         # Only ask a new question for a single proposed movement. The check
         # cannot distinguish later navigation from a prerequisite.
         check = self.checked_source
-        if not check or check[0] != bound.key:
-            if not single or not before.window.browser or len(before.tabs) < 2:
-                return
+        known = check and check[0] == bound.key
+        if known and not check[1]:
+            raise Refused('Уточни, на какой странице прокрутить')
+        if not before.window.browser or len(before.tabs) < 2:
+            return
+        if single and not known:
             engine, _ = self.intelligence()
             check = bound.key, scroll_here(engine, bound.words, valid)
             if not valid():
                 raise InterruptedError
             self.checked_source = check
-        if not check[1]:
+            if not check[1]:
+                raise Refused('Уточни, на какой странице прокрутить')
+        # A separate, negative-only catalog check. A refusal cannot be
+        # erased by a title update while the same speech is in flight.
+        key = (bound.key, before.window, before.tabs)
+        if self.checked_strip == key:
+            return
+        engine, retrieval = self.intelligence()
+        denied = rival_source(engine, retrieval, bound.words, before.tabs, valid)
+        if not valid():
+            raise InterruptedError
+        if denied:
+            self.checked_source = bound.key, False
             raise Refused('Уточни, на какой странице прокрутить')
+        self.checked_strip = key
 
     def _preview(self, draft, bound, completed):
         """Perform at most one corroborated reversible operation, outside inference."""
@@ -792,9 +798,9 @@ class Session:
                 # move would rewrite the history that it must use.
                 return
             if order.op in SCROLL:
+                before = self._document(before, valid, wait=False)
                 if not k:
                     self._check_source(before, bound, valid, single=len(ops) == 1)
-                before = self._document(before, valid, wait=False)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
             return
@@ -1006,12 +1012,13 @@ class Session:
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
                     before = self.scene
+                    reconfirmed = False
                     movement = order.op in SCROLL or (order.op == 'repeat' and self.memory.last in SCROLL)
-                    if not i and movement:
-                        self._check_source(before, bound, current, single=len(commands) == 1)
                     if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
+                    if not i and movement:
+                        self._check_source(before, bound, current, single=len(commands) == 1)
                     if proposed is not None and order.op == 'tab':
                         target = proposed.target(before, i)
                         # Reapply duplicate and competitor checks using the current
@@ -1042,6 +1049,7 @@ class Session:
                             if confirm != action:
                                 raise Changed()
                             before = latest
+                            reconfirmed = True
                     if question:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:
@@ -1051,7 +1059,28 @@ class Session:
                                 and target.role == 'Text' and 'ScrollItem' in target.ops
                                 and target in before.body and not before.incomplete):
                             raise Refused('Не вижу ответа на экране')
-                    result = self._apply(action, before, current)
+                    try:
+                        result = self._apply(action, before, current)
+                    except TabAnnotationChanged:
+                        # The annotation can first appear in the apartment's
+                        # preflight. There has been no native attempt. Never
+                        # handle a general Changed or a postcondition here.
+                        if proposed is not None or order.op != 'tab' or reconfirmed:
+                            raise
+                        def reread(access):
+                            guard(current, before.window)
+                            latest = access.snapshot(before.window)
+                            if not annotation_changed(before, latest):
+                                raise Changed()
+                            guard(current, before.window)
+                            return Result(latest, changed=False)
+                        latest = self._submit(reread, current).scene
+                        confirm = ground(engine, retrieval, current, bound.words, order, latest, self.memory,
+                                         commands=commands, index=i)
+                        if confirm != action:
+                            raise Changed()
+                        before = latest
+                        result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
                         self.cancel(result.detail)

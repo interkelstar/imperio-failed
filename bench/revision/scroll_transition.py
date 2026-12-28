@@ -5,6 +5,7 @@ Supply a frozen order and a delayed catalog index. The real COM provider
 and controller perform both operations and verify observed postconditions.
 """
 import json
+import numpy as np
 from pathlib import Path
 import sys
 import time
@@ -41,7 +42,17 @@ def run(number, wait):
                 time.sleep(wait)
                 return str(index+1)
 
-        session = Session(browser.window, None, lambda: (Choice(),None), report=event)
+        class NoPreference:
+            """The caption experiment holds source ranking neutral."""
+            def encode(self, inputs):
+                return np.zeros((len(inputs),2))
+
+            def scores(self, words, names):
+                return np.zeros(len(names))
+
+        retrieval = NoPreference()
+        retrieval.comparison = retrieval
+        session = Session(browser.window, None, lambda: (Choice(),retrieval), report=event)
         native = Access.snapshot
         def snapshot(access, window, *args, **kw):
             assert window==browser.window and window.valid()

@@ -1,7 +1,7 @@
 """Typed, foreground-only tools. Untrusted strings never reach an input primitive."""
 import ctypes as c
 from ctypes import wintypes as w
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import monotonic, sleep
 from unicodedata import normalize
 
@@ -73,6 +73,27 @@ def guard(valid, window):
 SCROLLS = ('down', 'up', 'pageup', 'pagedown', 'bottom', 'top')
 
 
+class TabAnnotationChanged(Changed):
+    """Only the active label differed before the first pattern lookup."""
+
+
+def annotation_changed(before, latest):
+    """Only the current tab's displayed name may gain or lose an annotation."""
+    if (before is latest or not before.window.browser or before.window != latest.window
+            or before.title != latest.title or before.private or latest.private
+            or before.incomplete or latest.incomplete or not before.documents
+            or before.documents != latest.documents):
+        return False
+    old, new = before.selected, latest.selected
+    doc = before.documents[0]
+    if (not old or not new or not old.uid or not old.complete_name or not new.complete_name
+            or not doc.uid or not doc.name or not doc.complete_name or doc.name not in latest.title
+            or not old.name.startswith(doc.name) or not new.name.startswith(doc.name)
+            or old.name == new.name or replace(old,name=new.name) != new):
+        return False
+    return tuple(new if item == old else item for item in before.tabs) == latest.tabs
+
+
 def viewport(scene, row):
     """Match the live document by provider identity and viewport, never by title alone."""
     if (scene.window.browser and row and row.uid and scene.selected and scene.documents
@@ -121,7 +142,12 @@ def relevant(scene, action):
     if action.op in ('tab', 'new'):
         return scene.surface[:3]
     if action.op in SCROLLS:
-        return viewport(scene, scene.scrollable)
+        if action.value != 'source-check':
+            return viewport(scene, scene.scrollable)
+        # Include the observed alternatives in the final check. A changed
+        # catalog can invalidate the source assessment for this movement.
+        return viewport(scene, scene.scrollable), tuple(
+            (t.uid,t.name,t.selected,t.complete_name) for t in scene.tabs)
     return scene.window, scene.title
 
 
@@ -294,6 +320,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
              op in SCROLLS and action.item and abs(scroll_at(action.item, op)-action.item.scroll) >= .001)
     now = access.snapshot(win, navigation=True) if win.browser and moves else access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
+        if op == 'tab' and not action.value and moves and annotation_changed(before, now):
+            raise TabAnnotationChanged()
         raise Changed()
     if op not in ('new', 'tab'):
         same_content(before, now)

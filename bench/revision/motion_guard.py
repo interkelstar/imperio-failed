@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import Mock, patch
+import numpy as np
 
 sys.path.insert(0,str(Path(__file__).parent))
 from threats import page
-from desk_actions import Order
+from desk_actions import Action, Order, relevant
 from desk_access import Refused
 from desk_session import Proposal, Session, Speech
 
@@ -17,7 +18,10 @@ class Motion(unittest.TestCase):
         self.engine = Mock()
         self.engine.ask.return_value = 'OTHER'
         self.original = page(0)
-        self.s = Session(self.original.window, None, lambda: (self.engine,None))
+        self.encoder = Mock()
+        self.encoder.scores.return_value = np.zeros(3)
+        self.encoder.comparison.encode.return_value = np.zeros((4,2))
+        self.s = Session(self.original.window, None, lambda: (self.engine,self.encoder))
         self.s.scene = self.original
         self.s.speech = Speech(1,'Earlier input')
         self.ready = True
@@ -66,6 +70,49 @@ class Motion(unittest.TestCase):
         with self.assertRaises(InterruptedError):
             self.s._check_source(self.original,self.s.speech,lambda:False)
         self.assertIsNone(self.s.checked_source)
+
+    def test_conflicting_title_is_a_veto_only(self):
+        self.encoder.scores.return_value = np.array([.76,.94,.71])
+        self.engine.ask.side_effect = ['HERE', 'VETO']
+        self.s._publish('The destination in question',True,0)
+        self.s.draft = Proposal(self.s.speech, (Order('down'),))
+        self.s.release()
+        self.s.flushed.set()
+        with patch.object(self.s,'_apply') as act:
+            self.s._decide()
+            act.assert_not_called()
+        self.assertEqual(self.s.outcome, 'error')
+        self.assertEqual(self.engine.ask.call_count,2)
+        self.assertEqual(self.engine.ask.call_args.kwargs['slot'],1)
+        self.assertFalse(self.s.checked_source[1])
+
+    def test_title_revision_requires_another_check(self):
+        self.engine.ask.side_effect = ['HERE','SILENT','VETO']
+        self.encoder.comparison.encode.return_value = np.array([[1.,0.],[0.,1.],[1.,0.],[0.,1.]])
+        before = self.original
+        self.s._check_source(before,self.s.speech,lambda:True)
+        self.s._check_source(before,self.s.speech,lambda:True)
+        self.assertEqual(self.engine.ask.call_count,2)
+        changed = replace(before,items=(before.items[0],replace(before.items[1],name='Updated'),
+                                        *before.items[2:]))
+        with self.assertRaises(Refused):
+            self.s._check_source(changed,self.s.speech,lambda:True)
+        self.assertEqual(self.engine.ask.call_count,3)
+        checked = Action('down',before.scrollable,'source-check')
+        self.assertNotEqual(relevant(before,checked),relevant(changed,checked))
+
+    def test_new_words_during_catalog_check_discard_the_verdict(self):
+        self.encoder.scores.return_value = np.array([.76,.94,.71])
+        def answer(*args,**kwargs):
+            if kwargs['slot']==1:
+                self.ready = False
+                return 'VETO'
+            return 'HERE'
+        self.engine.ask.side_effect = answer
+        with self.assertRaises(InterruptedError):
+            self.s._check_source(self.original,self.s.speech,lambda:self.ready)
+        self.assertIsNone(self.s.checked_strip)
+        self.assertTrue(self.s.checked_source[1])
 
     def test_partial_refusal_survives_plan_extension_and_flush(self):
         steps = (Order('down'),)
