@@ -161,8 +161,12 @@ def scroll_at(item, op):
     if not 0 < item.view < 100:
         raise Changed()
     # Percent of scrollable distance corresponding to part of one viewport.
-    step = (85 if op.startswith('page') else 44) * item.view / max(1, 100-item.view)
-    return max(0., min(100., item.scroll + (1 if op.endswith('down') else -1) * max(.05, step)))
+    step = (85 if op.startswith('page') else 44) * item.view / (100-item.view)
+    if step < .0001:
+        # A whole step below the resolution of the cached percentage
+        # cannot be distinguished from an ignored request.
+        raise Refused('Не могу проверить величину прокрутки')
+    return max(0., min(100., item.scroll + (1 if op.endswith('down') else -1) * step))
 
 
 def unique_control(scene, target):
@@ -338,7 +342,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         return operate(access, before, action, valid, active, transition, issued, attempting)
     # Never publish a partial view. A no-op needs a full observation too.
     moves = (op == 'tab' and action.item and not action.item.selected or
-             op in SCROLLS and action.item and abs(scroll_at(action.item, op)-action.item.scroll) >= .001)
+             op in SCROLLS and action.item and scroll_at(action.item, op) != action.item.scroll)
     brief = win.browser and moves and action.value != 'arrival-check'
     now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
@@ -378,10 +382,11 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if not item.visible or now.scrollable != item:
             raise Changed()
         target = scroll_at(item, op)
-        if abs(target - item.scroll) < .001:
+        if target == item.scroll:
             return Result(now, changed=False)
         obj = access.pattern(item, 'Scroll')
-        if not obj.CurrentVerticallyScrollable or abs(obj.CurrentVerticalScrollPercent-item.scroll) > .01:
+        if (not obj.CurrentVerticallyScrollable
+                or round(obj.CurrentVerticalScrollPercent, 4) != item.scroll):
             raise Changed()
         send = lambda: obj.SetScrollPercent(-1., target)
         def observed(s):
@@ -390,16 +395,19 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                     or not row.enabled or row != s.scrollable):
                 return False
             if op in ('bottom', 'top'):
-                return abs(row.scroll-target) < .1
+                # Even a tiny percentage can span many lines in a long
+                # document. Only the requested UIA endpoint is evidence.
+                return row.scroll == target
             # UIA percentages can be rounded to device pixels. Reject a
             # provider that jumps to a boundary, stops partway or resizes
             # the viewport while fulfilling a bounded relative movement.
-            if (row.box != item.box or not 0 < row.view < 100 or abs(row.view-item.view) > .01
+            if (row.box != item.box or not 0 < row.view < 100
+                    or abs(row.view-item.view) > min(.01, .01*item.view)
                     or not 0 <= row.scroll <= 100):
                 return False
             height = max(1, item.box[3]-item.box[1])
             pixel = 100 * item.view / (height * (100-item.view))
-            tolerance = min(abs(target-item.scroll)*.05, max(.0002, 2*pixel))
+            tolerance = min(abs(target-item.scroll)*.05, .00005 + 2*pixel)
             return abs(row.scroll-target) <= tolerance
     elif op in ('inspect', 'reveal'):
         require_evidence(now, item)

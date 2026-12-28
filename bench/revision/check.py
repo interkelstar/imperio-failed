@@ -33,6 +33,38 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_long_document_does_not_inflate_a_relative_step(self):
+        from desk_actions import scroll_at
+        view = 100*600/(2_000_000+600)
+        item = replace(TABS[0], role='Pane', scroll=45., view=view, box=(0,0,500,600),
+                       ops=frozenset({'Scroll'}))
+        for op, pixels in (('down',264),('pagedown',510),('up',-264),('pageup',-510)):
+            self.assertAlmostEqual((scroll_at(item, op)-item.scroll)*20_000, pixels)
+
+    def test_endpoint_requires_a_real_change_and_a_reached_edge(self):
+        from desk_access import Refused
+        for op in ('bottom', 'top'):
+            def at(distance):
+                return 100-distance if op=='bottom' else distance
+            for start,end,expected in ((.05,.05,False),(.05,.01,False),(.05,0.,True),
+                                       (.0008,.0008,False),(.0008,0.,True)):
+                with self.subTest(op=op,start=start,end=end):
+                    item = replace(TABS[0], role='Pane', scroll=at(start), view=.03,
+                                   box=(0,0,500,600), ops=frozenset({'Scroll'}))
+                    scene = replace(SCENE, items=(item,))
+                    access = Mock()
+                    access.pattern.return_value.CurrentVerticalScrollPercent = item.scroll
+                    access.snapshot.side_effect = (scene, replace(scene, items=(replace(item,scroll=at(end)),)))
+                    with patch.object(Window,'valid',return_value=True), \
+                            patch('desk_actions.monotonic', side_effect=(0.,2.)):
+                        try:
+                            result = execute(access, scene, Action(op,item), lambda:True, lambda:True)
+                            ok = result.verified and result.changed
+                        except Refused:
+                            ok = False
+                    self.assertEqual(ok, expected)
+                    access.pattern.return_value.SetScrollPercent.assert_called_once()
+
     def test_tab_return_cannot_substitute_window_history(self):
         from desk_ground import Memory, ground
         from desk_access import Refused
