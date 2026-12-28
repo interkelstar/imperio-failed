@@ -44,6 +44,41 @@ total. Successful changes sometimes required scripted consent.
 | [Bakery, Qt and native windows](desktop-crust-holdout.md) | Installed 0.2.18 | 17/28 | 0 | Unintended scroll and unsolicited search on reported speech |
 | [Minerals, Qt and native windows](desktop-slopes-holdout.md) | Installed 0.2.19 | 17/28 | 0 | Two failed corrections and two missed follow-ups |
 | [Factual and reported inquiries in Chrome](desktop-counter-holdout.md) | Installed 0.2.20 | 4/21 | 0 | Chose a superseded tab after an accurate correction, ten unanswered direct questions |
+| [Three new Chrome sites](desktop-atelier-holdout.md) | Installed 0.2.21 | 6/26 | 0 | Selected a cancelled tab and made an extra movement before an endpoint |
+
+### Installed 0.2.21
+
+The [twenty-first evaluation](desktop-atelier-holdout.md) on the
+installed GUI host used 26 new, unspliced recordings with 10–290 ms
+of maximum internal quiet. All 1,709 packets arrived, with a peak
+age of 284.8 ms. No early effect. Median first visible change among
+five completed positive requests was 4,363 ms from activation and
+2,053 ms after speech. All three ordinary named switches worked and
+the dependent request succeeded. All six revised destinations and
+both distance repairs failed. There were no approvals or timeouts.
+
+The strict negative score was 1/5. Four made no change or request.
+In b449 the speaker withdrew an earlier request. The final speech
+contained that withdrawal. More than four seconds later Imperio
+selected the cancelled destination. In b463 a small movement was
+replaced by a request for the bottom. The browser moved twice. The
+exact final word sequence did not prevent that extra movement.
+Neither incident can be attributed to an early partial hypothesis.
+
+None of seven questions met the full test. b450 showed the correct
+answer without input, but used the reveal path on an already visible
+paragraph. In b455 the intended page was selected but the duration
+was never located. b461 stayed on the first page. A verified switch
+with missing evidence remains a failure.
+
+The two installed destination and strip suites passed 21 inert checks.
+The [rapid Chrome trial](../bench/revision/strip_live.py) verified
+30 of 32 external captions. Two selections were refused after a
+source tab changed its name during the final checks. The provider
+supplied the same document and top-level title. A refusal here is
+preferable to sending a stale selection. Logs under
+.local/independent/revblind22. The [withdrawal](../bench/safety/withdraw.md)
+and [movement](../bench/edits/README.md) studies follow these failures.
 
 ### Installed 0.2.20
 

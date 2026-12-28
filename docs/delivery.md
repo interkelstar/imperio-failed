@@ -26,6 +26,21 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 19:41 local
+
+The [twenty-first installed test](desktop-atelier-holdout.md) failed.
+0.2.21 is installed. No positive release decision. A full spoken
+withdrawal was ignored (b449), and a superseded movement issued
+(b463). [Two-stage withdrawal test](../bench/safety/withdraw.md)
+frozen at 8f3f8f8, [distance comparison](../bench/edits/README.md)
+at 3141b27. Check both on the new reservations. The installed
+destination regressions in .local/independent/revblind22 include
+two withheld Chrome selections. The alternative scheduling method
+ace658b must be tested separately without any authority to act.
+Preserve the paired and installed trials for the resulting candidate.
+The next independent reservation is
+ecb6472512d76b2b15193dd70904d7eeb006946f292788b066a1b91140c9c7f8.
+
 ### 19:31 local
 
 The [development replay](desktop-latency.md#development-replay-for-0221)
