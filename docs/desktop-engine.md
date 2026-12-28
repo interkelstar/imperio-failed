@@ -1,5 +1,31 @@
 # Desktop inference on the HP laptop
 
+## Application and tab scope · 06:37 local
+
+The [speech-only study](../bench/revision/domains.py) at fe47963
+compared the installed proposal template, a global variant that explicitly
+distinguishes existing tabs, blank tabs, launches and window changes, and
+a browser-only projection that delegates external requests to the original
+model. No new spoken commands or example labels were supplied. All used
+the same E4B hardware and runtime. Journal .local/engine-lab/domains.txt.
+
+| Scope | Transfer / 12 | Additional / 18 | Ordered / 20 | Other / 15 | Declines / 25 |
+|---|---:|---:|---:|---:|---:|
+| Installed 0.2.4 | 6 | 11 | 18 | 11 | 13 |
+| Global | 8 | 11 | 19 | 11 | 15 |
+| Browser with delegation | 8 | 8 | 15 | 7 | 15 |
+
+These are raw proposals, before any veto or evidence check. The transfer
+set is the fifth blind study's published final synthetic transcripts and
+is now a regression. The two identical-audio questions have different
+observation goals. No speech-only model can know that one answer is absent.
+The scoring also cannot predict which tab an operand will resolve to. All
+three versions mishandled the reported instruction. The global variant
+removed the blank-page and launch errors on the two requests for facts.
+Median first operation and complete times on transfer were 267/487 ms
+original, 332/663 ms global, 274/674 ms specialized. 1f7b505 uses the
+global variant and separately rejects a blank page as a data source.
+
 ## Scheduling on growing speech · 06:20 local
 
 The [spatial identifier study](../bench/revision/edges.py) used the same

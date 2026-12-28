@@ -17,7 +17,34 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 06:28 local
+### Known state · 06:37 local
+
+The [fifth blind trial](desktop-flow-holdout.md) of 0.2.4 failed, 3/12
+including two correct refusals, one of nine tasks requiring action,
+no early successes, no complete fact retrieval. One otherwise complete
+request missed the strict independent endpoint by one pixel. In b60
+an example caused a real tab selection. In b55 the scope guard blocked
+a proposed blank page. Do not recommend this installation for real use.
+There was no queue interruption.
+
+The installed Qt focus and WTS notification clearing check and all nine
+native control / consent checks passed on 0.2.4. The new [Esc test](../bench/revision/interrupt.py)
+parked a worker at two boundaries with a real Chrome tab change and a
+generated input device. The simulated Esc callback took 16 ms before
+selection and less than one clock tick after it. In the first case no
+change was visible, in the second exactly one tab switch, with no
+following scroll. No physical keyboard events were generated. Explorer
+selected the correct temporary file at 5,844 ms for 3,660 ms of speech
+with one scripted approval. Windows checks independently saw minimize,
+Calculator launch, switch back to Chrome and maximize.
+
+1f7b505 changes the browser scope handling after the reported blank-tab
+error. This is outside the installation. A further independent set has
+been reserved under SHA-256
+82a7bbfdc9d6ca3614851357d09437f1f78854cdd474053397d4e8a27d501952
+for the next audited build. Do not read it before testing.
+
+### Previous work · 06:28 local
 
 The [0.2.4 upgrade and audit](installation.md) passed for 78cf349. The
 independent evaluator has exclusive use of the installed runtime and

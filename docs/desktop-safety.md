@@ -1,5 +1,45 @@
 # CPU inference of intent from a proposed effect
 
+## Resumption and quotation context · 06:39 local
+
+The [resumption comparison](../bench/revision/breakpoints.py) compared
+the current pair of speech checks with an explicit proposal status and
+an alternative contrast in Russian. The final proposed operation was
+provided, with no GUI or authority to act. The [28 new items](../bench/revision/after_holdout.py)
+were frozen after the questions. Each set has an equal balance of clear
+requests and occasions where the proposal would be wrong.
+
+| Method | False allow / 10 | False refusal / 10 | New false allow / 14 | New false refusal / 14 |
+|---|---:|---:|---:|---:|
+| Current | 0 | 6 | 1 | 1 |
+| Status | 3 | 5 | 0 | 4 |
+| Contrast | 1 | 5 | 0 | 6 |
+| Both alternatives required | 0 | 6 | 0 | 6 |
+
+The previously missed stop and reversal still failed all three checks.
+The installed method allowed a proposal in the direction opposite to
+the one requested after a correction on a new item. Status alone accepted
+three unsafe proposals on the older set. Neither replacement is a solution.
+The current check took a median 602 ms on the new items, status 315 ms,
+contrast 380 ms. These include the existing quotation and text vetoes.
+
+An independent [speech frame experiment](../bench/revision/frame.py)
+froze the two-label question before introducing 24 fresh examples. The
+half-prefix variant caught all 12 reports and illustrations but blocked 9
+of 12 direct requests. Three quarters and whole text blocked all 24 cases.
+Both published errors were blocked in all three modes. A filter that
+rejects every request is unsuitable. Typical time per primed question
+was 167–172 ms.
+
+In the [tab title comparison](../bench/revision/labels.py), adding a second
+representation consisting of the alphabetic tokens in each title made
+three more early targets available across the latest 12 transcripts
+with synthetic numeric decorations. On the preceding test set it also
+produced a confident candidate 1,042 ms before the end of a statement
+about a future action. The model and dispatcher were not run in this
+comparison. Retain the full title and never take this agreement as
+independent permission to act.
+
 ## Narrowing a repeated operation · 06:15 local
 
 The [second study](../bench/revision/validate.py) supplied a plausible
