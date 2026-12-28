@@ -4,3 +4,4 @@ testimony.py text eol=lf
 inquiries.py text eol=lf
 withdraw_cases.py text eol=lf
 withdraw_final.py text eol=lf
+disengage_test.py text eol=lf
