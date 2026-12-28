@@ -56,6 +56,41 @@ class Decoder:
         return self.text
 
 
+class DesktopDecoder(Decoder):
+    """Keep live subwords, plus progress on the pinned RNN-T frame grid."""
+    def __init__(self, model):
+        super().__init__(model, 160, punctuated=True)
+        self._seen = self._lexical = self._complete = 0
+
+    def markers(self, final=False):
+        state = self.stream.decoder_states[self.head]
+        tokenizer = self.stream.model.decodings[self.head].tokenizer
+        if not self._seen <= len(state.tokens) == len(state.frames):
+            raise RuntimeError('Invalid speech alignment')
+        # Identical word boundaries to GigaAMStreaming._publish in its timed
+        # mode. That mode also withholds the partial word, which we still need
+        # for interrupting stale work. Only inspect new token IDs here.
+        boundary = None
+        for i in range(self._seen, len(state.tokens)):
+            token = state.tokens[i]
+            piece = tokenizer.id_to_str(token)
+            if piece == ' ' or piece.startswith('▁'):
+                boundary = i+1 if piece == ' ' else i
+            # Punctuation or a space on a late frame must not make old
+            # words look like a response to a new acoustic onset.
+            if any(c.isalnum() for c in tokenizer.decode([token])):
+                end = (state.frames[i]+1)*self.stream._frame_ms*self.stream.sample_rate/1000
+                self._lexical = min(self.stream._samples, round(end))
+        self._seen = len(state.tokens)
+        text = self.text.strip()
+        if final:
+            self._complete = len(text)
+        elif boundary:
+            prefix = tokenizer.decode(state.tokens[:boundary]).strip()
+            self._complete = len(prefix) if text.startswith(prefix) else 0
+        return self._lexical, self._complete
+
+
 def benchmark():
     from next_clips import clip, phrase
     stimuli = [(name,clip(name)) for name in ('linked','paused','alternate','negative','replace','digest')]
@@ -98,7 +133,7 @@ def serve(desktop=False):
         if not layers or layers != {k for k, m in active.named_modules() if isinstance(m, Linear)}:
             raise RuntimeError('Speech model conversion incomplete')
     def stream():
-        return Decoder(model, 160 if desktop else 320, punctuated=desktop)
+        return DesktopDecoder(model) if desktop else Decoder(model)
     warm = stream()
     for _ in range(12):
         warm.feed(bytes(1280))
@@ -119,13 +154,17 @@ def serve(desktop=False):
             text = 'reset'
         elif size == 0:
             text = decoder.finish() if decoder else ''
-            decoder = None
         else:
             if decoder is None:
                 decoder = stream()
             text = decoder.feed(pcm)
+        markers = ()
+        if desktop:
+            markers = decoder.markers(final=size == 0) if decoder else (0, 0)
+        if size == 0:
+            decoder = None
         elapsed = time.perf_counter_ns() - started
-        print(json.dumps((elapsed, text), ensure_ascii=False), flush=True)
+        print(json.dumps((elapsed, text, *markers), ensure_ascii=False), flush=True)
         del pcm, text
 
 
@@ -135,6 +174,7 @@ class Worker:
 
         self.lock = threading.Lock()
         self.owner = None
+        self.desktop = desktop
         self.job = None
         self.stopping = False
         self.proc = subprocess.Popen(
@@ -172,13 +212,16 @@ class Worker:
         reply = self.proc.stdout.readline(16384)
         if not reply.endswith(b'\n'):
             raise RuntimeError('Speech engine stopped')
-        compute_ns, text = json.loads(reply)
+        response = json.loads(reply)
+        compute_ns, text, *markers = response
+        if len(markers) != (2 if self.desktop else 0):
+            raise RuntimeError('Invalid speech response')
         if report is not None:
             wall_ns = time.perf_counter_ns() - started
             report('decoder', dict(kind='feed' if size > 0 else 'reset' if size < 0 else 'finish',
                                    giga_ms=compute_ns/1e6, ipc_ms=max(0, wall_ns-compute_ns)/1e6,
                                    lock_ms=lock_ns/1e6))
-        return text.strip()
+        return (text.strip(), *markers) if self.desktop else text.strip()
 
     @contextmanager
     def decoding(self, done, report=None):
@@ -233,10 +276,27 @@ class Stream:
     def __init__(self, worker, token=None, done=None, report=None):
         self.worker = worker
         self.token, self.done, self.report = token, done, report
+        self.lexical_samples = self.complete_chars = None
+        self._samples = 0
+
+    def _accept(self, size, reply):
+        if not self.worker.desktop:
+            return reply
+        text, lexical, complete = reply
+        samples = self._samples + size//2 if size >= 0 else 0
+        if (type(lexical) is not int or type(complete) is not int
+                or not 0 <= lexical <= samples or not 0 <= complete <= len(text)
+                or size < 0 and (lexical or complete)
+                or size == 0 and complete != len(text)
+                or size >= 0 and lexical < (self.lexical_samples or 0)):
+            raise RuntimeError('Invalid speech markers')
+        self._samples = samples
+        self.lexical_samples, self.complete_chars = lexical, complete
+        return text
 
     def request(self, size, data=b''):
         if self.token is None:
-            return self.worker.exchange(size, data)
+            return self._accept(size, self.worker.exchange(size, data))
         started = time.perf_counter_ns()
         with self.worker.lock:
             if self.done.is_set():
@@ -245,13 +305,13 @@ class Stream:
                 self.worker.owner = self.token
             elif self.worker.owner is not self.token:
                 raise InterruptedError('Superseded audio stream')
-            text = self.worker.exchange(size, data, lock_ns=time.perf_counter_ns()-started,
-                                        report=self.report)
+            reply = self.worker.exchange(size, data, lock_ns=time.perf_counter_ns()-started,
+                                         report=self.report)
             if size == 0:
                 self.worker.owner = None
             if self.done.is_set():
                 raise InterruptedError('Late decoder result')
-            return text
+            return self._accept(size, reply)
 
     def feed(self, pcm):
         return self.request(len(pcm), pcm) if pcm else self.request(0)
