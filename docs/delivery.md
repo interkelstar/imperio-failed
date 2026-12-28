@@ -26,6 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 20:07 local
+
+0.2.21 remains installed and unaccepted. [Earlier regressions](desktop-safety.md#replaying-prior-failures-on-0221)
+reproduced one withheld second tab switch. 7168a27 takes a second
+snapshot after a delayed title arrives. 4b26daf vetoes conflicting
+scroll distances on the same axis before dispatch. Confirm both on
+actual browser sessions before release. [Calibrated withdrawal](../bench/safety/withdraw.md)
+and [provenance checks](../bench/engine/foreground.md) have frozen
+methods. Run these after the [retained proposal test](../bench/batched/witness_desktop.md)
+releases its exclusive desktop and accelerator lease. The next
+independent installed reservation is still sealed. The installed
+trial of a new build takes precedence over all paired replays.
+Keep the training examples and test utterances out of the product.
+
 ### 19:41 local
 
 The [twenty-first installed test](desktop-atelier-holdout.md) failed.
