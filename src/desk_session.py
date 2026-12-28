@@ -134,6 +134,10 @@ POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
+def motion_sequence(orders):
+    return len(orders) > 1 and all(step.op in TRAVEL for step in orders)
+
+
 def feedback(action, result):
     """Describe the last verified effect only. The plan can omit part of a request."""
     if not result.verified or result.detail:
@@ -974,6 +978,9 @@ class Session:
                     and (not self.released.is_set() or bound.sealed and self.flushed.is_set())
                     and latest and latest.source.same_input(bound)
                     and latest.orders[:k+1] == ops[:k+1]
+                    # A second step can arrive during source inference
+                    # or the final UIA preflight without a speech revision.
+                    and not motion_sequence(latest.orders)
                     and all(c.op not in ('stop', 'wait') for c in latest.orders))
         if not valid():
             return
@@ -984,7 +991,7 @@ class Session:
         order = ops[k]
         # A multi-scroll hypothesis needs the whole-turn check. In
         # particular do not deliver its tail during reconciliation.
-        if len(ops) > 1 and all(step.op in TRAVEL for step in ops):
+        if motion_sequence(ops):
             return
         if stable and presentation(bound.words):
             engine, _ = self.intelligence()
@@ -1169,7 +1176,7 @@ class Session:
                        for step, following in zip(commands, commands[1:])):
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                multiple_moves = len(commands) > 1 and all(o.op in TRAVEL for o in commands)
+                multiple_moves = motion_sequence(commands)
                 if (effects and (multiple_moves or disputed or bound.quoted or caution(bound.words)
                                  or presentation(bound.words))
                         and self._reported(engine, bound, current)):

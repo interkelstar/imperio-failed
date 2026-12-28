@@ -82,6 +82,34 @@ class Motion(unittest.TestCase):
             act.assert_not_called()
         self.engine.ask.assert_not_called()
 
+    def test_partial_motion_revoked_if_second_arrives_during_source_check(self):
+        order = (Order('down'),)
+        prior = Proposal(self.s.speech, order)
+        self.s.speech = Speech(2, 'Earlier input continues')
+        self.s.draft = Proposal(self.s.speech, order, prior, False)
+        def extend(*args, **kwargs):
+            self.s.draft = replace(self.s.draft, orders=(*order, Order('up')))
+        with patch.object(self.s,'_check_source',side_effect=extend) as check, \
+                patch.object(self.s,'_apply', side_effect=AssertionError('issued revoked motion')):
+            self.s._preview(self.s.draft,self.s.speech,[])
+        check.assert_called_once()
+
+    def test_partial_motion_revoked_inside_dispatch_preflight(self):
+        order = (Order('down'),)
+        prior = Proposal(self.s.speech, order)
+        self.s.speech = Speech(2, 'Earlier input continues')
+        self.s.draft = Proposal(self.s.speech, order, prior, False)
+        def inspect(action, scene, valid):
+            self.assertTrue(valid())
+            self.s.draft = replace(self.s.draft, orders=(*order, Order('bottom')), complete=True)
+            self.assertFalse(valid())
+            raise InterruptedError
+        with patch.object(self.s,'_check_source'), \
+                patch.object(self.s,'_apply',side_effect=inspect) as act, \
+                self.assertRaises(InterruptedError):
+            self.s._preview(self.s.draft,self.s.speech,[])
+        act.assert_called_once()
+
     def test_corrected_view_cannot_reverse_or_expand_a_movement(self):
         from desk_intent import narrow_motion, VIEW_STATES
         travel = dict(down=1,pagedown=2,bottom=3,up=-1,pageup=-2,top=-3)
