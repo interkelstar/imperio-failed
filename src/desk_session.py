@@ -1378,9 +1378,10 @@ class Session:
                             break
                         self._scope(self.scene)
                         if self._after_visit(engine, bound, current) != 'answer':
-                            # There was no lookup in the actual plan. Leave
-                            # only the observed navigation as feedback.
-                            break
+                            # The user may still expect information. A
+                            # conflicting vote cannot authorize a reveal
+                            # or mark the full request as complete.
+                            raise Refused('Уточни, что найти на вкладке')
                         commands += (Order('find'),)
                         question = True
                     order = commands[i]

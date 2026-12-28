@@ -125,8 +125,10 @@ class Arrival(unittest.TestCase):
 
     def test_bare_visit_cannot_infer_a_gesture(self):
         self.assertEqual(self.run_turn(['other']), (['tab'], 'done'))
+
+    def test_disputed_information_request_stays_unfinished(self):
         for answer in ('Остаться', 'Сдвинуть', 'Край', 'Перелистнуть'):
-            self.assertEqual(self.run_turn(['information',answer]), (['tab'], 'done'))
+            self.assertEqual(self.run_turn(['information',answer]), (['tab'], 'error'))
 
     def test_only_text_on_verified_page(self):
         self.assertEqual(self.run_turn(['information','Искать']), (['tab','inspect'], 'done'))
