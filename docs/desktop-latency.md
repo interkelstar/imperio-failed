@@ -19,6 +19,49 @@ checks none of the modes supplied a live pair for the scroll request.
 These are synthetic text timelines. No tool count establishes a
 visible change. See the [auditor](../bench/batched/audit.py).
 
+## Direct native decoding with concurrent speech and input
+
+The [source comparison](../bench/batched/source.py) at f8ef20f
+changed the engine adapter, keeping the controller, pulse cadence,
+revision checks and application observers intact. An earlier preflight
+resolved a module with the same name in Alpha and failed before the
+engine started. The runner now checks the coordinator's actual path.
+The ordinary reference used the same desktop code at 09c6fd1.
+These are development regressions on known synthetic clips.
+
+| Transport | Group | Full goals | Correct no-ops | Early visible | First after part | First after speech | Last after speech | Peak packet age |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Authenticated loopback | Short | 8/9 | 1/1 | 2 | 3,054 | 1,425 | 1,691 | 109 |
+| Private child with C ABI | Short | 8/9 | 1/1 | 4 | 1,578 | 496 | 1,349 | 192 |
+| Authenticated loopback | Complex | 3/9 | 2/3 | 0 | 4,754 | 4,754 | 4,866 | 349 |
+| Private child with C ABI | Complex | 3/9 | 2/3 | 0 | 4,044 | 4,044 | 5,048 | 213 |
+
+Medians in ms over complete positive results, ages over all tasks.
+The short group includes 0–300 ms synthetic gaps and single clips.
+All streams reached the boundary without a detected timeout or
+extra action. A one-pixel difference from the exact bottom in the
+browser did not satisfy the external judge. The original verdict
+stands. The two complex runs had identical per-task outcomes.
+
+The worker reported all 43 layers on Radeon, peak process RSS 8,002
+and 7,988 MiB. The counters sampled no unexpected TCP connection.
+It finished 51 of 129 exchanges on short speech and 80 of 293 on
+complex speech. All other exchanges were cancelled. Median delay
+from request to first piece on requests that returned one was 158
+and 170 ms. A piece does not determine the full requested effect.
+The direct worker improved time to first effect on one short run.
+It supplied no extra complete goals, no early complex success and
+slower cancellation on the independent timestamp replay above.
+Retain the managed server in 0.2.12.
+
+The ordinary synthetic journals in .local/independent and
+.local/dev-flow are continuous-1798451627567082600 and
+trial-1798451730545848300. The direct journals are
+continuous-1798452321915974300 and trial-1798452442021693700.
+Corresponding .local/batched records short-1798452321466865200.json
+and long-1798452440899853800.json were complete with matching journal
+hashes. The direct runner returned nonzero for both imperfect scores.
+
 ## Can an encoder identify an evolving request before the next word?
 
 The [span study](../bench/spans/README.md) trained the last two of 22

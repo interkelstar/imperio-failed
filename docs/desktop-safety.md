@@ -1,5 +1,38 @@
 # Desktop safety measurements
 
+## Scope and magnitude after resumption
+
+Independent code review exposed six hazards. The [inert reproductions](../bench/revision/check.py)
+in cc80553 failed eight assertions including three invalid movements.
+No browser, personal window or input device was involved in that proof.
+The repair at 22c54e0 implements these rules.
+
+- Resolve spatial versus temporal navigation only after discarding
+  withdrawn steps. A tab-specific return must use a verified tab identity,
+  even if selecting the current tab left only a prior *window* in history.
+- Do not credit a pre-interruption motion to an equal step in the
+  resumption or pass its successor through. Withhold an ambiguous repeat.
+  A named first tab can still be rebound by identity.
+- The preview path cannot inherit the operand of a later named tab,
+  a control or any other step without a live binding.
+- A question limited to evidence stays limited when corrected. The
+  authority to read cannot introduce an implicit tab switch on that
+  path. A sensitive expansion of other requests must pass a new check
+  on the expanded proposal.
+- After a relative scroll, require stable viewport size and geometry
+  and the requested offset within two pixels of rounding, capped at
+  five percent of that movement. Reject an invalid range before sending.
+
+The old paint fixture advanced seven percentage points on a 15% view.
+Its intended 44% viewport displacement requires 7.7647 points. The
+fixture now uses the requested position and separately rejects a
+settled caption with the old seven-point undershoot. The revised
+checkout passed 272 checks in 24 suites. Real disposable Chrome
+still moved 275 pixels with unchanged speech and stayed at zero
+when the named operand changed. All four delayed tab selections
+after a controlled scroll passed. These checks do not measure free
+speech or successful transfer to an unfamiliar application.
+
 ## What and where to scroll
 
 The [postcondition comparisons](../bench/postconditions/README.md)

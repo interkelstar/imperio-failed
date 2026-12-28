@@ -17,7 +17,22 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 10:39 local
+### Known state · 11:12 local
+
+The 0.2.12 build from 920f0f9 is in progress under
+.local/delivery/release-htcwrq7r. The input owner is idle. Leave
+the reserved twelfth set sealed until the new product has passed
+installation and a content audit. Recheck the latest runtime and
+host against both unseen stimuli and prior frozen suites. Use
+the [installation record](installation.md) and [results](desktop-delivery-results.md).
+The [live native decoder comparison](desktop-latency.md) improved a
+short regression's early count from two to four with no new complete
+goals. The more complex group remained at 5/12. The production engine
+is unchanged. After the [review repairs](desktop-safety.md) the source
+passed 272 checks and the targeted live browser controls. Treat the
+new version as unaccepted until independently measured.
+
+### Previous work · 10:39 local
 
 The [eleventh series](desktop-orbit-holdout.md) failed 11 of 20
 including two wrong movements. Its reservation is open. The next
