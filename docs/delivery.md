@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. The fifth MSI, version 0.2.3, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. The sixth MSI, version 0.2.4, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,20 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 06:20 local
+### Known state · 06:28 local
+
+The [0.2.4 upgrade and audit](installation.md) passed for 78cf349. The
+independent evaluator has exclusive use of the installed runtime and
+disposable desktop while running its sealed fifth series. Use only the
+installed runtime in subsequent acceptance. Watch for an existing input
+owner or Calculator and never interact with an existing user window.
+Repeat the interruption, foreground, form and Explorer probes, installed
+host long mode, offline, continuous, paired evidence and cross-app checks.
+Also repeat the four historical synthetic series and the ordinary direct
+launch and Start shortcut with at least 325 seconds idle. The [aggregator](../bench/revision/aggregate.py)
+separates replays, blind journals, approvals and deliberate refusals.
+
+### Previous work · 06:20 local
 
 MSI 0.2.4 from 78cf349 is building under .local/delivery/release-szl4qvhk.
 The previous installation remains 0.2.3. Recheck the staged payload

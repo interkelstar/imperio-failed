@@ -108,6 +108,23 @@ returned 1605. The settings file kept its prior SHA-256. The post-install
 audit verified Start, icon, registration and 9,426 files totaling
 6,992,347,266 bytes.
 
+The 0.2.4 package is in .local/delivery/release-szl4qvhk/setup. All 25
+staged application scripts matched revision 78cf349 after line ending
+normalization. Windows Installer product {D5E83514-3FCE-4037-9702-3F6CD062E4D5}.
+The SHA-256 of Imperio.msi is
+`4fda11996d8f4d26952e421a55d814d6312c69b381f22479386802e123a701a5`.
+Keep the six adjacent cabinets together with this MSI, totaling
+6,995,822,442 bytes. Stage, build and verification took 25.1, 199.7
+and 111.2 seconds. Cabinet verification covered 9,427 packaged files
+and the model assembly and removal test. The complete installed 0.2.3
+payload audit passed before the upgrade.
+
+Windows Installer returned 0 for 0.2.3 → 0.2.4 at 06:27:57 local time.
+The old ProductCode returned 1605, and the new one reported 0.2.4 in
+the current user context. Get-StartApps listed Imperio. The post-install
+audit verified the Start shortcut, icon, registration, 9,426 files totaling
+6,992,367,280 bytes and the model receipt. Settings kept their SHA-256.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.

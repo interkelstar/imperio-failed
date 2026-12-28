@@ -2,6 +2,16 @@
 
 ## Desktop application
 
+The 0.2.4 session stops spending compute on an obsolete first token if it
+already has a compatible witness for a reversible step. Only a response to
+the current speech can act. Browser navigation checks project all password
+flags, identities, documents, tabs and potential scroll containers from a
+fresh provider cache. Actions that can change the page are followed by a
+full observation. A continuation remembers the selected tab and, when
+available, the new document identity. A switch of window also checks the
+complete destination caption before dispatch and after observing it.
+See [timing evidence](desktop-engine.md) and [boundary tests](../bench/revision/threats.py).
+
 The desktop host is `imperio_desktop.py`. The app and its private workers ship together. See [installation](installation.md), [delivery status](delivery.md), [model measurements](desktop-engine.md) and [input behavior](interface.md). The single input mutex also applies to the two preserved trials.
 
 - The Qt tray and settings own activation. A separate capture thread places 40 ms PCM blocks in bounded ingress. A stale packet, missing device or overflow revokes the whole gesture. The desktop worker converts the active GigaAM encoder and punctuated decoder linear layers to dynamic CPU INT8 before readiness. It produces updates from 160 ms streaming windows through private pipes. The recognizer returns both live subwords and a completed prefix length. Each stream carries the last lexical frame position relative to its own PCM start. A punctuation token arriving after an interruption cannot make an earlier command fresh. A sleeping watchdog limits each Desktop pipe exchange to 2.5 seconds and terminates an unresponsive owned child. Only that worker imports Torch. The preserved Next path still uses FP32 and 320 ms context with the raw head.
