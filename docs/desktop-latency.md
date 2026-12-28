@@ -63,6 +63,25 @@ case had no movement. See continuous-1798449039699371800.jsonl.
 The harness overlays a separate development scheduler and decoder.
 The source digest does not include that instrumentation.
 
+On the longer PCM tasks the scheduler started 48 forecasts, obtained
+11 eligible first tools and consumed five on exact revisions. It
+passed 5/12, 0 early, with three successful effects and two scored
+refusals. First and last median effects after speech were 4,323 and
+5,389 ms, peak age 603 ms. A quoted instruction was also withheld,
+but the specific refusal did not match the fixed scoring rule.
+
+At 459409b a second variant retained a forecast while the actual
+text extended into its unfinished word and shed speculative work if
+the active decoder trailed the packet clock. A hit still required
+an exact match. Short trial 9/10, 0 early, three hits in 44 attempts,
+median first and last effects after speech 1,498 and 1,753 ms, peak
+age 222 ms. Complex trial 5/12, 0 early, 11 hits in 92 attempts,
+4,062 and 5,906 ms, peak age 380 ms. Both long runs moved partway
+instead of reaching the end of one page. No improvement in completed
+requests. Keep both variants outside the product. Short journal
+continuous-1798449454338033300.jsonl and long journals in .local/dev-flow
+trial-1798449142797332100.jsonl and trial-1798449555967731600.jsonl.
+
 ## Earlier studies through installed 0.2.7
 
 The six published installed studies through 0.2.7 recorded **zero

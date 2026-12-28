@@ -22,6 +22,15 @@ about past speech. The choices still need the same speech policy and
 verification as an initial request. A prior effect cannot provide
 permission. See .local/engine-lab/repeat.txt.
 
+Desktop now supplies the third description on a verified prior
+movement. It never uses a title, label or generated result to
+describe that operation. A failed operation or a no-op cannot
+contribute it. A [real Chrome scope change](../bench/revision/page_scope.py)
+in the same active window withheld the first pending proposal before
+any input. The verified gesture retained its history on the same tab.
+Changing back externally lost that history. This is a controlled UIA
+probe with a synthetic proposal. See also e8e6f69 and 54856ed.
+
 The [checkbox comparison](../bench/relations/subject.py) was frozen
 in 2fcae72 before [32 other items](../bench/relations/cases.py) in
 29bba3a. Each included the intended direction, a previous verified
