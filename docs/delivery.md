@@ -26,7 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 16:21 local
+### 16:29 local
+
+[0.2.17](installation.md#installed-upgrade-to-0217) built from
+53ea0ac in .local/delivery/release-vepk_zay is installed and verified.
+The [source lifecycle trial](../bench/handoff/README.md) passed
+after the observer fix. All 351 development checks passed. The
+independent evaluator has exclusive control for the next set with
+reservation 194b91b3acc229a3a8926cd5e61a3f923ad879c0b366a983e0da4835a3e5bb35.
+Keep the desktop and models exclusive until release. Then verify
+bench/handoff/probe.py --installed, application, error, offline,
+ordinary startup, idle and known PCM regressions. Verify the
+installation again after tests and leave all hosts closed.
+
+### Previous work · 16:21 local
 
 [0.2.16](installation.md#installed-upgrade-to-0216) from f7da10b
 is installed and verified. Source, MSI, registration, installed

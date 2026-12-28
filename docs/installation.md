@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.16. Its local medium is
-`.local/delivery/release-uhl18m6h/setup/Imperio.msi`. Independent
+The installed build is 0.2.17. Its local medium is
+`.local/delivery/release-vepk_zay/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -414,6 +414,30 @@ Installer returned 1605 for the previous ProductCode and 0 for
 the new one with version 0.2.16. Get-StartApps found Imperio.
 The settings digest stayed unchanged. Earlier complete removal and
 fresh installation tests are distinct from this upgrade.
+
+## Installed upgrade to 0.2.17
+
+The package from 53ea0ac is in .local/delivery/release-vepk_zay.
+Staging took 26.1 seconds, MSI generation 45.7 seconds and verification
+104.0 seconds. Model assembly and removal passed against the media.
+All 25 Python files in app/src matched 53ea0ac. Independent hashes
+of all seven setup files matched their manifest. Keep the six adjacent
+cabinets together with Imperio.msi. The complete setup directory
+occupies 6,995,923,948 bytes including the manifest.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{01FB7BF0-519D-4531-9A98-C893C6F80883}` |
+| Imperio.msi SHA-256 | `5837da2ae60aadde4a9fdc66d8a3001ce5d94139eae1ebb569600130f574bc78` |
+| installed.json SHA-256 | `7f8173829391cbb5e0ab8a7f56454a8796e91484335a5d6c258f9fa249d9bfdc` |
+
+After verifying 0.2.16, the per-user upgrade ran between 16:26:32
+and 16:28:39, exit 0. The independent audit at 16:28:46 verified
+9,426 files, 6,992,468,234 bytes, the per-user registration,
+shortcut and application icon. Windows Installer returned 1605 for
+the previous ProductCode and 0 for the new one with version 0.2.17.
+Get-StartApps found Imperio. The settings digest stayed unchanged.
+Removal and clean installation were exercised on earlier releases.
 
 ## Build evidence and limits
 
