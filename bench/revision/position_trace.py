@@ -1,0 +1,96 @@
+"""Reproduce the early positional visit in isolated Chrome without a speech model.
+
+Supply two growing agreeing tool proposals, then seal with the same
+destination and a movement. Observe the actual selected UID, document,
+caption, all candidate labels, and the independent final page position.
+No test-owned permission to leave this fixture or use other operations.
+"""
+from pathlib import Path
+import sys
+import traceback
+from threading import Thread
+from time import sleep
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'acceptance'))
+import controller
+import desk_session as d
+from desk_actions import Order
+sys.path.append(str(Path(__file__).resolve().parent))
+from operand_drift import wait
+
+signature = d.strip_signature
+apply = d.Session._apply
+
+
+def show(label, scene):
+    print(label, scene.surface, scene.private, scene.incomplete, flush=True)
+
+
+def trace(scene):
+    show('strip', scene)
+    return signature(scene)
+
+
+class Diagnostic(d.Changed):
+    def __init__(self):
+        print('Changed', traceback.extract_stack(limit=3)[-2], flush=True)
+        super().__init__()
+
+
+def run(seed, initial, motion):
+    with controller.fixture('b', seed) as site:
+        win = d.Window.active()
+        assert site.focused() and (win.hwnd, win.pid) == (site.hwnd, site.pid)
+        def local(session, action, scene, valid):
+            assert scene.window == win and site.focused() and action.op in ('tab', motion)
+            result = apply(session, action, scene, lambda: valid() and site.focused())
+            show(action.op, result.scene)
+            return result
+        s = d.Session(win, None, lambda: (None, None))
+        worker = Thread(target=s._observe)
+        planner = Thread(target=s._decide)
+        worker.start()
+        try:
+            wait(lambda: s.scene and len(s.scene.tabs)==5 and s.scene.selected and s.scene.scrollable)
+            origin = s.scene
+            show('start', origin)
+            target = site.order[1] if initial=='next' else site.order[-1]
+            first = (Order(initial),)
+            s._publish('Покажи страницу',False,0)
+            prior = d.Proposal(s.speech,first)
+            s._publish('Покажи страницу справа',False,0)
+            s.draft = d.Proposal(s.speech,first,prior)
+            with patch.object(d.Session,'_apply',local), patch.object(d,'strip_signature',trace), \
+                    patch.object(d,'Changed',Diagnostic), patch.object(d,'visit_goal',return_value=d.TRAVEL[motion]):
+                planner.start()
+                wait(lambda: s.count==1 and site.caption() and site.caption()[0]==target
+                     and s.scene.scrollable and s.scene.documents
+                     and s.scene.documents[0].uid!=origin.documents[0].uid)
+                sleep(.47)
+                assert site.focused() and site.caption()[:2] == (target,0)
+                show('settled',s.scene)
+                s._publish('Покажи страницу справа и листай вниз.',True,0)
+                s.draft = d.Proposal(s.speech, first+(Order(motion),))
+                s.release()
+                s.flushed.set()
+                s.wake.set()
+                wait(s.done.is_set)
+                sleep(.12)
+                key, pos, end = site.caption()
+                print(initial,motion,key,pos,end,s.sent,s.count,s.outcome,s.message,flush=True)
+                return (s.sent==s.count==2 and key==target and s.outcome=='done'
+                        and (pos==end if motion=='bottom' else 0<pos<end))
+        finally:
+            s.cancel()
+            if planner.ident:
+                planner.join(4)
+                assert not planner.is_alive()
+            worker.join(6)
+            assert not worker.is_alive()
+
+
+if __name__ == '__main__':
+    with controller.trial_owner():
+        checks = [run(524181,'next','bottom'),run(657213,'last','down')]
+        raise SystemExit(0 if all(checks) else 1)
