@@ -43,13 +43,14 @@ def trial(spec, wave, worker, engine, retrieval, head):
         return round((time.monotonic()-start)*1000,2)
 
     ages, faults, witnesses, marks, publications = [],[],[],[],{}
+    epochs, lag = {}, []
     def record(event, data):
         if event == 'audio':
             ages.append(data['age_ms'])
         if event in ('fault','audio_fault','ranking'):
             faults.append((event,str(data)))
         if event == 'speech':
-            publications[session.speech.revision]=now()
+            publications.setdefault(session.speech.revision,now())
 
     session=d.Session(win,worker,lambda:(engine,retrieval),report=record)
     session.scene=scene
@@ -96,13 +97,21 @@ def trial(spec, wave, worker, engine, retrieval, head):
                 if not d.extension(old.words,view.words):
                     continue
                 item=session.tabs.match(scene,old.words,view.words)
-                if not item:
+                if not item or d.competing_title(view.words,scene.tabs,item):
                     continue
                 # A GPU request is a corroborator only. It may have finished
                 # after its own text changed but must predate the use of
                 # the current independently classified, still-live revision.
-                support=[p for p in witnesses if p[1] in recent[:-1] and
+                known=list(witnesses)
+                support=[p for p in known if p[1] in recent[:-1] and
                          d.extension(p[1].words,view.words)]
+                if any(p[1].same_input(view) and p[2]!='tab' for p in known):
+                    break
+                draft=session.draft
+                if (draft and draft.source.same_input(view)
+                        and (not draft.orders or draft.orders[0].op!='tab'
+                             or any(o.op in ('stop','wait') for o in draft.orders))):
+                    break
                 paired=bool(support and support[-1][2]=='tab' and
                             session.tabs.match(scene,support[-1][1].words,view.words)==item)
                 if (session.speech!=view or view.epoch!=session.epoch or session.released.is_set()):
@@ -110,7 +119,7 @@ def trial(spec, wave, worker, engine, retrieval, head):
                 key=(view.revision,paired)
                 if key not in counted:
                     counted.add(key)
-                    marks.append((now(),view.revision,item.uid[0],paired))
+                    marks.append((now(),view.revision,item.uid[0],paired,view.epoch))
                 if paired:
                     break
 
@@ -124,7 +133,12 @@ def trial(spec, wave, worker, engine, retrieval, head):
                 t.start()
             for at in range(0,len(pcm),1280):
                 time.sleep(max(0,(at+1280)/32000-(time.monotonic()-start)))
+                stamp=now()
+                lag.append(stamp-(at+1280)/32)
+                before=session.epoch
                 session.feed(pcm[at:at+1280])
+                if session.epoch!=before:
+                    epochs[before]=stamp
             session.release()
             if not session.flushed.wait(4):
                 raise RuntimeError(('flush',faults))
@@ -134,10 +148,14 @@ def trial(spec, wave, worker, engine, retrieval, head):
                 t.join(10)
                 assert not t.is_alive()
     assert not session.sent and not faults and len(ages)==len(pcm)//1280 and max(ages)<=850, (ages,faults)
-    windows=[(round(spec.end-at,1),round(min(spec.end,publications.get(rev+1,spec.end))-at,2),tab,pair)
-             for at,rev,tab,pair in marks if at<spec.end and at<publications.get(rev+1,spec.end)]
+    windows=[]
+    for at,rev,tab,pair,epoch in marks:
+        until=min(spec.end,publications.get(rev+1,spec.end),epochs.get(epoch,spec.end))
+        if at<until:
+            windows.append((round(spec.end-at,1),round(until-at,2),tab,pair))
     row=dict(key=spec.key,group=spec.kind,expected=spec.target,age=round(max(ages),1),frames=len(ages),
-             available=windows,tools=Counter(p[2] for p in witnesses if p[0]<spec.end),digest=spec.digest)
+             available=windows,lag=round(max(lag),2),
+             tools=Counter(p[2] for p in witnesses if p[0]<spec.end),digest=spec.digest)
     session.discard()
     engine.forget()
     return row

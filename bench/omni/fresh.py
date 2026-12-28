@@ -65,6 +65,9 @@ class Spec:
     digest: str
     prefix: float | None
     tail: float | None
+    # A single rendition has no independently aligned correction onset.
+    # The common scorer still includes every wrong live proposal.
+    repair_onset: float | None = None
 
 
 def named():
