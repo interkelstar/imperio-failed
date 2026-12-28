@@ -1,5 +1,6 @@
 """Cold-start races without graphics, native processes, keyboard or microphone."""
 from contextlib import ExitStack
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Lock
 from unittest.mock import patch, Mock
 import unittest
@@ -16,6 +17,7 @@ class ContextReset(unittest.TestCase):
         engine._reader = None
         engine._head = 'Template'
         engine._public, engine._screen, engine._policy = PRIME, True, True
+        engine._checks, engine._used = {}, set()
         engine._post = Mock(return_value={'stop': True})
         engine.close = Mock()
         return engine
@@ -62,6 +64,63 @@ class FirstUse(unittest.TestCase):
         self.language.assert_not_called()
         self.assertIsNotNone(self.resident.worker)
         self.assertFalse(self.resident.available())
+
+    def test_need_waits_for_every_retirement_even_with_interleaved_load(self):
+        pool = self.resident
+        pool.request(True)
+        self.assertTrue(pool.ready.wait(2))
+        engine = self.language.return_value
+        entered, release = [Event(), Event()], [Event(), Event()]
+        calls = iter(range(2))
+        def forget():
+            i = next(calls)
+            entered[i].set()
+            if not release[i].wait(3):
+                raise TimeoutError
+        engine.forget.side_effect = forget
+        with ThreadPoolExecutor(2) as threads:
+            try:
+                pool.erase()
+                self.assertTrue(entered[0].wait(1))
+                stop = Event()
+                aborted = threads.submit(pool.need, stop.is_set)
+                pending = threads.submit(pool.need, lambda: False)
+                self.assertFalse(pool.clean.is_set())
+                self.assertIsNotNone(pool.worker)
+                stop.set()
+                with self.assertRaises(InterruptedError):
+                    aborted.result(1)
+                self.assertFalse(pending.done())
+                pool.request(True)
+                pool.erase()
+                release[0].set()
+                self.assertTrue(entered[1].wait(1))
+                self.assertTrue(pool.ready.is_set())
+                self.assertFalse(pool.clean.is_set())
+                with self.assertRaises(TimeoutError):
+                    pending.result(.1)
+                release[1].set()
+                self.assertEqual(pending.result(1), (engine, pool.retrieval))
+            finally:
+                for event in release:
+                    event.set()
+
+    def test_erasure_failure_cannot_return_retired_engine(self):
+        pool = self.resident
+        pool.request(True)
+        self.assertTrue(pool.ready.wait(2))
+        self.language.return_value.forget.side_effect = RuntimeError
+        pool.erase()
+        self.assertTrue(pool.clean.wait(2))
+        with self.assertRaises(RuntimeError):
+            pool.need(lambda: False)
+        self.language.return_value.close.assert_called_once()
+
+    def test_cancelled_need_never_returns_a_ready_engine(self):
+        self.resident.request(True)
+        self.assertTrue(self.resident.ready.wait(2))
+        with self.assertRaises(InterruptedError):
+            self.resident.need(lambda: True)
 
     def test_failure_after_parallel_prime_closes_unpublished_child(self):
         initialized = Event()

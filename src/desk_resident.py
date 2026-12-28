@@ -21,6 +21,9 @@ class Resident:
         self.queue = Queue()
         self.status = Queue()
         self.ready = Event()
+        self.clean = Event()
+        self.clean.set()
+        self.pending_erase = 0
         self.quit = Event()
         self.lock = Lock()
         self.desired = None
@@ -35,7 +38,12 @@ class Resident:
             self.queue.put((self.desired, active, backend))
 
     def erase(self):
-        self.queue.put(None)
+        # A new capture may start before the old gesture drains. Keep its
+        # ASR live but fence all access to the previous model contexts.
+        with self.lock:
+            self.pending_erase += 1
+            self.clean.clear()
+            self.queue.put(None)
 
     def available(self):
         engine = self.engine
@@ -43,12 +51,19 @@ class Resident:
                 and engine.proc.poll() is None and self.retrieval is not None)
 
     def need(self, cancelled):
-        while not self.ready.wait(.04):
+        while True:
             if self.quit.is_set() or cancelled():
                 raise InterruptedError
-        if not self.available():
-            raise RuntimeError('Model unavailable')
-        return self.engine, self.retrieval
+            if not self.ready.wait(.04) or not self.clean.wait(.04):
+                continue
+            with self.lock:
+                if self.quit.is_set() or cancelled():
+                    raise InterruptedError
+                if self.pending_erase or not self.ready.is_set():
+                    continue
+                if not self.available():
+                    raise RuntimeError('Model unavailable')
+                return self.engine, self.retrieval
 
     def _off(self):
         if self.engine:
@@ -103,6 +118,11 @@ class Resident:
                     except Exception:
                         self._off()
                         self.status.put(('error', 'Перезапустите локальную модель'))
+                    finally:
+                        with self.lock:
+                            self.pending_erase -= 1
+                            if not self.pending_erase:
+                                self.clean.set()
                     continue
                 token, load, backend = request
                 if token is not self.desired:
