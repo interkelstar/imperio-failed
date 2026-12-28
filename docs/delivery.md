@@ -17,7 +17,32 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 14:17 local
+### Known state · 14:38 local
+
+The independent 0.2.15 series remains hidden under the reservation
+below. Installed version 0.2.14 from 51acaa9 is still in place.
+The [controlled Chrome comparison](desktop-safety.md) reproduced
+both failures on the installation and both successful continuations
+in the revised source (d7c0ef9). New speech still failed when a
+second model judgment mistook travel to an endpoint for a screen.
+The [question comparison](desktop-ranking.md) resulted in d218ba3.
+The [joint title ranker](../bench/listener/README.md) is not safe
+for operation. No weights saved.
+
+Complete the extra KV prefix comparison in .local/slot-cost.txt,
+then run bench/postconditions/compare_motion.py and
+bench/relations/veto.py --measure on the installed 0.2.14 modules.
+Keep this separate from execution trials. The 72-row viewport
+comparison completed in .local/d1-audio/viewport.txt. Do not
+retarget a corrected request using the span model. Recheck
+all desktop and revision unit programs, real short and post-visit
+PCM and stale state handling before a new package. Preserve the
+verified 0.2.12 archive base. Use packaging/build.py, verify all
+hashes, audit before and after the per-user upgrade and hand the
+installed build to the independent evaluator. No other work that
+can compete for the desktop or models during that test.
+
+### Previous work · 14:17 local
 
 The 0.2.14 installation remains in place. Standby and Windows
 handoff diagnostics completed, see [delivery results](desktop-delivery-results.md)

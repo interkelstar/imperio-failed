@@ -54,7 +54,7 @@ class ActiveLabel(unittest.TestCase):
                 session.scene = end
                 return Result(end)
             with patch.object(session,'_apply', side_effect=finish) as send, \
-                    patch('desk_session.visit_goal', return_value='none') as tail:
+                    patch('desk_session.visit_question', return_value=False) as tail:
                 session._decide()
             self.assertEqual(engine.ask.call_count,2)
             if answer == '2':
