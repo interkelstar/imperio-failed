@@ -1,5 +1,41 @@
 # Desktop inference on the HP laptop
 
+## Signed b13219 runtime in 0.2.25
+
+f5a02c4 replaces the packaged server and separate libraries with a
+[single signed foreground application](../bench/engine/signed.md).
+The MSI remains locally built and unsigned. Verify the archive and
+executable as in [Prepare-Signed.ps1](../bench/engine/Prepare-Signed.ps1)
+and stage the original model shards and Apache notice. Only the files
+in [engine.json](../packaging/engine.json) enter the new installation.
+Keep the previous development binaries for the earlier experiments.
+
+The [development replay](../bench/engine/signed_worker.py) verified
+public health checks, private authentication, local inference with
+the four original weights, all 15 context capacities and restoration.
+Both the initial compatibility trial and the integration run gave
+the same 50 request and answer digests as the original Vulkan study.
+The GPU computation counter for each worker reached 100 percent.
+This proves activity, not full graph placement. No unexpected TCP
+endpoint in 209 and 172 samples. Peak RSS 7,310 MiB. Load plus first
+prime took 14.66 + 9.04 and 12.43 + 7.20 seconds respectively.
+Local journals `.local/engine-lab/signed-802541635.jsonl` and
+`signed-802804982.jsonl`.
+
+Two [cold start traces](../bench/revision/startup_trace.py) with
+all models loaded reached Vulkan readiness in 23.28 s (sequential
+adapter) and 15.52 s (concurrent Resident). No unexpected endpoint,
+no surviving descendant. Minimum free RAM 2,050 and 1,840 MiB.
+Remaining system commit briefly fell to 357 and 258 MiB respectively.
+Windows increased its commit limit during both launches. No manual
+adjustment. Treat memory pressure as a live risk. See
+`.local/startup-trace-1798497420605203100.jsonl` and
+`startup-trace-1798497445744303200.jsonl`. A separate fault
+injection killed only the test's own Vulkan worker during prefill.
+The CPU replacement was ready in 13.28 s, answered page, then
+restored and exited by 17.78 s. The expected answer was edge.
+Recovery still does not establish semantic success.
+
 ## Installed 0.2.24 device selection
 
 Estuary recorded CPU. Windows Code Integrity reported both 3033

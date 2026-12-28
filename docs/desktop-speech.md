@@ -1,5 +1,28 @@
 # Desktop speech recognition experiment
 
+## Decoder priority in 0.2.25
+
+On d54bc4a the CPU-only [development comparison](../bench/estuary_replay/development.md)
+played the disclosed b853, b858, b858 and b853 recordings in separate
+profiles. With speculative catalog prefill suppressed all four passed
+with peak ages 645, 133, 182, 294 ms. With prefill enabled all four
+passed with 320, 373, 344, 262 ms. Neither arm added any passage rows
+to the cache. See `.local/estuary-dev-noaiq_qa` and
+`.local/estuary-dev-co9_ye0y`. This small comparison has order effects.
+It does not implicate the prefill alone or establish reliability.
+
+ef01fff counts captured samples still outstanding, including the
+packet currently in synchronous recognition. When more than one
+160 ms window is outstanding the scene prefill, title scoring,
+incremental plan and live preview yield. The decoder never skips a
+packet. On catch-up it signals both decision streams even with no
+new words. A discarded last token can therefore be reconsidered
+without using a superseded hypothesis. Normal release drains the
+queue. No edits to the 850 ms expiry threshold. The [inert tests](../src/test_desk_session.py)
+hold an exchange open and force backlog both during a planning call
+and on return of its last token. This change followed the comparison
+above. Verify it under actual contention separately.
+
 ## Estuary packet-age failure on the installed CPU path
 
 On 0.2.24, b858 stopped on input attempt 52 after 29 dequeues.
