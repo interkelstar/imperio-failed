@@ -59,8 +59,13 @@ class Pool:
         return SPEECH if pcm is None else ''
 
     def ask(self, prompt, limit, *, current, grammar, **options):
-        from desk_intent import BROWSER_RULE, WITHDRAWAL
+        from desk_intent import BROWSER_RULE, WITHDRAWAL, BYLINE
         require(current() and SPEECH in prompt, 'Unexpected model input')
+        if prompt.startswith(BYLINE):
+            require(limit == 1 and grammar == 'root ::= "A" | "B"'
+                    and not any(line in prompt for line in (FIRST, SECOND, THIRD, CHANGED)),
+                    'Passage reached the source-only check')
+            return 'A'
         if options.get('withdrawal') and grammar == 'root ::= "A" | "B"':
             require(prompt.startswith(WITHDRAWAL) and limit==1, 'Unexpected withdrawal check')
             return 'B'
