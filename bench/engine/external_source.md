@@ -41,6 +41,42 @@ See `.local/engine-lab/contrast-799881474.jsonl`. No additional
 check here enters 0.2.24. Neither title vote nor admitting a source
 in isolation establishes that the complete task returns an answer.
 
+## CPU cross-encoder experiment
+
+[Three frozen encoders](publication_probe.py) had 420 paired
+observations from [60 separate training topics](publication_fit.py).
+Fit class-balanced ridge heads with no ASR or interaction examples.
+Each sees a speech segment and a publication title at the same time.
+The installed MiniLM and E5 use joint token averages and both sets
+of weakly aligned tokens in addition to the classification token.
+For the NLI encoder compare the entire pair in both orders. The
+full versions below also include alignment quantiles or the NLI
+entailment probabilities. No page text or answer is supplied.
+
+The initial fit used a working copy under edit (SHA-256 starting
+b4c0f4b0). E5 kept 76 good admissions and 3 wrong. Discard those
+numbers. The table uses the **committed** training file at f76817f,
+SHA-256 0d652043a853b82fe5e97bc06a3b778009ed195ea2ece4049320997fe833ee9a.
+All rows compare the same 239 public examples against the original
+admissions from the ablation journal. All heads can only refuse.
+
+| Full features | Direct / 43 | Here / 39 | Named / 32 | Wrong / 13 | Median / p95 ms |
+|---|---:|---:|---:|---:|---:|
+| MiniLM | 28 | 20 | 14 | 5 | 7.66 / 9.49 |
+| E5 | 33 | 26 | 16 | 2 | 9.07 / 11.42 |
+| NLI | 19 | 7 | 5 | 2 | 9.80 / 12.78 |
+
+These are encoding times including the 420 training queries, with
+installation disk activity. No combination here reaches the zero
+mismatch criterion. Even choosing a threshold after seeing the
+answers would keep only 30/114 baseline positives in the full E5
+arm at zero mismatches. Output in `.local/independent/pubset-26/pubset.txt`.
+No candidate promoted. The next 100-source holdout is still sealed.
+
+~~~powershell
+.local/py/python.exe -I -B -X utf8 bench/engine/publication_probe.py 0d652043a853b82fe5e97bc06a3b778009ed195ea2ece4049320997fe833ee9a
+~~~
+
 ## Initial study
 
 0.2.23 answered from the wrong document after an initial Wait.
