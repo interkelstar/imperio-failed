@@ -1,0 +1,3 @@
+{"event": "providers", "layout": "table", "shape": {"Document/document/-": 1, "Text/heading/-": 1, "Text/description/-": 16, "Table/grid/-": 1, "DataItem/row/-": 5, "DataItem/columnheader/grid": 3, "DataItem/gridcell/grid": 12}}
+{"event": "mutation", "layout": "table", "phase": 0, "kind": "grid"}
+{"event": "error", "kind": "FixtureError"}

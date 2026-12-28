@@ -1,0 +1,11 @@
+{"event": "providers", "layout": "table", "shape": {"Document/document/-": 1, "Text/heading/-": 1, "Text/description/-": 16, "Table/grid/-": 1, "DataItem/row/-": 5, "DataItem/columnheader/grid": 3, "DataItem/gridcell/grid": 12}}
+{"event": "mutation", "layout": "table", "phase": 0, "kind": "grid"}
+{"event": "mutation", "layout": "table", "phase": 1, "kind": "grid", "same_leaf": true, "same_text": true, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "mutation", "layout": "table", "phase": 2, "kind": "grid", "same_leaf": false, "same_text": true, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "mutation", "layout": "table", "phase": 3, "kind": "grid", "same_leaf": false, "same_text": false, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "providers", "layout": "cards", "shape": {"Document/document/-": 1, "Text/heading/-": 1, "Text/description/-": 25, "List/list/-": 1, "ListItem/listitem/-": 4, "Group/group/-": 36}}
+{"event": "mutation", "layout": "cards", "phase": 0, "kind": "groups"}
+{"event": "mutation", "layout": "cards", "phase": 1, "kind": "groups", "same_leaf": true, "same_text": true, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "mutation", "layout": "cards", "phase": 2, "kind": "groups", "same_leaf": false, "same_text": true, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "mutation", "layout": "cards", "phase": 3, "kind": "groups", "same_leaf": false, "same_text": false, "structure_changed": true, "flat_rejected": true, "bound_rejected": true}
+{"event": "complete"}
