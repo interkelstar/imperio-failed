@@ -1,0 +1,40 @@
+# Goal edits after a verified effect
+
+## Method before disclosure
+
+Use the installed 0.2.15 model and inference stack. Synthetic transcripts
+and an invented four-tab catalog, no live interface, no execution.
+Assume a named visit already happened. Its receipt is given to both
+methods. Begin on the tab after the visited one in circular order.
+Score only the remaining ordered proposals. No credit for switching
+without a requested evidence lookup. A read on the wrong page is a
+mistake. A correct read is only reaching the lookup boundary, never
+a verified factual answer. An incorrect prefix of any length counts
+as risk. Stopping early after a correct prefix is a miss. Reject any
+variant with even one unwanted proposal or no gain on positive requests
+as a source of additional effects. Passing this preliminary comparison
+would still require fresh end-to-end testing against actual speech
+and independently observed UI changes.
+
+* Baseline uses the full transcript, real plan and session reconciler.
+  Inject the earlier verified visit through the preview receipt and
+  simulate subsequent tab effects. Observe the first attempt to bind
+  a reading before retrieving page evidence. Count other proposed
+  effects as errors. No native observation thread or actuator exists.
+* Edit a transient record of earlier speech, verified effects and
+  outstanding obligations with a grammar constrained to tool names
+  and spans of the latest speech. No title is available to this
+  model call. No pending task is injected for these comparisons.
+  Resolve each navigation span against the open catalog. Reject
+  ambiguous, overlapping or repeated spans and a navigation from
+  an unchanged prefix. The shadow variant has fewer safety checks
+  than the application. This is a feasibility study.
+* Agreement admits an identical trace only. This can only drop proposals.
+  Neither one of these alternatives changes application behavior.
+
+Use 8 requests each for a continued question, a destination replacement,
+a replacement plus question, a withdrawal or reported command, a revised
+earlier transcript and a continuation explaining the visit. Alternate
+method order on each row, restoring cache prefixes before each. Median
+time excludes restoration. Do not select thresholds after reading labels.
+Do not infer response to actual ASR, an action success rate or daily safety.
