@@ -180,7 +180,29 @@ Start entry, shortcut, icon, product registration, model receipt and
 9,426 installed files totalling 6,992,398,462 bytes passed audit.
 The SHA-256 of the existing desktop preference file was unchanged.
 The end-to-end removal exercise was on 0.2.0. This later build
-remains installed for independent evaluation.
+was evaluated before the 0.2.8 upgrade.
+
+## Installed upgrade to 0.2.8
+
+The private release folder is `.local/delivery/release-_9hzwxwb`.
+Version 0.2.8 uses source 08af539, ProductCode
+`{E6BEBC08-40BC-430E-B16C-DA90D1421ED1}`, and MSI SHA-256
+`96F1074CACDDF6DAEAF08FBE6CBD0F5087F83A2225FD59420CFCF9B532664DEC`.
+The 25 application files matched the frozen commit allowing for line
+endings. The staging tree had 9,424 files, 6,992,396,121 bytes. Setup
+had 9,427 entries and its MSI with six cabinets occupied 6,995,856,773
+bytes. Staging took 31.4 s, generation 238.8 s, verification 125.5 s
+and total build 397.1 s. Cabinet extraction and temporary model
+assembly and removal passed.
+
+The installed 0.2.7 passed a full inventory before the upgrade. On
+28 December the installer logged 08:55:16 to 08:57:44 local time,
+exit 0. The prior registration returned 1605. The new registration,
+shortcut, icon, shard receipt and all 9,426 files with 6,992,401,611
+bytes passed verification. Settings retained their SHA-256. The
+installed.json SHA-256 is
+`A4F74B8099BF4C83B4375A75975BBC3E121145DDB49F7232D6CD3461B813D454`.
+This verifies the package independently of task success.
 
 ## Build evidence and limits
 
