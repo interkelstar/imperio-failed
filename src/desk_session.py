@@ -8,7 +8,7 @@ from time import monotonic as clock
 import comtypes
 
 from desk_access import Access, Window, Changed, Refused
-from desk_actions import execute, Order, Action
+from desk_actions import execute, Order, Action, guard, relevant, Result
 from desk_ground import Memory, SCROLL, ground
 from desk_intent import plan, context_for, corroborate, research_scope, sequence
 from desk_match import EvidenceIndex, TabTracker, prefix
@@ -404,6 +404,22 @@ class Session:
             self.prompt = None
 
     def _apply(self, action, before, current):
+        if action.op == 'invoke':
+            # A label alone cannot bind an operation on an editable form.
+            # Withhold the prompt entirely if its implications are opaque.
+            def inspect(access):
+                guard(current, before.window)
+                now = access.snapshot(before.window)
+                if (now.private or now.incomplete or not action.item
+                        or now.by_id(action.item.uid) != action.item
+                        or relevant(now, action) != relevant(before, action)):
+                    raise Changed()
+                access.require_invoke(now.window, action.item)
+                guard(current, now.window)
+                return Result(now, changed=False)
+            self._submit(inspect, current)
+            if not current():
+                raise InterruptedError
         if action.review and not self._approve(action, current):
             if current():
                 raise Refused('Действие отменено')
@@ -418,6 +434,9 @@ class Session:
                            approved=action if action.op == 'pick' else action.review,
                            transition=lambda v: setattr(self, 'transitioning', v),
                            issued=issued)
+        return self._submit(work, current, dispatched)
+
+    def _submit(self, work, current, dispatched=None):
         if not current():
             raise InterruptedError
         reply = Queue()
@@ -427,7 +446,7 @@ class Session:
                 result = reply.get(timeout=.025)
             except Empty:
                 continue
-            if dispatched.is_set() and (result is None or isinstance(result, Refused)):
+            if dispatched is not None and dispatched.is_set() and (result is None or isinstance(result, Refused)):
                 # A previous no-op can have a verified result without a send.
                 # Only this particular dispatch matters for replay safety.
                 self.cancel(str(result) if result else 'Не удалось проверить результат')

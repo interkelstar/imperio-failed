@@ -402,6 +402,28 @@ class Guards(unittest.TestCase):
         self.assertTrue(s.done.is_set())
         self.assertEqual(s.outcome, 'error')
 
+    def test_ineligible_invoke_has_no_consent_prompt_or_dispatch(self):
+        from dataclasses import replace
+        item = replace(BUTTON, role='Button', ops=frozenset({'Invoke'}), toggle=-1)
+        scene = replace(SCENE, items=(item,))
+        s = Session(WINDOW, None, None)
+        s.scene = scene
+        api = Mock()
+        api.snapshot.return_value = scene
+        api.require_invoke.side_effect = Refused('Manual operation')
+        with patch.object(Window, 'valid', return_value=True), patch.object(s, '_approve') as review:
+            worker = Thread(target=s._apartment, args=(api,))
+            worker.start()
+            try:
+                with self.assertRaisesRegex(Refused, 'Manual operation'):
+                    s._apply(Action('invoke', item), scene, lambda: True)
+                review.assert_not_called()
+                self.assertEqual(s.sent, 0)
+                api.require_invoke.assert_called_once_with(WINDOW, item)
+            finally:
+                s.cancel()
+                worker.join()
+
 
 if __name__ == '__main__':
     unittest.main()
