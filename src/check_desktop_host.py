@@ -12,7 +12,7 @@ import tempfile
 from time import monotonic as clock, sleep
 
 
-def subject(folder, expected, long):
+def subject(folder, expected, long, restarts=False):
     from imperio_desktop import Host, QApplication, MUTEX, win32api, win32event
     from desk_preferences import Choices
     from desk_keys import F8, ESC, user
@@ -63,7 +63,13 @@ def subject(folder, expected, long):
     def safe(access, before, action, *args, **kwargs):
         if before.window != target or action.op not in ('tab', 'up', 'down', 'bottom', 'top', 'new'):
             raise AssertionError('Out of test scope')
-        return execute(access, before, action, *args, **kwargs)
+        try:
+            return execute(access, before, action, *args, **kwargs)
+        except desk_session.Refused as exc:
+            import traceback
+            location = traceback.extract_tb(exc.__traceback__)[-1]
+            events.append(['refusal',[action.op,location.name,location.lineno]])
+            raise
     execute = desk_session.execute
     asking = Event()
     original_ask = desk_engine.Engine.ask
@@ -193,6 +199,17 @@ def subject(folder, expected, long):
                 complete(3)
                 assert check_scroll(False)
                 append('recovery', True)
+                if restarts:
+                    for i in range(4):
+                        complete(1)
+                        assert check_scroll(True)
+                        host.pool.engine.proc.terminate()
+                        spin(lambda: panel.state == 'error')
+                        panel.toggle_models()
+                        spin(lambda: panel.state == 'ready', 60)
+                        complete(3)
+                        assert check_scroll(False)
+                        append('repeat_recovery', i+1)
             children.extend(psutil.Process().children(recursive=True))
             s, _ = activate(0)
             spin(asking.is_set)
@@ -204,7 +221,7 @@ def subject(folder, expected, long):
         assert all(not p.is_running() for p in children) and not mic.called
 
 
-def run(root, gui=False, long=False):
+def run(root, gui=False, long=False, restarts=False):
     from check_desktop_browser import Browser
     from check_desktop_flow import sound
     from time import monotonic
@@ -217,7 +234,8 @@ def run(root, gui=False, long=False):
             (folder/f'{index}.raw').write_bytes(blob)
         exe = root/('bin/Imperio.exe' if gui else '.local/py/python.exe')
         p = subprocess.Popen([str(exe), '-I', '-B', '-X', 'utf8', str(Path(__file__).resolve()),
-                              '--subject', name, str(root), *(['--long'] if long else [])], cwd=folder)
+                              '--subject', name, str(root), *(['--long'] if long else []),
+                              *(['--restarts'] if restarts else [])], cwd=folder)
         start = monotonic()
         last = ''
         while p.poll() is None:
@@ -225,7 +243,7 @@ def run(root, gui=False, long=False):
             if v != last:
                 print(round(1000*(monotonic()-start)), v, flush=True)
                 last = v
-            if monotonic()-start > (380 if long else 150):
+            if monotonic()-start > (680 if restarts else 380 if long else 150):
                 p.terminate()
                 raise TimeoutError
             sleep(.01)
@@ -236,7 +254,8 @@ def run(root, gui=False, long=False):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--subject']:
-        subject(Path(sys.argv[2]), Path(sys.argv[3]), '--long' in sys.argv)
+        subject(Path(sys.argv[2]), Path(sys.argv[3]), '--long' in sys.argv, '--restarts' in sys.argv)
     else:
         root = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]
-        run(root, (root/'bin/Imperio.exe').is_file(), '--long' in sys.argv)
+        repeat = '--restarts' in sys.argv
+        run(root, (root/'bin/Imperio.exe').is_file(), '--long' in sys.argv or repeat, repeat)
