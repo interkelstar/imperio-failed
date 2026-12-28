@@ -7,7 +7,7 @@ from unicodedata import normalize
 
 from comtypes import COMError
 
-from desk_access import Changed, Refused, Scene, Item, Window, label, owner, user, U
+from desk_access import Changed, Refused, Scene, Item, Window, label, owner, require_focus, user, U
 from desk_keys import INPUT_TAG
 import win32gui
 
@@ -64,8 +64,7 @@ def new_tab(valid, window, attempting):
 def guard(valid, window):
     if not valid():
         raise InterruptedError
-    if not window.valid():
-        raise Changed()
+    require_focus(window)
     if not valid():
         raise InterruptedError
 
@@ -471,8 +470,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     send()
     deadline = monotonic()+1.45
     while active():
-        if not win.valid():
-            raise Changed()
+        require_focus(win)
         after = access.snapshot(win)
         if op not in ('tab', 'new'):
             same_content(now, after)

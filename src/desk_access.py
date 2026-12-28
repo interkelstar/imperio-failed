@@ -25,6 +25,15 @@ class Changed(Refused):
         super().__init__('Окно изменилось')
 
 
+class FocusLost(Changed):
+    """The foreground scope was lost, even if it returns before the next poll."""
+
+
+def require_focus(window):
+    if not window.valid():
+        raise FocusLost()
+
+
 def clean(value, size=192):
     return ' '.join((value or '').split())[:size]
 
@@ -82,8 +91,7 @@ class Window:
     @classmethod
     def active(cls):
         obj = cls.identify(user.GetForegroundWindow())
-        if not obj.valid():
-            raise Changed()
+        require_focus(obj)
         return obj
 
 
@@ -386,8 +394,7 @@ class Access:
         self._latest = None
         self._native_root = None
         self._active()
-        if not window.valid():
-            raise Changed()
+        require_focus(window)
         self.refs.clear()
         root = self.api.ElementFromHandle(window.hwnd)
         self._active()
@@ -398,8 +405,7 @@ class Access:
         if private:
             raise Refused('Защищённое окно')
         self._active()
-        if not window.valid():
-            raise Changed()
+        require_focus(window)
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
         self._active()
         hidden = set()
@@ -456,8 +462,7 @@ class Access:
             # string is never evidence for a new plan or a postcondition.
             raise Changed()
         title = clean(raw)
-        if not window.valid():
-            raise Changed()
+        require_focus(window)
         scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800)
         if not navigation:
             self._latest = scene
@@ -480,8 +485,10 @@ class Access:
         """Verify the actual raw parent chain up to the original foreground HWND."""
         window = scene.window
         self._active()
-        if (self._latest is not scene or scene.private or scene.incomplete
-                or not window.valid() or not item or not item.uid
+        if self._latest is not scene or scene.private or scene.incomplete:
+            raise Changed()
+        require_focus(window)
+        if (not item or not item.uid
                 or not item.name or not item.complete_name or item not in scene.body
                 or item.role in ('Edit', 'Document', 'TabItem', 'Window')
                 or sum(row.uid == item.uid for row in scene.items) != 1):
@@ -532,8 +539,7 @@ class Access:
         except (COMError, OSError, AttributeError, TypeError, ValueError):
             raise Refused('Не удалось проверить источник в окне') from None
         self._active()
-        if not window.valid():
-            raise Changed()
+        require_focus(window)
 
     def require_document(self, scene, item):
         """Require the nearest browser document or the original native window."""
@@ -541,9 +547,10 @@ class Access:
             return self._require_native(scene, item)
         self._active()
         documents = scene.documents
-        if (self._latest is not scene or scene.private or scene.incomplete
-                or not documents or not scene.window.valid()
-                or not item or not item.uid or not item.name or not item.complete_name
+        if self._latest is not scene or scene.private or scene.incomplete or not documents:
+            raise Changed()
+        require_focus(scene.window)
+        if (not item or not item.uid or not item.name or not item.complete_name
                 or item.role in ('Document', 'Edit', 'TabItem') or item not in scene.body):
             raise Changed()
         page = documents[0]
@@ -586,12 +593,12 @@ class Access:
         except (COMError, OSError, AttributeError, TypeError, ValueError):
             raise Refused('Не удалось проверить источник на странице') from None
         self._active()
-        if not scene.window.valid():
-            raise Changed()
+        require_focus(scene.window)
 
     def require_invoke(self, window, item):
         """A button's label cannot bind mutable contents of an editable form."""
-        if not window.valid() or 'Invoke' not in item.ops:
+        require_focus(window)
+        if 'Invoke' not in item.ops:
             raise Changed()
         try:
             target = self.refs.get(item.uid)
@@ -599,8 +606,7 @@ class Access:
             check_fields(self.api, window, target)
         except (COMError, OSError, AttributeError, TypeError, ValueError):
             raise Refused('Не удалось проверить поля ввода') from None
-        if not window.valid():
-            raise Changed()
+        require_focus(window)
 
     def pattern(self, item, name):
         if item.uid not in self.refs or name not in item.ops:
