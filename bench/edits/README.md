@@ -16,6 +16,25 @@ is unreliable, withhold disputed movements instead of expanding
 authority. Use 12 replacements, 12 sequences and 12 negative cases
 from an independent author. Keep the known incident separate.
 
+The [first set](distances_held.py) had SHA-256
+90d39b215985a446721f8cec50c896a9a75cc7b702d5157cdc82e9da1ae189af.
+Code at 3141b27, release at 6668c54. Recorded results in
+.local/independent/accord22/distance.txt. The old check withheld all
+12 cancellations, retained four corrections and no sequences. It
+mistook one actual two-step sequence for a replacement. Adding the
+second question withheld that error. Both methods withheld b463.
+Median cost 1,382 plus 210 ms. Peak Radeon compute 100%, peak RSS
+7,095 MiB and no unexpected TCP endpoint seen in 397 samples.
+
+The additional question alone identified all 12 sequences and
+11 replacements, but allowed two false positives among cancellations.
+[refine_distance.py](refine_distance.py) compares that question,
+corroborating the surviving sequence or singleton and an independent
+final viewport projection on the singleton. Reject on any wrong
+nonempty proposal. The existing conditional guards, including the
+original motion count on cautioned speech, must remain mandatory
+in the application. This experiment supplies no additional authority.
+
 ## Method before disclosure
 
 Use the installed 0.2.15 model and inference stack. Synthetic transcripts
