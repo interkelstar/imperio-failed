@@ -1,4 +1,4 @@
-"""Known-set semantic diagnostic. Run offscreen with checkout Python -I -B -X utf8.
+"""Offline semantic diagnostic. Pass --transfer for the separate 20-question set.
 
 The local model never sees records. One call receives the question and field
 names. A second, independent prompt gives the distinct domain of each field,
@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LOCAL = ROOT/'.local'
 VARIANTS = ('original', 'reverse', 'shuffle')
+TRANSFER = 'c4a73958066a03e7b1b25a3dd2f2d150824c635e3accf1d08085f216bf172ceb'
 
 
 def canonical(text):
@@ -199,7 +200,26 @@ def measure(engine, cases, emit):
              median_ms=round(median(r['total_ms'] for r in group), 2))
 
 
+def load_transfer():
+    import ast
+    from hashlib import sha256
+
+    raw = (HERE/'transfer.py').read_bytes()
+    if sha256(raw).hexdigest() != TRANSFER:
+        raise ValueError('unsealed transfer set')
+    module = ast.parse(raw.decode('utf-8-sig'))
+    rows, = (ast.literal_eval(node.value) for node in module.body if isinstance(node, ast.Assign)
+             and len(node.targets) == 1 and getattr(node.targets[0], 'id', '') == 'ROWS')
+    if len(rows) != 20:
+        raise ValueError('unexpected transfer count')
+    return rows
+
+
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--transfer', action='store_true')
+    args = parser.parse_args()
     if not (sys.flags.isolated and sys.flags.dont_write_bytecode and sys.flags.utf8_mode and
             Path(sys.executable).resolve() == (LOCAL/'py/python.exe').resolve()):
         raise RuntimeError('Use private checkout Python with -I -B -X utf8')
@@ -207,10 +227,13 @@ def main():
     from trial import HELD, load
     from desk_engine import Engine
 
-    cases = load()
+    if args.transfer:
+        cases, stage, digest = load_transfer(), 'transfer', TRANSFER
+    else:
+        cases, stage, digest = load(), 'known', HELD
     directory = LOCAL/'structured'
     directory.mkdir(exist_ok=True)
-    path = directory/f'query-{time_ns()}.jsonl'
+    path = directory/f'query-{stage}-{time_ns()}.jsonl'
     print(path, flush=True)
     with path.open('x', encoding='utf8', newline='\n') as stream:
         def emit(**obj):
@@ -222,7 +245,7 @@ def main():
         # intent/UIA imports. Failure stops this offline measurement.
         with Engine(backend='vulkan', policy_cache=False) as engine:
             engine.prime('')
-            emit(event='known', sha=HELD, backend=engine.backend, model=engine.model)
+            emit(event=stage, sha=digest, backend=engine.backend, model=engine.model)
             measure(engine, cases, emit)
         emit(event='complete')
 
