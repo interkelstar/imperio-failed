@@ -12,7 +12,7 @@ from desk_actions import execute, Order, Action, guard, relevant, require_eviden
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
-                         research_scope, scroll_here, sequence)
+                         research_scope, scroll_here, sequence, narrow_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
@@ -973,6 +973,12 @@ class Session:
                 if (effects and (disputed or bound.quoted or caution(bound.words) or presentation(bound.words))
                         and self._reported(engine, bound, current)):
                     raise Refused('Не выполняю действия из цитат')
+                if (not completed and len(commands) == 1 and commands[0].op in SCROLL
+                        and (interrupted or freeze(bound.words))):
+                    movement = narrow_motion(engine, bound.words, commands[0].op, current)
+                    if not movement:
+                        raise Refused('Уточни, как прокрутить')
+                    commands = (movement,)
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
                             and '?' in bound.words and self.scene.window.browser
                             and not interrupted and not bound.quoted and not freeze(bound.words))

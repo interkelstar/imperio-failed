@@ -95,7 +95,7 @@ def distinct(a, b, best):
 
 def rival_source(engine, retrieval, words, tabs, current):
     """Withhold a proposed scroll only. A title can never supply an action."""
-    from desk_intent import wrong_source
+    from desk_intent import wrong_source, conflicting_page
     names = [tab.name for tab in tabs]
     chosen = [i for i,tab in enumerate(tabs) if tab.selected]
     if (len(chosen) != 1 or len(tabs) < 2 or len(tabs) > 24 or not all(names)
@@ -113,12 +113,21 @@ def rival_source(engine, retrieval, words, tabs, current):
     vectors = retrieval.comparison.encode([words,*names])
     if not current():
         raise InterruptedError
-    if not (conflict(vectors[1:] @ vectors[0], .30, .13)
-            or conflict(retrieval.scores(words,names), .80, .05)):
+    mini = vectors[1:] @ vectors[0]
+    meaning = retrieval.scores(words,names)
+    if not (conflict(mini, .30, .13) or conflict(meaning, .80, .05)):
         return False
     if not current():
         raise InterruptedError
-    return wrong_source(engine, words, names, active, current)
+    if wrong_source(engine, words, names, active, current):
+        return True
+    if not current():
+        raise InterruptedError
+    # A relative yes/no judgment may miss a particular named destination.
+    # Compare a separate identity estimate to both independent rankings.
+    leader = int(np.argmax(mini))
+    rival = leader if leader == int(np.argmax(meaning)) else None
+    return conflicting_page(engine, words, names, active, rival, current)
 
 
 class Agreement:

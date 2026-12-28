@@ -26,6 +26,36 @@ class Motion(unittest.TestCase):
         self.s.speech = Speech(1,'Earlier input')
         self.ready = True
 
+    def test_corrected_view_cannot_reverse_or_expand_a_movement(self):
+        from desk_intent import narrow_motion, VIEW_STATES
+        travel = dict(down=1,pagedown=2,bottom=3,up=-1,pageup=-2,top=-3)
+        for proposed,a in travel.items():
+            for label,op in (*VIEW_STATES.items(), ('invalid',None)):
+                self.engine.ask.return_value = label
+                result = narrow_motion(self.engine,'Synthetic input',proposed,lambda:True)
+                b = travel.get(op,0)
+                self.assertEqual(result, Order(op) if a*b>0 and abs(b)<=abs(a) else None)
+        with self.assertRaises(InterruptedError):
+            narrow_motion(self.engine,'Synthetic input','bottom',lambda:False)
+
+    def test_reduced_motion_needs_new_speech_agreement_and_source(self):
+        for accepted in (False,True):
+            self.setUp()
+            self.s._publish('Прокрути… нет, немного',True,0)
+            self.s.draft = Proposal(self.s.speech, (Order('bottom'),))
+            self.s.release()
+            self.s.flushed.set()
+            self.engine.ask.return_value = 'немного ниже'
+            with patch('desk_session.reported',return_value=False), \
+                    patch('desk_session.corroborate',return_value=accepted) as check, \
+                    patch.object(self.s,'_check_source',side_effect=Refused('Unavailable')) as source, \
+                    patch.object(self.s,'_apply') as act:
+                self.s._decide()
+                act.assert_not_called()
+                self.assertEqual(check.call_args.args[2],(Order('down'),))
+                self.assertEqual(source.call_count,int(accepted))
+                self.assertEqual(self.s.outcome,'error')
+
     def test_denial_neither_dispatches_nor_selects_on_preview(self):
         steps = (Order('down'),)
         prior = Proposal(self.s.speech, steps)
@@ -87,19 +117,37 @@ class Motion(unittest.TestCase):
         self.assertFalse(self.s.checked_source[1])
 
     def test_title_revision_requires_another_check(self):
-        self.engine.ask.side_effect = ['HERE','SILENT','VETO']
+        self.engine.ask.side_effect = ['HERE','SILENT','0','VETO']
         self.encoder.comparison.encode.return_value = np.array([[1.,0.],[0.,1.],[1.,0.],[0.,1.]])
         before = self.original
         self.s._check_source(before,self.s.speech,lambda:True)
         self.s._check_source(before,self.s.speech,lambda:True)
-        self.assertEqual(self.engine.ask.call_count,2)
+        self.assertEqual(self.engine.ask.call_count,3)
         changed = replace(before,items=(before.items[0],replace(before.items[1],name='Updated'),
                                         *before.items[2:]))
         with self.assertRaises(Refused):
             self.s._check_source(changed,self.s.speech,lambda:True)
-        self.assertEqual(self.engine.ask.call_count,3)
+        self.assertEqual(self.engine.ask.call_count,4)
         checked = Action('down',before.scrollable,'source-check')
         self.assertNotEqual(relevant(before,checked),relevant(changed,checked))
+
+    def test_conflicting_destination_is_only_a_veto(self):
+        for answer in ('2','X','untrusted'):
+            with self.subTest(answer=answer):
+                self.setUp()
+                self.engine.ask.side_effect = ['HERE','SILENT',answer]
+                self.encoder.comparison.encode.return_value = np.array([[1.,0.],[0.,1.],[1.,0.],[0.,1.]])
+                self.encoder.scores.return_value = np.array([.81,.84,.83])
+                self.s._publish('The destination in question',True,0)
+                self.s.draft = Proposal(self.s.speech, (Order('down'),))
+                self.s.release()
+                self.s.flushed.set()
+                with patch.object(self.s,'_apply') as act:
+                    self.s._decide()
+                    act.assert_not_called()
+                self.assertEqual(self.s.outcome, 'error')
+                self.assertFalse(self.s.checked_source[1])
+                self.assertEqual(self.s.sent,0)
 
     def test_new_words_during_catalog_check_discard_the_verdict(self):
         self.encoder.scores.return_value = np.array([.76,.94,.71])
