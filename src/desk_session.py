@@ -1341,12 +1341,6 @@ class Session:
                            and not freeze(bound.words) and not presentation(bound.words)
                            and passive_request(engine, bound.words, current))
                 if passive:
-                    other = bound.alternate
-                    if other and (freeze(other) or presentation(other)
-                                  or not passive_request(engine, other, current)
-                                  or not requests_evidence(engine, other, current)
-                                  or research_scope(engine, other, current)):
-                        raise Refused('Уточни вопрос')
                     commands = (Order('read'),)
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
@@ -1372,6 +1366,12 @@ class Session:
                 if question:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
+                    other = bound.alternate
+                    if other and (freeze(other) or presentation(other)
+                                  or not passive_request(engine, other, current)
+                                  or not requests_evidence(engine, other, current)
+                                  or research_scope(engine, other, current)):
+                        raise Refused('Уточни вопрос')
                 if effects and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
@@ -1396,7 +1396,7 @@ class Session:
                 if passive and not question:
                     raise Changed()
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser
-                        and (passive or len(self.scene.tabs) > 1) and
+                        and (question or len(self.scene.tabs) > 1) and
                         research_scope(engine, bound.words, current)):
                     if question:
                         # The evidence check itself cannot authorize changing tabs.
@@ -1543,7 +1543,8 @@ class Session:
                         raise Changed()
                     if not i and movement:
                         self._check_source(before, bound, current, single=len(commands) == 1)
-                    if passive:
+                    check_page = question and not i and order.op in ('read', 'find')
+                    if check_page:
                         documents = before.documents
                         if (before.window != origin or not before.selected or before.private
                                 or before.incomplete or len(documents) != 1
@@ -1616,9 +1617,6 @@ class Session:
                             if (action.op != 'inspect' or not target.visible or not target.complete_name
                                     or target.role != 'Text' or target not in before.body):
                                 raise Refused('Не вижу ответа на экране')
-                            for reading in (bound.words, bound.alternate):
-                                if reading and not line_permits(engine, reading, title, target.name, current):
-                                    raise Refused('Не вижу подтверждения в тексте')
                             action = replace(action, value='visible-only')
                         elif (not i and target.visible and target.role == 'Text'
                               and target in before.body and before.selected and not before.incomplete):
@@ -1631,6 +1629,10 @@ class Session:
                                 and target.role == 'Text' and 'ScrollItem' in target.ops
                                 and target in before.body and not before.incomplete):
                             raise Refused('Не вижу ответа на экране')
+                        if check_page and target.visible:
+                            for reading in (bound.words, bound.alternate):
+                                if reading and not line_permits(engine, reading, title, target.name, current):
+                                    raise Refused('Не вижу подтверждения в тексте')
                     if initial_strip and i == 1 and action.op in ('inspect', 'reveal'):
                         action = replace(action, after_visit=True)
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name

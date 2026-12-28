@@ -91,6 +91,16 @@ class Answers(unittest.TestCase):
             self.assertFalse(source_permits(engine,'Show the cost','Source',lambda:True))
             self.assertFalse(line_permits(engine,'Show the cost','Source','Amount',lambda:True))
 
+    def test_explicit_read_must_check_source_even_on_a_single_tab(self):
+        only = replace(self.base,items=tuple(v for i,v in enumerate(self.base.items) if i!=2))
+        self.assertEqual(len(only.tabs),1)
+        for op in ('read','find'):
+            for kwargs in (dict(source=False),dict(proof=False),dict(named=True),
+                           dict(proof=[True,False],alternative='What is the price?')):
+                s = self.passive(ops=(op,),start=only,**kwargs)
+                self.assertEqual((s.outcome,s.detail,s.count),('error','',0))
+                self.assertFalse(s.answer)
+
     def test_passive_read_needs_the_speakers_own_request(self):
         for reply in ('B', '', 'AB'):
             s = self.passive(attribution=reply)
