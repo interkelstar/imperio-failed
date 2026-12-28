@@ -26,6 +26,16 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:19 local
+
+0.2.20 is frozen at 6c4e6a9 and building under
+.local/delivery/release-_rccinut. The [development run](desktop-latency.md#development-replay-for-0220)
+still missed c06. Verify the setup, audit the installed 0.2.19
+from release-bmdmkk7e, upgrade and audit 0.2.20 before handing
+the installation exclusively to the evaluator with the reservation
+below. Then verify packaged modules, ordinary launch, Start,
+idle, offline, restarts, scope and earlier adverse examples.
+
 ### 18:15 local
 
 The CPU adaptation and a broad question-aware veto both failed

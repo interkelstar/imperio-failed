@@ -1,5 +1,19 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.20
+
+The [visible answer change](desktop-safety.md#who-requested-an-already-visible-fact)
+in e202c97 passed 374 tests across 28 programs and the settled
+live passive reader. On the repeated ten PCM cases nine passed,
+including eight of nine positive goals and one correct negative
+result. c06 still failed. Exit 1. No early action or visible effect,
+scripted consent, extra effect, internal fault, timeout or lost audio.
+Peak age 81.94 ms. Median first visible change came 5,145 ms from
+activation, 3,455 ms after the first part and 1,973 ms after all
+speech. Median final change came 3,196 ms after speech.
+Journal .local/independent/continuous-1798478200580679400.jsonl,
+SHA-256 ef28869c593fc5784a1f7d35afa5576285760c60220af86769b824122cad7f7f.
+
 ## Development replay for 0.2.19
 
 The [calibrated veto](desktop-safety.md#speech-attribution-immediately-before-dispatch)
