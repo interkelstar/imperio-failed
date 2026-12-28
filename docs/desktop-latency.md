@@ -1,5 +1,44 @@
 # First movement during installed synthetic speech
 
+## Can simultaneous CPU and GPU proposals meet?
+
+[Current-revision probe](../bench/omni/current_tab.py), Windows source
+at 73c74c8. This differs from the [single-worker test](../bench/omni/FRESH.md).
+Actual desktop ASR, title ranking and Gemma planning ran concurrently
+with a fourth worker classifying only the latest transcript on the CPU.
+Run with the development interpreter, -I -B -X utf8, then
+bench/omni/current_tab.py named or prior. Both runs hold the input mutex.
+No microphone, UIA, actuator, model-based choice of page contents or user
+data. The synthetic tab strip is already available at capture onset.
+These are optimistic intervals, not observed window changes.
+
+The method in 35c1ef5 preceded the new speech set. In e970c68, before
+this concurrent measurement, we required the current acoustic epoch,
+cleared stale votes, bounded eligibility by existing vetoes, and excluded
+conflicting current proposals. The 48 PCM hashes match the serial
+named study. The earlier 29 recordings were already known.
+
+| Speech | Intended visits | Controls | Two growing CPU votes and dual title agreement | Also >100 ms to spare | Also a prior Gemma SelectTab vote | Wrong or unwanted pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| New uncut requests | 20 | 28 | 2 | 1 | 0 | 0 |
+| Previous regression | 13 | 16 | 4 | 4 | 2 | 0 |
+
+The GPU vote could precede the latest extension, unlike the live
+application's exact-current authorization. It had to refer to an earlier
+independently accepted prefix with the same title match. Even this
+weaker assumption eliminated both fresh opportunities. Without it n23
+first had 156 ms left until revision and n36 only 74 ms until speech end.
+On the earlier regression only b51 and b53 had all three signals, first
+intervals 297 and 157 ms. All four earlier CPU pairs were from the same
+compound study. Maximum age was 196.3 ms across 4,080 packets and
+109.1 ms across 3,061 packets respectively. Maximum feeder lag was 16 ms.
+Journals .local/d1-audio/current-named.txt and current-prior.txt.
+
+No action was enabled. This arrangement missed all new corrections.
+The [separate ungrounded controls](../bench/omni/FRESH.md) show how
+often a CPU intent pair alone would misinterpret uncut speech. The
+few overlapping windows do not establish safe execution or transfer.
+
 ## Can an early proposal still refer to the current utterance?
 
 The [five-study reconstruction](../bench/timeline/README.md) found
