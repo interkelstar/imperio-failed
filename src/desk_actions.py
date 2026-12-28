@@ -48,13 +48,16 @@ class Key(c.Structure):
                 ('pad', c.c_size_t)]
 
 
-def new_tab(valid, window):
+def new_tab(valid, window, attempting):
     if any(user.GetAsyncKeyState(vk) & 0x8000 for vk in (16, 17, 18, 91, 92, 84)):
         raise Refused('Отпусти клавиши')
     sequence = (Key * 4)(*(Key(1, vk, 0, flags, 0, INPUT_TAG, 0)
                            for vk, flags in ((17, 0), (84, 0), (84, 2), (17, 2))))
     guard(valid, window)
-    if c.sizeof(Key) != 40 or user.SendInput(4, sequence, c.sizeof(Key)) != 4:
+    if c.sizeof(Key) != 40:
+        raise Refused('Сочетание недоступно')
+    attempting()
+    if user.SendInput(4, sequence, c.sizeof(Key)) != 4:
         raise Refused('Браузер не принял сочетание')
 
 
@@ -168,7 +171,7 @@ def pickable(window, item):
             and 'SelectionItem' in item.ops and 'Toggle' not in item.ops and not item.selected)
 
 
-def qt_pick(access, win, item, selection, valid):
+def qt_pick(access, win, item, selection, valid, attempting):
     """One local client click. No cursor movement and no retry on failed verification."""
     if not pickable(win, item):
         raise Changed()
@@ -196,18 +199,20 @@ def qt_pick(access, win, item, selection, valid):
             raise Changed()
         guard(valid, win)
         packed = (v << 16) | u
+        attempting()
         win32gui.PostMessage(win.hwnd, 0x201, 1, packed)
         win32gui.PostMessage(win.hwnd, 0x202, 0, packed)
     return send
 
 
-def qt_list_choice(access, before, item, selection, valid):
+def qt_list_choice(access, before, item, selection, valid, attempting):
     """Select and focus the same reviewed row using UIA only. A click can open it."""
     original = access.refs[item.uid]
     win = before.window
     def send():
         guard(valid, win)
         if not item.selected:
+            attempting()
             selection.Select()
         guard(valid, win)
         # Selection may change the document, destroy the list or already focus it.
@@ -226,6 +231,8 @@ def qt_list_choice(access, before, item, selection, valid):
             raise Changed()
         access.revalidate(row, el)
         guard(valid, win)
+        if item.selected:
+            attempting()
         try:
             el.SetFocus()
         except COMError:
@@ -270,7 +277,8 @@ def painted_answer(access, before, active, observed):
         sleep(.025)
 
 
-def execute(access, before, action, valid, active, approved=False, transition=None, issued=None):
+def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
+            attempting=lambda: None):
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
@@ -280,7 +288,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         raise Refused('Нужно разрешение на щелчок')
     if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
         from desk_windows import operate
-        return operate(access, before, action, valid, active, transition, issued)
+        return operate(access, before, action, valid, active, transition, issued, attempting)
     # Never publish a partial view. A no-op needs a full observation too.
     moves = (op == 'tab' and action.item and not action.item.selected or
              op in SCROLLS and action.item and abs(scroll_at(action.item, op)-action.item.scroll) >= .001)
@@ -303,7 +311,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if not win.browser or not now.selected or now.incomplete or now.private:
             raise Refused('Не вижу вкладки браузера')
         old = {i.uid for i in now.tabs}
-        send = lambda: new_tab(valid, win)
+        send = lambda: new_tab(valid, win, attempting)
         def observed(s):
             ids = {i.uid for i in s.tabs}
             return len(ids-old) == 1 and old <= ids and s.selected and s.selected.uid not in old
@@ -361,11 +369,12 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             if op == 'pick':
                 if not local_list:
                     raise Changed()
-                send = qt_pick(access, win, item, select, valid)
+                send = qt_pick(access, win, item, select, valid, attempting)
             elif item.selected and (not local_list or qt_focused(access, el)):
                 return Result(now, changed=False)
             else:
-                send = qt_list_choice(access, now, item, select, valid) if local_list else select.Select
+                send = (qt_list_choice(access, now, item, select, valid, attempting)
+                        if local_list else select.Select)
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
             if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
@@ -403,6 +412,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             access.require_invoke(win, item)
         access.revalidate(item, original)
     guard(valid, win)
+    # Local keyboard and Qt helpers perform further checks before their
+    # first native call. Only that call makes replay unsafe.
+    if op not in ('new', 'pick') and not (op == 'choose' and local_list):
+        attempting()
     send()
     deadline = monotonic()+1.45
     while active():

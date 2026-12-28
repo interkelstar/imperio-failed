@@ -584,6 +584,34 @@ class Guards(unittest.TestCase):
             session._infer()
         self.assertEqual(seen, ['Пожалуйста, ниже'])
 
+    def test_new_revision_in_final_identity_check_leaves_listener_active(self):
+        from dataclasses import replace
+        item = replace(BUTTON, role='TabItem', ops=frozenset({'SelectionItem'}))
+        start = replace(item, uid=(1,), box=(-50, 6, 0, 60), selected=True)
+        surface = replace(SCENE, items=(start, item))
+        s = Session(WINDOW, None, None)
+        s.scene = surface
+        s._publish('Earlier', False, 0)
+        earlier = s.speech
+        access = Mock()
+        access.refs = {item.uid: object()}
+        access.snapshot.return_value = surface
+        access.revalidate.side_effect = lambda *a: s._publish('Replacement', False, 0)
+        with patch.object(Window, 'valid', return_value=True):
+            worker = Thread(target=s._apartment, args=(access,))
+            worker.start()
+            try:
+                with self.assertRaises(InterruptedError):
+                    s._apply(Action('tab', item), surface, lambda: s.speech is earlier)
+                access.revalidate.assert_called_once()
+                access.pattern.return_value.Select.assert_not_called()
+                self.assertFalse(s.done.is_set())
+                self.assertEqual(s.sent, 0)
+                self.assertEqual(s.speech.words, 'Replacement')
+            finally:
+                s.cancel()
+                worker.join()
+
     def test_failed_dispatch_after_verified_noop_is_terminal(self):
         s = Session(WINDOW, None, None)
         s.count = 1
@@ -591,8 +619,9 @@ class Guards(unittest.TestCase):
             work, reply = s.jobs.get(timeout=1)
             work(None)
             reply.put(Refused('Unverified'))
-        def send(*args, issued, **kw):
+        def send(*args, issued, attempting, **kw):
             issued()
+            attempting()
         with patch('desk_session.execute', send):
             t = Thread(target=responder)
             t.start()

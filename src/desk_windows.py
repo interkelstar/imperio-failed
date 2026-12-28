@@ -298,7 +298,7 @@ def try_focus(access, dest, source, valid, title='', *, shell=False):
     element.SetFocus()
 
 
-def operate(access, before, action, valid, active, transition, issued):
+def operate(access, before, action, valid, active, transition, issued, attempting=lambda: None):
     win, op, kind = before.window, action.op, action.value
     guard(valid, win)
     dest = None
@@ -330,6 +330,8 @@ def operate(access, before, action, valid, active, transition, issued):
         if issued:
             issued()
         guard(valid, win)
+        if op != 'switch':
+            attempting()
     if op == 'launch':
         try:
             pid = launch(kind, before_dispatch)
@@ -344,6 +346,7 @@ def operate(access, before, action, valid, active, transition, issued):
                 or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)):
             raise Changed()
         guard(valid, win)
+        attempting()
         if iconic:
             user.ShowWindowAsync(w.HWND(dest.hwnd), 9)
         else:

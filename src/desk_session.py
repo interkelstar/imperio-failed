@@ -490,14 +490,16 @@ class Session:
             raise InterruptedError
         dispatched = Event()
         def issued():
+            # The observer can itself delay or revoke a pending dispatch.
+            self.report('sent', action.op)
+        def attempting():
             dispatched.set()
             self.sent += 1
-            self.report('sent', action.op)
         def work(access):
             return execute(access, before, action, current, lambda: not self.done.is_set(),
                            approved=action if action.op == 'pick' else action.review,
                            transition=lambda v: setattr(self, 'transitioning', v),
-                           issued=issued)
+                           issued=issued, attempting=attempting)
         return self._submit(work, current, dispatched)
 
     def _submit(self, work, current, dispatched=None):
