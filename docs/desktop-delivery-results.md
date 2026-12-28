@@ -36,6 +36,47 @@ total. Successful changes sometimes required scripted consent.
 | [Uncut short requests and scroll distance](desktop-orbit-holdout.md) | Installed 0.2.11 | 9/20 | 0 | Wrong document, retracted movement executed, missing answer after a switch |
 | [Garden guide and live results table](desktop-arbor-holdout.md) | Installed 0.2.12 | 10/24 | 0 | Lost negation caused a tab switch, no successful corrections or answers |
 | [Cinema guide and mineral catalogue](desktop-marquee-holdout.md) | Installed 0.2.13 | 16/24 | 0 | Wrong revised distance, one tab visit without the requested fact, no successful spoken corrections |
+| [Communications museum, editor and windows](desktop-mailroom-holdout.md) | Installed 0.2.14 | 15/28 | 0 | One missing answer after a switch, two observed but unverified focus transfers, no successful spoken corrections |
+
+### Installed 0.2.14
+
+The [fourteenth independent study](desktop-mailroom-holdout.md) on
+51acaa9 used 27 uncut clips, one dependent request blocked by a failed
+prerequisite, normal 40 ms PCM ingress and the windowed EXE.
+The installed app completed 8/21 positive tasks, seven unassisted,
+one with scripted consent. All seven negative tasks correctly left
+the targets unchanged. Complete multi-step requests 3/8, follow-ups
+1/3, corrections 0/3, answers 1/4. The monitor recorded all 1,807
+frames, maximum age 357.3 ms and zero effects during speech. Among
+successful positive tasks the first observed change was at median
+4,493 ms from activation and 2,015 ms from speech end. The last was
+at 2,535 ms from speech end excluding answer display. No extra effect,
+timeout, controller or audio fault was recorded in this study.
+
+On b242 and b248 identical speech reached the correct page but the
+requested lookup did not occur. On b246 a correct fact was visible
+but two sends corresponded to three checks including a repeated read.
+The fixed judge did not credit it. In q260 only one of two requested
+changes occurred. Both foreground transfers were observed, but
+verification in the adapted Host ended early. Keep the two failures
+in the score while testing the independent focus restriction.
+
+The installed [answer handoff](../bench/revision/answer_handoff.py)
+retained the original subscription for one visible answer. Selection
+of a same-caption tab after verification prevented any presentation.
+At shutdown no process input registrations, filter reference or hooks
+remained. The real PCM answer test displayed the required sentence
+9,218 ms after readiness on 3,840 ms input and cleared it within
+47 ms of selection change. The installed [binding challenge](../bench/revision/retarget_live.py)
+sent one operation when the two choices disagreed and three on
+agreement, with the expected final offsets 0 and 275 pixels.
+
+In the stalled provider test CUIAutomation8 drained 1,016 ms after
+cancellation versus 5,646 ms on the legacy API. Both recovered.
+The [Chrome interruption probe](../bench/revision/interrupt.py)
+prevented dispatch at the last pre-input check. Esc after dispatch
+left the new selection in place with no continuation. Respective
+callback durations were 32 ms and below clock resolution.
 
 ### Installed 0.2.13
 
