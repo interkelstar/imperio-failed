@@ -27,6 +27,18 @@ Keep the two original failures. The product does not use this extra
 test predicate. It still checks the exact new foreground, identity,
 title and updated accessibility scene.
 
+A second unchanged run completed all four probes on the installed
+sources. The foreground was empty on the first adapter check in
+every case. The original form rejected two waits and both sessions
+ended with an error. The alternate form allowed the first single
+poll to return empty and verified both expected windows on the
+next poll, 40.4 and 40.6 ms later. All four had one attempt and
+the expected external destination. The separate Qt notification
+was absent in all four cases. Zero of four met the original overall
+criterion. Maximum audio age 75.74 ms. Manifest and synthetic traces
+in .local/window-bridge-1798462547748645500, result.jsonl SHA-256
+6fe976ab3e968c18e6b9b55f9d26d74664d528652e21d6e567f126afc29d70c3.
+
 ## Evidence handoff and revised visits · 0.2.14 source
 
 Review found a gap between the last COM verification and the GUI
