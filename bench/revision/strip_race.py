@@ -1,0 +1,173 @@
+"""Inert tab provider. Exercise the real pattern lookup and reference checks."""
+from dataclasses import replace
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from desk_access import Access, Changed, FocusLost, Item, Scene, Window
+from desk_actions import Action, TabAnnotationChanged, execute
+from rebind import Element
+
+
+WIN = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
+SOURCE = Item((1,), 'TabItem', 'Alpha', (0, 0, 100, 25), True, True,
+              frozenset({'SelectionItem'}), selected=True)
+TARGET = replace(SOURCE, uid=(2,), name='Bravo', box=(100, 0, 200, 25), selected=False)
+RIVAL = replace(TARGET, uid=(3,), name='Charlie', box=(200, 0, 300, 25))
+DOC = Item((4,), 'Document', 'Alpha', (0, 30, 600, 500), True, True, frozenset())
+START = Scene(WIN, 'Alpha', (SOURCE, TARGET, RIVAL, DOC), 0.)
+END = replace(START, items=(replace(SOURCE, selected=False), replace(TARGET, selected=True),
+                            RIVAL, replace(DOC, uid=(5,), name='Bravo')), title='Bravo')
+
+
+class Fixture:
+    def __init__(self):
+        self.live = START
+        self.valid = self.same = True
+        self.reads, self.events = [], []
+        self.access = Access.__new__(Access)
+        self.access.cache = object()
+        self.access.api = Mock()
+        self.access.api.CompareElements.side_effect = self.compare
+        self.access.refs = {}
+        self.access.snapshot = self.snapshot
+        self.lookup = self.observe = self.refresh = self.reread = lambda: None
+
+    def compare(self, a, b):
+        if isinstance(b, Element):
+            self.events.append('compare')
+            return self.same and a is self.reads[0] and b is self.reads[1]
+        return b.source is a
+
+    def snapshot(self, window, *, navigation=False):
+        assert window == WIN and navigation == (len(self.reads) < 2)
+        self.access.refs.clear()
+        self.access.refs.update((t.uid, Element(t)) for t in self.live.tabs)
+        el = self.access.refs[TARGET.uid]
+        self.reads.append(el)
+        if len(self.reads) == 1:
+            el.resolve = self.lookup
+            el.Select.side_effect = self.select
+        if len(self.reads) == 2:
+            self.reread()
+            el.refresh = self.refresh
+        return self.live
+
+    def issued(self):
+        self.events.append('issued')
+        self.observe()
+
+    def select(self):
+        self.events.append('select')
+        self.live = END
+
+    def run(self, value=''):
+        return execute(self.access, START, Action('tab', TARGET, value), lambda: self.valid,
+                       lambda: True, issued=self.issued, attempting=lambda: self.events.append('attempt'))
+
+
+class StripRace(unittest.TestCase):
+    def setUp(self):
+        self.focus = self.enterContext(patch.object(Window, 'valid', return_value=True))
+
+    def reject(self, fixture, reason=Changed, value=''):
+        with self.assertRaises(reason) as error:
+            fixture.run(value)
+        self.assertNotIsInstance(error.exception, TabAnnotationChanged)
+        self.assertIn('issued', fixture.events)
+        self.assertNotIn('attempt', fixture.events)
+        for el in fixture.reads:
+            el.Select.assert_not_called()
+
+    def test_unchanged_strip_rebinds_proxies_but_calls_the_original_pattern_once(self):
+        f = Fixture()
+        result = f.run()
+        self.assertTrue(result.verified)
+        self.assertEqual(result.scene, END)
+        self.assertEqual(f.events, ['issued', 'compare', 'attempt', 'select'])
+        self.assertEqual(len(f.reads), 3)
+        f.reads[0].Select.assert_called_once_with()
+        f.reads[1].Select.assert_not_called()
+
+    def test_other_tab_can_take_focus_during_pattern_lookup(self):
+        f = Fixture()
+        moved = replace(START, items=(replace(SOURCE, selected=False), TARGET,
+                                      replace(RIVAL, selected=True), DOC))
+        f.lookup = lambda: setattr(f, 'live', moved)
+        self.reject(f)
+
+    def test_truncated_rival_at_first_read_cannot_inherit_a_complete_label(self):
+        rival = replace(RIVAL, name='C' * 150)
+        before = replace(START, items=(SOURCE, TARGET, rival, DOC))
+        f = Fixture()
+        f.live = replace(before, items=(SOURCE, TARGET, replace(rival, complete_name=False), DOC))
+        with self.assertRaises(Changed):
+            execute(f.access, before, Action('tab', TARGET), lambda: True, lambda: True, issued=f.issued)
+        self.assertEqual(f.events, [])
+        self.assertEqual(len(f.reads), 1)
+        f.reads[0].Select.assert_not_called()
+
+    def test_already_selected_still_uses_one_full_snapshot_and_no_pattern(self):
+        access = Mock()
+        access.snapshot.return_value = START
+        result = execute(access, START, Action('tab', SOURCE), lambda: True, lambda: True)
+        self.assertFalse(result.changed)
+        access.snapshot.assert_called_once_with(WIN)
+        access.pattern.assert_not_called()
+
+    def test_other_candidates_and_source_are_pinned_after_the_observer(self):
+        for changed in (
+                replace(START, items=(SOURCE, TARGET, replace(RIVAL, name=TARGET.name), DOC)),
+                replace(START, items=(SOURCE, TARGET, replace(RIVAL, complete_name=False), DOC)),
+                replace(START, items=(SOURCE, TARGET, DOC)),
+                replace(START, items=(SOURCE, TARGET, RIVAL, replace(DOC, uid=(8,)))),
+                replace(START, items=(replace(SOURCE, name='Alpha updated'), TARGET, RIVAL, DOC)),
+                replace(START, private=True), replace(START, incomplete=True)):
+            for value in ('', 'history', 'after-scroll'):
+                with self.subTest(scene=changed, value=value):
+                    f = Fixture()
+                    f.observe = lambda: setattr(f, 'live', changed)
+                    self.reject(f, value=value)
+
+    def test_replacement_or_missing_reference_cannot_inherit_the_pattern(self):
+        for missing in (True, False):
+            with self.subTest(missing=missing):
+                f = Fixture()
+                if missing:
+                    f.reread = lambda: f.access.refs.pop(TARGET.uid)
+                else:
+                    f.same = False
+                self.reject(f)
+
+    def test_revalidate_both_the_original_and_refreshed_element(self):
+        for stage in ('observe', 'refresh'):
+            with self.subTest(stage=stage):
+                f = Fixture()
+                setattr(f, stage, lambda: setattr(f.reads[-1], 'item', replace(TARGET, enabled=False)))
+                self.reject(f)
+
+    def test_focus_loss_and_speech_revocation_at_last_read(self):
+        for stage in ('reread', 'refresh'):
+            with self.subTest(stage=stage):
+                f = Fixture()
+                setattr(f, stage, lambda: setattr(f, 'valid', False))
+                self.reject(f, InterruptedError)
+                f = Fixture()
+                setattr(f, stage, lambda: setattr(self.focus, 'return_value', False))
+                self.reject(f, FocusLost)
+                self.focus.return_value = True
+
+    def test_failure_after_an_attempt_is_never_replayed(self):
+        f = Fixture()
+        f.observe = lambda: setattr(f.reads[0].Select, 'side_effect', Changed())
+        with self.assertRaises(Changed):
+            f.run()
+        self.assertEqual(f.events, ['issued', 'compare', 'attempt'])
+        f.reads[0].Select.assert_called_once_with()
+        self.assertEqual(len(f.reads), 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

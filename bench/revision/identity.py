@@ -231,7 +231,8 @@ class Proof(unittest.TestCase):
         title = 'Updated after painting'
         updated = replace(end, title=title, items=(replace(TAB, name=title), OTHER,
                                                   replace(DOC, name=title, scroll=100.), TEXT))
-        self.access.snapshot.side_effect = [updated, page(swapped=True)]
+        self.access.refs[OTHER.uid] = Mock()
+        self.access.snapshot.side_effect = [updated, updated, page(swapped=True)]
         result = execute(self.access, end, action, lambda: True, lambda: True)
         self.assertTrue(result.verified)
         self.pattern.Select.assert_called_once()

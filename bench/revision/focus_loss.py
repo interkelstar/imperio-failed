@@ -62,7 +62,9 @@ class FocusChecks(unittest.TestCase):
                             issued=lose_once if stage == 'issued' else None)
                 self.assertTrue(SOURCE.valid())
                 self.assertEqual(select.call_count, int(stage == 'sent'))
-                access.snapshot.assert_called_once()
+                # Only a successful preflight can reach the second strip
+                # check. Losing focus during Select precludes a third read.
+                self.assertEqual(access.snapshot.call_count, 2 if stage == 'sent' else 1)
 
     def test_label_change_is_not_focus_loss(self):
         access = Mock()

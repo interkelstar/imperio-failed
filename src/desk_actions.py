@@ -138,7 +138,10 @@ def relevant(scene, action):
         if catalog is None:
             raise Changed()
         return catalog
-    if action.op in ('tab', 'new'):
+    if action.op == 'tab':
+        # A longer rival can have the same displayed prefix after truncation.
+        return scene.surface[:3], tuple(t.complete_name for t in scene.tabs)
+    if action.op == 'new':
         return scene.surface[:3]
     if action.op in SCROLLS:
         if action.value == 'arrival-check':
@@ -328,6 +331,27 @@ def painted_document(access, before, active, observed):
         sleep(.025)
 
 
+def recheck_strip(access, now, item, original, valid):
+    """Keep the original SelectionItem bound across a final catalog read."""
+    win = now.window
+    guard(valid, win)
+    latest = access.snapshot(win, navigation=True) if win.browser else access.snapshot(win)
+    guard(valid, win)
+    # A provider lookup or the dispatch observer may have changed another
+    # tab in this same HWND while the proposed target stayed identical.
+    # Even a late annotation is a refusal here, never a request to retry.
+    if (latest.private or latest.incomplete or latest.surface != now.surface
+            or latest.tabs != now.tabs):
+        raise Changed()
+    # snapshot replaces the apartment's references. The pattern that will
+    # receive Select belongs to the old one, so prove provider identity first.
+    fresh = access.refs.get(item.uid)
+    if original is None or fresh is None or not access.api.CompareElements(original, fresh):
+        raise Changed()
+    guard(valid, win)
+    access.revalidate(item, fresh)
+
+
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
             attempting=lambda: None):
     """valid binds the exact proposal, active survives later speech for verification only."""
@@ -491,6 +515,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op in ('reveal', 'inspect'):
             access.require_document(now, item)
         access.revalidate(item, original)
+        if op == 'tab':
+            recheck_strip(access, now, item, original, valid)
     guard(valid, win)
     # Local keyboard and Qt helpers perform further checks before their
     # first native call. Only that call makes replay unsafe.
