@@ -237,3 +237,25 @@ The engine reached 7,105 MiB RSS and 100% on the Radeon compute counter.
 No unexpected TCP endpoint was seen in 654 samples. See the local
 logs in .local/independent/grounded21/visibleproof.txt and
 .local/engine-lab/proof-786623602.json.
+
+## Isolating provenance from the apparent answer
+
+[provenance.py](provenance.py) tests whether showing the answer itself
+makes it too easy to substitute another source. Keep all common
+speech checks on a hypothetical Wait and require either ordinary
+admission or the speech-only counterfactual plus purpose and ownership.
+No additional admission if speech is frozen. Require the previous
+line verification on all candidates except the baseline. Compare
+two independent vetoes before seeing eligible answers. One sees the
+title alone, excluding the passage. The second requires the absence
+of a specified source, using a constrained extract from speech alone.
+Also measure the intersection. No action, actual screen or item
+outside the visible text can be selected. A screen can never initiate
+this passive inquiry.
+
+On both the prior 48 documents and 60 new held documents require
+no incorrect answers, no loss of current correct outcomes and more
+correct positive answers. If more than one alternative qualifies,
+prefer more correct answers and then fewer calls. Retain all groups
+and original rules even if none qualify. A positive diagnostic would
+still require fresh speech and separate verification in real windows.
