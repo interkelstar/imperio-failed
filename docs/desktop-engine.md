@@ -23,6 +23,17 @@ reset after use or dynamic user requests. The [inert process tests](../bench/rev
 cover these distinctions. [warm_recovery.py](../bench/revision/warm_recovery.py)
 targets only its own verified Vulkan child while priming slot 3.
 
+The first real process fault injection failed on a542c29.
+The socket reset returned WinError 10054 while the process handle
+still reported a live worker. In 0f18be3 only the eligible initial
+disconnect allows a bounded wait for that process to exit, up to two
+seconds. Escalating a live connection error into a restart by killing
+the helper is forbidden. Two repeats with the real GPU and CPU workers
+reached CPU readiness after 11.39 and 11.58 seconds from launch. Both
+processed the test question, reset and exited in 14.14 and 14.29
+seconds total. The model chose a screen instead of the requested edge
+in both trials. These are service recovery successes, semantic failures.
+
 ## Dedicated checks after a visit and before the first scroll
 
 The [mirror-order comparison](../bench/revision/slot_cost.md)
