@@ -32,11 +32,12 @@ class Answers(unittest.TestCase):
                 require_evidence(replace(start,incomplete=True), self.answer)
 
     def passive(self, text='How high is it?', *, accept=True, here=True, named=False,
-                command='inspect', start=None, ops=('wait',)):
+                command='inspect', start=None, ops=('wait',), attribution='A'):
         access = Mock()
         start = start or self.base
         access.snapshot.return_value = start
         engine = Mock()
+        engine.ask.return_value = attribution
         s = Session(start.window, None, lambda: (engine, None))
         s.scene = start
         s._publish(text,True,0)
@@ -59,6 +60,13 @@ class Answers(unittest.TestCase):
         self.assertEqual((s.outcome,s.detail),('done',self.answer.name))
         self.assertEqual(s.count,1)
         self.assertTrue(s.answer)
+
+    def test_passive_read_needs_the_speakers_own_request(self):
+        for reply in ('B', '', 'AB'):
+            s = self.passive(attribution=reply)
+            self.assertEqual((s.outcome,s.detail,s.count),('error','',0))
+            self.assertFalse(s.answer)
+            self.assertIn('Уточни',s.message)
 
     def intermediate(self, *, change_after=False, host=True, abort=False):
         source = self.base

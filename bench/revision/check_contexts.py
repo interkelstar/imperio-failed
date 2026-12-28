@@ -2,7 +2,8 @@
 import unittest
 
 from desk_engine import Engine
-from desk_intent import AFTER_VISIT, PRIME, SCROLL_SOURCE, SCOPE_PRIME, scroll_here, visit_goal
+from desk_intent import (AFTER_VISIT, PRIME, SCROLL_SOURCE, ATTRIBUTION,
+                         attribution_conflict, scroll_here, visit_goal)
 
 
 class Inert(Engine):
@@ -32,12 +33,35 @@ class Checks(unittest.TestCase):
     def test_idle_uses_only_public_instructions(self):
         with Inert() as engine:
             engine.prime(PRIME)
-            first = [(0,'public:'+PRIME),(2,'public:'+SCOPE_PRIME)]
+            first = [(0,'public:'+PRIME),(2,'public:'+ATTRIBUTION)]
             self.assertEqual(engine.cleared,first+[(3,'public:'+AFTER_VISIT),(4,'public:'+SCROLL_SOURCE)])
             engine.cleared.clear()
             engine.forget()
             self.assertEqual(engine.cleared,first)
             self.assertFalse(engine.decoded)
+
+    def test_speaker_bias_is_isolated_and_the_dynamic_suffix_is_erased(self):
+        for backend,slot in [('vulkan',2),('cpu',1)]:
+            with self.subTest(backend=backend), Inert(backend) as engine:
+                engine.prime(PRIME)
+                engine.cleared.clear()
+                calls = []
+                def collect(body, epoch, replies, abandon):
+                    calls.append(body)
+                    replies.put('A')
+                    replies.put({})
+                engine._receive = collect
+                self.assertFalse(attribution_conflict(engine,'synthetic speech',lambda:True))
+                engine.ask('fresh task',slot=0)
+                with self.assertRaises(ValueError):
+                    engine.ask('fresh task',slot=0,attribution=True)
+                self.assertEqual(len(calls),2)
+                self.assertEqual(calls[0]['id_slot'],slot)
+                self.assertEqual(calls[0]['logit_bias'],[['A',4.596]])
+                self.assertNotIn('logit_bias',calls[1])
+                engine.forget()
+                self.assertIn(slot,[k for k,_ in engine.cleared])
+                self.assertNotIn('synthetic speech',str(engine.cleared))
 
     def test_cancelled_check_cannot_survive_reset(self):
         with Inert() as engine:

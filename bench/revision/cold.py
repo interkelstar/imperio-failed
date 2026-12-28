@@ -6,7 +6,7 @@ from unittest.mock import patch, Mock
 import unittest
 
 import desk_resident as runtime
-from desk_intent import PRIME, SCOPE_PRIME
+from desk_intent import PRIME, ATTRIBUTION
 
 
 class ContextReset(unittest.TestCase):
@@ -28,7 +28,7 @@ class ContextReset(unittest.TestCase):
         engine.forget()
         bodies = [call.args[2] for call in engine._post.call_args_list]
         self.assertEqual({row['id_slot']: row['prompt'] for row in bodies}, {
-            1: '.', 0: engine._head+PRIME, 2: engine._head+SCOPE_PRIME})
+            1: '.', 0: engine._head+PRIME, 2: engine._head+ATTRIBUTION})
         self.assertEqual(len(bodies), 3)
         self.assertFalse(engine._screen)
         engine.close.assert_not_called()

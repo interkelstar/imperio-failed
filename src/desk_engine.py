@@ -297,9 +297,11 @@ class Engine:
             raise ValueError('Invalid response prefix')
         if type(slot) is not int or slot not in (0, 1, 2, 3, 4):
             raise ValueError('Invalid context slot')
-        if attribution and (limit != 1 or slot != 2 or prefix or stop or on_token
-                            or grammar != 'root ::= "A" | "B"'):
-            raise ValueError('Unexpected attribution request')
+        if attribution:
+            from desk_intent import ATTRIBUTION
+            if (limit != 1 or slot != 2 or prefix or stop or on_token
+                    or grammar != 'root ::= "A" | "B"' or not prompt.startswith(ATTRIBUTION)):
+                raise ValueError('Unexpected attribution request')
         with self._guard:
             self._retry_prime = False
             epoch = self._epoch
@@ -407,8 +409,11 @@ class Engine:
         restore = [(1, '')] if self._screen else []
         restore.append((0, prefix))
         if self._policy:
-            from desk_intent import PRIME, SCOPE_PRIME
-            restore.append((2, SCOPE_PRIME if prefix == PRIME else ''))
+            from desk_intent import PRIME, ATTRIBUTION
+            # Every action needs the speaker check. Reuse the policy slot
+            # instead of allocating another full attention cache. A disputed
+            # browser launch still gets its own fresh scope projection.
+            restore.append((2, ATTRIBUTION if prefix == PRIME else ''))
             reset = self._checks if prefix != self._public else self._used
             restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
         for slot, instruction in restore:
