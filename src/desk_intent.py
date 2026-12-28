@@ -107,10 +107,33 @@ def context_for(scene):
     return 'Current interface: native window with '+', '.join(roles) if roles else ''
 
 
+def research_scope(engine, words, current):
+    """Only explicit source references allow a search to cross a tab boundary."""
+    prompt = ('Is the user explicitly identifying a source page by subject or name '
+              'AND asking for a specific piece of information there? Return SOURCE only '
+              'if both are present. Return HERE if asking about the current page or '
+              'no specific source is given.\nUser: '+json.dumps(words, ensure_ascii=False))
+    return engine.ask(prompt, 5, grammar='root ::= "HERE" | "SOURCE"', current=current,
+                      slot=1) == 'SOURCE'
+
+
 def corroborate(engine, words, commands, current):
     """A second independent speech-only veto. No screen data or action substitutions."""
-    prompt = """Check if the Russian user is actually asking the computer to carry out ALL proposed actions.
-Reply no for quoted or hypothetical commands, negated or withdrawn steps, dictation, unsupported additions or missing targets. A command followed by a correction authorizes only the corrected choice. Creating a blank tab is different from finding an existing one. Do not treat a reference to an app, topic or menu as a request to launch a program.
-Speech: """+json.dumps(words, ensure_ascii=False)+'\nProposed: '+', '.join(
-        NAMES[c.op] for c in commands if c.op not in ('wait', 'stop'))
-    return engine.ask(prompt, 4, grammar='root ::= "yes" | "no"', current=current, slot=1) == 'yes'
+    prompt = ('Decide whether this proposed action list matches ONLY what the speaker ultimately wants. '
+              'In a correction ignore the rejected choice. If simply quoting, taking dictation, '
+              'asking hypothetically or discussing a future action, choose NO. '
+              'NewTab means a new blank tab. SelectTab means an existing tab.\n'
+              'Transcript: '+json.dumps(words, ensure_ascii=False)+'\nProposed: '+', '.join(
+                  NAMES[c.op] for c in commands if c.op not in ('wait', 'stop'))+
+              '\nShould Windows execute?')
+    if engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=1) != 'YES':
+        return False
+    # A model doing entailment may mistake an imperative within a dictation
+    # for the outer request. Check the speaker's purpose without proposed tools.
+    purpose = ('What is the outermost intent of the following utterance? '
+               'TEXT means to write, type, repeat, quote or explain words, even if those words '
+               'describe actions. CONTROL means directly asking for a computer operation now. '
+               'OTHER for hypotheticals, refusals and unclear fragments.\nUser: '+
+               json.dumps(words, ensure_ascii=False))
+    return engine.ask(purpose, 6, grammar='root ::= "TEXT" | "CONTROL" | "OTHER"',
+                      current=current, slot=1) == 'CONTROL'

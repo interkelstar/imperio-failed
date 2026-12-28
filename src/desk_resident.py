@@ -8,6 +8,12 @@ from next_giga import Worker
 from next_relevance import Encoder, Retrieval
 
 
+def screen_models():
+    retrieval = Retrieval()
+    retrieval.comparison = Encoder()
+    return retrieval
+
+
 class Resident:
     def __init__(self):
         self.worker = self.engine = self.retrieval = None
@@ -46,7 +52,7 @@ class Resident:
     def _off(self):
         if self.engine:
             self.engine.close()
-        self.retrieval = self.engine = None
+        self.engine = None
 
     def _run(self):
         try:
@@ -66,6 +72,11 @@ class Resident:
                 if token is not self.desired:
                     continue
                 try:
+                    # Encoding sessions are part of the speech-ready tier.
+                    # Initializing ORT during a wake can block Python audio
+                    # callbacks for close to a second even on another thread.
+                    if self.retrieval is None:
+                        self.retrieval = screen_models()
                     if not self.worker or self.worker.proc.poll() is not None:
                         if self.worker:
                             self.worker.close()
@@ -81,12 +92,6 @@ class Resident:
                             self._off()
                             self.engine = Engine(backend=backend, cancelled=self.quit.is_set)
                             self.engine.prime(PRIME)
-                            # Do not initialize a large native ORT session on
-                            # an audio turn, especially during rapid replacement.
-                            retrieval = Retrieval()
-                            retrieval.comparison = Encoder()
-                            self.retrieval = retrieval
-                            del retrieval
                             self.backend = backend
                         state = ('ready', self.engine.backend.upper())
                 except Exception:
@@ -98,6 +103,7 @@ class Resident:
                         self.ready.set()
         finally:
             self._off()
+            self.retrieval = None
             if self.worker:
                 self.worker.close()
 

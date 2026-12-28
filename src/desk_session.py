@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan, context_for, corroborate
+from desk_intent import plan, context_for, corroborate, research_scope
 from desk_match import TabTracker, prefix
 from next_audio import Ingress
 
@@ -481,6 +481,10 @@ class Session:
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current):
                         raise Refused('Уточни просьбу')
+                if (commands[0].op in ('read', 'find') and self.scene.window.browser
+                        and len(self.scene.tabs) > 1 and
+                        research_scope(engine, bound.words, current)):
+                    commands = (Order('tab'), *commands)
                 shared = 0
                 for a, b in zip(commands, completed):
                     if a != b:
@@ -527,7 +531,8 @@ class Session:
                     result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
-                        raise Refused(result.detail)
+                        self.cancel(result.detail)
+                        return
                     self.memory.remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)

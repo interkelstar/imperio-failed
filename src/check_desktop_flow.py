@@ -10,7 +10,7 @@ import json
 from next_clips import phrase, voiced_end
 from check_desktop_browser import Browser
 from next_giga import Worker
-from next_relevance import Retrieval
+from desk_resident import screen_models
 from desk_engine import Engine
 from desk_intent import PRIME
 from desk_session import Session
@@ -96,7 +96,7 @@ def main():
     with ExitStack() as stack:
         worker = Worker(desktop=True)
         stack.callback(worker.close)
-        retrieval = Retrieval()
+        retrieval = screen_models()
         engine = stack.enter_context(Engine())
         engine.prime(PRIME)
         b = stack.enter_context(Browser())

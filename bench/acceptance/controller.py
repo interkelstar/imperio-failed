@@ -418,7 +418,8 @@ class Direct:
         stack.callback(self.worker.close)
         self.engine = Engine()
         stack.callback(self.engine.close)
-        self.retrieval = Retrieval()
+        import desk_resident
+        self.retrieval = getattr(desk_resident, 'screen_models', Retrieval)()
         self.engine.prime(PRIME)
 
     def reject(self, *args, **kwargs):
