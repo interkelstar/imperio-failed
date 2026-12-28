@@ -144,7 +144,8 @@ class Host:
             if s.outcome == 'done':
                 self.memory = s.memory
             self._retire()
-            self.panel.update_status(s.outcome, s.message, scope=s.window.valid)
+            source = s.answer[0][:2] if s.outcome == 'done' and s.answer else None
+            self.panel.update_status(s.outcome, s.message, scope=s.window.valid, source=source)
             return
         if self.prompt != s.prompt:
             self.panel.dismiss()

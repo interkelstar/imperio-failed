@@ -8,7 +8,7 @@ from time import monotonic as clock
 import comtypes
 
 from desk_access import Access, Window, Changed, Refused
-from desk_actions import execute, Order, Action, guard, relevant, Result
+from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_ground import Memory, SCROLL, ground
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, sequence)
@@ -129,6 +129,7 @@ class Session:
         self.draft = None
         self.checkpoint = None
         self.anchor = None
+        self.answer = None
         self.turn = 0
         self.seen_scene = Event()
         self.threads = []
@@ -172,6 +173,7 @@ class Session:
         """Only after all owners retire. Break callbacks and drop transient data."""
         self.evidence = None
         self.anchor = None
+        self.answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = ''
@@ -595,12 +597,37 @@ class Session:
         self.memory.remember(before, order, result, action)
         scene = result.scene
         self.anchor = None
+        self.answer = None
+        if action.op in ('inspect', 'reveal') and result.detail:
+            self.answer = (scene.surface, action.item.uid, action.item.role)
         if scene.window.browser and scene.selected:
             doc = scene.documents[0].uid if scene.documents else None
             # A selected tab can briefly expose the departing page.
             if doc in self.memory.departed:
                 doc = None
             self.anchor = (scene.window, scene.selected.uid, doc)
+
+    def _verify_answer(self, bound):
+        # A hold can keep a previously verified result pending for seconds.
+        # Re-read it on the owning apartment before handing it to the UI.
+        surface, uid, role = self.answer
+        def current():
+            return (not self.done.is_set() and self.speech == bound
+                    and self.epoch == bound.epoch and self.flushed.is_set())
+        def check(access):
+            guard(current, surface[0])
+            scene = access.snapshot(surface[0])
+            self._scope(scene)
+            item = scene.by_id(uid)
+            if (scene.surface != surface or not item or not item.visible
+                    or item.role != role or item.name != self.detail):
+                raise Changed()
+            require_evidence(scene, item)
+            guard(current, scene.window)
+            return Result(scene, changed=False)
+        self._submit(check, current)
+        if not current():
+            raise InterruptedError
 
     def _scope(self, scene):
         """A focus check alone cannot detect another tab in the same window."""
@@ -709,6 +736,15 @@ class Session:
                 if self.flushed.is_set() and self.speech == bound:
                     if bound.words and bound.epoch != self.epoch:
                         final_error = 'Не расслышал продолжение'
+                    if self.answer and not final_error and self.detail:
+                        try:
+                            self._verify_answer(bound)
+                        except Refused as exc:
+                            final_error = str(exc)
+                        except InterruptedError:
+                            continue
+                    if self.done.is_set():
+                        return
                     self.outcome = ('error' if final_error else 'done' if self.count else 'idle')
                     self.message = final_error or self.detail
                     self._end()
@@ -725,6 +761,7 @@ class Session:
                 location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 self.detail = final_error = ''
+                self.answer = None
                 first_tab = None
             if not bound.sealed or not draft.complete:
                 try:
@@ -771,6 +808,7 @@ class Session:
                     commands = commands[cut+1:]
                     if not commands:
                         self.detail = 'Остановлено'
+                        self.answer = None
                         self.checkpoint = bound
                         continue
                     if bound.quoted:

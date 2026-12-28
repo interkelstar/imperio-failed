@@ -33,6 +33,34 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_release_requires_live_evidence_even_with_an_unchanged_caption(self):
+        win = replace(WINDOW, app='chrome.exe', kind='Chrome_WidgetWin_1')
+        doc = replace(TABS[0], uid=(5,), role='Document', box=(5, 65, 900, 600))
+        item = replace(doc, uid=(6,), role='Text', box=(20, 90, 280, 135), name='Source')
+        initial = Scene(win, 'Same', (*TABS, doc, item), 0.)
+        for scenario, after in (
+                ('unchanged', initial),
+                ('tab', replace(initial, items=(*select(TABS[1].uid).items,doc,item))),
+                ('doc', replace(initial, items=(*TABS, replace(doc, uid=(7,)), item))),
+                ('name', replace(initial, items=(*TABS, doc, replace(item, name='Changed')))),
+                ('hidden', replace(initial, items=(*TABS, doc, replace(item, visible=False)))),
+                ('private', replace(initial, private=True))):
+            with self.subTest(scenario=scenario):
+                s = Session(win, None, lambda: (None, None))
+                s.scene = initial
+                seal(s, 'Read this', (Order('read'),))
+                access = Mock()
+                access.snapshot.return_value = after
+                with patch.object(Window, 'valid', return_value=True), \
+                        patch('desk_session.research_scope', return_value=False), \
+                        patch('desk_session.ground', return_value=Action('inspect', item)), \
+                        patch.object(s, '_apply', return_value=Result(initial, item.name, False)), \
+                        patch.object(s, '_submit', lambda work, valid: work(access)):
+                    s._decide()
+                access.snapshot.assert_called_once_with(win)
+                self.assertEqual(s.outcome, 'done' if scenario == 'unchanged' else 'error')
+                self.assertEqual(s.message == item.name, scenario == 'unchanged')
+
     def test_speech_only_quote_veto_precedes_grounding(self):
         engine = Mock()
         engine.ask.return_value = 'да'
@@ -105,7 +133,8 @@ class Effects(unittest.TestCase):
                         seal(session, corrected, orders)
                     return Result(session.scene, '' if review else action.item.name, changed=review)
 
-                with patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
+                with patch.object(session, '_verify_answer'), \
+                        patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
                         patch('desk_session.reported', return_value=False), patch.object(session, '_apply', apply):
                     session._decide()
                 if review:

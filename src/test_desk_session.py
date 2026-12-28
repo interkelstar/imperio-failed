@@ -118,6 +118,7 @@ class Guards(unittest.TestCase):
             s.flushed.set()
             with patch('desk_session.requests_evidence', return_value=True), \
                     patch('desk_session.research_scope', return_value=crosses), \
+                    patch.object(s, '_verify_answer'), \
                     patch('desk_session.ground', return_value=action), \
                     patch.object(s, '_apply', return_value=Result(scene, 'Evidence', False)) as apply:
                 s._decide()
@@ -153,6 +154,7 @@ class Guards(unittest.TestCase):
             s.release()
             s.flushed.set()
             with patch('desk_session.requests_evidence', return_value=True), \
+                    patch.object(s, '_verify_answer'), \
                     patch('desk_session.ground', return_value=Action('reveal',item)), \
                     patch.object(s, '_apply', return_value=Result(s.scene,'Passage')) as call:
                 s._decide()

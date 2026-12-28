@@ -15,6 +15,65 @@ from desk_surface import Confirmation, Overlay, plain
 from desk_surface_settings import Settings
 
 
+# A short-lived, application-specific accessibility notification. No input
+# hooks. Do not query another UIA tree or poll page text after the gesture.
+_events = ctypes.WinDLL('user32')
+_notice = ctypes.WINFUNCTYPE(None, wintypes.HANDLE, wintypes.DWORD, wintypes.HWND,
+                             wintypes.LONG, wintypes.LONG, wintypes.DWORD, wintypes.DWORD)
+_events.SetWinEventHook.argtypes = (wintypes.DWORD, wintypes.DWORD, wintypes.HMODULE,
+                                   _notice, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD)
+_events.SetWinEventHook.restype = wintypes.HANDLE
+_events.UnhookWinEvent.argtypes = (wintypes.HANDLE,)
+_events.GetAncestor.argtypes = (wintypes.HWND, wintypes.UINT)
+_events.GetAncestor.restype = wintypes.HWND
+_sinks = {}
+
+
+@_notice
+def _changed(handle, event, hwnd, obj, child, thread, tick):
+    sink = _sinks.get(handle)
+    if not sink or not hwnd or sink.stale:
+        return
+    if hwnd != sink.hwnd and _events.GetAncestor(hwnd, 2) != sink.hwnd:
+        return
+    # Focus and selection, removal of an accessible object, or a rename
+    # of the active window. Any of these can replace the source document.
+    if event in (0x8001, 0x8003, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009) or (
+            event == 0x800C and hwnd == sink.hwnd and not obj and not child):
+        sink.stale = True
+
+
+class AnswerScope:
+    def __init__(self, window, title):
+        import win32gui
+        from desk_access import clean
+        self.valid = window.valid
+        self.hwnd = window.hwnd
+        self.stale = True
+        self.handle = None
+        if not window.pid or not self.valid():
+            return
+        self.handle = _events.SetWinEventHook(0x8001, 0x800C, None, _changed, window.pid, 0, 0)
+        if self.handle:
+            _sinks[self.handle] = self
+            self.stale = False
+            try:
+                if not self.valid() or clean(win32gui.GetWindowText(self.hwnd)) != title:
+                    self.close()
+            except Exception:
+                self.close()
+
+    def __call__(self):
+        return not self.stale and self.valid()
+
+    def close(self):
+        self.stale = True
+        if self.handle:
+            _sinks.pop(self.handle, None)
+            _events.UnhookWinEvent(self.handle)
+            self.handle = None
+
+
 def icon():
     return QIcon(str(ROOT / 'assets' / 'imperio.ico'))
 
@@ -272,7 +331,19 @@ class Panel(Overlay):
         if self.prompt:
             self.prompt.resolve(False)
 
-    def update_status(self, phase, text, level=0., *, scope=None):
+    def clear(self):
+        if isinstance(self.scope, AnswerScope):
+            self.scope.close()
+        super().clear()
+
+    def present(self, *args, scope=None, **kwargs):
+        if isinstance(self.scope, AnswerScope) and scope is not self.scope:
+            self.scope.close()
+        super().present(*args, scope=scope, **kwargs)
+        if isinstance(scope, AnswerScope) and self.scope is not scope:
+            scope.close()
+
+    def update_status(self, phase, text, level=0., *, scope=None, source=None):
         if self.closing_app:
             return
         if self.prompt is not None:
@@ -301,6 +372,12 @@ class Panel(Overlay):
                 self.interrupt()
                 self.present('error', 'Не удалось безопасно показать ответ', timeout=3400)
                 return
+            if self.native and source is not None:
+                scope = AnswerScope(*source)
+                if not self.in_scope(scope):
+                    scope.close()
+                    self.interrupt()
+                    return
             self.present(phase, text, timeout=max(5000, min(28000, 1600 + 65*len(text))), scope=scope)
             self.watch.start()
         elif terminal:

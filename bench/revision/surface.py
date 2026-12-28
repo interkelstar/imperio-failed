@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import os
 
 
 def exercise(root):
@@ -10,6 +11,7 @@ def exercise(root):
     import win32gui, win32api, win32event
     from PySide6.QtWidgets import QApplication, QLabel
     import desk_ui
+    from desk_access import Window
     from desk_preferences import Choices
     if Path(desk_ui.__file__).resolve() != root/'src/desk_ui.py':
         raise RuntimeError('Foreign surface')
@@ -60,6 +62,29 @@ def exercise(root):
                 spin(.25)
             assert not panel.isVisible() and not panel.words and not panel.scope
             print('Observed', change, 'clear', flush=True)
+        front(windows[0])
+        hwnd = int(windows[0].winId())
+        source = Window(hwnd, os.getpid(), 'fixture.exe', 'Fixture')
+        import ctypes
+        notify = ctypes.windll.user32.NotifyWinEvent
+        notify.argtypes = (ctypes.c_uint, ctypes.c_void_p, ctypes.c_long, ctypes.c_long)
+        for change in ('selection', 'caption', 'cancel'):
+            windows[0].setWindowTitle('Current')
+            spin(.15)
+            panel.update_status('work', '…')
+            panel.update_status('done', text, scope=within, source=(source, 'Current'))
+            spin(.25)
+            assert panel.isVisible() and 'Финал' in panel.words and len(desk_ui._sinks) == 1
+            if change == 'caption':
+                windows[0].setWindowTitle('Replaced')
+            elif change == 'cancel':
+                panel.interrupt()
+            else:
+                # Synthetic accessibility event. The window and title stay the same.
+                notify(0x8006, hwnd, -4, 1)
+            spin(.25)
+            assert within() and not panel.isVisible() and not panel.words and not desk_ui._sinks
+            print('Observed scoped', change, 'clear', flush=True)
     finally:
         if panel:
             panel.shutdown()
