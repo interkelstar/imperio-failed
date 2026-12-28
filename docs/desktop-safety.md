@@ -82,6 +82,26 @@ In f7da10b every live check evaluates the current proposal too.
 Both reproductions now pass. Any already issued action can remain.
 The first 0.2.16 package, release-hl92p2vi, was never installed.
 
+### A repeated motion is a motion
+
+Independent review of f7da10b identified a second path. The
+grounder used to expand a repeat after checking the proposal.
+This let a movement plus its repeat escape reconciliation. A
+repeated visit could also be followed by a jump to the bottom
+despite the separate position verifier disagreeing. Five inert
+failures in [motion_guard](../bench/revision/motion_guard.py)
+reproduced these issues on 0.2.16 source. No native input.
+
+In 33e59c7 the controller uses the history as it was at the start
+of the turn. It resolves every repeat to an allowed step before
+checking the proposed effects. A repeat cannot rely on a withdrawn
+step across Stop. A repeat following a live movement also revokes
+its pending preview. The grounder can no longer reinterpret an
+unresolved repeat according to a later state. All 24 inert motion
+tests passed, including a positive repeated visit and refusal on
+unknown history. This does not resolve a speech model missing the
+repetition or misunderstanding what movement was requested.
+
 ## Early positional visits on changing pages
 
 The [controlled trace](../bench/revision/position_trace.py) with

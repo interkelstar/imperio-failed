@@ -25,6 +25,18 @@ A completion without details fades after 1.9 seconds. For a reading result, the 
 
 For a source passage, the application checks the current evidence again before display. A temporary Windows accessibility subscription dismisses the answer on focus, selection, object removal or window title change in the source application. It does not poll page contents. A provider can fail to publish changes. See the [accessibility checks](desktop-safety.md).
 
+In source bc27069 an answer followed by another action has its
+own display interval on its source. Capture must finish before
+this interval starts. The host checks the same window and evidence
+as for a terminal answer. The 5–28 second reading interval begins
+after a full frame at target size and opacity. Speech capture is
+off. The session remains active for cancellation. At the end,
+the controller checks the evidence again while the subscription
+is still live. The GUI must hide and clear the answer before the
+next operation can proceed. A missing presenter cannot stand in
+for an answer. The 30 second limit after release still applies
+to the entire remaining plan. A long passage can exhaust it.
+
 When there is no passage or more specific explanation, the short
 acknowledgment reports the last verified effect. For example, the
 overlay can say “Переключил вкладку” or “Прокрутил вниз”. The message
