@@ -196,6 +196,8 @@ def run_case(host, first, index, engine):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
+    parser.add_argument('--settled', action='store_true',
+                        help='Also require a stable pre-trial surface after Chrome startup')
     args = parser.parse_args()
     require(Path(sys.executable).resolve() == ROOT/'.local/py/python.exe' and sys.flags.isolated
             and sys.dont_write_bytecode and sys.flags.utf8_mode
@@ -227,6 +229,16 @@ def main():
         for first in (0, 1):
             title = 'Мастерская '+uuid4().hex[:8]
             with fixture.Browser([title], body=[page(title, first)], force=True) as host:
+                if args.settled:
+                    # The browser can append a memory-use annotation during
+                    # initial page startup. Keep the original strict comparison
+                    # during the trial, with a second separate initial condition.
+                    cold = observe(host, first)
+                    sleep(5)
+                    prior = observe(host, first)
+                    sleep(.25)
+                    require(observe(host, first) == prior, 'Unstable pre-trial document')
+                    print('Settled before trial, changed during startup',cold != prior,flush=True)
                 for index in (0, 1):
                     results.append(run_case(host, first, index, engine))
                     if engine:
