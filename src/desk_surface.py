@@ -1,0 +1,285 @@
+"""Focus-preserving, short-lived speech surface and single-operation confirmation."""
+import math
+import re
+import time
+
+import pywin32_bootstrap
+import win32api
+import win32gui
+from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtGui import (QColor, QCursor, QFont, QLinearGradient, QPainter,
+                           QPainterPath, QPen)
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from desk_keys import user
+
+
+ORANGE = '#f05b24'
+INK = '#242322'
+FLAGS = (Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
+         Qt.WindowDoesNotAcceptFocus)
+
+
+def font(size):
+    value = QFont('Segoe UI')
+    value.setPixelSize(size)
+    return value
+
+
+def active_area(native):
+    app = QApplication.instance()
+    if native:
+        try:
+            monitor = win32api.MonitorFromWindow(user.GetForegroundWindow(), 2)
+            device = win32api.GetMonitorInfo(monitor)['Device']
+            for screen in app.screens():
+                if screen.name() == device:
+                    return screen.availableGeometry()
+        except (win32api.error, TypeError):
+            pass
+    return app.primaryScreen().availableGeometry()
+
+
+def no_focus(widget, native):
+    widget.setAttribute(Qt.WA_ShowWithoutActivating)
+    widget.setAttribute(Qt.WA_TranslucentBackground)
+    if native:
+        hwnd = int(widget.winId())
+        win32gui.SetWindowLong(hwnd, -20, win32gui.GetWindowLong(hwnd, -20) | 0x08000000)
+
+
+def plain(text):
+    # Keep both speech and screen strings as single-line data. Strip
+    # directional overrides before rendering potentially untrusted labels.
+    return ' '.join(re.sub('[\u200b-\u200f\u202a-\u202e\u2066-\u2069]', '', text).split())
+
+
+def tile(painter, shape):
+    painter.setBrush(Qt.NoBrush)
+    for spread, alpha in ((12, 4), (9, 6), (7, 7), (5, 9), (3, 10), (1, 16)):
+        painter.setPen(QPen(QColor(48, 32, 21, alpha), spread*2., Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        painter.drawPath(shape.translated(0., spread * .32))
+    painter.fillPath(shape, QColor('#ffffff'))
+    painter.setPen(QPen(QColor(64, 34, 20, 22), .8))
+    painter.drawPath(shape)
+
+
+def signal(p, x, y, level, phase, seconds):
+    p.setPen(Qt.NoPen)
+    if phase in ('listen', 'work'):
+        gradient = QLinearGradient(x, y-10, x, y+10)
+        gradient.setColorAt(0, QColor('#ff8c35'))
+        gradient.setColorAt(1, QColor('#f04419'))
+        p.setBrush(gradient)
+        for i, base in enumerate((8, 15, 21, 12, 9)):
+            wave = .5 + .5 * math.sin(seconds * 12 - i * 1.17)
+            h = (4 + 8 * wave if phase == 'work' else
+                 4 + (base - 3) * min(1., .28 + level*1.6) * (.54 + .46 * wave))
+            p.drawRoundedRect(QRectF(x + (i-2) * 4.65 - 1.45, y - h/2, 2.9, h), 1.45, 1.45)
+    else:
+        p.setBrush(QColor('#fff0e8'))
+        p.drawEllipse(QRectF(x-10.5, y-10.5, 21, 21))
+        p.setPen(QPen(QColor('#cb4514'), 2., Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        if phase == 'error':
+            p.drawLine(x, y-5, x, y+.5)
+            p.drawLine(x, y+4, x, y+4.1)
+        else:
+            check = QPainterPath()
+            check.moveTo(x-4.5, y+.1)
+            check.lineTo(x-1.6, y+3.1)
+            check.lineTo(x+4.5, y-3.1)
+            p.drawPath(check)
+
+
+def bubble(p, rect, top, phase, words, level, seconds):
+    x, y, r, b = rect.left(), rect.top(), rect.right(), rect.bottom()
+    cy = rect.center().y() - (1 if top else 0)
+    path = QPainterPath()
+    if top:
+        path.moveTo(x - 15, y)
+        path.quadTo(x, y, x, y + 15)
+        path.lineTo(x, b - 21)
+        path.quadTo(x, b, x + 21, b)
+        path.lineTo(r - 21, b)
+        path.quadTo(r, b, r, b - 21)
+        path.lineTo(r, y + 15)
+        path.quadTo(r, y, r + 15, y)
+        path.closeSubpath()
+    else:
+        path.addRoundedRect(rect, rect.height()/2, rect.height()/2)
+    tile(p, path)
+    signal(p, x + 26, cy, level, phase, seconds)
+    if not words or rect.width() < 65:
+        return
+    p.save()
+    p.setClipRect(QRectF(x + 43, cy-15, rect.width()-55, 30))
+    p.setPen(QColor(INK))
+    p.setFont(font(15))
+    p.drawText(QRectF(x + 45, cy - 15, rect.width(), 30), Qt.AlignVCenter, words)
+    if phase == 'listen':
+        caret = QColor(ORANGE)
+        caret.setAlphaF(.63 + .35 * math.cos(seconds * 5.7))
+        end = x + 49 + p.fontMetrics().horizontalAdvance(words)
+        p.fillRect(QRectF(end, cy - 8, 1.55, 16), caret)
+    p.restore()
+
+
+class Overlay(QWidget):
+    """Keep the native bounds fixed throughout an activation, animate the paint only."""
+    def __init__(self, native):
+        super().__init__(None, FLAGS | Qt.WindowTransparentForInput)
+        self.native = native
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setFont(font(15))
+        no_focus(self, native)
+        self.expire = QTimer(self, singleShot=True)
+        self.expire.timeout.connect(self.fade)
+        self.animate = QTimer(self, interval=16, timerType=Qt.PreciseTimer)
+        self.animate.timeout.connect(self.frame)
+        self.phase, self.words, self.previous = 'idle', '', None
+        self.body = QRectF()
+        self.level = self.amplitude = self.alpha = 0.
+        self.closing = False
+
+    def clear(self):
+        self.expire.stop()
+        self.animate.stop()
+        self.phase, self.words = 'idle', ''
+        self.level = self.amplitude = self.alpha = 0.
+        self.closing = False
+        self.hide()
+
+    def fade(self):
+        if self.isVisible():
+            self.closing = True
+            self.last_frame = time.monotonic()
+            self.animate.start()
+
+    def present(self, phase, text, level=0., timeout=0):
+        self.expire.stop()
+        top = self.prefs.position == 'top'
+        if not self.isVisible() or top != self.top:
+            area = active_area(self.native)
+            self.top = top
+            self.limit = min(438, max(100, area.width()-148))
+            self.setFixedSize(self.limit+136, 88)
+            self.move(area.center().x() - self.width()//2,
+                      area.top() if top else area.bottom() - self.height() - 3)
+            self.alpha = 0.
+            self.span = 52.
+        self.phase, self.level, self.closing = phase, level, False
+        metrics = self.fontMetrics()
+        self.words = metrics.elidedText(plain(text), Qt.ElideLeft, self.limit)
+        self.target_span = 52. if not self.words else metrics.horizontalAdvance(self.words) + 68.
+        if not self.animate.isActive():
+            self.last_frame = time.monotonic()
+            self.animate.start()
+        self.show()
+        self.frame()
+        if timeout:
+            self.expire.start(timeout)
+
+    def frame(self):
+        now = time.monotonic()
+        step = min(.08, max(0., now - self.last_frame))
+        self.last_frame = now
+        self.amplitude += (self.level - self.amplitude) * (1 - math.exp(-17*step))
+        self.span += (self.target_span - self.span) * (1 - math.exp(-23*step))
+        self.alpha = max(0., self.alpha-step*8) if self.closing else min(1., self.alpha+step*9)
+        if self.closing and self.alpha == 0:
+            self.clear()
+            return
+        if abs(self.target_span - self.span) < .25:
+            self.span = self.target_span
+            if self.phase not in ('work', 'listen') and not self.closing and self.alpha == 1:
+                self.animate.stop()
+        self.body = QRectF((self.width() - self.span)/2, 0. if self.top else 18.,
+                           self.span, 48. if self.top else 42.)
+        self.update()
+
+    def paintEvent(self, event):
+        with QPainter(self) as p:
+            p.setCompositionMode(QPainter.CompositionMode_Source)
+            p.fillRect(self.rect(), Qt.transparent)
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setOpacity(self.alpha)
+            p.translate(0., (1-self.alpha)**2 * (-12 if self.top else 8))
+            bubble(p, self.body, self.top, self.phase, self.words, self.amplitude, time.monotonic())
+
+
+class Confirmation(QWidget):
+    """A one-use, non-activating prompt. The host must validate again after approval."""
+    def __init__(self, app_name, action, callback, timeout, native):
+        super().__init__(None, FLAGS)
+        no_focus(self, native)
+        self.callback, self.native = callback, native
+        self.pressed_at = None
+        self.until = time.monotonic() + timeout / 1000
+        self.setFixedWidth(432)
+        self.setWindowTitle('Imperio')
+        self.setStyleSheet("""
+           QLabel {font: 14px 'Segoe UI'; color: #242322}
+           QLabel#origin {font: 600 13px 'Segoe UI'; color: #69635f}
+           QPushButton {font: 600 14px 'Segoe UI'; background:#f3f2ef;
+                        color:#252323; padding: 8px 18px; border:0; border-radius:9px}
+           QPushButton:hover {background:#e8e5e2}
+           QPushButton#accept {color:white; background:#262321}
+           QPushButton#accept:hover {background:#494541}
+        """)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(37, 32, 37, 34)
+        outer.setSpacing(12)
+        origin = QLabel('Imperio   /   ' + plain(app_name), objectName='origin')
+        origin.setTextFormat(Qt.PlainText)
+        origin.setWordWrap(True)
+        outer.addWidget(origin)
+        description = QLabel(plain(action))
+        description.setTextFormat(Qt.PlainText)
+        description.setWordWrap(True)
+        outer.addWidget(description)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        self.no = QPushButton('Отмена')
+        self.yes = QPushButton('Выполнить', objectName='accept')
+        for btn in (self.no, self.yes):
+            btn.setFocusPolicy(Qt.NoFocus)
+            buttons.addWidget(btn)
+        self.no.clicked.connect(lambda: self.resolve(False))
+        self.yes.clicked.connect(self.accept)
+        outer.addLayout(buttons)
+        self.adjustSize()
+        area = active_area(native)
+        self.move(area.center().x() - self.width()//2, area.bottom() - self.height() - 8)
+        self.timer = QTimer(self, singleShot=True)
+        self.timer.timeout.connect(lambda: self.resolve(False))
+        self.timer.start(timeout)
+
+    def mouse_down(self, physical_left):
+        if physical_left:
+            for button in (self.yes, self.no):
+                if button.rect().contains(button.mapFromGlobal(QCursor.pos())):
+                    if button is self.yes:
+                        self.pressed_at = time.monotonic()
+                    return True
+        return False
+
+    def accept(self):
+        if not self.native or (self.pressed_at is not None and time.monotonic()-self.pressed_at < 2):
+            self.resolve(True)
+
+    def resolve(self, accepted):
+        if self.callback is None:
+            return
+        self.timer.stop()
+        callback, self.callback = self.callback, None
+        self.hide()
+        self.deleteLater()
+        callback(bool(accepted and time.monotonic() < self.until))
+
+    def paintEvent(self, event):
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing)
+            shape = QPainterPath()
+            shape.addRoundedRect(QRectF(self.rect()).adjusted(16, 16, -16, -16), 19, 19)
+            tile(p, shape)

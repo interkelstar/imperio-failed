@@ -1,0 +1,303 @@
+"""Synthetic input and offscreen rendering. No microphone, app launch or real shortcuts."""
+import ctypes
+from ctypes import wintypes
+from dataclasses import replace
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+
+os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+from PySide6.QtCore import QEventLoop, Qt, QTimer
+from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtWidgets import QApplication, QPushButton
+
+import desk_preferences
+from desk_preferences import Choices
+from desk_keys import COPILOT, ESC, F8, INPUT_TAG, Gestures, Input, Probe
+from desk_surface_settings import ShortcutEditor
+from desk_ui import Panel
+
+
+class PreferenceTests(unittest.TestCase):
+    def test_roundtrip(self):
+        with TemporaryDirectory() as root:
+            path = Path(root) / 'private' / 'settings.json'
+            prefs = Choices(((F8, 0), (120, 6), (COPILOT, 12)), 'tap', 'top', 'Устройство 2',
+                            warm=False, standby=900)
+            self.assertEqual(Choices.load(path), Choices())
+            with patch.object(desk_preferences, 'sign_in') as register:
+                prefs.save(path, previous=Choices())
+                register.assert_not_called()
+            self.assertEqual(Choices.load(path), prefs)
+            path.write_text('{"shortcuts": []}', encoding='utf-8')
+            self.assertRaises(ValueError, Choices.load, path)
+
+    def test_invalid_values_rejected(self):
+        for shortcuts in ((), ((ESC, 0),), ((65, 0),), ((F8, True),), ((F8, 8),), ((123, 0),),
+                          ((F8, 0), (F8, 0)), ((COPILOT, 0), (COPILOT, 12))):
+            self.assertRaises(ValueError, Choices, shortcuts)
+        for fields in (dict(mic=None), dict(mic='a\nb'), dict(activation='auto'),
+                       dict(position='screen'), dict(warm=1), dict(standby=False), dict(autorun=0)):
+            self.assertRaises(ValueError, Choices, **fields)
+
+    def test_inert_windows_shortcut_roundtrip_outside_startup(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'Тест.lnk'
+            exe = Path(folder) / 'Imperio.exe'
+            exe.touch()
+            store = Path(folder) / 'settings.json'
+            off, on = Choices(), Choices(autorun=True)
+            with (patch.object(desk_preferences, 'startup_link', return_value=path),
+                  patch.object(desk_preferences, 'EXECUTABLE', exe)):
+                self.assertFalse(desk_preferences.starts_at_sign_in())
+                on.save(store, previous=off)
+                self.assertTrue(desk_preferences.starts_at_sign_in())
+                self.assertTrue(Choices.load(store).autorun)
+                with patch.object(desk_preferences, 'BACKGROUND', '--unrelated'):
+                    self.assertRaises(PermissionError, off.save, store, previous=on)
+                    self.assertTrue(Choices.load(store).autorun)
+                off.save(store, previous=on)
+                self.assertFalse(path.exists())
+                with patch.object(Path, 'replace', side_effect=PermissionError()):
+                    self.assertRaises(PermissionError, on.save, store, previous=off)
+                self.assertFalse(path.exists())
+                self.assertFalse(Choices.load(store).autorun)
+
+
+class GestureTests(unittest.TestCase):
+    def test_timing_rollover_and_autorepeat(self):
+        for mode, ms, closes in (('tap', 800, False), ('hold', 1, True),
+                                 ('both', 349, False), ('both', 350, True)):
+            g, choices = Gestures(), Choices(activation=mode)
+            self.assertEqual(g.feed(choices, F8, True, 0xfffffff1, True), 'start')
+            self.assertIsNone(g.feed(choices, F8, True, 0xfffffff2, True))
+            self.assertEqual(g.feed(choices, F8, False, ms-15, True), 'release' if closes else None)
+            self.assertEqual(g.listening, not closes)
+            if not closes:
+                self.assertEqual(g.feed(choices, F8, True, 900, True), 'release')
+
+    def test_mixed_chord_and_interruption(self):
+        prefs = Choices(((F8, 0), (120, 6)))
+        g = Gestures()
+        def emit(key, down=True):
+            return g.feed(prefs, key, down, 5, True)
+        self.assertEqual(emit(F8), 'start')
+        self.assertIsNone(emit(F8, False))
+        emit(17)
+        emit(16)
+        self.assertEqual(emit(120), 'release')
+        emit(120, False)
+        self.assertEqual(emit(120), 'start')
+        self.assertEqual(emit(16, False), 'release')
+        self.assertFalse(g.listening)
+
+    def test_copilot_probe_only_after_break(self):
+        for mods, mask in (((), 0), ((91, 16), 12)):
+            p = Probe()
+            for key in (*mods, COPILOT, COPILOT):
+                self.assertIsNone(p.feed(key, True))
+            self.assertIsNone(p.feed(120, False))
+            self.assertEqual(p.feed(COPILOT, False), (COPILOT, mask))
+            keys = Gestures()
+            choices = Choices(((COPILOT, mask),))
+            for key in mods:
+                self.assertIsNone(keys.feed(choices, key, True, 0, True))
+            self.assertEqual(keys.feed(choices, COPILOT, True, 200, True), 'start')
+            self.assertEqual(keys.feed(choices, COPILOT, False, 650, True), 'release')
+
+    def test_native_packet_layout_and_power(self):
+        key, mouse, reset = Mock(), Mock(), Mock()
+        msg = wintypes.MSG()
+        msg.message = 0xff
+        raw = bytearray(48)
+        def packet(_handle, _type, target, _size, _header):
+            ctypes.memmove(target, bytes(raw), len(raw))
+            return len(raw)
+        with (patch.object(Input, '_register') as register,
+              patch('desk_keys.user.GetRawInputData', side_effect=packet)):
+            source = Input(0, key, mouse, reset)
+            def pump():
+                self.assertEqual(source.nativeEventFilter(None, ctypes.addressof(msg)), (False, 0))
+            raw[0] = 1
+            raw[30] = F8
+            raw[36:40] = INPUT_TAG.to_bytes(4, 'little')
+            pump()
+            key.assert_not_called()
+            raw[36:40] = bytes(4)
+            pump()
+            key.assert_called_once_with(F8, True)
+            raw[26] = 1
+            pump()
+            key.assert_called_with(F8, False)
+            raw[0] = 0
+            raw[8] = 1
+            raw[28] = 1
+            pump()
+            mouse.assert_called_once_with(True)
+            raw[44:] = INPUT_TAG.to_bytes(4, 'little')
+            pump()
+            self.assertEqual(mouse.call_count, 1)
+            msg.message, msg.wParam = 0x218, 4
+            pump()
+            reset.assert_called_once()
+            source.shutdown()
+            register.assert_called_with(1, None)
+
+
+def spin(ms):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+
+
+class SurfaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        if cls.app.platformName() != 'offscreen':
+            raise RuntimeError('Expected an isolated offscreen process')
+        for filename in ('segoeui.ttf', 'seguisb.ttf', 'segoeuib.ttf'):
+            QFontDatabase.addApplicationFont(str(Path(os.environ['WINDIR']) / 'Fonts' / filename))
+        cls.app.setFont(QFont('Segoe UI'))
+
+    def setUp(self):
+        self.events = []
+        self.focus = True
+        self.devices = [(0, 'Устройство 1', True), (1, 'Гарнитура', False)]
+        self.saves = self.enterContext(patch.object(Choices, 'save'))
+        self.reg = self.enterContext(patch.object(Input, '_register'))
+        self.panel = Panel(lambda: self.events.append('start') or True,
+                           lambda: self.events.append('release'), lambda: self.events.append('cancel'),
+                           self.app.quit, lambda: self.focus, models=lambda load: self.events.append(load),
+                           native=False, inputs=lambda refresh: self.devices)
+        self.panel.ready()
+        self.panel.model_state('ready', 'Локальная модель')
+
+    def tearDown(self):
+        self.panel.shutdown()
+        self.panel.shutdown()
+        self.panel.deleteLater()
+        spin(1)
+        self.saves.assert_not_called()
+        self.reg.assert_not_called()
+
+    def test_replacement_and_physical_priority(self):
+        p = self.panel
+        p.key(F8, True, 0)
+        p.update_status('listen', 'Пример', .4)
+        p.key(F8, False, 380)
+        p.key(F8, True, 400)
+        p.key(ESC, True)
+        p.key(F8, True, 410)
+        self.assertEqual(self.events, ['start', 'release', 'cancel', 'start', 'cancel'])
+        self.assertEqual(p.words, '')
+        p.key(F8, False, 450)
+        p.key(F8, True, 460)
+        self.focus = False
+        p.check()
+        self.assertFalse(p.busy)
+        self.assertFalse(p.isVisible())
+        self.assertEqual(self.events[-2:], ['start', 'cancel'])
+
+    def test_overlay_motion_interruption_and_clear(self):
+        p = self.panel
+        for placement in ('capsule', 'top'):
+            p.apply(replace(p.prefs, position=placement))
+            p.key(F8, True, 0)
+            spin(75)
+            initial = p.geometry()
+            p.update_status('listen', 'Синтетический текст ' * 25, .6)
+            spin(125)
+            self.assertGreater(p.body.width(), 100)
+            self.assertLessEqual(p.body.width(), p.width())
+            self.assertEqual(p.geometry(), initial)
+            self.assertEqual(p.body.top() == 0, placement == 'top')
+            self.assertTrue(p.windowFlags() & Qt.WindowDoesNotAcceptFocus)
+            self.assertTrue(p.windowFlags() & Qt.WindowTransparentForInput)
+            self.assertTrue(p.testAttribute(Qt.WA_ShowWithoutActivating))
+            self.assertFalse(p.grab().isNull())
+            p.key(F8, False, 700)
+            p.update_status('idle', '')
+            spin(250)
+            self.assertFalse(p.isVisible())
+            self.assertFalse(p.words)
+            self.assertFalse(p.animate.isActive())
+
+    def test_settings_changes_and_full_window(self):
+        self.panel.configure()
+        settings = self.panel.settings
+        for index in range(5):
+            settings.show_page(index)
+            spin(15)
+            self.assertFalse(settings.grab().isNull())
+            self.assertEqual(settings.stack.currentWidget().verticalScrollBar().maximum(), 0)
+        settings.show_page(0)
+        self.panel.key(F8, True)
+        self.panel.key(F8, False)
+        self.assertFalse(self.events)
+        buttons = {b.text():b for b in settings.findChildren(QPushButton)}
+        buttons['Удержание'].click()
+        self.assertEqual(self.panel.prefs.activation, 'hold')
+        settings.show_page(2)
+        buttons['Верхний край'].click()
+        self.assertEqual(self.panel.prefs.position, 'top')
+        settings.show_page(3)
+        settings.model_action.click()
+        self.assertEqual(self.events, [False])
+        self.panel.model_state('off')
+        settings.model_action.click()
+        self.assertEqual(self.events[-1], True)
+        settings.set_idle(settings.idle.findData(900))
+        self.assertEqual(self.panel.prefs.standby, 900)
+        settings.show_page(1)
+        settings.select_mic(settings.mic.findData('Гарнитура'))
+        self.assertEqual(self.panel.prefs.mic, 'Гарнитура')
+        self.devices.append((2, 'Гарнитура', False))
+        settings.scan(True)
+        self.assertIn('недоступен', settings.endpoint.text())
+        self.assertEqual(self.panel.prefs.mic, 'Гарнитура')
+
+    def test_shortcut_editor_cannot_start_capture(self):
+        self.panel.configure()
+        settings = self.panel.settings
+        editor = settings.editor = ShortcutEditor(settings, None)
+        editor.show()
+        spin(20)
+        for down in (True, False):
+            self.panel.key(91, down)
+            self.panel.key(16, down)
+            self.panel.key(COPILOT, down)
+        self.assertEqual(editor.pair, (COPILOT, 12))
+        self.assertTrue(editor.save.isEnabled())
+        self.assertFalse(self.events)
+
+    def test_consent_rechecks_focus_and_expires_once(self):
+        p = self.panel
+        replies = []
+        p.confirm('Окно', '<b>Операция</b>', replies.append)
+        self.assertTrue(p.prompt.windowFlags() & Qt.WindowDoesNotAcceptFocus)
+        self.assertFalse(p.prompt.grab().isNull())
+        p.prompt.yes.click()
+        self.assertEqual(replies, [True])
+        p.confirm('Окно', 'Действие', replies.append)
+        self.focus = False
+        p.prompt.yes.click()
+        self.assertEqual(replies, [True, False])
+        self.focus = True
+        p.confirm('Окно', 'Действие', replies.append, timeout_ms=25)
+        spin(65)
+        self.assertIsNone(p.prompt)
+        p.dismiss()
+        self.assertEqual(replies, [True, False, False])
+        p.confirm('Окно', 'Слишком длинная надпись ' * 30, replies.append)
+        self.assertIsNone(p.prompt)
+        p.confirm('Окно', 'Действие', replies.append)
+        p.key(ESC, True)
+        self.assertEqual(replies[-2:], [False, False])
+        self.assertIsNone(p.prompt)
+
+
+if __name__ == '__main__':
+    unittest.main()

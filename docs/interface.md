@@ -1,0 +1,28 @@
+# Imperio desktop interface
+
+The installed app lives in the Windows notification area. Click the orange waveform to open settings. The context menu also offers model management and exit. Closing the window keeps the app in the tray. On the first successful speech startup a short, non-activating hint introduces the shortcut and Esc. The app does not open a dashboard automatically.
+
+## Input
+
+- The default is F8 with both gestures enabled. A press starts capture on key-down. A tap shorter than 350 ms latches listening until the next assigned press. A longer hold stops capture at key-up. Tap-only and hold-only are separate options. Breaking a held modifier chord ends the hold. Esc interrupts pending work. Already delivered actions can remain visible.
+- Assign up to four shortcuts through the settings recorder. Press and release an allowed combination before saving. Function keys F1–F11, F13–F22 and F24 optionally take Ctrl and Shift. Letters and digits require both modifiers. Existing applications still receive these keys. Avoid shortcuts already in use.
+- Copilot requires a make and break pair in the recorder, either F23 or Win+Shift+F23. The exact observed form is saved. The recorder cannot start capture. No remap, keyboard hook, shell key provider or hotkey reservation is installed. PowerToys, Wispr Flow and Windows can still handle the same input. A physical Copilot signal and microphone behavior remain owner-only checks.
+- The Raw Input sink watches the Windows x64 keyboard and mouse button packets. Idle input tracking keeps only modifier state and held activation keys. A mouse click, wheel event, unexpected key, loss of target focus or power event can interrupt a running session. The assistant tags its own injected events. That tag only prevents self-cancellation and cannot grant permission. The watchdog cancels a held activation if key-up is missed.
+
+## Settings and surfaces
+
+Changes apply immediately through a validated, immutable settings snapshot. The file lives under %LOCALAPPDATA%/Imperio/Desktop/settings.json. Alpha and Next settings are separate. A missing or ambiguous selected microphone stays unavailable until the user resolves it. Selecting the Windows default delegates device choice to WASAPI. Opening settings never starts a microphone stream.
+
+Model controls show local speech readiness and the host's model and hardware status. Startup preparation defaults to on. The default idle interval for the planning model is five minutes. Other choices are 90 seconds, 15 minutes or manual unloading. The tray and settings use the same host callbacks. Windows sign-in launch defaults to off. On request the installed app creates a per-user Startup shortcut called Imperio Desktop.lnk. It validates the exact target and arguments before disabling the shortcut. No policy or system-wide startup entry is changed.
+
+The translucent speech surface follows the foreground monitor at activation. Its native bounds stay fixed while the painted width, opacity, caret and audio level animate. Both floating and top-edge layouts ignore pointer input. The preview uses synthetic text. A separate bounded confirmation surface can display a single operation without activating itself. Confirmation expires, requires a deliberate click and returns a decision to the host for fresh validation. It cannot execute an operation itself.
+
+## Independent UI checks
+
+Run the standalone test module with the existing Windows Python environment.
+
+~~~powershell
+.local\py\python.exe -X utf8 src\test_desk_ui.py -v
+~~~
+
+The tests force Qt's offscreen backend and load local Segoe UI fonts for this process only. They exercise synthetic gesture packets, repeat and cancellation behavior, settings validation, a temporary inert Windows shortcut, both overlay layouts, acceptance, focus loss and timeout. No real input registration, live microphone or user Startup path is used. The first visual check of the offscreen backend showed missing glyphs because it enumerated no system fonts. The test process now registers the system font files explicitly. The resulting Russian pages, speech states and prompt were visually reviewed. Offscreen checks cannot establish focus behavior on the real desktop, physical key routing or microphone permission.
