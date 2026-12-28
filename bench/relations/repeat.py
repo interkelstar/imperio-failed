@@ -5,7 +5,6 @@ from pathlib import Path
 from statistics import median
 import sys
 import desk_intent as intent
-from desk_actions import Order
 from desk_engine import Engine
 
 EFFECT = {
@@ -26,12 +25,11 @@ SPECS = {
 def proposal(engine,mode,last,speech):
     prompt = SPECS[mode]
     location = 'tab' if last in ('next','previous') else 'none'
-    history = (Order(last),)
-    if not prompt:
-        return intent.plan(engine,speech,history,context=intent.BROWSER,location=location)
     label = intent.BROWSER_NAMES.get(last,intent.NAMES[last])
+    # Keep the original metadata-only condition as Desktop evolves.
+    prefix = prompt.format(effect=EFFECT[last])+'\n' if prompt else ''
     body = (intent.PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
-            +prompt.format(effect=EFFECT[last])+'\nSpeech: '+json.dumps(speech,ensure_ascii=False))
+            +prefix+'Speech: '+json.dumps(speech,ensure_ascii=False))
     text = engine.ask(body,84,grammar=intent.BROWSER_RULE,prefix='["')
     return intent.parse(text,intent.BROWSER_TOOLS)
 
