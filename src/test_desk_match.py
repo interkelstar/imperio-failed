@@ -41,6 +41,13 @@ class Retention(unittest.TestCase):
         self.assertIsNone(state.update('AA D', None, item))
         self.assertIsNone(state.update('AA D E', None, item))
 
+    def test_strong_subword_does_not_replace_completed_observation(self):
+        state = Agreement()
+        item = TABS[1]
+        state.update('A', item, None)
+        state.update('A B', item, None)
+        self.assertEqual(state.update('A BC', None, item), item)
+
     def test_bound_and_abstention(self):
         state = Agreement()
         item = TABS[1]
@@ -165,6 +172,14 @@ class Tracking(unittest.TestCase):
         self.assertEqual(self.tracker.match(SCENE, changed, changed+' ещё'), TABS[1])
         self.close()
         self.assertIsNone(self.tracker.match(SCENE, changed, changed+' ещё'))
+
+    def test_match_does_not_bridge_disagreement(self):
+        self.start()
+        self.left[LAST] = [0., 0., 1.]
+        self.submit(FIRST)
+        self.submit(LAST)
+        self.submit(LAST+' ещё')
+        self.assertIsNone(self.tracker.match(SCENE, FIRST, LAST+' ещё'))
 
     def test_requires_encoder_and_revision_agreement_and_unique_inactive_winner(self):
         self.start()

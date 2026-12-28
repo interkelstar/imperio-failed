@@ -572,7 +572,9 @@ class Session:
                 # corroborate the current one. Once we have that witness,
                 # do not spend a third prefill on an obsolete revision.
                 if (previous and self.count == turn_start and previous.orders
-                        and previous.orders[0].op in EARLY
+                        and (previous.orders[0].op in EARLY
+                             or previous.orders[0].op == 'tab' and self.scene
+                             and self.tabs.match(self.scene, previous.source.words, latest.words))
                         and previous.source.epoch == latest.epoch
                         and previous.source.turn == latest.turn
                         and not previous.source.sealed and not previous.source.quoted

@@ -96,24 +96,25 @@ def distinct(a, b, best):
 class Agreement:
     """Never start a match on the supplementary view. Drop a broken chain."""
     def __init__(self):
-        self.anchor = self.last = ''
+        self.last = ''
+        self.anchors = []
         self.item = None
-        self.depth = 0
 
     def update(self, phrase, primary, secondary):
         target = primary or secondary
-        if not target or target != self.item or not phrase.startswith(self.last) or self.depth >= 8:
-            self.anchor = ''
-            self.depth = 0
+        if not target or target != self.item or not phrase.startswith(self.last):
+            self.anchors.clear()
         self.last = phrase
         self.item = target
-        self.depth += 1
+        # A later strong observation can end mid-word. Retain the earlier
+        # complete one only through consecutive agreements on that item.
+        self.anchors = [*self.anchors[-7:], phrase if primary else '']
         if primary:
-            self.anchor = phrase
-            self.depth = 1
             return primary
-        if self.anchor:
-            suffix = phrase[len(self.anchor):].lstrip('.,!?…:;')
+        for anchor in self.anchors:
+            if not anchor:
+                continue
+            suffix = phrase[len(anchor):].lstrip('.,!?…:;')
             if suffix and suffix[0].isspace() and any(ch.isalnum() for ch in suffix):
                 return secondary
 
@@ -173,7 +174,7 @@ class TabIndex:
                 continue
             secondary = None
             if (not primary and self.tokens and raw and query and not target.selected
-                    and best == int(b.argmax()) and retain.anchor and retain.item == target):
+                    and best == int(b.argmax()) and any(retain.anchors) and retain.item == target):
                 x, u = self.tokens[0].ranks(raw[i])
                 y, v = self.tokens[1].ranks(query[i])
                 if best == u == v and distinct(x, y, best):
@@ -225,7 +226,11 @@ class TabTracker:
                 if (len(parts) == len(pair) or retain.last not in pair
                         or not all(text.startswith(retain.last) for text in parts)):
                     retain = Agreement()
-                scores.update(index.rank(parts, current, retain))
+                    scores.clear()
+                for phrase, target in index.rank(parts, current, retain).items():
+                    if not target or scores and scores[next(reversed(scores))] != target:
+                        scores.clear()
+                    scores[phrase] = target
                 if not current():
                     return
                 if self._pending[0] is not chain:
