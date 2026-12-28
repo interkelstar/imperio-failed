@@ -65,7 +65,7 @@ def fixture():
 
 
 @contextmanager
-def explorer(folder, state):
+def explorer(folder, state, *, source=None):
     import psutil
     import win32gui as gui
     from desk_access import Window, owner, user
@@ -94,25 +94,49 @@ def explorer(folder, state):
         gui.EnumChildWindows(window.hwnd, add, None)
         return hits
 
-    def validate():
-        require(own() and window.valid(), 'scope')
+    def owned_view():
+        require(own() and gui.IsWindowVisible(window.hwnd), 'scope')
         views = children('SHELLDLL_DefView')
         require(len(views) == 1 and len(children('ShellTabWindowClass')) <= 1, 'view-count')
         require(owner(views[0]) == window.pid and gui.IsWindowVisible(views[0]), 'view-owner')
         return views[0]
 
+    def validate():
+        require(window.valid(), 'scope')
+        return owned_view()
+
+    attempted = False
     try:
         for _ in range(90):
             sleep(.1)
-            hwnd = user.GetForegroundWindow()
-            if (not hwnd or hwnd in old or not any(
-                    find('CabinetWClass', title) == hwnd for title in titles)):
+            # Explorer sometimes creates the exact new folder behind the
+            # disposable browser. Identify it without touching other windows
+            # or reading their captions. Keep ownership for cleanup only.
+            matches = {find('CabinetWClass', title) for title in titles}
+            matches.discard(None)
+            matches.discard(0)
+            if len(matches) != 1 or matches & old:
                 continue
+            hwnd, = matches
             current = Window.identify(hwnd)
             require(current.kind == 'CabinetWClass' and current.app == 'explorer.exe'
                     and Path(psutil.Process(current.pid).exe()) == app, 'explorer-identity')
+            require(window is None or window == current, 'view-changed')
             window = current
             try:
+                # Only a caller that owns a disposable foreground browser
+                # may request setup focus. No keystroke or application
+                # decision. Require the exact new shell view before and
+                # after SetFocus, and refuse a different foreground.
+                if (source is not None and not attempted and not window.valid()
+                        and source.browser and source.valid()):
+                    from desk_access import Access
+                    from desk_windows import try_focus
+                    view = owned_view()
+                    attempted = True
+                    try_focus(Access(), window, source,
+                              lambda: source.valid() and owned_view() == view)
+                    print('Verified fixture focus requested',flush=True)
                 view = validate()
                 break
             except Rejected:

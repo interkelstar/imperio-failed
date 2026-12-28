@@ -90,7 +90,7 @@ def subject(folder, root, browser):
                 s.join()
                 e.forget()
         folder_path, _, state = stack.enter_context(fixture.fixture())
-        directory, _, verify = stack.enter_context(fixture.explorer(folder_path, state))
+        directory, _, verify = stack.enter_context(fixture.explorer(folder_path, state, source=chrome))
         verify()
         try:
             approved.add(directory)
