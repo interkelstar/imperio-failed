@@ -26,16 +26,16 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 16:00 local
+### 16:07 local
 
-0.2.15 remains installed. The first 0.2.16 package from 06d45bd
-was withdrawn before installation after reproducing a preflight
-race. The corrected f7da10b is being packaged in
-.local/delivery/release-uhl18m6h. Check all media hashes, 25 sources
-and the prior installation before upgrading the registered product.
-Then audit all installed files, both ProductCodes, shortcuts and
-unchanged settings. Do not remove release-htcwrq7r/setup. It is the
-base for the losslessly archived historical cabinets.
+[0.2.16](installation.md#installed-upgrade-to-0216) from f7da10b
+is installed and verified. Source, MSI, registration, installed
+inventory, icons, settings preservation and previous product removal
+passed. The correct directory is .local/delivery/release-uhl18m6h.
+The primary evaluator has exclusive control for its synthetic trial.
+Do not install the earlier release-hl92p2vi with the same version,
+withdrawn after reproducing a preflight race. Preserve
+release-htcwrq7r/setup as the base for the historical cabinet archives.
 
 Keep the two independent reservations separate. First the primary
 series faa378f6e9220d8533475c9c72b2a87c19fad284c7ad0b87d3d14e432202bab2,

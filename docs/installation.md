@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.15. Its local medium is
-`.local/delivery/release-z5_9xa8q/setup/Imperio.msi`. Independent
+The installed build is 0.2.16. Its local medium is
+`.local/delivery/release-uhl18m6h/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -386,6 +386,34 @@ shortcut and icon. The old ProductCode returned 1605, the new one
 returned 0 and version 0.2.15. Get-StartApps found Imperio. The
 preferences digest stayed the same. Prior removal and fresh install
 results are separate from this upgrade.
+
+## Installed upgrade to 0.2.16
+
+Use the replacement package from f7da10b in
+.local/delivery/release-uhl18m6h. The earlier uninstalled package
+release-hl92p2vi lacks a [dispatch fix](desktop-safety.md#a-second-operation-arriving-during-preflight).
+Both have the same version. Identify the correct installer by its
+directory, ProductCode and SHA-256. Do not install the older package.
+
+Staging took 31.0 seconds, MSI generation 157.3 seconds and media
+verification 106.3 seconds. All 25 Python files in app/src matched
+f7da10b. All seven setup files matched their manifest. The complete
+setup directory occupies 6,995,917,674 bytes including the manifest.
+
+| Identifier | Value |
+|---|---|
+| ProductCode | `{1938B2C2-26DB-4322-9124-3105D17942A3}` |
+| Imperio.msi SHA-256 | `bf3519b88514b558aa9821074bd68f32d4067b5e9de1fd317f6106b8580950c4` |
+| installed.json SHA-256 | `e832db4cbfea38581cfe5dee820cf55df0fdd80539b913acf286b8c803392256` |
+
+After verifying 0.2.15, Windows Installer upgraded the per-user
+installation between 16:04:54 and 16:07:06, exit 0. At 16:07:13
+the independent audit verified all 9,426 files, 6,992,461,960 bytes,
+the user registration, shortcut and application icon. Windows
+Installer returned 1605 for the previous ProductCode and 0 for
+the new one with version 0.2.16. Get-StartApps found Imperio.
+The settings digest stayed unchanged. Earlier complete removal and
+fresh installation tests are distinct from this upgrade.
 
 ## Build evidence and limits
 
