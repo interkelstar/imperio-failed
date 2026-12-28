@@ -23,6 +23,17 @@ test.CASES = tuple((0,goal,(.96,1.08,1.02,1.0)[i%4],0,words)
 test.CASES += ((0,('bottom',),1.,0,prior['case']['phrase'][0]),)
 test.HERE = HERE
 generate = test.generate
+article = test.article
+
+
+def observable(rows):
+    # A browser can change its toolbar height without a scroll. Keep
+    # the fixture caption current before freezing the catalog. Any
+    # later geometry change is still fatal to the independent check.
+    return article(rows)+"""<script>
+        addEventListener("resize", () => { if (typeof log==="function") log() })
+        addEventListener("visibilitychange", () => { if (!document.hidden) log() })
+        </script>"""
 
 
 def create(folder):
@@ -42,7 +53,11 @@ def create(folder):
 
 
 def judge(host, ids, trace, attempts, events, s, target, goal):
-    final, _, tabs = test.evidence(host, ids)
+    try:
+        final, _, tabs = test.evidence(host, ids)
+    except RuntimeError:
+        print(json.dumps(dict(catalog=list(ids.values()), positions=trace)),flush=True)
+        raise
     others = [(k,v) for k,v in tabs.items() if v[0]!=target]
     reasons = []
     if (any(ids[k]!=v for k,v in others) or final!=trace[-1][1]
@@ -68,5 +83,5 @@ def judge(host, ids, trace, attempts, events, s, target, goal):
 
 
 if __name__=='__main__':
-    test.catalog, test.judge, test.generate = prepared, judge, create
+    test.catalog, test.judge, test.generate, test.article = prepared, judge, create, observable
     raise SystemExit(test.main())
