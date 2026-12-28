@@ -17,7 +17,7 @@ FACT = 'Минимальная температура ночью составл�
 QUESTION = 'На вкладке про оранжерею найди какая там температура по ночам'
 
 
-def subject(root, folder, pid, hwnd):
+def subject(root, folder, pid, hwnd, switches):
     import imperio_desktop as desktop
     import desk_ui
     import desk_session
@@ -71,6 +71,26 @@ def subject(root, folder, pid, hwnd):
                    for i in range(rows.Length)) and target.valid()
 
     app = desktop.QApplication([])
+    marks = []
+    start = clock()
+    def mark(*args):
+        marks.append((round(1000*(clock()-start)), *args))
+
+    original_notice = desk_ui._changed
+
+    @desk_ui._notice
+    def notify(handle, event, source, obj, child, thread, tick):
+        # Restrict diagnostics to the owned fixture. Never emit real screen text.
+        original_notice(handle, event, source, obj, child, thread, tick)
+        if source and (source == hwnd or desk_ui._events.GetAncestor(source, 2) == hwnd):
+            sink = desk_ui._sinks.get(handle)
+            if sink and sink.stale:
+                mark('invalidation', hex(event), source == hwnd, obj, child == 0)
+
+    def sample(panel):
+        mark('view', panel.isVisible(), panel.top, panel.phase, round(panel.alpha, 2),
+             ' '.join(panel.words.split()) == FACT, len(desk_ui._sinks))
+
     def spin(condition, seconds):
         end = clock()+seconds
         while not condition():
@@ -88,6 +108,8 @@ def subject(root, folder, pid, hwnd):
         with patch.object(sounddevice, 'RawInputStream', side_effect=AssertionError) as mic, \
                 patch.object(desk_session, 'execute', limit), patch('desk_ground.inventory', return_value=[]):
             # Real native overlay and WTS events. No physical input delivered.
+            if '--trace' in switches:
+                desk_ui._changed = notify
             host = desktop.Host(app, source=feed, prefs=Choices(position='top'), native=True,
                                 welcome=False, report=report)
             panel = host.panel
@@ -106,10 +128,15 @@ def subject(root, folder, pid, hwnd):
                 assert events == ['tab', 'reveal'] or events == ['tab','inspect']
                 assert len(ages)*1280 == len(audio) and max(ages) <= 850
                 spin(lambda: panel.isVisible() and panel.alpha >= .95 and panel.phase == 'done', 3)
-                verify()
+                sample(panel)
+                if '--late-read' not in switches:
+                    verify()
                 spin(lambda: clock()-shown >= .9, 2)
+                sample(panel)
                 assert panel.isVisible() and panel.top and ' '.join(panel.words.split()) == FACT
                 assert len(desk_ui._sinks) == 1
+                if '--late-read' in switches:
+                    verify()
                 access = desk_access.Access()
                 scene = access.snapshot(target)
                 first, = [t for t in scene.tabs if t.name.startswith(LABELS[0]) and not t.selected]
@@ -128,6 +155,7 @@ def subject(root, folder, pid, hwnd):
                 host.close()
     finally:
         lock.Close()
+        (folder/'marks.json').write_text(json.dumps(marks))
     (folder/'result.json').write_text(json.dumps(data))
 
 
@@ -144,7 +172,7 @@ def run():
         (folder/'input.raw').write_bytes(pcm)
         assert b.window.valid() and b.title().startswith(LABELS[0])
         proc = subprocess.Popen([INSTALL/'bin/Imperio.exe','-I','-B','-X','utf8',HERE,
-                                 '--subject',folder,str(b.pid),str(b.hwnd)],cwd=folder)
+                                 '--subject',folder,str(b.pid),str(b.hwnd),*sys.argv[1:]],cwd=folder)
         start = clock()
         last = ''
         while proc.poll() is None:
@@ -157,6 +185,8 @@ def run():
                 proc.wait(10)
                 raise TimeoutError
             sleep(.02)
+        if (folder/'marks.json').is_file():
+            print((folder/'marks.json').read_text())
         if proc.returncode:
             if (folder/'error.json').is_file():
                 print((folder/'error.json').read_text())
@@ -167,7 +197,7 @@ def run():
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--subject']:
         try:
-            subject(INSTALL,Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]))
+            subject(INSTALL,Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5:])
         except Exception as exc:
             import traceback
             lines = [frame.lineno for frame in traceback.extract_tb(exc.__traceback__)
