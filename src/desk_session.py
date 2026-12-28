@@ -2,7 +2,7 @@
 import audioop
 from dataclasses import dataclass, replace
 from queue import Empty, Queue
-from threading import Event, Thread
+from threading import Event, RLock, Thread
 from time import monotonic as clock
 
 import comtypes
@@ -221,6 +221,9 @@ class Session:
         self.memory = replace(memory) if (memory and memory.window == window and
                                          clock()-memory.when < 50) else Memory()
         self.done, self.released, self.flushed = Event(), Event(), Event()
+        # Serialize just packet acceptance and normal release. Never take
+        # this lock when cancelling, flushing, decoding or stopping a device.
+        self.capture_lock = RLock()
         self.frames = Ingress(self)
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
@@ -305,6 +308,10 @@ class Session:
             self.jobs.get_nowait()
 
     def feed(self, pcm):
+        with self.capture_lock:
+            self._accept_packet(pcm)
+
+    def _accept_packet(self, pcm):
         if self.done.is_set() or self.released.is_set():
             return
         now = self.last_frame = clock()
@@ -322,10 +329,11 @@ class Session:
         self.frames.put(pcm)
 
     def release(self):
-        if not self.released.is_set():
-            self._stop_time = clock()
-            self.released.set()
-            self.wake.set()
+        with self.capture_lock:
+            if not self.released.is_set():
+                self._stop_time = clock()
+                self.released.set()
+                self.wake.set()
 
     def cancel(self, reason=''):
         if not self.done.is_set():
