@@ -685,6 +685,14 @@ class Session:
             raise InterruptedError
         if check[1]:
             raise Refused('Уточни вопрос' if passive else 'Уточни, нужно ли выполнить действие')
+        # A general lookup may have been authorized to reveal a passage.
+        # Once the selected text is in view, discard that authority. Do
+        # this after the original attribution and withdrawal checks, so
+        # narrowing the tool cannot switch which speech vetoes apply.
+        item = action.item
+        if (action.op in ('inspect', 'reveal') and before.window.browser
+                and item and item.visible and item.role == 'Text' and item in before.body):
+            action = replace(action, op='inspect', value='visible-only')
         return self._dispatch(action, before, exact)
 
     def _dispatch(self, action, before, current):
@@ -1543,7 +1551,9 @@ class Session:
                         raise Changed()
                     if not i and movement:
                         self._check_source(before, bound, current, single=len(commands) == 1)
-                    check_page = question and not i and order.op in ('read', 'find')
+                    # Source constraints also apply to declarative requests
+                    # and to speech where punctuation was lost in decoding.
+                    check_page = (not i and before.window.browser and order.op in ('read', 'find'))
                     if check_page:
                         documents = before.documents
                         if (before.window != origin or not before.selected or before.private

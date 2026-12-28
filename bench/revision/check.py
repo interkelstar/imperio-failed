@@ -237,6 +237,7 @@ class Effects(unittest.TestCase):
                 access.snapshot.return_value = after
                 with patch.object(Window, 'valid', return_value=True), \
                         patch('desk_session.research_scope', return_value=False), \
+                        patch('desk_session.source_permits', return_value=True), \
                         patch('desk_session.ground', return_value=Action('inspect', item)), \
                         patch.object(s, '_apply', return_value=Result(initial, item.name, False)), \
                         patch.object(s, '_submit', lambda work, valid: work(access)):

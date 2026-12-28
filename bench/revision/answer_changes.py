@@ -108,6 +108,49 @@ class Answers(unittest.TestCase):
             self.assertFalse(s.answer)
             self.assertIn('Уточни',s.message)
 
+    def test_declarative_lookup_still_checks_the_named_source(self):
+        for op in ('read', 'find'):
+            for other, vote in ((None, False), ('I need the other price', [True,False])):
+                with self.subTest(op=op, alternative=other):
+                    s = self.passive(text='Show the price from the brochure', ops=(op,),
+                                     alternative=other, source=vote)
+                    self.assertEqual((s.outcome,s.detail,s.count),('error','',0))
+                    self.assertEqual(s.message,'Уточни источник')
+
+    def test_narrow_visible_lookup_only_after_original_checks(self):
+        for op in ('inspect','reveal'):
+            for after in (False,True):
+                with self.subTest(op=op, after_visit=after):
+                    s = Session(self.base.window,None,lambda:(Mock(),None))
+                    s._publish('Show me the terms',True,0)
+                    with patch.object(s,'_dispatch') as submit, \
+                            patch('desk_session.inquiry_conflict') as inquiry, \
+                            patch('desk_session.attribution_conflict',return_value=False) as direct, \
+                            patch('desk_session.withdrawal_conflict',return_value=False) as withdrawn:
+                        s._apply(Action(op,self.answer,after_visit=after),self.base,lambda:True)
+                        direct.assert_called_once()
+                        withdrawn.assert_called_once()
+                        inquiry.assert_not_called()
+                        submit.assert_called_once()
+                        limited = submit.call_args.args[0]
+                        self.assertEqual(limited,Action('inspect',self.answer,'visible-only',after_visit=after))
+                        access = Mock()
+                        access.snapshot.return_value = change(self.base,4,visible=False)
+                        with patch.object(Window,'valid',return_value=True), self.assertRaises(Changed):
+                            execute(access,self.base,limited,lambda:True,lambda:True)
+                        access.pattern.assert_not_called()
+
+    def test_lookup_cannot_change_purpose_to_escape_a_withdrawal(self):
+        s = Session(self.base.window,None,lambda:(Mock(),None))
+        s._publish('I changed my mind',True,0)
+        with patch.object(s,'_dispatch') as submit, \
+                patch('desk_session.inquiry_conflict') as inquiry, \
+                patch('desk_session.attribution_conflict',return_value=False), \
+                patch('desk_session.withdrawal_conflict',return_value=True), self.assertRaises(Refused):
+            s._apply(Action('reveal',self.answer),self.base,lambda:True)
+        submit.assert_not_called()
+        inquiry.assert_not_called()
+
     def test_direct_visible_fact_cannot_turn_into_scroll_permission(self):
         for op in ('read','find'):
             with self.subTest(op=op), patch('desk_session.inquiry_conflict', return_value=False) as read, \
@@ -158,6 +201,7 @@ class Answers(unittest.TestCase):
         with patch.object(s,'_submit',side_effect=verify),patch.object(s,'_apply',side_effect=apply), \
                 patch.object(s,'_wait_display',side_effect=lambda t,e:tick(s,t,e)), \
                 patch('desk_session.research_scope',return_value=False), \
+                patch('desk_session.source_permits',return_value=True), \
                 patch.object(Window,'valid',return_value=True), \
                 patch('desk_session.ground',side_effect=[Action('inspect',self.answer),
                                                          Action('tab',source.tabs[1])]):
