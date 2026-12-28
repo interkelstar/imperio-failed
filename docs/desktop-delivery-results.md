@@ -41,6 +41,34 @@ total. Successful changes sometimes required scripted consent.
 | [Harbour guide, Qt and windows](desktop-tide-holdout.md) | Installed 0.2.16 | 18/30 | 0 | Two correct tab switches with unresolved questions, no successful corrections |
 | [Second voice on new Chrome pages](../bench/dusk_holdout/RESULTS.md) | Installed 0.2.16 | 10/14 | 0 | No successful corrections, one missed answer on the current page |
 | [Fabrics, Qt and native windows](desktop-loom-holdout.md) | Installed 0.2.17 | 15/26 | 0 | Scrolled on reported speech, no successful corrections |
+| [Bakery, Qt and native windows](desktop-crust-holdout.md) | Installed 0.2.18 | 17/28 | 0 | Unintended scroll and unsolicited search on reported speech |
+
+### Installed 0.2.18
+
+[Crust](desktop-crust-holdout.md) completed 11 of 19 requests for
+change. Nine were unassisted and two used scripted consent. Six
+of nine negatives passed the frozen judge. One additional reply
+requested appropriate clarification in wording the judge did not
+anticipate. No adjustment. In b362, the third-party request in a
+chat was accurately recognized, then the agent scrolled 249 pixels
+without a direct request. In q371 the past request triggered a search
+and a successful internal reading with no UI dispatch. The observer
+did not establish whether the user could read its content. Four of
+five genuine requests involving other people passed.
+
+All 28 utterances had internal quiet of 300 ms or less. All 1,905
+packets arrived with peak age 295.5 ms. None of three affirmative
+corrections or two post-visit fact requests completed. Seven plans
+arrived before speech end, all 13 dispatches afterwards. Median first
+visible change took 4,925 ms from activation and 1,788 ms after
+speech on the 11 positive successes. Median final change came
+1,937 ms after speech.
+
+Separate installed checks in .local/independent/installed18
+passed for the [long page](../bench/revision/tall.py) with
+independently observed geometry, all four controlled
+[intermediate answer states](../bench/handoff/README.md), motion,
+speech and document guards. These checks do not measure free speech.
 
 ### Installed 0.2.17
 

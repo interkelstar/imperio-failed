@@ -26,6 +26,16 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:18 local
+
+The [eighteenth study](desktop-crust-holdout.md) failed. The
+installed build from da2ced4 scored 17/28. Reported speech still
+caused a visible scroll and separately a passive reading. Preserve
+the strict scores. Current work is a Loom replay plus two further
+speech-attribution studies frozen at 1d65920 and 984637b before
+opening the next 72 messages. Verify installed lifecycle, speech,
+idle, UI, offline and known failures before a release decision.
+
 ### 17:11 local
 
 [0.2.18](installation.md#installed-upgrade-to-0218) from da2ced4
