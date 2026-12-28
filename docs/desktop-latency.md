@@ -1,5 +1,49 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.22
+
+[Rapid switching](../bench/revision/strip_live.py) on an isolated
+Chrome profile verified 32/32 selections after 7168a27. A separate
+20-step circuit on the same layout registered 20 successful
+observations. Three UIA reads sufficed for the final 16. The first
+four used five or six and took 485–600 ms each. These narrow checks
+have no speech, recognition or intent costs. See
+.local/independent/admission22/srcstripreal.txt and
+.local/independent/ordinal21/cycleafter.txt.
+
+Development source at 483291b completed nine of ten known requests
+including the deliberate refusal. The unapproved repeated movement,
+stop and reversal again failed with no motion. All ten had complete
+audio with peak age 144.8 ms. No early input, early visible effect,
+extra dispatch, consent, timeout or internal fault. The eight successful
+positive requests had median first visible change at 5,829 ms from
+activation, 3,839 ms after the first part and 2,674 ms after speech.
+The final change arrived 4,003 ms after speech. This is slower than
+the previous iteration. Both builds had no early effect. This sample
+is too small to isolate cost from system variation. Journal
+.local/independent/continuous-1798485512518552000.jsonl, SHA-256
+940f4b3a3e99e8bcc4c9f91b039a13aad37840b2e33f58529f2c9a9e6449bdd2.
+Exit 1 is the failed c06 case.
+
+c208ed7 extends the [provenance checks](../bench/engine/foreground.md)
+to direct questions about the current page. Both single-tab and
+multi-tab visible answers need agreement. Already planned offscreen
+lookups are still subject to the source check and require explicit
+permission to reveal. [Settled Chrome](../bench/revision/passive.py)
+with a forced Wait passed all four cases. The visible answers took
+4,235 and 4,188 ms. The two hidden facts produced no answer or input.
+No recognition or initial planning is tested here. See
+.local/independent/admitted22/srcpassive.txt. Two old inert tests
+lacked the required source and scope votes. After supplying those
+and a real tab-shaped fixture, all 444 checks in 34 programs passed.
+
+[Retaining an earlier decision](../bench/batched/witness_desktop.md)
+across more speech updates produced no new opportunity to act on
+16 new pairs with gaps of 0–300 ms. The supported checks did not
+agree on a single timely title. No selection was permitted. The
+separate calibrations took 121 ms median up to the last boundary
+before Select. This is not a measured visible latency.
+
 ## Development replay for 0.2.21
 
 These are repeated development requests with synthetic speech. Each
