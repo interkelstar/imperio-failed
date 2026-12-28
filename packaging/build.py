@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from time import perf_counter
 import zipfile
 
 
@@ -160,6 +161,7 @@ def application(app, probe):
 
 
 def build():
+    started = perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fetch', action='store_true', help='prepare pinned build tools and notices')
     parser.add_argument('--probe', action='store_true', help='exercise a separate inert host, skip MSI')
@@ -178,12 +180,14 @@ def build():
     models(app)
     files = sorted(p for p in app.rglob('*') if p.is_file())
     print(len(files), 'files,', sum(p.stat().st_size for p in files), 'bytes', flush=True)
+    print(f'Staging {perf_counter()-started:.1f} seconds', flush=True)
     if args.probe:
         subprocess.run([sys.executable, '-B', '-X', 'utf8', HERE / 'probe.py', app], check=True)
     elif not args.stage:
         with zipfile.ZipFile(CACHE / 'wix314.zip') as archive:
             archive.extractall(run / 'wix')
         subprocess.run([sys.executable, '-B', '-X', 'utf8', HERE / 'msi.py', app], check=True)
+    print(f'Total {perf_counter()-started:.1f} seconds', flush=True)
 
 
 if __name__ == '__main__':

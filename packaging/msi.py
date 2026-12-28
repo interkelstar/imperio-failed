@@ -1,11 +1,14 @@
 """Generate and validate the x64 per-user MSI and its external cabinets."""
 import ctypes
 import hashlib
+import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+from time import perf_counter
 import uuid
 from xml.etree import ElementTree as xml
 
@@ -20,8 +23,39 @@ NOTICE = """Установка Imperio
 
 Если Imperio уже запущен, завершите его через значок в области уведомлений.
 
-В комплект входят Python, Qt, PySide6, PyTorch, ONNX Runtime, GigaAM, E5, MiniLM, Qwen и другие компоненты. Для них действуют соответствующие лицензии. Условия и сведения об авторах находятся в каталоге licenses установленного приложения.
+В комплект входят Python, Qt, PySide6, PyTorch, ONNX Runtime, GigaAM, E5, MiniLM, Gemma и другие компоненты. Для них действуют соответствующие лицензии. Условия и сведения об авторах находятся в каталоге licenses установленного приложения.
 """
+
+
+MODELS = Path('.local/desk-engine/models')
+
+
+def split(app, limit=1500 * 1024**2):
+    """Split only for transport. Do not edit the GGUF layout or tensor data."""
+    manifest = {}
+    for file in sorted((app / MODELS).glob('*.gguf')):
+        size = file.stat().st_size
+        if size <= limit:
+            continue
+        hashes = []
+        total = hashlib.sha256()
+        with file.open('rb') as source:
+            for n in range((size + limit - 1) // limit):
+                part = file.with_name(file.name + f'.imp-{n}')
+                checksum = hashlib.sha256()
+                left = limit
+                with part.open('xb') as dest:
+                    while left and (block := source.read(min(left, 4 * 1024**2))):
+                        left -= len(block)
+                        total.update(block)
+                        checksum.update(block)
+                        dest.write(block)
+                hashes.append(checksum.hexdigest())
+        manifest[file.name] = dict(size=size, sha256=total.hexdigest(), parts=hashes)
+    if manifest:
+        shutil.copyfile(Path(__file__).with_name('shard.py'), app / 'src/shard.py')
+        (app / 'src/shards.json').write_text(json.dumps(manifest), encoding='utf-8')
+    return manifest
 
 
 def key(prefix, path):
@@ -101,6 +135,20 @@ def source(app, paths):
     sequence = add(product, 'InstallExecuteSequence')
     add(sequence, 'Custom', Action='RemoveOwnedStartup', Before='RemoveFiles').text = (
         'Installed AND REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE')
+    if key('F', Path('src/shard.py')) in paths:
+        script = key('F', Path('src/shard.py'))
+        for action, mode, operation in [('PublishModel', 'deferred', 'install'),
+                                        ('RemoveOwnedModel', 'deferred', 'remove'),
+                                        ('UndoModel', 'rollback', 'remove')]:
+            add(product, 'CustomAction', Id=action, FileKey=key('F', Path('.local/py/pythonw.exe')),
+                ExeCommand=f'-I -B -X utf8 "[#{script}]" {operation}', Execute=mode,
+                Impersonate='yes', Return='check' if operation == 'install' else 'ignore')
+        add(sequence, 'Custom', Action='RemoveOwnedModel', Before='RemoveOwnedStartup').text = (
+            'Installed AND REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE')
+        add(sequence, 'Custom', Action='UndoModel', After='InstallFiles').text = (
+            'NOT Installed AND NOT WIX_UPGRADE_DETECTED')
+        add(sequence, 'Custom', Action='PublishModel', After='UndoModel').text = (
+            'NOT (REMOVE="ALL") AND (NOT Installed OR REINSTALL)')
     output = app.parent / 'Imperio.wxs'
     xml.ElementTree(root).write(output, encoding='utf-8', xml_declaration=True)
     return output
@@ -146,7 +194,7 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify(app, msi, paths):
+def verify(app, msi, paths, manifest):
     directory = {d: (parent, name.split('|')[-1]) for d, parent, name in query(
         msi, 'SELECT Directory, Directory_Parent, DefaultDir FROM Directory', 3)}
     if (directory['INSTALLDIR'] != ('Programs', 'Imperio')
@@ -174,6 +222,11 @@ def verify(app, msi, paths):
         raise ValueError('Invalid registration')
     if any(name or mode != '2' for name, mode in query(msi, 'SELECT FileName, InstallMode FROM RemoveFile', 2)):
         raise ValueError('Unexpected removal rule')
+    if manifest:
+        seq = {name: int(n) for name, n in query(msi, 'SELECT Action, Sequence FROM InstallExecuteSequence', 2)}
+        if not (seq['RemoveOwnedModel'] < seq['RemoveOwnedStartup'] < seq['RemoveFiles']
+                < seq['InstallFiles'] < seq['UndoModel'] < seq['PublishModel'] < seq['InstallFinalize']):
+            raise ValueError('Unexpected model installation order')
     cabinets = [msi.parent / name for name, in query(msi, 'SELECT Cabinet FROM Media', 1)]
     if set(cabinets) != set(msi.parent.glob('imp*.cab')):
         raise ValueError('Cabinet inventory mismatch')
@@ -188,22 +241,55 @@ def verify(app, msi, paths):
                     raise ValueError(f'Cabinet mismatch: {item.name}')
     if files:
         raise ValueError('Missing cabinet files')
+    if manifest:
+        verify_model(app, manifest)
     (msi.parent / 'SHA256SUMS.txt').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in [msi, *cabinets]),
                                                encoding='ascii')
 
 
+def verify_model(app, manifest):
+    """Run the actual setup helper inside a disposable, isolated model folder."""
+    with tempfile.TemporaryDirectory(dir=app.parent) as temp:
+        trial = Path(temp)
+        (trial / 'src').mkdir()
+        (trial / MODELS).mkdir(parents=True)
+        for filename in ('shard.py', 'shards.json'):
+            shutil.copyfile(app / 'src' / filename, trial / 'src' / filename)
+        for name, spec in manifest.items():
+            for n in range(len(spec['parts'])):
+                part = MODELS / (name + f'.imp-{n}')
+                shutil.copyfile(app / part, trial / part)
+        for op in ('install', 'remove'):
+            subprocess.run([app / '.local/py/pythonw.exe', '-I', '-B', '-X', 'utf8',
+                            trial / 'src/shard.py', op], cwd=trial, check=True, timeout=180)
+            if op == 'install':
+                for name, spec in manifest.items():
+                    if digest(trial / MODELS / name) != spec['sha256']:
+                        raise ValueError('Invalid reassembled weights')
+        if any((trial / MODELS).iterdir()):
+            raise ValueError('Unremoved model or transport parts')
+        print('Model assembly and removal verified', flush=True)
+
+
 def build(app):
+    started = perf_counter()
     wix = app.parent / 'wix'
     output = app.parent / 'setup'
     output.mkdir()
     obj = app.parent / 'Imperio.wixobj'
     msi = output / 'Imperio.msi'
-    paths = {key('F', p): p for p in sorted(f.relative_to(app) for f in app.rglob('*') if f.is_file())}
+    manifest = split(app)
+    excluded = {MODELS / filename for filename in manifest}
+    paths = {key('F', p): p for p in sorted(f.relative_to(app) for f in app.rglob('*') if f.is_file())
+             if p not in excluded}
     wxs = source(app, paths)
     subprocess.run([wix / 'candle.exe', '-nologo', '-arch', 'x64', wxs, '-out', obj], check=True)
     subprocess.run([wix / 'light.exe', '-nologo', '-sval', '-spdb', '-ext', 'WixUIExtension',
                     '-cultures:ru-ru', obj, '-out', msi], check=True)
-    verify(app, msi, paths)
+    built = perf_counter()
+    print(f'MSI generation {built-started:.1f} seconds', flush=True)
+    verify(app, msi, paths, manifest)
+    print(f'Verification {perf_counter()-built:.1f} seconds', flush=True)
     print('Verified', msi, flush=True)
 
 
