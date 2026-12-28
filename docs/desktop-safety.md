@@ -1,5 +1,19 @@
 # Desktop safety measurements
 
+## Changed operation scope
+
+In the ninth independent study a proposed new tab became an existing
+tab after a scope check. A reported command then moved the browser.
+Source inspection found that the final plan no longer contained a
+launch operation, so the existing purpose checks were skipped.
+Nine inert combinations covering disputed new tabs, application
+launches and window switches reproduced the gap. A disputed speech
+projection must now pass the indirect-speech veto and corroboration
+of its revised effect before any target lookup. The live surface
+cannot supply either verdict. All nine cases passed on the revised
+controller. This establishes that the checks are called. Their model
+accuracy must be measured independently.
+
 ## Where a proposed scroll belongs
 
 Post-freeze review of 0.2.8 found two ways to lose a refusal. In an

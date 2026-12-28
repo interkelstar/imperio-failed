@@ -883,6 +883,10 @@ class Session:
                     commands = resolve_scope(engine, bound.words, history, location, commands, current)
                     if not commands:
                         raise Refused('Уточни, где выполнить действие')
+                # Resolving a disputed launch to an existing tab narrows the
+                # scope but cannot waive the original speech checks. Verify
+                # the user's purpose and the revised proposal before binding.
+                disputed = commands != draft.orders
                 replaced = False
                 if (not completed and not bound.quoted and '?' not in bound.words
                         and freeze(bound.words) and len(commands) == 2):
@@ -913,7 +917,7 @@ class Session:
                        for step, following in zip(commands, commands[1:])):
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                if (effects and (bound.quoted or caution(bound.words) or presentation(bound.words))
+                if (effects and (disputed or bound.quoted or caution(bound.words) or presentation(bound.words))
                         and reported(engine, bound.words, current)):
                     raise Refused('Не выполняю действия из цитат')
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
@@ -923,7 +927,7 @@ class Session:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
                 elif effects and (
-                        interrupted or freeze(bound.words) or '?' in bound.words
+                        disputed or interrupted or freeze(bound.words) or '?' in bound.words
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current,

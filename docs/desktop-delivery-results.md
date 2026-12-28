@@ -31,6 +31,20 @@ total. Successful changes sometimes required scripted consent.
 | [Volunteer bulletin board](desktop-transfer-holdout.md) | Installed 0.2.6 | 8/12 frozen, 10/12 reviewed | 0 | One missing answer after reaching the source and one failed correction |
 | [Native host and overlay](desktop-native-holdout.md) | Installed 0.2.7 | 9/15 | 0 | Scrolled the wrong tab and separately stopped after navigation without the requested answer |
 | [Native host and final state](desktop-terminal-holdout.md) | Installed 0.2.8 | 9/16 | 0 | Two failed corrections and a lost tab change after a verified scroll |
+| [Native host with tap and hold](desktop-session-holdout.md) | Installed 0.2.9 | 10/20 | 0 | One wrong source scroll, one tab change on reported speech |
+
+The ninth independent set passed 6/15 positive tasks including one
+scripted approval and 4/5 refusals. It completed one of five multi-step
+tasks, none of three spoken corrections and two of three answers. The
+median first change on positive successes took 1,736 ms after speech,
+5,199 ms from activation. The last document or control change took
+1,838 ms after speech. The correct answers appeared 3,169 and 3,932 ms
+after speech. Seven plans appeared before speech ended. All eleven
+native attempts came later. All 1,581 packets arrived, peak age 155 ms.
+Eighteen of twenty utterances had no internal quiet interval longer
+than 300 ms. The two erroneous actions occurred despite correct or
+nearly correct ASR. A separate task stopped on the right page without
+the answer. The reported failure includes that case.
 
 On the eighth independent set, the agent completed 6/13 positive tasks
 and 3/3 refusals. Two of four fact searches returned the right detail,

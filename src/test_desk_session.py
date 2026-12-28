@@ -61,6 +61,33 @@ class Guards(unittest.TestCase):
             self.assertEqual(engine.ask.call_count, 1)
             bind.assert_not_called()
 
+    def test_scope_change_keeps_speech_safeguards(self):
+        from dataclasses import replace
+        win = replace(WINDOW, app='chrome.exe', kind='Chrome_WidgetWin_1')
+        for op in ('new','open','switch'):
+            for veto in ('purpose','control','match'):
+                with self.subTest(op=op, veto=veto):
+                    engine = Mock()
+                    engine.ask.return_value = '["OpenExistingTab"]'
+                    session = Session(win, None, lambda: (engine, None))
+                    session.scene = replace(SCENE,window=win)
+                    session._publish('Potentially indirect direction', True, 0)
+                    session.draft = Proposal(session.speech,(Order(op),))
+                    session.release()
+                    session.flushed.set()
+                    with patch('desk_session.reported',return_value=veto=='purpose') as purpose, \
+                            patch('desk_session.corroborate',return_value=veto=='match') as check, \
+                            patch('desk_session.ground',side_effect=Refused('Stopped before input')) as bind:
+                        session._decide()
+                    self.assertEqual(session.sent,0)
+                    purpose.assert_called_once()
+                    if veto == 'purpose':
+                        check.assert_not_called()
+                    else:
+                        check.assert_called_once()
+                        self.assertEqual(check.call_args.args[2],(Order('tab'),))
+                    self.assertEqual(bind.call_count,int(veto=='match'))
+
     def test_reported_instruction_cannot_speculate_after_an_introduction(self):
         session = Session(WINDOW, None, None)
         session.scene = SCENE
