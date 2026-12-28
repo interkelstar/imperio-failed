@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import json
 from threading import local
+from time import monotonic
 from unittest.mock import patch
 import subprocess
 import runpy
@@ -22,16 +23,22 @@ sys.path.insert(0,str(HERE))
 class Draft(next_giga.DesktopDecoder):
     def feed(self, pcm):
         from forecast import branch
+        if not self.stream._samples:
+            self.started = monotonic()
         text = super().feed(pcm)
         preview = ''
-        if self.stream._samples >= 5120 and self.stream._samples % 2560 == 0:
+        # A late serial branch would slow the actual recognizer. Use the
+        # original packet rate to drop work, never to mark speech complete.
+        eligible = not relay or monotonic()-self.started < self.stream._samples/16000
+        if eligible and self.stream._samples >= 5120 and self.stream._samples % 2560 == 0:
             preview = branch(self)
         # Only the test reader unwraps this response. The actual text and
         # complete word offsets are always those of the unmodified decoder.
         return json.dumps([text,preview], ensure_ascii=False)
 
 
-if __name__ == '__main__' and sys.argv[1:] == ['--desktop']:
+relay = '--relay' in sys.argv
+if __name__ == '__main__' and sys.argv[1:2] == ['--desktop']:
     next_giga.DesktopDecoder = Draft
     next_giga.serve(True)
     raise SystemExit
@@ -47,7 +54,6 @@ original = runtime.Session._infer
 publish = runtime.Session._publish
 launch = subprocess.Popen
 counts = dict(probe=0, hit=0, reject=0, superseded=0, pending=0)
-relay = False
 
 
 class Reader(raw):
@@ -63,6 +69,8 @@ class Reader(raw):
 def open_child(argv, *args, **kw):
     if (isinstance(argv,list) and argv[-2:] == [str(Path(next_giga.__file__).resolve()),'--desktop']):
         argv = [*argv[:-2],str(Path(__file__).resolve()),'--desktop']
+        if relay:
+            argv.append('--relay')
     return launch(argv,*args,**kw)
 
 
