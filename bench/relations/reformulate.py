@@ -66,18 +66,18 @@ def projection(engine, spoken):
     return ops,'single'
 
 
-def choose(engine, words, titles):
+def choose(engine, words, titles, active=0):
     items = tuple(Item((i,), 'TabItem', t,(i*110,0,i*110+109,41),True,True,
-                       frozenset({'SelectionItem'}),selected=i==0)
+                       frozenset({'SelectionItem'}),selected=i==active)
                   for i,t in enumerate(titles))
-    scene = Scene(Window(3,5,'chrome.exe','Chrome_WidgetWin_1'),titles[0],items,0.)
-    assert scene.tabs == items and scene.selected.uid==(0,)
+    scene = Scene(Window(3,5,'chrome.exe','Chrome_WidgetWin_1'),titles[active],items,0.)
+    assert scene.tabs == items and scene.selected.uid==(active,)
     try:
         index = ground(engine,None,lambda:True,words,Order('tab'),scene,Memory(),
                        commands=(Order('tab'),)).item.uid[0]
     except Refused:
         return -1
-    return index or -1
+    return -1 if index==active else index
 
 
 def trial(engine, speech, titles):
