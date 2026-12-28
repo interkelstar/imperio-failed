@@ -1,0 +1,59 @@
+# Intermediate answer before a second effect
+
+This is a lifecycle diagnostic with a known plan. It does not measure recognition,
+intent accuracy, owner speech or blind acceptance.
+
+Run on an exclusively reserved Windows desktop with no other input owner.
+From the repository root, use one of the following commands.
+
+```powershell
+& .\.local\py\python.exe -I -B -X utf8 bench\handoff\probe.py
+$private = Join-Path $env:LOCALAPPDATA 'Programs\Imperio\.local\py\python.exe'
+& $private -I -B -X utf8 bench\handoff\probe.py --installed
+```
+
+The second command supervises the installed windowed `bin/Imperio.exe`. It
+imports the installed host and checks the origins of the modules under test.
+Both modes load the disposable Chrome fixture from the checkout. The harness
+supplies ephemeral preferences, a synthetic tap through Panel.key, one ingress
+packet and the sealed transcript. A substitute inference pool proposes
+`read → next`, identifies the current page and matches the exact fixture text
+in real passage candidates. No microphone, real models, physical gestures,
+personal profiles, desktop screenshots or debugger connection are needed.
+The host retains its native input registration, interruption path, GUI event
+loop, answer subscription, UIA sessions, timers and postcondition checks.
+
+Each case gets three local documents with equal titles and distinct facts, a
+fresh browser process and a separate temporary profile. The external observer
+uses the fixture PID, HWND, foreground and caption, its own UIA client, the tab
+identities and the active document text. The execution boundary rejects every
+operation except inspection of the original visible text and, in the control
+only, a single selection of the second tab after the completed display. An
+attempt to act in a negative trial is a failure even if blocked. No trial
+permits prompts or window discovery.
+
+* **normal** requires the original answer before the second tab and its new
+  fact become active. A forwarding observer checks the actual Qt text draw,
+  full opacity, sufficient clip, exposed native window, busy state, released
+  and flushed capture, the live subscription and a compositor fence. The
+  five-second minimum starts at the first qualifying draw. The overlay must
+  clear its text and hide its HWND before the dispatch notification and native
+  attempt. A later working indicator may reuse the HWND. The trace records its
+  visibility at notification separately and rejects reappearance of the answer.
+* **escape** injects Esc through Panel.key while the protected text is visible.
+  The original document must remain selected.
+* **switch** changes to the third tab with an independent UIA selection during
+  the display. The caption stays constant. The host may cancel or refuse the
+  outstanding step. There must be no selection by the agent.
+* **edit** changes the original text node on a local page timer 5.5 seconds
+  after load. The source must first have been observed with the answer painted.
+  The new text and the same document must be observed before or at retirement.
+  The trace distinguishes edits observed during a live session. A native event
+  can revoke the display before the concluding evidence check.
+
+The harness stops on a failed condition. Each run writes an exclusive synthetic
+JSONL under `.local/handoff/` and prints its location. Times are milliseconds
+from the synthetic activation. UIA samples approximately every 90 ms bound the
+time of the observed destination, subject to provider and scheduler delays.
+Paint and window observations do not prove physical monitor output or human
+reading. A pass requires the final clean record as well as all four cases.
