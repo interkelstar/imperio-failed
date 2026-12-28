@@ -3,6 +3,12 @@
 Review on 28 December 2026. All public pages below were read on that date.
 No new inference, downloads, device tests or private data in this review.
 
+**Follow-up.** The [D1-Omni-2B Windows measurements](../bench/omni/README.md)
+now cover 72 separate Russian requests at four rates and 786 causal
+cuts. The AMD NPU was active but the speech decision missed its
+predeclared safety and latency criteria. The hardware uncertainty
+below refers to the review before that run.
+
 ## What has to fit
 
 A 0–300 ms gap between clauses does not measure response time. Count the

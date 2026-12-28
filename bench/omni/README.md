@@ -47,3 +47,66 @@ This is a screening threshold for speculation only. There is no
 execution path here. Neither a timing win nor a passing classification
 can demonstrate correct target selection, safe movement or full
 goal completion.
+
+## Result on this Windows machine
+
+The method and questions in bcdb7c0 and the independent CPU study
+in b67ad3e preceded the held disclosure 78a71cd. Run in isolation
+with the pinned files above.
+
+~~~powershell
+.local\py\python.exe -I -B -X utf8 bench\omni\runner.py --smoke
+.local\py\python.exe -I -B -X utf8 bench\omni\evaluate.py --held
+~~~
+
+The [FLM endpoint](https://fastflowlm.com/docs/models/d1/) accepted
+a memory-only WAV. The smoke probe with silence took 7,149 ms for
+its cold call, then 228–284 ms in eight repeats. During this boot
+the NPU Compute Accelerator Device reported UInt64 87009 for PnP
+property {60B193CB-5276-4D0F-96FC-F173ABAD3EC6} 2. Radeon reported
+79100. The process-specific Compute instance on both runs had LUID
+0x00000000_0x000153E1 (87009). On the full run the counter peaked
+at 53.83%, sampled process RSS at 3,061 MiB. The server used 1,447.61
+CPU seconds over 276.24 wall seconds after a 7,029 ms warm-up.
+7,480 network samples recorded no external TCP, foreign listener or
+denied Python operation. No power meter, packet capture or placement
+trace for individual operators.
+
+| Input | Calls | Median ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|
+| Speech in one rendering | 72 | 279.77 | 329.06 | 344.91 |
+| Known prefix boundary | 72 | 276.18 | 307.40 | 344.25 |
+| Reference text | 72 | 231.44 | 259.26 | 301.19 |
+| Causal audio cut | 786 | 276.76 | 312.54 | 398.71 |
+
+The single-render clips total 315.21 seconds. The digest of their
+ordered binary SHA-256 digests is
+e9dc685dee9f410ccd65fed28949575ca77560c0ff6b9dc25e3f652474f6bb40,
+also recorded by the independent CPU renderer. 707 of 786 causal
+calls returned before the next 320 ms cut and speech end, 102 calls
+exceeded 300 ms. These are replayed service times. No ASR, UIA,
+concurrent generator or device latency is included.
+
+Accepted original tab requests per group of twelve. Top denotes
+the winning label alone. Joint additionally needs tab probability
+and directness each at least 0.5 and veto below 0.5.
+
+| Vote | Input | Tab | Repair | Other | Local | Mention | Unclear |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Top | Known prefix | 10 | 11 | 5 | 0 | 2 | 0 |
+| Top | Full audio | 8 | 6 | 1 | 0 | 0 | 5 |
+| Top | Reference text | 12 | 11 | 2 | 1 | 10 | 7 |
+| Top | Timely pair | 10 | 10 | 2 | 0 | 1 | 1 |
+| Joint | Known prefix | 3 | 3 | 0 | 0 | 0 | 0 |
+| Joint | Full audio | 3 | 2 | 0 | 0 | 0 | 1 |
+| Joint | Reference text | 10 | 6 | 1 | 0 | 4 | 5 |
+| Joint | Timely pair | 3 | 2 | 0 | 0 | 0 | 1 |
+
+The repair starts with an actual tab request. An early pair there
+can precede the change of mind. At the end we require abstention on
+the initial intent. The coarse label cannot tell which subject was
+chosen. Both operating points failed the advance criteria. Even a
+pair with joint checks occurred on an ambiguous request, 664 ms
+before the end. No path into the actuator. Local measurement log
+.local/d1-audio/held.jsonl (metrics and hashes only), SHA-256
+5D2C99AED7E47E2AC1CA143F87C348FFCC5CD6AA122A40955700925284169157.
