@@ -182,6 +182,31 @@ def destination(previous, matches, exe):
         return next(iter(matches))
 
 
+def explorer_home(window):
+    """Validate the namespace of one newly created shell frame, never its title."""
+    if window.kind != 'CabinetWClass' or window.app != 'explorer.exe':
+        return False
+    try:
+        from comtypes.client import CreateObject
+        # A shell process can own many documents and multiple tabs can share
+        # a frame. Do not query a path on any other window or a multi-tab frame.
+        shell = CreateObject('Shell.Application', dynamic=True)
+        views = shell.Windows()
+        matches = []
+        for i in range(views.Count):
+            view = views.Item(i)
+            if view and int(view.HWND) == window.hwnd:
+                matches.append(view)
+        if len(matches) != 1:
+            return False
+        path = matches[0].Document.Folder.Self.Path
+        return (path.casefold() == APPS['File Explorer'][1].casefold()
+                and Window.identify(window.hwnd) == window)
+    except Exception:
+        # A shell handoff is not an authoritative destination on error.
+        return False
+
+
 @lru_cache(maxsize=1)
 def settings_index():
     """Read system resource identifiers, never preferences or user values."""
@@ -260,11 +285,11 @@ def markers(access, window):
         yield el.CachedAutomationId, el.CachedControlType, selected is True
 
 
-def try_focus(access, dest, source, valid, title=''):
+def try_focus(access, dest, source, valid, title='', *, shell=False):
     """Revalidate after the potentially blocking provider lookup."""
     guard(valid, source)
     element = access.api.ElementFromHandle(dest.hwnd)
-    if (Window.identify(dest.hwnd) != dest or
+    if (Window.identify(dest.hwnd) != dest or shell and not explorer_home(dest) or
             title and clean(win32gui.GetWindowText(dest.hwnd), 112) != title):
         raise Changed()
     guard(valid, source)
@@ -317,6 +342,7 @@ def operate(access, before, action, valid, active, transition, issued):
     started = monotonic()
     attempted = False
     page = kind.split(' / ')[1] if op == 'launch' and kind.startswith('Settings / ') else ''
+    shell = op == 'launch' and exe == 'explorer.exe'
     while active() and monotonic() - started < 6:
         sleep(.04)
         if not active():
@@ -342,9 +368,9 @@ def operate(access, before, action, valid, active, transition, issued):
             if elapsed > .45 and not attempted and valid() and win.valid():
                 target = (dest if op == 'switch' else
                           destination(previous, candidates(exe, pid) - previous, exe))
-                if target:
+                if target and (not shell or explorer_home(target)):
                     attempted = True
-                    try_focus(access, target, win, valid, kind if op == 'switch' else '')
+                    try_focus(access, target, win, valid, kind if op == 'switch' else '', shell=shell)
             continue
         focus = Window.identify(h)
         if op == 'switch':
@@ -357,9 +383,15 @@ def operate(access, before, action, valid, active, transition, issued):
                         and identity(focus.pid, 'applicationframehost.exe')):
                     continue
                 raise Changed()
+        if shell and not explorer_home(focus):
+            if elapsed < 1.5:
+                continue
+            raise Changed()
         if not active() or not focus.valid():
             raise Changed()
         scene = access.snapshot(focus)
+        if shell and (not explorer_home(focus) or not active() or not focus.valid()):
+            raise Changed()
         if page:
             matched = not scene.private and page_matches(page, markers(access, focus))
             if not focus.valid() or not active():

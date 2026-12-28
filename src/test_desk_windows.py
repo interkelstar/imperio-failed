@@ -88,6 +88,40 @@ class Transitions(unittest.TestCase):
         self.assertIsNone(bridge.destination({self.target}, {self.target}, 'explorer.exe'))
         self.assertEqual(self.other, bridge.destination({self.target}, pair, 'notepad.exe'))
 
+    def test_shell_namespace_only_in_single_new_frame(self):
+        target = Window(7, 710, 'explorer.exe', 'CabinetWClass')
+        self.windows[7] = target
+        unrelated, match = Mock(HWND=8), Mock(HWND=7)
+        views = Mock(Count=2)
+        views.Item.side_effect = [unrelated, match] * 2 + [match, match]
+        match.Document.Folder.Self.Path = 'C:\\Fixture'
+        with patch('comtypes.client.CreateObject') as create:
+            create.return_value.Windows.return_value = views
+            self.assertFalse(bridge.explorer_home(target))
+            match.Document.Folder.Self.Path = bridge.APPS['File Explorer'][1].lower()
+            self.assertTrue(bridge.explorer_home(target))
+            self.assertFalse(bridge.explorer_home(target))
+            create.side_effect = OSError
+            self.assertFalse(bridge.explorer_home(target))
+
+    def test_foreign_folder_never_focused_or_observed(self):
+        self.candidates.side_effect = lambda *a: set() if len(a) == 1 else {self.target}
+        with patch.object(bridge, 'explorer_home', return_value=False):
+            with self.assertRaises(Changed):
+                self.run_action('launch', 'File Explorer')
+            self.user.GetForegroundWindow.return_value = 1
+            with self.assertRaises(Refused):
+                self.run_action('launch', 'File Explorer')
+        self.access.api.ElementFromHandle.assert_not_called()
+        self.access.snapshot.assert_not_called()
+
+    def test_shell_scope_rechecked_after_observation(self):
+        self.candidates.side_effect = [set(), {self.target}]
+        with patch.object(bridge, 'explorer_home', side_effect=[True, False]):
+            with self.assertRaises(Changed):
+                self.run_action('launch', 'File Explorer')
+        self.access.snapshot.assert_called_once()
+
     def test_cancel_during_provider_lookup_blocks_focus_fallback(self):
         self.user.GetForegroundWindow.return_value = 1
         element = Mock()
