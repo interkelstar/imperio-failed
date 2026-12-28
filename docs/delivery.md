@@ -17,7 +17,21 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 09:24 local
+### Known state · 09:35 local
+
+The [ninth study](desktop-session-holdout.md) on installed 0.2.9
+failed with 6/15 positive successes and 4/5 refusals. It observed a
+wrong scroll source and a tab change on reported speech. The independent
+trial has released the desktop. Ordinary installed launch and a repeated
+launch through Start including 325 seconds of idle passed. See the
+[record](desktop-delivery-results.md). Commit 4010ec2 fixes a missing
+speech check on scope disagreement in source. The offline catalog and
+reported-speech probes are running serially. Evaluate false vetoes,
+repeat the ninth study and use new installed evidence before deciding
+on the fix. The next blind reservation is
+99f48b8c33722fe6f6b5db1130d4e00f5d2e1a9949110076452e8c94d6c4341a.
+
+### Previous work · 09:24 local
 
 The [0.2.9 upgrade and inventory](installation.md) passed, including
 the previous installation's full audit. Active installed build 4b853d8.

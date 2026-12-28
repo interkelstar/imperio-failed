@@ -123,6 +123,19 @@ It gives no permission to reuse a superseded decision.
   operating controls and outstanding work. [Startup diagnosis](next-startup.md)
   documents the native failure in the earlier implementation.
 
+## Ordinary installed startup on 0.2.9
+
+The direct EXE reached a verified ready state in 20.19 s. The second
+launch opened the same host's settings. During the 15 s sample average
+idle CPU was 0.171% of total machine capacity. Peak sum of resident
+working sets 9,491 MiB, last 9,312 MiB. The exit button closed the host
+and all four observed descendants. A normal Start shortcut launch then
+took 20.91 s to ready and ran a 325 s idle interval. The language model
+unloaded after 300.52 s. Average CPU 0.125%, peak sum 9,521 MiB,
+last sum 2,690 MiB. The four descendants exited again. The sum can
+count shared pages more than once. Sampling observed loopback only.
+These ordinary launches used no audio activation.
+
 ## Installed regressions on 0.2.8
 
 The seventh native series replayed against installed 08af539 scored
