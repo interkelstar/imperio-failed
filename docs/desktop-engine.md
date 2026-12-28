@@ -1,5 +1,85 @@
 # Desktop inference on the HP laptop
 
+## Separate semantic checks from observed labels · 06:58 local
+
+The [context comparison](../bench/revision/slots.py) replayed eight
+published synthetic utterances with the same sequence of model requests
+on the local Vulkan E4B. Only one request ran at once. In two slots the
+additional speech checks displace the prepared screen catalog. The third
+slot holds a separate public scope instruction and these checks. Each
+slot has 4,096 tokens. The second comparison moved the qualifier for a
+source page after the common catalog so that prefill also applies to a
+question about another tab. The second run reversed the configuration
+order. Run with --prime-scope and then --prime-scope --shared-source
+--reverse. See .local/engine-lab/slots.txt and slotshare.txt.
+
+| Catalog | Slots | First token for choice | Plan through first choice | Including prep and reset | Model process peak MiB |
+|---|---:|---:|---:|---:|---:|
+| Original | 2 | 578.5 ms | 2,484 ms | 3,085.5 ms | 6,415 |
+| Original | 3 | 289.5 ms | 1,909.5 ms | 2,748.5 ms | 6,646 |
+| Common | 2 | 483.5 ms | 2,140.5 ms | 2,688.5 ms | 6,417 |
+| Common | 3 | 219.5 ms | 1,572 ms | 2,212 ms | 6,646 |
+
+These are medians, apart from peak working set. Plans, target choices and
+intermediate answers matched between slot counts in each comparison.
+Only six of eight first choices were correct. All three source tabs
+were identified in each variant. This comparison assumed known operations
+and did not verify the resulting facts. Prime cost rose from 844 to
+1,933 ms in the second comparison. Application 7a97c2a uses three slots
+on E4B Vulkan and two on CPU, and resets the policy slot even when no
+screen labels were seen. A failed reset closes the server.
+
+Source replay .local/dev-flow/trial-1798437496872201100.jsonl still scored
+5/12 on the previous complex regression. The first visible change after
+the first part on three successful actions took a median 2,233 ms,
+the last after all speech 3,920 ms. None completed an early first step.
+The screen showed two correct facts and no action for the reported
+command. The false rejection of a real correction persisted. These
+small-sample end-to-end times include the newer release verification
+and are sensitive to load.
+
+The short regression immediately afterwards scored 9/10 with four
+early successes, median first effect 1,384 ms after the first part,
+533 ms after all speech and final effect 1,427 ms after all speech
+(.local/independent/continuous-1798437662456333400.jsonl). Peak audio
+age 185 ms. The stop and reversal case made only one downward movement.
+Its early action did not count towards these four successes.
+
+## Multiple operands in one request
+
+The [operand comparison](../bench/revision/operands.py) supplied the
+intended operation types for 24 synthetic long requests including 43
+named tab operands across six previously unseen sets of labels. It
+compared the prior independent query per step with one list of indices
+bound to the explicit ordered operations. Both used the application's
+duplicate and competing-label checks. Run with --warm, then with --warm
+--reverse. These are binding measurements only. The already supplied
+operations do not test whether speech recognition or planning works.
+
+| Method | Exact sequences | First target correct | Sequences with wrong nonzero choice | Time to first | Time to finish |
+|---|---:|---:|---:|---:|---:|
+| Independent | 10/24 | 15 | 11 | 402 ms | 812.5 ms |
+| Joint | 16/24 | 18 | 5 | 587.5 ms | 595.5 ms |
+| Independent reversed | 11/24 | 16 | 12 | 400.5 ms | 858.5 ms |
+| Joint reversed | 17/24 | 18 | 5 | 598.5 ms | 657.5 ms |
+
+These are medians after a separate prefill. The joint method preserved
+the identity sequence under reversal for 19/24 cases. Fourteen were
+correct. Three wrong nonzero selections survived reversal, all on
+corrections. Sequence agreement on its own cannot justify an action.
+See .local/engine-lab/operands.txt and operands-reverse.txt.
+
+The application restricts this joint proposal to a fresh request with
+multiple explicit named tab operations and only reading or scrolling
+between them. An earlier committed move keeps the prior grounding path.
+Proposals are tied to the exact speech and tab identities. Each action
+requires the expected current selection, unchanged ordered names and
+identities, unique candidate and the normal final dispatch validation.
+Missing or uncertain targets stop the sequence. Potential corrections
+and quoted inputs additionally require independent per-step agreement.
+The benchmark does not include that extra veto or the earlier speech
+checks. A page-changing action can invalidate the next proposed target.
+
 ## Application and tab scope · 06:37 local
 
 The [speech-only study](../bench/revision/domains.py) at fe47963

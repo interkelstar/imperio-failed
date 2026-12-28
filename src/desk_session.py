@@ -9,7 +9,7 @@ import comtypes
 
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
-from desk_ground import Memory, SCROLL, ground
+from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, sequence)
 from desk_match import EvidenceIndex, TabTracker, prefix
@@ -917,6 +917,9 @@ class Session:
                     # replay any prior effect or roll it back implicitly.
                     if any(c in completed or c.op in ('back', 'repeat') for c in commands[shared:]):
                         raise Refused('Уточни продолжение')
+                proposed = None
+                if not completed:
+                    proposed = bind_tabs(engine, current, bound.words, commands, self.scene, self.memory)
                 for i, order in enumerate(commands[shared:], shared):
                     if not current():
                         raise InterruptedError
@@ -927,8 +930,21 @@ class Session:
                             order.op == 'repeat' and self.memory.last in SCROLL):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
-                    action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
-                                    commands=commands, index=i)
+                    if proposed is not None and order.op == 'tab':
+                        target = proposed.target(before, i)
+                        # Reapply duplicate and competitor checks using the current
+                        # choice set. A changed origin invalidates the entire tail.
+                        resolve(engine, retrieval, current, bound.words, order, TAB_KIND,
+                                tab_rows(before.tabs, self.memory), proposed=target)
+                        if freeze(bound.words) or interrupted or bound.quoted:
+                            independent = ground(engine, retrieval, current, bound.words, order,
+                                                 before, self.memory, commands=commands, index=i)
+                            if independent.item != target:
+                                raise Refused('Уточни, на какую вкладку перейти')
+                        action = Action('tab', target)
+                    else:
+                        action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
+                                        commands=commands, index=i)
                     if question:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:

@@ -48,7 +48,31 @@ the answer without polling a document. The [surface test](../bench/revision/surf
 in two real Qt windows passed focus, simulated lock, selection notification,
 title change and cancellation. The registration was released in each case.
 A provider that silently updates a page with no event can still evade
-notification. A stalled foreign COM provider can delay orderly shutdown.
+notification.
+
+## Cancellation while observing
+
+The first three inert tests of cancellation in the queue wait, during
+a snapshot and after receiving a job failed. A timed-out queue wait
+could begin another snapshot after cancellation. A finished snapshot
+could publish after the session ended. In 75c55c2 all three cases pass.
+Model context reset is requested on retirement, before a stalled
+accessibility provider drains. UI Automation checks cancellation between
+reads and before publication. The [provider probe](../bench/revision/provider.py)
+compares a disposable Qt window under a controlled six-second stall
+on the historical client and the production client. The application
+sets the local client's [connection timeout](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-put_connectiontimeout)
+to 1,200 ms and its [transaction timeout](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-put_transactiontimeout)
+to 2,600 ms. Windows and other clients are unchanged.
+
+In the first comparison the historical and new calls returned after
+5,850 and 1,210 ms. The repeated source run in 75c55c2 measured 5,835
+and 1,217 ms. The session cancellation itself took 0.06 and 0.05 ms.
+Time to MTA exit after cancellation was 5,635 and 1,016 ms. Both observed
+the new marker after recovery in under 50 ms, with no children remaining.
+This tests a pending connection. An arbitrary native call already inside
+a provider can still delay process shutdown. These bounds cannot undo
+an effect already sent.
 
 ## Resumption and quotation context · 06:39 local
 
