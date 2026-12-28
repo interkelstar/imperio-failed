@@ -108,17 +108,17 @@ def aligned_document(scene, framed):
             or not scene.unique(docs[0].uid)):
         return False
     name = docs[0].name
-    parts = caption_frame(tab.name, name)
-    if not parts:
-        return False
     # A provider may append a status or enclose the title in quotes.
     # A common lexical prefix of two titles does not corroborate a visit.
     def boundary(tail):
         tail = tail.lstrip()
         return not tail or tail[0] in ',·—–-([|:，'
 
-    prefix, suffix = parts
-    if not prefix and not boundary(suffix):
+    def matches(label):
+        frame = caption_frame(label, name)
+        return frame and (frame[0] or boundary(frame[1]))
+
+    if not matches(tab.name) or any(t.uid != tab.uid and matches(t.name) for t in scene.tabs):
         return False
     if framed:
         left, found, right = scene.title.partition(name)
@@ -130,16 +130,19 @@ def aligned_document(scene, framed):
 
 def annotation_changed(before, latest):
     """Only the current tab's displayed name may gain or lose an annotation."""
+    return before.title == latest.title and _same_page_annotation(before, latest)
+
+
+def _same_page_annotation(before, latest):
+    """Keep the original document identity, complete name and entire strip."""
     if (before is latest or not before.window.browser or before.window != latest.window
-            or before.title != latest.title or before.private or latest.private
+            or before.private or latest.private
             or before.incomplete or latest.incomplete or not before.documents
             or before.documents != latest.documents):
         return False
     old, new = before.selected, latest.selected
-    doc = before.documents[0]
     if (not old or not new or not old.uid or not old.complete_name or not new.complete_name
-            or not doc.uid or not doc.name or not doc.complete_name or doc.name not in latest.title
-            or not caption_frame(old.name, doc.name) or not caption_frame(new.name, doc.name)
+            or not aligned_document(before, False) or not aligned_document(latest, True)
             or old.name == new.name or replace(old,name=new.name) != new):
         return False
     return tuple(new if item == old else item for item in before.tabs) == latest.tabs
@@ -404,7 +407,8 @@ def arrived_tab(access, before, after, active):
         frame = access.snapshot(before.window)
         guard(active, before.window)
         if (frame.private or frame.incomplete or frame.window != after.window
-                or frame.tabs != after.tabs or not frame.documents
+                or not frame.documents or not frame.unique(after.selected.uid) or not frame.unique(new.uid)
+                or (frame.tabs != after.tabs and not _same_page_annotation(after, frame))
                 or frame.documents[0].uid != new.uid or frame.documents[0].name != new.name
                 or not frame.documents[0].complete_name):
             raise Changed()
@@ -420,6 +424,7 @@ def arrived_tab(access, before, after, active):
             guard(active, before.window)
             if (settled.private or settled.incomplete or settled.window != frame.window
                     or settled.title != frame.title or settled.documents != frame.documents
+                    or not settled.unique(new.uid) or not settled.unique(after.selected.uid)
                     or (settled.tabs != frame.tabs and not annotation_changed(frame, settled))):
                 raise Changed()
             return settled

@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from threats import WIN, page
-from desk_access import Window
-from desk_actions import Order
+from desk_access import Changed, Window
+from desk_actions import Action, Order, Result, same_content
 from desk_session import Proposal, Session
 
 
@@ -69,6 +69,59 @@ def handoff(origin, landing):
 
 
 class TabHandoff(unittest.TestCase):
+    def test_a_status_suffix_cannot_disambiguate_two_sources(self):
+        a, b = page(0), page(1)
+        name = b.documents[0].name
+        rival = replace(b.tabs[0], name=name+' · North')
+        for selected in (name, name+' · South'):
+            rows = (rival, replace(b.selected, name=selected), *b.items[2:])
+            ambiguous = replace(b, items=rows)
+            s = Session(WIN, None, None)
+            s._remember(a, Order('next'), Result(ambiguous), Action('tab', b.selected))
+            self.assertIsNone(s.memory.document(ambiguous))
+
+    def test_no_departing_tree_does_not_make_an_unknown_arrival_authoritative(self):
+        a, b = page(0), page(1)
+        origin = replace(a, items=a.tabs)
+        rebound = replace(a, items=(*b.tabs, replace(a.documents[0], uid=(110,))))
+        for op in ('new', 'tab'):
+            s = Session(WIN, None, None)
+            s._remember(origin, Order(op), Result(rebound), Action(op, b.selected))
+            self.assertIsNone(s.anchor[-1])
+            self.assertIsNone(s.memory.page[-1])
+            next_turn = Session(WIN, None, None, memory=s.memory)
+            next_turn._begin_scope(rebound)
+            for session in (s, next_turn):
+                with self.assertRaises(InterruptedError):
+                    session._document(rebound, lambda: True, wait=False)
+                session.scene = b
+                session.wake.set()
+                self.assertIs(session._document(rebound, lambda: True, wait=True), b)
+
+    def test_reissued_ids_cannot_borrow_a_shared_prefix_or_lagging_caption(self):
+        a, b = page(0), page(1)
+        s = Session(WIN, None, None)
+        s._remember(a, Order('next'), Result(b), Action('tab', b.selected))
+        doc = b.documents[0]
+        for invalid in (replace(b, title=a.title), replace(b, title=b.title+'ок'),
+                        replace(b, title=b.title+' совсем другой'),
+                        replace(b, duplicates=frozenset({doc.uid})),
+                        replace(b, items=(*b.tabs, replace(doc, name=doc.name[:-1]))),
+                        replace(b, items=(*b.tabs, replace(doc, complete_name=False)))):
+            with self.assertRaises(InterruptedError):
+                s._document(invalid, lambda: True, wait=False)
+            with self.assertRaises(Changed):
+                same_content(b, invalid, dispatch=True)
+
+    def test_disappearing_document_reappears_with_destination_label(self):
+        a, b = page(0), page(1)
+        origin = replace(a, items=(*a.tabs, replace(a.documents[0], visible=False)))
+        same = replace(b, items=(*b.tabs, replace(b.documents[0], uid=a.documents[0].uid)))
+        s = Session(WIN, None, None)
+        s._remember(origin, Order('next'), Result(same), Action('tab', b.selected))
+        with self.assertRaises(InterruptedError):
+            s._document(same, lambda: True, wait=False)
+
     def test_arrival(self):
         calls, status, message = handoff(page(0), page(1))
         self.assertEqual(calls, [("Select", (1,)), ("Scroll", (11,))], message)

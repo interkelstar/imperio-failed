@@ -197,6 +197,30 @@ class StripRace(unittest.TestCase):
                 self.assertEqual(len(f.reads), 5)
                 f.reads[0].Select.assert_called_once_with()
 
+    def test_selected_annotation_and_native_caption_can_land_together(self):
+        for first, last in ((END, TAGGED), (TAGGED, END)):
+            pending = replace(first, title='Loading')
+            self.assertFalse(annotation_changed(pending, last))
+            f = Fixture()
+            f.arrivals = (pending, last, last)
+            self.assertIs(f.run().scene, last)
+            self.assertEqual(f.events.count('select'), 1)
+
+    def test_caption_settlement_cannot_hide_ambiguity_or_another_change(self):
+        pending = replace(END, title='Loading')
+        for changed in (
+                replace(TAGGED, duplicates=frozenset({TARGET.uid})),
+                replace(TAGGED, duplicates=frozenset({END.documents[0].uid})),
+                replace(TAGGED, items=(*TAGGED.tabs, replace(END.documents[0], uid=(8,)))),
+                replace(TAGGED, items=(*TAGGED.tabs[:2], replace(RIVAL, name='Changed'), TAGGED.documents[0])),
+                replace(TAGGED, items=(*TAGGED.tabs[:1], replace(TAGGED.selected, name='Bravocado'),
+                                       RIVAL, TAGGED.documents[0]))):
+            f = Fixture()
+            f.arrivals = (pending, changed, TAGGED)
+            with self.assertRaises(Changed):
+                f.run()
+            self.assertEqual(f.events.count('select'), 1)
+
     def test_browser_can_frame_the_exact_caption_without_renaming_a_competitor(self):
         for label in ('Status "Bravo" (31%)','«Bravo» · background task','Title 「Bravo」'):
             wrapped = replace(END, items=tuple(
