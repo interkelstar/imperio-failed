@@ -73,6 +73,15 @@ def subject(folder, expected, long):
             return original_ask(engine, *args, **kwargs)
         finally:
             asking.clear()
+    # Discard deliberately erases the panel message before this observer
+    # can join a gesture. Capture only synthetic failure information while
+    # running this isolated subject. Never instrument an ordinary launch.
+    original_end = desk_session.Session._end
+    def observe_end(session):
+        if session.outcome == 'error':
+            events.append(['failure', [session.message, session.speech.words, session.speech.lost_guard,
+                                       session.speech.epoch, session.epoch, session.speech.revised]])
+        original_end(session)
     path = folder / 'measurements.jsonl'
     def append(label, data):
         with path.open('a', encoding='utf8') as file:
@@ -94,6 +103,7 @@ def subject(folder, expected, long):
     start = clock()
     with patch.object(sounddevice, 'RawInputStream', side_effect=AssertionError) as mic, \
          patch.object(desk_engine.Engine, 'ask', observe_request), \
+         patch.object(desk_session.Session, '_end', observe_end), \
          patch.object(desk_session, 'execute', safe), \
          patch('desk_ground.inventory', return_value=[]):
         host = Host(app, source=device, native=False, prefs=Choices(activation='hold'), report=report)
