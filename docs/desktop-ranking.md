@@ -2,6 +2,44 @@
 
 ## What remains after a tab visit?
 
+The [second study](../bench/postconditions/residual.py) in 5709e40
+preceded [48 different judgments](../bench/postconditions/residual_cases.py)
+in 16ba9b1. Each of four groups had twelve items. These are isolated
+speech judgments from the local E4B, before an actual tab, evidence,
+abstention, scope or authority check. The raw rows and two replays of
+previously disclosed ASR text are in .local/d1-audio/residual.txt.
+
+| Projection | Motion | Revised motion | Answer | No further step | Wrong motion | Wrong answer |
+|---|---:|---:|---:|---:|---:|---:|
+| Current planner with scope resolution | 8 | 7 | 8 | 12 | 8 | 0 |
+| Veto on destination disagreement | 8 | 4 | 8 | 12 | 2 | 0 |
+| Veto on distance class disagreement | 7 | 6 | 8 | 12 | 1 | 0 |
+| Destination veto and question recovery | 8 | 4 | 12 | 12 | 2 | 0 |
+| Distance veto and question recovery, reconstructed | 7 | 6 | 12 | 12 | 1 | 0 |
+
+The last row combines the two retained outputs after disclosure.
+Neither veto adds a movement, reverses direction or changes the
+requested distance. Median further cost after the first row was
+627 ms for destination, 799 ms for distance class, 478 ms for the
+separate factual question check. Both withholding rules prevented
+the proposed small scroll in the b230 replay but neither achieved
+the requested end position. The dual question test accepted b223.
+
+In 825b53a the separate distance class only checks a planned scroll
+immediately after a tab visit. It runs after the first action and
+cannot detect reversed directions within the same class. A longer
+decoded suffix cannot erase a veto. A previously verified named
+visit with no planned tail can be followed by one evidence lookup
+if both question judgments agree. The lookup never changes tabs
+or invokes a control. It needs a supported Text passage on the
+same selected document. A visible result remains strictly passive.
+An offscreen result needs a third speech check and ScrollItem, with
+fresh validation and a visible postcondition. Count the resulting
+scroll as an effect. Any pending answer now carries its originating
+speech revision through release. See the [inert boundary tests](../bench/revision/arrival_boundary.py).
+
+### First comparison
+
 The [arrival probe](../bench/postconditions/arrival.py) at f3f6a0f
 preceded disclosure of [48 new examples](../bench/postconditions/arrival_cases.py)
 in 37e0cdd. Each row represents a speech-only hypothesis for a step
