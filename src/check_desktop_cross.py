@@ -1,0 +1,136 @@
+"""Independent cross-window check from recorded synthetic PCM and packaged modules."""
+from contextlib import ExitStack
+from pathlib import Path
+import tempfile
+import sys
+import subprocess
+from time import sleep, monotonic
+from unittest.mock import patch
+
+
+def subject(folder, root, browser):
+    import pywin32_bootstrap
+    import win32gui
+    import win32api
+    import win32event
+    from desk_access import Window, user, owner, Refused, clean
+    import desk_session
+    import desk_windows
+    from next_giga import Worker
+    from desk_intent import PRIME
+    from desk_engine import Engine
+    from next_relevance import Retrieval
+    assert Path(desk_session.__file__).resolve().is_relative_to(root)
+    with ExitStack() as stack:
+        lock = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
+        stack.callback(lock.Close)
+        assert win32api.GetLastError() != 183
+        if desk_windows.candidates('calculatorapp.exe'):
+            raise RuntimeError('Calculator already in use')
+        chrome = Window.active()
+        assert chrome.browser and chrome.pid == int(browser)
+        approved = {chrome}
+        def inventory():
+            return [(w, clean(win32gui.GetWindowText(w.hwnd), 112)) for w in approved
+                    if owner(w.hwnd) == w.pid]
+        original = desk_session.execute
+        def scoped(access, scene, action, *a, **k):
+            if (scene.window not in approved or not (
+                    action.op == 'switch' and action.window in approved
+                    or action.op == 'launch' and action.value == 'Calculator'
+                    or action.op in ('maximize', 'restore', 'minimize') and scene.window == chrome)):
+                raise Refused('Monitor denied out-of-scope operation')
+            result = original(access, scene, action, *a, **k)
+            if action.op == 'launch' and desk_windows.hosts(result.scene.window, 'calculatorapp.exe'):
+                approved.add(result.scene.window)
+            if result.scene.window not in approved:
+                raise Refused('Unexpected foreground')
+            return result
+        stack.enter_context(patch('desk_ground.inventory', inventory))
+        stack.enter_context(patch('desk_windows.inventory', inventory))
+        stack.enter_context(patch.object(desk_session, 'execute', scoped))
+        worker = Worker(desktop=True)
+        stack.callback(worker.close)
+        e = stack.enter_context(Engine())
+        e.prime(PRIME)
+        r = Retrieval()
+        memory = None
+        def speak(index):
+            nonlocal memory
+            data = (folder/f'{index}.raw').read_bytes()
+            def report(name, value):
+                if name in ('sent', 'observed', 'fault', 'plan'):
+                    print(name, value, flush=True)
+            window = Window.active()
+            assert window in approved
+            s = desk_session.Session(window, worker, lambda: (e, r), memory=memory, report=report)
+            t = monotonic()
+            s.begin()
+            try:
+                for i in range(0, len(data), 1280):
+                    s.feed(data[i:i+1280])
+                    sleep(max(0, t+(i+1280)/32000-monotonic()))
+                s.release()
+                assert s.done.wait(timeout=31)
+                print('case', index, s.speech.words, s.outcome, s.message, flush=True)
+                memory = s.memory
+            finally:
+                s.cancel()
+                s.join()
+                e.forget()
+        test = folder/'Beacon_Trial'
+        test.mkdir()
+        (test/'Triangle.txt').write_text('Synthetic notes')
+        old = desk_windows.candidates('explorer.exe')
+        subprocess.Popen([str(desk_windows.WINDOWS/'explorer.exe'), str(test)])
+        directory = None
+        try:
+            for _ in range(50):
+                sleep(.1)
+                new = desk_windows.candidates('explorer.exe')-old
+                if len(new) == 1 and next(iter(new)).valid():
+                    w = next(iter(new))
+                    if test.name in win32gui.GetWindowText(w.hwnd):
+                        directory = w
+                        break
+            assert directory
+            approved.add(directory)
+            # Set up the task, only via the two approved test handles.
+            from desk_access import Access
+            desk_windows.try_focus(Access(), chrome, directory, lambda: True)
+            sleep(.25)
+            assert chrome.valid()
+            speak(0)
+            print('Observed minimized', bool(win32gui.IsIconic(chrome.hwnd)), flush=True)
+            if desk_windows.candidates('calculatorapp.exe') & approved:
+                print('Observed Calculator foreground', Window.active() in
+                      desk_windows.candidates('calculatorapp.exe'), flush=True)
+                speak(1)
+                print('Observed Chrome foreground', chrome.valid(), flush=True)
+            if chrome.valid():
+                speak(2)
+                print('Observed maximized', win32gui.GetWindowPlacement(chrome.hwnd)[1] == 3, flush=True)
+        finally:
+            for w in desk_windows.candidates('calculatorapp.exe') & approved:
+                win32gui.PostMessage(w.hwnd, 0x10, 0, 0)
+            if (directory and owner(directory.hwnd) == directory.pid and
+                    test.name in win32gui.GetWindowText(directory.hwnd)):
+                win32gui.PostMessage(directory.hwnd, 0x10, 0, 0)
+            sleep(.35)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:2] == ['--subject']:
+        subject(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
+    else:
+        from check_desktop_browser import Browser
+        from check_desktop_flow import sound
+        root = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(prefix='ImperioBridge-') as name:
+            for n, text in enumerate(('Убери пока это окно на панель задач и открой калькулятор',
+                                      'Переключись в окно Google Chrome', 'Разверни на весь экран')):
+                (Path(name)/f'{n}.raw').write_bytes(sound(text))
+            with Browser() as b:
+                subprocess.run([root/'.local/py/python.exe', '-I', '-B', '-X', 'utf8',
+                                str(Path(__file__).resolve()), '--subject', name, root, str(b.pid)],
+                               check=True, timeout=160)
