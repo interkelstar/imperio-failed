@@ -17,7 +17,29 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 13:48 local
+### Known state · 14:17 local
+
+The 0.2.14 installation remains in place. Standby and Windows
+handoff diagnostics completed, see [delivery results](desktop-delivery-results.md)
+and [safety](desktop-safety.md). The short PCM regression fell to 5/10.
+Three early selections lost the next scroll after the selected page
+changed its caption. Reproduce in Chrome using [position_trace.py](../bench/revision/position_trace.py)
+and keep the candidate and document checks intact. The original
+Chrome/Qt replay scored 17/20. The paired present/absent fact test
+passed. A new independent series is reserved for the next install
+with SHA-256 50244ecc60909ba66eee739abcef774fd9fff4c2cf4866da85774660ecc5ba2c.
+Do not disclose until after the trial. The native acceptance agent
+must have exclusive input, models and accelerators during this trial.
+
+The CPU listener was unsafe in the initial comparison. Repeating
+after removal of a marker spacing error. Measure speech checks on
+109 prior requests, and [extractive repair](../bench/relations/reformulate.py)
+on fresh hidden utterances. No dispatch for any of these studies.
+Use .local/d1-audio and the active study's release record. Never
+delete .local/delivery/release-htcwrq7r/setup. It is the cabinet
+archive base. The current media are in release-w5g2o4j5/setup.
+
+### Previous work · 13:48 local
 
 The [fourteenth independent trial](desktop-mailroom-holdout.md)
 failed on installed 0.2.14 at 15/28 (8/21 positive, 7/7 refusal,

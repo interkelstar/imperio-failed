@@ -102,6 +102,27 @@ verified an actual Qt current row and keyboard focus, rejected nested
 document evidence, invalidated a changed passage and passed four
 delayed scroll transitions. Developer logs in .local/independent/installed14.
 
+### Regression on installed 0.2.14
+
+In the original Chrome/Qt trial 17/20 succeeded including 13/16
+positive requests. Six scripted approvals, one denied, five credited
+goals with consent. Peak packet age 113 ms. Median first visible
+change on successes 1,821 ms after speech, final 2,502 ms. No early
+successes. The separate factual PCM pair found the requested
+temperature and refused a distractor when the evidence was removed.
+
+The ten short continuous cases regressed to 5/10 including the
+one deliberate refusal. All packets arrived, peak age 153 ms.
+First visible effect on successful positive tasks 2,144 ms after
+speech and last 2,365 ms. The correct early switches on c01, c02
+and c09 at 92, 309 and 1,376 ms before speech ended did not count.
+The session refused to continue after the new page changed its
+caption. On c04 the distance check stopped movement and c06 made
+no progress. No extra actions, audio faults or timeouts in either
+replay. Development scripts with installed modules, synthetic
+inputs in .local/independent/installed14-speech, journals
+trial-1798463316291718800 and continuous-1798463157862304200.
+
 ### Installed 0.2.13
 
 The [thirteenth independent study](desktop-marquee-holdout.md) had
