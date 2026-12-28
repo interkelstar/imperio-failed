@@ -38,6 +38,29 @@ total. Successful changes sometimes required scripted consent.
 | [Cinema guide and mineral catalogue](desktop-marquee-holdout.md) | Installed 0.2.13 | 16/24 | 0 | Wrong revised distance, one tab visit without the requested fact, no successful spoken corrections |
 | [Communications museum, editor and windows](desktop-mailroom-holdout.md) | Installed 0.2.14 | 15/28 | 0 | One missing answer after a switch, two observed but unverified focus transfers, no successful spoken corrections |
 | [Circus school, timetable and windows](desktop-ring-holdout.md) | Installed 0.2.15 | 18/28 | 0 | One extra scroll after the correction was fully available, no successful spoken corrections |
+| [Harbour guide, Qt and windows](desktop-tide-holdout.md) | Installed 0.2.16 | 18/30 | 0 | Two correct tab switches with unresolved questions, no successful corrections |
+
+### Installed 0.2.16
+
+The [sixteenth set](desktop-tide-holdout.md) made 29 activations.
+A failed prerequisite blocked one follow-up, retained in the score.
+Eleven of 23 positive requests passed, nine unassisted and two with
+scripted consent. Seven of seven negatives left everything unchanged.
+Five of nine multi-step requests, one of three follow-ups and two
+of three available answers passed. All four corrections failed.
+A matched pair with and without a requested fact yielded the same
+navigation alone on identical speech. The plan finished without an
+answer in both cases. Both failed. No excess operation was observed.
+
+An initial generator failure preceded any application input. The
+evaluator retained the wording and judge and expanded the range
+of whole-clip synthesis rates. One clip still had a 320 ms quiet
+interval and failed. On the 28 played clips within 0–300 ms the
+score was 18/28. All 2,200 input packets across the 29 activations
+were consumed. Peak age 371 ms. None of the 19 dispatches preceded
+speech end. Median first effect on the 11 completed positive tasks
+was 5,585 ms from activation and 2,481 ms from speech end. Median
+final effect after speech was 3,248 ms.
 
 ### Installed 0.2.15
 
