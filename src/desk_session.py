@@ -26,6 +26,7 @@ class Speech:
     quoted: bool = False
     turn: int = 0
     formed: int | None = None
+    lost_guard: bool = False
 
     @property
     def key(self):
@@ -34,14 +35,14 @@ class Speech:
         text = self.words
         if text.endswith('.') and len(text)>1 and text[-2].isalpha():
             text = text[:-1]
-        return (self.epoch, text, self.quoted, self.turn)
+        return (self.epoch, text, self.quoted, self.turn, self.lost_guard)
 
     def same_input(self, other):
         # A boundary marker can change while every input to the live
         # planner remains identical. This is not a second corroboration.
         return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
                 and self.sealed == other.sealed and self.epoch == other.epoch
-                and self.turn == other.turn)
+                and self.turn == other.turn and self.lost_guard == other.lost_guard)
 
 
 @dataclass(frozen=True)
@@ -272,7 +273,12 @@ class Session:
         if (words, sealed, epoch, quoted, formed, self.turn) == (
                 old.words, old.sealed, old.epoch, old.quoted, old.formed, old.turn):
             return
-        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed)
+        # A partial word can grow into an ordinary word during speech.
+        # The flush itself, however, cannot erase the last live veto and
+        # acquire permission. Include the drain of already captured PCM.
+        lost = (old.turn == self.turn and (old.lost_guard or (
+                sealed and not old.sealed and freeze(old.words) and not freeze(words))))
+        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed, lost)
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
         if (old.epoch, old.turn) != (epoch, self.turn):
             self.tabs.offer('')
@@ -285,7 +291,7 @@ class Session:
         words = speech.words
         # A new acoustic epoch, an interruption or indirect speech cannot
         # extend target evidence established by the previous request.
-        self.tabs.offer('' if speech.quoted or '?' in words or presentation(words)
+        self.tabs.offer('' if speech.lost_guard or speech.quoted or '?' in words or presentation(words)
                         or freeze(words) else words)
 
     def _listen(self):
@@ -590,7 +596,8 @@ class Session:
             self.intent.clear()
             speech = self.speech
             key = speech.key
-            if (self.done.is_set() or not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
+            if (self.done.is_set() or not self.scene or not speech.words or speech.lost_guard
+                    or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
                 continue
             if segment != speech.turn:
@@ -606,7 +613,7 @@ class Session:
 
             def compatible():
                 fresh = self.speech
-                return (not self.done.is_set() and speech.epoch == self.epoch
+                return (not self.done.is_set() and not fresh.lost_guard and speech.epoch == self.epoch
                         and speech.turn == fresh.turn and
                         (key == fresh.key or (
                             not fresh.sealed and not speech.sealed
@@ -795,7 +802,8 @@ class Session:
         # the speaker has already replaced it. Cached proposals are useful
         # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
-                not source.same_input(bound) or bound.quoted or '?' in bound.words or freeze(bound.words)
+                not source.same_input(bound) or bound.lost_guard or bound.quoted
+                or '?' in bound.words or freeze(bound.words)
                 or presentation(bound.words) and (
                     not prior or not prior.complete or presentation(prior.source.words))
                 or any(c.op in ('stop', 'wait') for c in ops)):
@@ -892,6 +900,16 @@ class Session:
                     self.outcome = ('error' if final_error else 'done' if self.count else 'idle')
                     self.message = final_error or self.detail
                     self._end()
+                continue
+            if bound.lost_guard:
+                # Retire this segment without waiting for any model reply.
+                # A later, separate onset can start a fresh turn.
+                self.answer = None
+                self.detail = self.feedback = ''
+                seen = bound
+                if bound.sealed:
+                    self.checkpoint = bound
+                final_error = 'Уточни просьбу'
                 continue
             if not self.scene or not draft:
                 continue
@@ -1006,8 +1024,7 @@ class Session:
                         # The evidence check itself cannot authorize changing tabs.
                         raise Refused('Уточни, на какую вкладку перейти')
                     expanded = (Order('tab'), *commands)
-                    if ((interrupted or disputed or bound.quoted or freeze(bound.words))
-                            and not corroborate(engine, bound.words, expanded, current, interrupted=interrupted)):
+                    if not corroborate(engine, bound.words, expanded, current, interrupted=interrupted):
                         raise Refused('Уточни, на какую вкладку перейти')
                     commands = expanded
                 self._scope(self.scene)

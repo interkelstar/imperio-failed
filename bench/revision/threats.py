@@ -75,6 +75,52 @@ def followup(*, interrupted=False, drift=False):
 
 
 class Boundaries(unittest.TestCase):
+    def test_finalization_cannot_silently_remove_a_pending_veto(self):
+        for lost, final in (('Подпись не','Подпись невидима.'),
+                            ('В соседнее окно нет','В соседнее окно.'),
+                            ('Подожди','Подождите здесь.')):
+            with self.subTest(lost=lost):
+                s = Session(WIN, None, lambda: (Mock(),None))
+                s.scene = page(0)
+                s.release()
+                s._publish(lost,False,0)
+                s._publish(final,True,0)
+                orders = (Order('next'),)
+                s.draft = Proposal(s.speech,orders,Proposal(Speech(1,'Earlier'),orders))
+                s.flushed.set()
+                with patch.object(s,'_apply',return_value=Result(page(1))) as apply:
+                    s._preview(s.draft,s.speech,[])
+                    s._decide()
+                apply.assert_not_called()
+                self.assertEqual(s.outcome,'error')
+
+    def test_a_partial_word_can_settle_before_the_flush(self):
+        s = Session(WIN, None, lambda: (None,None))
+        s.scene = page(0)
+        s._publish('Покажи не',False,0)
+        s._publish('Покажи непрочитанное справа',False,0)
+        s._publish('Покажи непрочитанное справа.',True,0)
+        s.draft = Proposal(s.speech,(Order('next'),))
+        s.release()
+        s.flushed.set()
+        with patch.object(s,'_apply',return_value=Result(page(1))) as apply:
+            s._decide()
+        apply.assert_called_once()
+
+    def test_implicit_source_does_not_bypass_the_expanded_plan_check(self):
+        s = Session(WIN, None, lambda: (Mock(),None))
+        s.scene = page(0)
+        s._publish('Сведения из указанного источника',True,0)
+        s.draft = Proposal(s.speech,(Order('find'),))
+        s.release()
+        s.flushed.set()
+        with patch('desk_session.research_scope',return_value=True), \
+                patch('desk_session.corroborate',return_value=False), \
+                patch('desk_session.ground',side_effect=Refused('Unexpected binding')) as bind:
+            s._decide()
+        bind.assert_not_called()
+        self.assertEqual(s.outcome,'error')
+
     def test_returning_to_the_same_words_does_not_restore_an_early_operand(self):
         s = Session(WIN, None, lambda: (None, None))
         s.scene = page(1)
