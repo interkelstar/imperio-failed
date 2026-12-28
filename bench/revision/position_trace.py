@@ -17,7 +17,7 @@ import controller
 import desk_session as d
 from desk_actions import Order
 sys.path.append(str(Path(__file__).resolve().parent))
-from operand_drift import wait
+from operand_drift import Direct, wait
 
 signature = d.strip_signature
 apply = d.Session._apply
@@ -47,7 +47,7 @@ def run(seed, initial, motion):
             result = apply(session, action, scene, lambda: valid() and site.focused())
             show(action.op, result.scene)
             return result
-        s = d.Session(win, None, lambda: (None, None))
+        s = d.Session(win, None, lambda: (Direct(), None))
         worker = Thread(target=s._observe)
         planner = Thread(target=s._decide)
         worker.start()

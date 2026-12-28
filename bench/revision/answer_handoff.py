@@ -59,6 +59,8 @@ class FixturePool:
     def ask(self, prompt, limit, *, current, grammar, **options):
         from desk_intent import BROWSER_RULE
         require(current() and QUESTION in prompt, 'Unexpected model request')
+        if options.get('attribution') and grammar == 'root ::= "A" | "B"':
+            return 'A'
         if grammar == BROWSER_RULE:
             return '["Read"]'
         if grammar == 'root ::= "YES" | "NO"':

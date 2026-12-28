@@ -61,6 +61,8 @@ class Pool:
     def ask(self, prompt, limit, *, current, grammar, **options):
         from desk_intent import BROWSER_RULE
         require(current() and SPEECH in prompt, 'Unexpected model input')
+        if options.get('attribution') and grammar == 'root ::= "A" | "B"':
+            return 'A'
         if grammar == BROWSER_RULE:
             return '["Read","RightOneTab"]'
         if grammar == 'root ::= "HERE" | "SOURCE"':

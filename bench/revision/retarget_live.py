@@ -45,6 +45,9 @@ def probe(mismatch):
                         or action.op=='down' and action.item==before.scrollable)
                 return execute(access,before,action,*args,**kw)
             def choose(*a,**kw):
+                if kw.get('attribution'):
+                    assert kw['current']() and kw['grammar'] == 'root ::= "A" | "B"'
+                    return 'A'
                 # If the second interpretation disagrees, the original
                 # home page would receive the movement without the guard.
                 choice=active if calls and mismatch else final

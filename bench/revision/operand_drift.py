@@ -29,10 +29,17 @@ def wait(check, timeout=4):
         sleep(.012)
 
 
+class Direct:
+    """Only for the scripted speech in isolated UIA component tests."""
+    def ask(self, prompt, limit, *, current, grammar, attribution, slot):
+        assert current() and attribution and grammar == 'root ::= "A" | "B"' and limit == 1
+        return 'A'
+
+
 def run(revised):
     with Browser(['Quarry','Veranda','Lighthouse']) as b:
         assert b.window.pid == b.pid and b.window.valid()
-        s = Session(b.window, None, lambda: (None, None))
+        s = Session(b.window, None, lambda: (Direct(), None))
         worker = Thread(target=s._observe)
         planner = Thread(target=s._decide)
         worker.start()

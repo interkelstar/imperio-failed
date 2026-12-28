@@ -38,6 +38,9 @@ def run(number, wait):
         class Choice:
             def ask(self, prompt, *args, current, **kw):
                 assert current() and browser.window.valid()
+                if kw.get('attribution'):
+                    assert kw['grammar'] == 'root ::= "A" | "B"'
+                    return 'A'
                 assert 'SelectTab' in prompt
                 time.sleep(wait)
                 return str(index+1)

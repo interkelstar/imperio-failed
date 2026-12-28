@@ -79,10 +79,14 @@ class Decisions:
         self.fact = json.dumps(fact, ensure_ascii=False)
         self.stages = []
 
-    def ask(self, prompt, limit, *, grammar, current, slot):
-        from desk_intent import ANSWER_RULE, ANSWER_TARGETS
+    def ask(self, prompt, limit, *, grammar, current, slot, attribution=False):
+        from desk_intent import ANSWER_RULE, ANSWER_TARGETS, ATTRIBUTION
         require(current() and self.question in prompt, 'Stale or unrelated question')
-        if grammar == ANSWER_RULE:
+        if attribution:
+            require(prompt.startswith(ATTRIBUTION) and grammar == 'root ::= "A" | "B"'
+                    and limit == 1, 'Invalid attribution request')
+            stage, expected = 'attribution', 'A'
+        elif grammar == ANSWER_RULE:
             stage, expected = 'here', ANSWER_TARGETS[0]
         elif grammar == 'root ::= "YES" | "NO"':
             stage, expected = 'question', 'YES'
@@ -97,7 +101,8 @@ class Decisions:
             stage, expected = 'proof', 'yes'
         else:
             raise RuntimeError('Unexpected inference')
-        result = (self.engine.ask(prompt, limit, grammar=grammar, current=current, slot=slot)
+        result = (self.engine.ask(prompt, limit, grammar=grammar, current=current, slot=slot,
+                                  attribution=attribution)
                   if self.engine else expected)
         self.stages.append((stage, result == expected and (stage != 'proof' or prompt.endswith(self.fact))))
         return result
@@ -175,6 +180,8 @@ def run_case(host, first, index, engine):
             raise RuntimeError('Changed source or viewport')
         observed = [data for name, data in events if name == 'observed']
         expected = [(stage, True) for stage in ('here', 'question', 'source', 'choice', 'proof')]
+        if visible:
+            expected.append(('attribution', True))
         ok = decisions.stages == expected
         if visible:
             ok &= (session.outcome == 'done' and session.count == 1 and session.answer is not None
