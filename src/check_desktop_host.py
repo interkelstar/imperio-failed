@@ -18,6 +18,7 @@ def subject(folder, expected, long):
     from desk_keys import F8, ESC, user
     from desk_access import Window
     import desk_session
+    import desk_engine
     import psutil
     from unittest.mock import patch
     from threading import Event
@@ -64,6 +65,14 @@ def subject(folder, expected, long):
             raise AssertionError('Out of test scope')
         return execute(access, before, action, *args, **kwargs)
     execute = desk_session.execute
+    asking = Event()
+    original_ask = desk_engine.Engine.ask
+    def observe_request(engine, *args, **kwargs):
+        asking.set()
+        try:
+            return original_ask(engine, *args, **kwargs)
+        finally:
+            asking.clear()
     path = folder / 'measurements.jsonl'
     def append(label, data):
         with path.open('a', encoding='utf8') as file:
@@ -84,6 +93,7 @@ def subject(folder, expected, long):
         spin(lambda: clock() >= end)
     start = clock()
     with patch.object(sounddevice, 'RawInputStream', side_effect=AssertionError) as mic, \
+         patch.object(desk_engine.Engine, 'ask', observe_request), \
          patch.object(desk_session, 'execute', safe), \
          patch('desk_ground.inventory', return_value=[]):
         host = Host(app, source=device, native=False, prefs=Choices(activation='hold'), report=report)
@@ -96,6 +106,7 @@ def subject(folder, expected, long):
             assert not device.inputs and not events and not host.session
             def activate(index):
                 assert target.valid()
+                asking.clear()
                 data = (folder/f'{index}.raw').read_bytes()
                 device.inputs.append(data)
                 panel.key(F8, True)
@@ -114,7 +125,7 @@ def subject(folder, expected, long):
                 append('turn', [index, s.outcome, s.message, round(max(peaks, default=0)), events, caption()])
                 assert not s.audio_fault and not any(e[0] == 'fault' for e in events)
             s, _ = activate(0)
-            spin(lambda: s.busy)
+            spin(asking.is_set)
             t = clock()
             panel.key(ESC, True)
             assert s.done.is_set() and s.released.is_set()
@@ -151,7 +162,7 @@ def subject(folder, expected, long):
                     assert check_scroll(False)
                 for _ in range(3):
                     old, _ = activate(0)
-                    spin(lambda: old.busy)
+                    spin(asking.is_set)
                     panel.key(F8, False)
                     complete(1)
                     assert old.done.is_set() and caption().startswith('Wind shelter') and check_scroll(True)
@@ -174,7 +185,7 @@ def subject(folder, expected, long):
                 append('recovery', True)
             children.extend(psutil.Process().children(recursive=True))
             s, _ = activate(0)
-            spin(lambda: s.busy)
+            spin(asking.is_set)
             t = clock()
         finally:
             host.close()
