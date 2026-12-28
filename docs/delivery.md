@@ -17,7 +17,28 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 07:20 local
+### Known state · 07:28 local
+
+The [sixth blind test](desktop-transfer-holdout.md) returned 8/12 with
+frozen scoring and 10/12 after independent review of two unrecognized
+refusals. No early operations. The 0.2.6 form, scope, provider, Esc,
+Explorer and cross-application tests passed. The first installed
+bench/revision/answer.py test failed the native 900 ms display check
+after independently confirming the exact source text on the page.
+Repeat with --trace, then --trace --late-read to isolate the external
+observer. The long host and offline tests are next, then repeat the
+earlier regressions. Use only one model workload at a time. The ordinary
+Start shortcut still needs its long standby check.
+
+The new [repair analysis](../bench/revision/repair_windows.py) measured
+540 to 775 ms from the beginning of a synthetic continuation to the
+first *fragment* of its text across six cases with known boundaries.
+This is a lower bound for a text-only reaction for these samples.
+Pending comparisons in bench/revision include topic_gate.py and
+attribution.py on question_holdout.py. The independent evidence
+and known regressions serve different purposes. Keep both.
+
+### Previous work · 07:20 local
 
 The [installed version](installation.md) is 0.2.6 from 6a3d2b2. The
 current-user installation, 9,426 files, model receipt, Start shortcut

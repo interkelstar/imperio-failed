@@ -28,6 +28,18 @@ total. Successful changes sometimes required scripted consent.
 | [New Qt interface](desktop-conversation.md) | Installed 0.2.2 | 8/12 | 0 | Reported command accepted after scripted consent |
 | [Brave and Qt](desktop-continuity-holdout.md) | Installed 0.2.3 | 7/12 | 0 | Corrections failed, external guard stopped an extra effect |
 | [Continuous Chrome and Brave](desktop-flow-holdout.md) | Installed 0.2.4 | 3/12 | 0 | A quotation triggered a tab change |
+| [Volunteer bulletin board](desktop-transfer-holdout.md) | Installed 0.2.6 | 8/12 frozen, 10/12 reviewed | 0 | One missing answer after reaching the source and one failed correction |
+
+On the sixth first exposure the evaluator independently identified
+two valid deliberate refusals absent from the scoring allowlist.
+The installed agent completed six of eight positive tasks. There
+were nine dispatches and no extra changes. First visible change on
+these six took a median 2,659 ms after all speech and 2,688 ms after
+the first clip. The last visible change came 2,721 ms after all
+speech. All 1,346 packets were delivered, with peak age 181 ms.
+One of two corrections and one of two positive fact requests worked.
+Both methods of scoring give the same number of completed positive
+requests. Preserve the frozen score and case records.
 
 The controllers fed timed PCM at the application queue. Window captions,
 UI Automation, application signals and page-specific observations supplied
