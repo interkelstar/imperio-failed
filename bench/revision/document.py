@@ -42,6 +42,34 @@ class Documents(unittest.TestCase):
         self.session.wake.set()
         self.assertIs(self.session._document(self.stale, lambda:True, wait=True), self.ready)
 
+    def test_external_tab_change_before_first_operation_is_not_followed(self):
+        s = Session(self.home.window, None, None)
+        s._begin_scope(self.home)
+        s._scope(self.home)
+        for fresh in (self.stale, self.ready, change(self.home,3,uid=(555,))):
+            with self.assertRaises(Changed):
+                s._scope(fresh)
+
+    def test_follow_up_must_start_on_the_last_verified_page(self):
+        s = Session(self.home.window,None,None)
+        s._remember(self.home, Order('next'), Result(self.ready), Action('tab', self.ready.selected))
+        for start in self.ready, self.home, change(self.ready,3,uid=(777,)):
+            current = Session(start.window,None,None,memory=s.memory)
+            current._begin_scope(start)
+            current._scope(start)
+            if start == self.ready:
+                self.assertEqual(current.memory.tabs,(self.home.selected.uid,))
+                self.assertEqual(current.memory.last,'next')
+            else:
+                self.assertFalse(current.memory.tabs)
+                self.assertFalse(current.memory.last)
+
+    def test_verified_selection_may_finish_loading_the_new_document(self):
+        s = Session(self.ready.window,None,None,memory=self.session.memory)
+        s._begin_scope(self.ready)
+        self.assertEqual(s.memory.tabs,(self.home.selected.uid,))
+        self.assertEqual(s.anchor,(self.ready.window,self.ready.selected.uid,self.ready.documents[0].uid))
+
     def test_user_changed_tab_while_waiting(self):
         self.session.scene = self.home
         self.session.wake.set()

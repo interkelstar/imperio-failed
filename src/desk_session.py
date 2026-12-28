@@ -428,6 +428,22 @@ class Session:
             except Exception as exc:
                 self.report('ranking', type(exc).__name__)
 
+    def _begin_scope(self, scene):
+        """Bind active speech and retained history before publishing the first view."""
+        if not scene.window.browser:
+            return
+        selected = scene.selected
+        doc = scene.documents[0].uid if scene.documents else None
+        if self.memory.window:
+            previous = self.memory.page
+            if (not previous or not selected or selected.uid != previous[0]
+                    or previous[1] and doc != previous[1]):
+                # Another tab or a new document in the same HWND is a new
+                # task. Do not apply a relative continuation to it.
+                self.memory = Memory()
+        if selected:
+            self.anchor = (scene.window, selected.uid, None if doc in self.memory.departed else doc)
+
     def _apartment(self, access):
         misses = 0
         while not self.done.is_set():
@@ -442,6 +458,8 @@ class Session:
                     scene = access.snapshot(self.window)
                     if self.done.is_set():
                         return
+                    if self.scene is None:
+                        self._begin_scope(scene)
                     self.scene = scene
                     self.seen_scene.set()
                     self.wake.set()

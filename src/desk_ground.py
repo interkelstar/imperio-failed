@@ -21,6 +21,7 @@ class Memory:
     departed: tuple = ()
     origin: tuple = ()
     scrolled: int | None = None
+    page: tuple = ()
 
     def remember(self, before, order, result, action=None):
         after = result.scene
@@ -53,6 +54,11 @@ class Memory:
             self.origin = self.origin or (self.tabs[0] if self.tabs else before.selected.uid)
             self.tabs = (*self.tabs[-4:], before.selected.uid)
             self.previous = None
+        self.page = ()
+        if result.verified and after.window.browser and after.selected:
+            doc = after.documents[0].uid if after.documents else None
+            # UIA may still expose the just-departed document at selection.
+            self.page = (after.selected.uid, None if doc in self.departed else doc)
         self.window, self.when = after.window, monotonic()
         if result.verified and order.op not in ('stop', 'wait', 'repeat'):
             self.last = order.op
