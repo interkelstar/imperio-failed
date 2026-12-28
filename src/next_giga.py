@@ -123,7 +123,7 @@ class Worker:
         self.job = None
         self.stopping = False
         self.proc = subprocess.Popen(
-            [str(LOCAL/'py/python.exe'), '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
+            [str(LOCAL/'py/python.exe'), '-B', '-X', 'utf8', str(Path(__file__).resolve()), '--worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW)
         try:

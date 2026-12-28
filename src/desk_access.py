@@ -1,0 +1,248 @@
+"""Foreground UI Automation observations. Only immutable values leave this apartment."""
+import ctypes as c
+from ctypes import wintypes as w
+from dataclasses import dataclass
+import os
+from time import monotonic
+
+import pywin32_bootstrap
+import win32gui
+import psutil
+from comtypes.client import CreateObject
+
+from focus import foreground, owner, user
+from next_uia import U
+
+
+class Refused(Exception):
+    """A safe, user-facing explanation. Never include a provider exception."""
+
+
+class Changed(Refused):
+    def __init__(self):
+        super().__init__('Окно изменилось')
+
+
+def clean(value, size=192):
+    return ' '.join((value or '').split())[:size]
+
+
+user.GetWindowDisplayAffinity.argtypes = w.HWND, c.POINTER(w.DWORD)
+BROWSERS = {'chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe', 'browser.exe',
+            'vivaldi.exe', 'waterfox.exe'}
+PRIVATE = {'credentialuibroker.exe', 'logonui.exe', 'consent.exe', 'lockapp.exe',
+           'keepass.exe', 'keepassxc.exe', '1password.exe', 'bitwarden.exe'}
+
+
+@dataclass(frozen=True)
+class Window:
+    hwnd: int
+    pid: int
+    app: str
+    kind: str
+
+    def valid(self):
+        return foreground(self.hwnd, self.pid) and not win32gui.IsIconic(self.hwnd)
+
+    @property
+    def browser(self):
+        return self.app in BROWSERS and self.kind in ('Chrome_WidgetWin_1', 'MozillaWindowClass')
+
+    @classmethod
+    def identify(cls, hwnd):
+        pid = owner(hwnd)
+        if not pid or pid == os.getpid():
+            raise Changed()
+        try:
+            app = psutil.Process(pid).name().lower()
+            affinity = w.DWORD()
+            kind = win32gui.GetClassName(hwnd)
+            if (app in PRIVATE or not app or kind in ('#32768', 'tooltips_class32')
+                    or user.GetWindowDisplayAffinity(hwnd, c.byref(affinity)) and affinity.value):
+                raise Refused('Защищённое окно')
+            return cls(hwnd, pid, app, kind)
+        except (win32gui.error, psutil.Error):
+            raise Changed() from None
+
+    @classmethod
+    def active(cls):
+        obj = cls.identify(user.GetForegroundWindow())
+        if not obj.valid():
+            raise Changed()
+        return obj
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    uid: tuple
+    role: str
+    name: str
+    box: tuple
+    visible: bool
+    enabled: bool
+    ops: frozenset
+    selected: bool = False
+    toggle: int = -1
+    scroll: float = -1
+    view: float = 0
+
+    @property
+    def center(self):
+        l, t, r, b = self.box
+        return (l+r)//2, (t+b)//2
+
+    @property
+    def area(self):
+        l, t, r, b = self.box
+        return max(0, r-l)*max(0, b-t)
+
+    def contains(self, point):
+        l, t, r, b = self.box
+        x, y = point
+        return l <= x < r and t <= y < b
+
+
+@dataclass(frozen=True)
+class Scene:
+    window: Window
+    title: str
+    items: tuple
+    captured: float
+    private: bool = False
+    incomplete: bool = False
+
+    @property
+    def documents(self):
+        return tuple(sorted((i for i in self.items if i.visible and i.role == 'Document'),
+                            key=lambda i: -i.area))
+
+    @property
+    def tabs(self):
+        docs = self.documents
+        tabs = [i for i in self.items if i.role == 'TabItem' and i.visible and i.enabled
+                and i.uid and 'SelectionItem' in i.ops
+                and not any(doc.contains(i.center) for doc in docs)]
+        if not tabs:
+            return ()
+        # Ignore nested tab sets. Group horizontal strips or vertical rails
+        # by alignment with the first top-level item.
+        anchor = min(tabs, key=lambda x: (x.box[1], x.box[0]))
+        line = [i for i in tabs if abs(i.box[1] - anchor.box[1]) <= 5]
+        if len(line) == 1:
+            line = [i for i in tabs if abs(i.box[0] - anchor.box[0]) <= 5]
+        return tuple(sorted(line, key=lambda i: (i.center[0], i.center[1]))) if sum(
+            i.selected for i in line) == 1 else ()
+
+    @property
+    def selected(self):
+        return next((i for i in self.tabs if i.selected), None)
+
+    @property
+    def surface(self):
+        docs = self.documents
+        return self.window, self.title, tuple((i.uid, i.name, i.selected) for i in self.tabs), (
+            (docs[0].uid, docs[0].name) if docs else None)
+
+    @property
+    def body(self):
+        """Prefer document content over toolbars, also keep out-of-view passages."""
+        docs = self.documents
+        if docs and self.window.browser:
+            start = self.items.index(docs[0])
+            return tuple(i for i in self.items[start+1:] if i.role != 'TabItem'
+                         and (not i.visible or docs[0].contains(i.center)))
+        return self.items
+
+    @property
+    def scrollable(self):
+        boxes = sorted((i for i in self.items if i.visible and i.scroll >= 0 and i.enabled),
+                       key=lambda i: (i.role == 'Document', i.area), reverse=True)
+        if not boxes or len(boxes) > 1 and boxes[0].area <= boxes[1].area * 1.1 and (
+                boxes[0].role == boxes[1].role):
+            return None
+        return boxes[0]
+
+    def by_id(self, uid):
+        return next((i for i in self.items if i.uid == uid), None)
+
+
+ROLES = {getattr(U, n): n[4:-13] for n in dir(U) if n.startswith('UIA_') and n.endswith('ControlTypeId')}
+PATTERNS = ('Invoke', 'Toggle', 'SelectionItem', 'Scroll', 'ScrollItem', 'ExpandCollapse', 'Text')
+PROPS = {key: getattr(U, 'UIA_' + key + 'PropertyId') for key in (
+    'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'BoundingRectangle', 'RuntimeId',
+    'SelectionItemIsSelected', 'ToggleToggleState', 'ScrollVerticalScrollPercent',
+    'ScrollVerticalViewSize', 'ScrollVerticallyScrollable',
+    *('Is'+p+'PatternAvailable' for p in PATTERNS))}
+OPS = [(p, PROPS['Is'+p+'PatternAvailable']) for p in PATTERNS]
+
+
+class Access:
+    """Lifetime is bounded by the calling MTA worker. Never use a global element."""
+    def __init__(self):
+        self.api = CreateObject(U.CUIAutomation, interface=U.IUIAutomation)
+        self.refs = {}
+        self.cache = self.api.CreateCacheRequest()
+        for key in PROPS.values():
+            self.cache.AddProperty(key)
+        condition = self.api.CreatePropertyCondition
+        self.password = condition(U.UIA_IsPasswordPropertyId, True)
+        self.filter = self.api.CreateAndCondition(
+            self.api.CreateNotCondition(self.password),
+            self.api.CreateNotCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId)))
+
+    def snapshot(self, window):
+        if not window.valid():
+            raise Changed()
+        self.refs.clear()
+        root = self.api.ElementFromHandle(window.hwnd)
+        if root.CurrentIsPassword:
+            raise Refused('Защищённое окно')
+        private = bool(root.FindFirst(U.TreeScope_Descendants, self.password))
+        if not window.valid():
+            raise Changed()
+        rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
+        items, duplicate = [], set()
+        length = rows.Length
+        for n in range(min(length, 1800)):
+            el = rows.GetElement(n)
+            role = ROLES.get(el.CachedControlType, 'Control')
+            if role in ('Thumb', 'Separator', 'ScrollBar', 'TitleBar', 'ToolTip'):
+                continue
+            name = clean(el.CachedName, 400 if role == 'Text' else 150)
+            get = el.GetCachedPropertyValue
+            if (not name and role not in ('Document', 'TabItem')
+                    and not get(PROPS['ScrollVerticallyScrollable'])):
+                continue
+            uid = tuple(get(PROPS['RuntimeId']) or ())
+            ops = frozenset(p for p, k in OPS if get(k))
+            b = el.CachedBoundingRectangle
+            visible = bool(not el.CachedIsOffscreen and b.left < b.right and b.top < b.bottom)
+            scroll = ('Scroll' in ops and get(PROPS['ScrollVerticallyScrollable']))
+            item = Item(uid, role, name, (b.left, b.top, b.right, b.bottom), visible,
+                        bool(el.CachedIsEnabled), ops,
+                        bool('SelectionItem' in ops and get(PROPS['SelectionItemIsSelected'])),
+                        int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
+                        round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
+                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0)
+            items.append(item)
+            if uid in self.refs:
+                duplicate.add(uid)
+            elif uid and ops:
+                self.refs[uid] = el
+        for uid in duplicate:
+            self.refs.pop(uid, None)
+        title = clean(win32gui.GetWindowText(window.hwnd))
+        if not window.valid():
+            raise Changed()
+        return Scene(window, title, tuple(items), monotonic(), private, length > 1800)
+
+    def pattern(self, item, name):
+        if item.uid not in self.refs or name not in item.ops:
+            raise Refused('Действие недоступно')
+        el = self.refs[item.uid]
+        if (el.CurrentIsPassword or not el.CurrentIsEnabled or
+                clean(el.CurrentName, 400 if item.role == 'Text' else 150) != item.name or
+                (item.visible and el.CurrentIsOffscreen)):
+            raise Changed()
+        raw = el.GetCurrentPattern(getattr(U, 'UIA_'+name+'PatternId'))
+        return raw.QueryInterface(getattr(U, 'IUIAutomation'+name+'Pattern'))
