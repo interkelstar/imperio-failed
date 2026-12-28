@@ -1,5 +1,22 @@
 # Desktop inference on the HP laptop
 
+## Ryzen AI 1.9 E4B on this device
+
+The [isolated AMD experiment](../bench/rai_e4b/README.md) measured
+1,152 RyzenAILight and 273 CPU events in the decoder and 99 CPU
+embedding events for a text request. With one generator per prompt
+the 20 ordered plans scored 17 exact, including 4/5 sequences. One
+dictation was interpreted as a window operation. There was no actuator.
+Median first token 1,592 ms, completion 1,815 ms. The earlier primed
+and grammar-constrained Radeon path scored 18/20 at 297 and 472 ms
+respectively. This compares two stacks with different prefix handling
+and quantization. It cannot isolate hardware effects.
+
+The separate generator reuse experiment exited with 0xC0000005
+between the first and second answers. The faulting instruction is
+unknown. This SDK and its graphs remain outside the desktop package.
+No inference on the user's voice, images or data was performed.
+
 ## Signed b13219 runtime in 0.2.25
 
 f5a02c4 replaces the packaged server and separate libraries with a
