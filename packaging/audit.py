@@ -11,6 +11,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shard import receipt
 
 
+def check_icon(link, root, product):
+    """Verify both the registered product icon and the Start menu resource."""
+    icon, _, index = link.IconLocation.rpartition(',')
+    icon = Path(icon.strip().strip('"'))
+    if not icon.is_absolute() or index.strip() != '0' or icon.parent.name.upper() != product.upper():
+        raise ValueError('Unexpected shortcut icon location')
+    expected = root / 'assets/imperio.ico'
+    if not expected.is_file() or icon.read_bytes() != expected.read_bytes():
+        raise ValueError('Start menu artwork mismatch')
+    path = ctypes.create_unicode_buffer(1024)
+    size = ctypes.c_uint(len(path))
+    if (ctypes.windll.msi.MsiGetProductInfoW(product, 'ProductIcon', path, ctypes.byref(size))
+            or Path(os.path.expandvars(path.value)) != icon):
+        raise ValueError('Registered icon mismatch')
+    user = ctypes.windll.user32
+    user.LoadImageW.restype = ctypes.c_void_p
+    for px in (16, 32, 48):
+        handle = user.LoadImageW(None, str(icon), 1, px, px, 0x10)
+        if not handle:
+            raise ValueError('Windows could not load the application icon')
+        user.DestroyIcon(ctypes.c_void_p(handle))
+
+
 def verify(root, inventory, registration):
     root = root.resolve()
     if registration:
@@ -32,6 +55,7 @@ def verify(root, inventory, registration):
         args = f'-I -B -X utf8 "{root / "src/imperio_desktop.py"}"'
         if Path(link.TargetPath) != root / 'bin/Imperio.exe' or link.Arguments != args:
             raise ValueError('Start menu target mismatch')
+        check_icon(link, root, inventory['product'])
     total = 0
     for relative, expected in inventory['files'].items():
         file = root / relative
