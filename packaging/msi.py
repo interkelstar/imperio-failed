@@ -13,7 +13,7 @@ import uuid
 from xml.etree import ElementTree as xml
 
 
-VERSION = '0.2.1'
+VERSION = '0.2.2'
 UPGRADE = uuid.UUID('c7a36143-174a-45b4-9bc5-e36cdbd09489')
 NOTICE = """Установка Imperio
 
@@ -202,6 +202,32 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def verify_upgrade(package, properties):
+    """Keep the per-user major upgrade transactional and preserve the generated shard."""
+    upgrade = '{' + str(UPGRADE).upper() + '}'
+    version = properties['ProductVersion']
+    if (properties.get('UpgradeCode') != upgrade or properties.get('ProductName') != 'Imperio'
+            or properties.get('Manufacturer') != 'Imperio' or properties.get('ALLUSERS')
+            or properties.get('ARPSYSTEMCOMPONENT') or properties.get('ARPNOREMOVE')
+            or properties.get('ARPPRODUCTICON') != 'Imperio.ico'):
+        raise ValueError('Invalid registration')
+    # 513 migrates features and includes VersionMax. 2 only detects newer versions.
+    expected = [[upgrade, '', version, '', '513', '', 'WIX_UPGRADE_DETECTED'],
+                [upgrade, version, '', '', '2', '', 'WIX_DOWNGRADE_DETECTED']]
+    if sorted(query(package, 'SELECT * FROM Upgrade', 7)) != sorted(expected):
+        raise ValueError('Unexpected related product rules')
+    actions = {name: (condition, int(n)) for name, condition, n in query(
+        package, 'SELECT * FROM InstallExecuteSequence', 3)}
+    sequence = {name: n for name, (_, n) in actions.items()}
+    if not (sequence['FindRelatedProducts'] < sequence['InstallInitialize']
+            < sequence['RemoveExistingProducts'] < sequence['RemoveFiles']):
+        raise ValueError('Unexpected major upgrade order')
+    for action in ('RemoveOwnedStartup', 'RemoveOwnedModel'):
+        if action in actions and actions[action][0] != 'Installed AND REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE':
+            raise ValueError('Unexpected upgrade cleanup condition')
+    return sequence
+
+
 def verify(app, msi, paths, manifest):
     for value, in query(msi, 'SELECT DefaultDir FROM Directory', 1):
         for alias in value.split('|'):
@@ -227,17 +253,18 @@ def verify(app, msi, paths, manifest):
         files[fid] = int(size)
     if files.keys() != paths.keys():
         raise ValueError('File table mismatch')
-    expected = [['ProgramMenuFolder', 'Imperio', f"[#{key('F', Path('bin/Imperio.exe'))}]",
+    expected = [['ProgramMenuFolder', 'Imperio', 'INSTALLDIR', 'Imperio.ico',
+                 f"[#{key('F', Path('bin/Imperio.exe'))}]",
                  f"-I -B -X utf8 \"[#{key('F', Path('src/imperio_desktop.py'))}]\""]]
-    if list(query(msi, 'SELECT Directory_, Name, Target, Arguments FROM Shortcut', 4)) != expected:
+    if list(query(msi, 'SELECT Directory_, Name, WkDir, Icon_, Target, Arguments FROM Shortcut', 6)) != expected:
         raise ValueError('Start menu mismatch')
     properties = dict(query(msi, 'SELECT Property, Value FROM Property', 2))
-    if properties.get('ALLUSERS') or properties.get('ARPPRODUCTICON') != 'Imperio.ico':
-        raise ValueError('Invalid registration')
+    if properties['ProductVersion'] != VERSION:
+        raise ValueError('Unexpected product version')
+    seq = verify_upgrade(msi, properties)
     if any(name or mode != '2' for name, mode in query(msi, 'SELECT FileName, InstallMode FROM RemoveFile', 2)):
         raise ValueError('Unexpected removal rule')
     if manifest:
-        seq = {name: int(n) for name, n in query(msi, 'SELECT Action, Sequence FROM InstallExecuteSequence', 2)}
         if not (seq['RemoveOwnedModel'] < seq['RemoveOwnedStartup'] < seq['RemoveFiles']
                 < seq['InstallFiles'] < seq['UndoModel'] < seq['PublishModel'] < seq['InstallFinalize']):
             raise ValueError('Unexpected model installation order')
