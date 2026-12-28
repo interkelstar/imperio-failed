@@ -26,6 +26,43 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 23:11 local · 0.2.24 remains the installed subject
+
+The [first acoustic preparation](../bench/estuary_holdout/acoustic/)
+had a 340–420 ms pause on one item and failed before opening the Host.
+The evaluator pinned a new qualifying one-take signal for that item,
+preserving all other waveforms. The initial first-task observer then
+failed on an active Chrome label. Count that task as a first-exposure
+failure. The corrected [separate run](../bench/estuary_holdout/acoustic/correction.md)
+started after a dwell check on all four sites. It still owns the
+desktop and models. Keep the two results distinct. Do not mix the
+following **development** changes with the installed version.
+
+* 19f3a2c allows the ordinary observation apartment to do the first
+  read while checking a specific pending tab selection. A ticket is
+  local to the attempt. Only the latest complete full read taken
+  during those checks in the same apartment is eligible, for at most
+  one polling interval. The final live read and original provider
+  comparison after the observer remain mandatory. Check conditional
+  cost with [32 selections](../bench/revision/tab_overlap_live.py),
+  actual use with [speech timing](../bench/revision/tab_pcm.py).
+* 5fb4e7b also recognizes an exact quoted document caption inside
+  browser accessibility annotations. It preserves both sides of a
+  caption during retitle comparison. No source-specific labels, no
+  changes to user speech or to the final choice-set check.
+* 9d53425 binds **every** departing visible document ID, including
+  subdocuments, from grounding through the last preflight. Previously
+  a different document under an unchanged caption could leave history
+  excluding the wrong departing ID. Four inert cases reproduced this
+  before the fix. All 18 [strip checks](../bench/revision/strip_race.py)
+  now pass. Creation also rechecks the catalog after the dispatch
+  observer. No keyboard events were sent in those tests.
+* The [source checks](../bench/engine/external_source.md) still fail
+  transfer. a28c8fd freezes a separate calibration experiment. The
+  next 100 topics remain sealed. Use [the burst benchmark](../bench/engine/dispatch_batch.py)
+  and [the native study](../bench/continuation_lab/triple.md) one at
+  a time, without other model work. No new speech authority is enabled.
+
 ### 22:58 local · 0.2.24 installed, independent evaluation underway
 
 The [installation audit](installation.md#installed-upgrade-to-0224)
