@@ -1070,14 +1070,14 @@ class Session:
             self.checked_visit = check
         return check[1]
 
-    def _confirm_visit(self, bound, scene, target, current):
+    def _confirm_visit(self, bound, scene, target, current, memory=None):
         engine, retrieval = self.intelligence()
         for words in (bound.words, bound.alternate):
             if not words:
                 continue
             if tail_conflict(retrieval, lexical(words), scene.tabs, target, current):
                 raise Refused('Уточни, на какую вкладку перейти')
-            confirm_reference(engine, words, scene, target, current)
+            confirm_reference(engine, words, scene, target, current, memory or self.memory)
 
     def _check_travel(self, bound, current, commands, i):
         # A longer decoder suffix cannot erase a veto on the same prefix.
@@ -1244,6 +1244,7 @@ class Session:
                 bindings.clear()
                 segment = bound.turn
                 origin = self.scene.window
+                original_memory = replace(self.memory)
                 location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 self.detail = self.feedback = final_error = ''
@@ -1320,7 +1321,11 @@ class Session:
                     if (completed and commands[0] == completed[0]
                             and not (first_tab and commands[0].op == 'tab' and len(completed) == 1)):
                         raise Refused('Уточни продолжение')
+                initial_count = len(commands)
                 commands = sequence(engine, bound.words, commands, current)
+                reduced = len(commands) < initial_count
+                if reduced and len(commands) == 1 and not interrupted:
+                    replaced = True
                 commands = expand_repetitions(commands, history)
                 # The action planner can abstain on a factual question. Allow
                 # a separate reader to show evidence without any native input.
@@ -1340,7 +1345,7 @@ class Session:
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 multiple_moves = consecutive_motion(commands)
-                if (effects and (multiple_moves or disputed or bound.quoted or caution(bound.words)
+                if (effects and (multiple_moves or disputed or reduced or bound.quoted or caution(bound.words)
                                  or presentation(bound.words))
                         and self._reported(engine, bound, current)):
                     raise Refused('Не выполняю действия из цитат')
@@ -1356,7 +1361,7 @@ class Session:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
                 if effects and (
-                        disputed or interrupted or freeze(bound.words) or ('?' in bound.words and not question)
+                        disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current,
@@ -1385,6 +1390,11 @@ class Session:
                     commands = expanded
                 settled = self.scene
                 self._scope(settled)
+                # Count destinations rather than tools. Appending a read or
+                # movement must never waive a dispute about its source.
+                disputed_name = (sum(c.op == 'tab' for c in commands) == 1 and (
+                    interrupted or replaced or disputed or reduced or bound.quoted
+                    or bound.revised or bound.alternate or freeze(bound.words) or presentation(bound.words)))
                 shared = 0
                 initial_strip = None
                 retitled = False
@@ -1405,7 +1415,7 @@ class Session:
                             or not self.scene.selected or self.scene.selected.uid != target.uid):
                         raise Changed()
                     chosen = ground(engine, retrieval, current, bound.words, Order('tab'),
-                                    old_scene, Memory(), commands=commands)
+                                    old_scene, original_memory, commands=commands)
                     if chosen.item.uid == target.uid:
                         shared = 1
                         completed[0] = commands[0]
@@ -1420,7 +1430,7 @@ class Session:
                         # The complete request can replace an already visible
                         # topic. A match of tool names alone is insufficient.
                         revised = ground(engine, retrieval, current, bound.words, commands[0],
-                                         old_scene, Memory(), commands=commands)
+                                         old_scene, original_memory, commands=commands)
                         if revised.item.uid != old_target.uid:
                             if (len(completed) != 1 or self.scene.window != old_scene.window
                                     or not self.scene.by_id(revised.item.uid)
@@ -1429,6 +1439,15 @@ class Session:
                             corrected = revised.item.uid
                             shared = 0
                     if corrected is None:
+                        if disputed_name and old_scene.window.browser:
+                            # A match to our own earlier selection is not a
+                            # second opinion on a new spoken destination.
+                            self._confirm_visit(bound, old_scene, old_target, current, original_memory)
+                            if not current():
+                                raise InterruptedError
+                            self._scope(self.scene)
+                            if strip_signature(old_scene) != strip_signature(self.scene):
+                                raise Changed()
                         first_tab = old_scene, old_target, bound
                 for number in range(shared):
                     if number not in bindings or bindings[number] == bound.words:
@@ -1571,10 +1590,7 @@ class Session:
                                 and target.role == 'Text' and 'ScrollItem' in target.ops
                                 and target in before.body and not before.incomplete):
                             raise Refused('Не вижу ответа на экране')
-                    disputed_visit = (order.op == 'tab' and len(commands) == 1
-                                      and before.window.browser and (
-                                          interrupted or replaced or disputed or bound.quoted
-                                          or freeze(bound.words) or presentation(bound.words)))
+                    disputed_visit = order.op == 'tab' and before.window.browser and disputed_name
                     if disputed_visit:
                         self._confirm_visit(bound, before, action.item, current)
                     try:

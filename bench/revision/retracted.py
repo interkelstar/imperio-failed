@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 sys.path.insert(0,str(Path(__file__).parent))
-from threats import WIN, page
+from threats import WIN, page, followup
 from desk_access import Scene, Refused
 from desk_actions import Action, Order, Result, TabAnnotationChanged
 from desk_session import Proposal, Session
@@ -58,6 +58,50 @@ class Retraction(unittest.TestCase):
             s._confirm_visit(s.speech,page(0),page(0).tabs[2],lambda:True)
         check.assert_called_once()
 
+    def test_controller_cannot_skip_a_dispute(self):
+        for kind in ('alternative', 'reduced', 'movement'):
+            with self.subTest(kind=kind):
+                engine = Mock()
+                engine.ask.return_value = 'B'
+                session = Session(WIN, None, lambda: (engine, None))
+                initial = session.scene = page(0)
+                if kind == 'alternative':
+                    session._publish('Покажи Город', True, 0, refinement='Покажи Море')
+                    self.assertTrue(session.speech.alternate)
+                    plan = ('tab',)
+                elif kind == 'reduced':
+                    session._publish('Покажи Город, точнее Море', True, 0)
+                    plan = ('tab','tab')
+                else:
+                    session._publish('Город, нет, Море и прокрути вниз', True, 0)
+                    plan = ('tab','down')
+                session.draft = Proposal(session.speech, tuple(map(Order,plan)))
+                session.release()
+                session.flushed.set()
+                with patch('desk_session.ground', return_value=Action('tab',initial.tabs[1])), \
+                        patch('desk_session.corroborate', return_value=True) as confirm, \
+                        patch('desk_session.reported',return_value=False), \
+                        patch.object(session,'_confirm_visit',side_effect=Refused('conflict')) as veto, \
+                        patch.object(session,'_apply',side_effect=Refused('too late')) as submit:
+                    session._decide()
+                submit.assert_not_called()
+                veto.assert_called_once()
+                if kind == 'reduced':
+                    self.assertTrue(confirm.call_args.kwargs['replaced'])
+                self.assertEqual(session.outcome,'error')
+
+    def test_executed_tab_does_not_confirm_a_correction(self):
+        from desk_ground import ground
+        def rebind(engine, retrieval, current, words, order, before, memory, **kwargs):
+            if order.op=='tab':
+                return Action('tab',before.tabs[1])
+            return ground(engine,retrieval,current,words,order,before,memory,**kwargs)
+        with patch('desk_session.ground',side_effect=rebind), \
+                patch('desk_session.tail_conflict',return_value=True) as veto:
+            effects,outcome = followup(interrupted=True)
+        self.assertEqual((effects,outcome),([('tab',1)],'error'))
+        veto.assert_called_once()
+
     def trial(self, reply, *, retry=False, changed=False, tabs=('Лес','Город','Море')):
         engine=Mock()
         s=Session(WIN,None,lambda:(engine,None))
@@ -97,14 +141,25 @@ class Retraction(unittest.TestCase):
         return s,visits,prompts,attempts
 
     def test_target_agreement_in_reversed_order(self):
-        session,visits,prompts,_=self.trial('1')
+        session,visits,prompts,_=self.trial('3')
         self.assertEqual(visits,[(2,)])
         self.assertEqual(session.outcome,'done')
         self.assertEqual(len(prompts),1)
         self.assertLess(prompts[0].index('"Море"'),prompts[0].index('"Город"'))
+        self.assertIn('"3": {"name": "Море"',prompts[0])
+
+    def test_reverse_catalog_keeps_the_physical_index_and_history(self):
+        from desk_ground import Memory, reversed_strip
+        import json
+        tabs = page(1).tabs
+        memory = Memory(origin=tabs[2].uid, tabs=(tabs[2].uid, tabs[0].uid))
+        data=json.loads(reversed_strip(tabs,memory))
+        self.assertEqual(list(data), ['3','2','1'])
+        for i,row in enumerate(tabs,1):
+            self.assertEqual(data[str(i)],dict(name=row.name,active=i==2,initial=i==3,previous=i==1))
 
     def test_disagreement_does_not_redirect(self):
-        for ans in ('2','3','0','','A','01','-1','4'):
+        for ans in ('2','1','0','','A','01','-1','4'):
             with self.subTest(ans=ans):
                 session,visits,_,attempts=self.trial(ans)
                 self.assertEqual((session.outcome,visits,attempts),('error',[],[]))
@@ -114,11 +169,11 @@ class Retraction(unittest.TestCase):
         self.assertEqual((visits,attempts),([],[]))
 
     def test_ambiguous_titles_stop_the_visit(self):
-        s,_,prompts,attempts=self.trial('1',tabs=('Лес','Море','Море'))
+        s,_,prompts,attempts=self.trial('3',tabs=('Лес','Море','Море'))
         self.assertEqual((prompts,attempts,s.outcome),([],[],'error'))
 
     def test_browser_annotation_cannot_inherit_the_first_vote(self):
-        s,visits,prompts,attempts=self.trial(('1','2'),retry=True)
+        s,visits,prompts,attempts=self.trial(('3','2'),retry=True)
         self.assertEqual((visits,len(prompts),attempts),([],2,[(2,)]))
         self.assertNotEqual(*prompts)
         self.assertEqual(s.outcome,'error')

@@ -72,7 +72,7 @@ def followup(*, interrupted=False, drift=False, refined=False, disagreement=Fals
         if release_midway:
             # The recognizer sealed a sentence before release. Losing the
             # handoff during the second binding must not forget the first.
-            votes = iter(('3', '1', None, '1', '3', '1', '3'))
+            votes = iter(('3', '3', None, '1', '1', '1', '1'))
             def choose(*args, **kwargs):
                 reply = next(votes)
                 if reply is None:
@@ -86,9 +86,9 @@ def followup(*, interrupted=False, drift=False, refined=False, disagreement=Fals
             # The correction binds the third item on the original strip.
             # A second lookup on the new selection now proposes the first.
             # Each sees the same choice again in reverse order.
-            engine.ask.side_effect = ['3', '1', '1', '3']
+            engine.ask.side_effect = ['3', '3', '1', '1']
         elif confirmed:
-            engine.ask.side_effect = ['3', '1', '3', '1']
+            engine.ask.side_effect = ['3', '3', '3', '3', '3']
         s.release()
         s.flushed.set()
 
@@ -237,8 +237,10 @@ class Boundaries(unittest.TestCase):
 
     def test_corrected_identity_survives_a_second_resolution(self):
         self.assertEqual(followup(interrupted=True, disagreement=True), ([('tab', 1)], 'error'))
-        self.assertEqual(followup(interrupted=True, confirmed=True),
-                         ([('tab', 1), ('tab', 2), ('down', 2)], 'done'))
+        with patch('desk_session.tail_conflict', return_value=False) as veto:
+            self.assertEqual(followup(interrupted=True, confirmed=True),
+                             ([('tab', 1), ('tab', 2), ('down', 2)], 'done'))
+            veto.assert_called_once()
 
     def test_changed_competitor_after_early_selection_blocks_the_tail(self):
         self.assertEqual(followup(rival=True), ([('tab', 1)], 'error'))
