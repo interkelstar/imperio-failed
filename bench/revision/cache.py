@@ -27,7 +27,9 @@ def load(backend, mode):
     popen = subprocess.Popen
 
     def launch(args, **kw):
-        return popen([*args, *MODES[mode]] if '--model' in args else args, **kw)
+        if '--model' in args:
+            args = [arg for arg in args if arg != '--swa-full'] + list(MODES[mode])
+        return popen(args, **kw)
 
     with patch.object(subprocess, 'Popen', launch):
         return BenchEngine(backend, 'e4')

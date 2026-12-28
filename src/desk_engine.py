@@ -129,7 +129,10 @@ class Engine:
                 '--threads', '4', '--threads-batch', '4', '--poll', '0',
                 '--ctx-size', '8192', '--fit', 'off']
         if self.backend == 'vulkan':
-            args += ['--device', 'Vulkan0', '--gpu-layers', 'all']
+            # With the target Gemma model the rolling checkpoint cache loses
+            # prefix tokens on successive short updates. Keep the full local
+            # attention cache in the existing two volatile slots.
+            args += ['--device', 'Vulkan0', '--gpu-layers', 'all', '--swa-full']
         else:
             args += ['--device', 'none', '--gpu-layers', '0', '--no-op-offload']
         try:

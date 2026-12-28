@@ -56,6 +56,8 @@ if __name__ == '__main__':
     group = p.add_mutually_exclusive_group()
     group.add_argument('--swa-full', action='store_true')
     group.add_argument('--no-checkpoints', action='store_true')
+    group.add_argument('--baseline', action='store_true')
+    p.add_argument('--seed', type=int, default=25319)
     p.add_argument('cases', nargs='*')
     args = p.parse_args()
     device = 'cpu' if args.cpu else 'auto'
@@ -63,7 +65,9 @@ if __name__ == '__main__':
 
     def launch(argv, *a, **k):
         if isinstance(argv, (list, tuple)) and '--model' in argv and Path(argv[0]).name == 'llama-server.exe':
-            if args.swa_full:
+            if args.baseline or args.no_checkpoints:
+                argv = [arg for arg in argv if arg != '--swa-full']
+            if args.swa_full and '--swa-full' not in argv:
                 argv = [*argv, '--swa-full']
             if args.no_checkpoints:
                 argv = [*argv, '--ctx-checkpoints', '0']
@@ -78,4 +82,5 @@ if __name__ == '__main__':
         if args.no_gpu_menu:
             stack.enter_context(patch.object(desk_engine.Engine, 'prepare', lambda *a, **k: False))
         stack.enter_context(patch.object(desk_engine, 'Engine', partial(desk_engine.Engine, backend=device)))
-        check.run(check.ROOT, 25319, args.cases)
+        passed = check.run(check.ROOT, args.seed, args.cases)
+        raise SystemExit(0 if passed else 1)
