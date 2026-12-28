@@ -26,6 +26,17 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 21:19 local
+
+The [independent report](desktop-marina-holdout.md) and its original
+receipts are committed at 8ec3c19. The [paired title experiment](../bench/stable_observer/results.md)
+at d7ccfc2 showed a difference in both orders on one request. Three
+other tasks failed in both arms. No runtime exemption is justified.
+The [independent provenance checks](../bench/engine/external_source.md)
+failed. The release is unchanged. The fifth duplicate staging
+comparison left about 52.8 GB available on C. The installed control
+group will record output in .local/independent/installed23.
+
 ### 21:12 local
 
 The installed [0.2.23 evaluation](desktop-delivery-results.md#installed-0223)

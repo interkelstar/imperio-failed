@@ -629,6 +629,17 @@ release-tk6qj4yf and release-wyohv5ci, recovering 34,168,254,536
 more bytes. The four passes account for 187,925,399,948 bytes altogether.
 No setup folder or installed model was touched in these passes.
 
+On 0.2.23 the fifth pass checked all five inventories for 0.2.19
+through 0.2.23 and nine staged files in each. The first directory
+walk stopped without changes when an ancestor lacked PowerShell's
+provider property. Using the DirectoryInfo type confirmed the native
+paths. A second full digest check confirmed the comparison, then
+each file was checked again before retirement. The retained stage
+is release-17gcnvvq. The 36 individual duplicate files in the other
+four stages accounted for 34,168,254,536 bytes, bringing the total
+across the five passes to 222,093,654,484 bytes. Current and
+historical installation media were not involved in this comparison.
+
 The [development archive](../packaging/cab_delta.py) is entirely outside
 the application and installer. Never use a partial setup directory as
 installation media. The reference for the historical cabinet archives
