@@ -79,11 +79,17 @@ def plan(engine, words, history=(), current=None, progress=None, *, context=''):
         prompt += 'Previously completed, only for references: '+', '.join(NAMES[o.op] for o in history[-3:])+'\n'
     prompt += 'Speech: '+json.dumps(words, ensure_ascii=False)
     partial = ''
+    announced = 0
     def show(chunk):
-        nonlocal partial
+        nonlocal partial, announced
         partial += chunk
-        if progress and ',' in chunk:
-            progress(parse(partial.rsplit(',', 1)[0]+']'))
+        if progress and '"' in chunk:
+            # The grammar permits only unescaped tool names. Publish the
+            # completed prefix as soon as the closing quote is decoded.
+            count = partial.count('"') // 2
+            if count > announced:
+                announced = count
+                progress(parse('"'.join(partial.split('"')[:2*count])+'"]'))
     text = engine.ask(prompt, 84, grammar=GRAMMAR, current=current, on_token=show, prefix='["')
     return parse(text)
 

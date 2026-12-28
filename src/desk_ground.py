@@ -189,7 +189,7 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
             target = tabs[index] if 0 <= index < len(tabs) else None
         if not target:
             raise Refused('Не вижу эту вкладку')
-        return Action('tab', target)
+        return Action('tab', target, 'history' if op == 'back' else '')
     if op in SCROLL:
         if s.scrollable is None:
             raise Refused('Не вижу область прокрутки')

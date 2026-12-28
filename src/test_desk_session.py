@@ -10,7 +10,7 @@ from desk_access import Scene, Item, Refused, Window
 from desk_actions import Action, Order, execute, Result
 from desk_ground import Memory, ground
 from desk_intent import parse
-from desk_session import Session, Speech, freeze
+from desk_session import Session, Speech, Proposal, freeze
 
 WINDOW = Window(3, 5, 'test.exe', 'Fixture')
 BUTTON = Item((2,), 'CheckBox', 'First', (5, 6, 40, 60), True, True, frozenset({'Toggle'}), toggle=1)
@@ -104,7 +104,7 @@ class Guards(unittest.TestCase):
             resume.wait(1)
             return Order('down'),
         with patch('desk_session.plan', infer), patch('desk_session.ground') as bind:
-            t = Thread(target=s._decide)
+            t = Thread(target=s._infer)
             t.start()
             self.assertTrue(entered.wait(1))
             s.cancel()
@@ -112,6 +112,63 @@ class Guards(unittest.TestCase):
             t.join(2)
             self.assertFalse(t.is_alive())
             bind.assert_not_called()
+            self.assertIsNone(s.draft)
+
+    def test_exact_text_reuse_and_quotation(self):
+        s = Session(WINDOW, None, lambda: (None, None))
+        s.scene = SCENE
+        s._publish('«Alpha»', False, 0)
+        self.assertTrue(s.speech.quoted)
+        with patch('desk_session.plan', return_value=(Order('wait'),)) as infer:
+            t = Thread(target=s._infer)
+            t.start()
+            try:
+                end = now()+1
+                while s.draft is None and now() < end:
+                    sleep(.005)
+                self.assertIsNotNone(s.draft)
+                s._publish('«Alpha»', True, 0)
+                s.release()
+                s.flushed.set()
+                s._decide()
+                self.assertEqual(infer.call_count, 1)
+            finally:
+                s.cancel()
+                t.join()
+
+    def test_two_confirmed_prefixes_and_replacement(self):
+        s = Session(WINDOW, None, None)
+        s.scene = SCENE
+        completed = []
+        prior = Proposal(Speech(1, 'Alpha'), (Order('down'),))
+        s.speech = Speech(2, 'Alpha beta')
+        s.draft = Proposal(s.speech, (Order('down'),), prior)
+        with patch('desk_session.ground', return_value=Action('down')), patch.object(
+                s, '_apply', return_value=Result(SCENE)) as act:
+            s._preview(s.draft, s.speech, completed)
+            s._preview(s.draft, s.speech, completed)
+            self.assertEqual(act.call_count, 1)
+            self.assertTrue(act.call_args.args[2]())
+            s._publish('Alpha beta, нет', False, 0)
+            self.assertFalse(act.call_args.args[2]())
+
+    def test_failed_dispatch_after_verified_noop_is_terminal(self):
+        s = Session(WINDOW, None, None)
+        s.count = 1
+        def responder():
+            work, reply = s.jobs.get(timeout=1)
+            work(None)
+            reply.put(Refused('Unverified'))
+        def send(*args, issued, **kw):
+            issued()
+        with patch('desk_session.execute', send):
+            t = Thread(target=responder)
+            t.start()
+            with self.assertRaises(InterruptedError):
+                s._apply(Action('top'), SCENE, lambda: True)
+            t.join()
+        self.assertTrue(s.done.is_set())
+        self.assertEqual(s.outcome, 'error')
 
 
 if __name__ == '__main__':

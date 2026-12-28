@@ -11,7 +11,7 @@ from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action
 from desk_ground import Memory, SCROLL, ground
 from desk_intent import plan, context_for, corroborate
-from desk_match import TabIndex, prefix
+from desk_match import TabTracker, prefix
 from next_audio import Ingress
 
 
@@ -21,6 +21,15 @@ class Speech:
     words: str = ''
     sealed: bool = False
     epoch: int = 0
+    quoted: bool = False
+
+
+@dataclass(frozen=True)
+class Proposal:
+    source: Speech
+    orders: tuple
+    prior: object = None
+    complete: bool = True
 
 
 # This veto can only *withdraw* permission for speculative work. All requests
@@ -58,7 +67,9 @@ class Session:
         self.frames = Ingress(self)
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
-        self.tabs = None
+        self.tabs = TabTracker()
+        self.intent = Event()
+        self.draft = None
         self.seen_scene = Event()
         self.threads = []
         self.level = 0.
@@ -72,7 +83,8 @@ class Session:
 
     def begin(self):
         self.start_time = self.last_frame = clock()
-        for work in (self._listen, self._observe, self._decide, self._watch, self._prepare):
+        for work in (self._listen, self._observe, self._decide, self._watch,
+                     self._prepare, self._rank, self._infer):
             t = Thread(target=self._safe, args=(work,), name='Imperio '+work.__name__)
             self.threads.append(t)
             t.start()
@@ -96,7 +108,7 @@ class Session:
 
     def discard(self):
         """Only after all owners retire. Break callbacks and drop transient data."""
-        self.scene = self.tabs = self.intelligence = self.prompt = None
+        self.scene = self.tabs = self.intelligence = self.prompt = self.draft = None
         self.speech = Speech()
         self.message = self.detail = ''
         self.frames.discard()
@@ -152,13 +164,17 @@ class Session:
             elif not self.released.is_set() and now-self.last_frame > 2.5:
                 self.frames.fail('device')
 
-    def _publish(self, words, sealed, epoch):
+    def _publish(self, transcript, sealed, epoch):
+        words = automatic_text(transcript)
+        quoted = any(c in transcript for c in '"«»„“”')
         if not words or self.done.is_set():
             return
         old = self.speech
-        if words == old.words and sealed == old.sealed and epoch == old.epoch:
+        if (words, sealed, epoch, quoted) == (old.words, old.sealed, old.epoch, old.quoted):
             return
-        self.speech = Speech(old.revision+1, words, sealed, epoch)
+        self.speech = Speech(old.revision+1, words, sealed, epoch, quoted)
+        self.tabs.offer(words)
+        self.intent.set()
         self.report('speech', (words, sealed))
         self.wake.set()
 
@@ -184,12 +200,12 @@ class Session:
                         quiet += len(pcm)
                     text = decoder.feed(pcm)
                     if active and text:
-                        self._publish(automatic_text(prefix+' '+text), False, stamp)
+                        self._publish(prefix+' '+text, False, stamp)
                     if quiet < 540*32 and samples < 32000*30:
                         continue
                 final = decoder.feed(None)
                 if active and final:
-                    prefix = automatic_text(prefix+' '+final)
+                    prefix = (prefix+' '+final).strip()
                     self._publish(prefix, True, stamp)
                 if pcm is None:
                     self.flushed.set()
@@ -226,10 +242,26 @@ class Session:
             engine, retrieval = self.intelligence()
             if not self.speech.words and current():
                 engine.prepare(prefix(scene, self.memory), current)
-            if current():
-                self.tabs = TabIndex.create(scene, retrieval, current)
         except Exception as e:
             self.report('preparation', type(e).__name__)
+
+    def _rank(self):
+        if not self.seen_scene.wait(1.5) or self.done.is_set():
+            return
+        scene = self.scene
+        items = scene.tabs
+        if not items:
+            return
+
+        def current():
+            return (not self.done.is_set() and not self.released.is_set()
+                    and self.scene.window == scene.window and self.scene.tabs == items)
+
+        try:
+            _, retrieval = self.intelligence()
+            self.tabs.run(scene, retrieval, current, self.wake.set)
+        except Exception as exc:
+            self.report('ranking', type(exc).__name__)
 
     def _apartment(self, access):
         misses = 0
@@ -288,7 +320,9 @@ class Session:
             if current():
                 raise Refused('Действие отменено')
             raise InterruptedError
+        dispatched = Event()
         def issued():
+            dispatched.set()
             self.sent += 1
             self.report('sent', action.op)
         def work(access):
@@ -304,6 +338,11 @@ class Session:
                 result = reply.get(timeout=.025)
             except Empty:
                 continue
+            if dispatched.is_set() and (result is None or isinstance(result, Refused)):
+                # A previous no-op can have a verified result without a send.
+                # Only this particular dispatch matters for replay safety.
+                self.cancel(str(result) if result else 'Не удалось проверить результат')
+                raise InterruptedError
             if result is None:
                 raise InterruptedError
             if isinstance(result, Refused):
@@ -311,112 +350,135 @@ class Session:
             return result
         raise InterruptedError
 
+    def _infer(self):
+        """One producer. An incomplete JSON stream can never block observation."""
+        previous = context = seen = None
+        history = (Order(self.memory.last),) if self.memory.last else ()
+        while not self.done.is_set():
+            self.intent.wait(.04)
+            self.intent.clear()
+            speech = self.speech
+            key = (speech.epoch, speech.words, speech.quoted)
+            if (not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
+                    or not speech.sealed and len(speech.words) < 5):
+                continue
+            if context is None:
+                # The speech projection always describes the entire turn, from
+                # its original scope. Ground each step on the post-action scene.
+                context = context_for(self.scene)
+            seen = key
+
+            def useful():
+                fresh = self.speech
+                return (not self.done.is_set() and speech.epoch == self.epoch and
+                        (key == (fresh.epoch, fresh.words, fresh.quoted) or (
+                            not fresh.sealed and not speech.sealed and not fresh.quoted
+                            and fresh.words.startswith(speech.words)
+                            and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
+
+            def publish(orders, complete=False):
+                if useful():
+                    self.draft = Proposal(speech, orders, previous, complete)
+                    self.wake.set()
+
+            try:
+                engine, _ = self.intelligence()
+                commands = plan(engine, speech.words, history, useful, publish, context=context)
+            except InterruptedError:
+                seen = None
+                continue
+            except (ValueError, KeyError):
+                commands = ()
+            if useful():
+                self.report('plan', tuple(map(str, commands)))
+                publish(commands, True)
+                previous = Proposal(speech, commands)
+
+    def _preview(self, draft, bound, completed):
+        """Perform at most one corroborated reversible operation, outside inference."""
+        source, prior, ops = draft.source, draft.prior, draft.orders
+        k = len(completed)
+        if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
+                self.released.is_set() or source.sealed or source.epoch != bound.epoch
+                or bound.quoted or source.quoted or freeze(bound.words)
+                or not bound.words.startswith(source.words) or len(bound.words)-len(source.words) >= 48):
+            return
+        before = self.scene
+        def valid():
+            return (not self.done.is_set() and self.speech == bound and self.epoch == bound.epoch
+                    and not self.released.is_set() and self.draft.orders[:k+1] == ops[:k+1])
+        stable = (prior and prior.source.epoch == bound.epoch and not prior.source.quoted
+                  and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
+        order = ops[k]
+        if order.op == 'tab' and not k:
+            earlier = prior.source.words if stable else source.words
+            target = self.tabs.match(before, earlier, bound.words)
+            if not target:
+                return
+            action = Action('tab', target)
+        elif order.op in EARLY and stable:
+            action = ground(None, None, valid, bound.words, order, before, self.memory)
+        else:
+            return
+        result = self._apply(action, before, valid)
+        self.report('observed', (order.op, result.verified, result.detail))
+        if not result.verified:
+            self.cancel(result.detail)
+            return
+        self.memory.remember(before, order, result, action)
+        self.count += 1
+        completed.append(order)
+        if order.op == 'tab':
+            return before, action.item, bound.words
+
     def _decide(self):
-        previous, completed, history = None, [], ()
-        if self.memory.last:
-            history = (Order(self.memory.last),)
-        seen = None
+        completed = []
+        seen = early_tab = None
         final_error = ''
-        context = None
-        early_tab = None
         while not self.done.is_set():
             self.wake.wait(.045)
             self.wake.clear()
-            speech = self.speech
-            if not speech.words or speech == seen or speech.epoch != self.epoch:
-                if self.flushed.is_set() and self.speech == speech:
+            bound, draft = self.speech, self.draft
+            if not bound.words or bound == seen or bound.epoch != self.epoch:
+                if self.flushed.is_set() and self.speech == bound:
                     self.outcome = ('error' if final_error else 'done' if self.count else 'idle')
                     self.message = final_error or self.detail
                     self._end()
                 continue
-            if not self.scene or not speech.sealed and len(speech.words) < 5:
+            if not self.scene or not draft:
                 continue
-            seen = speech
+            if not bound.sealed:
+                try:
+                    early_tab = self._preview(draft, bound, completed) or early_tab
+                except (Refused, InterruptedError):
+                    pass
+                continue
+            source = draft.source
+            if (not draft.complete or source.words != bound.words or source.quoted != bound.quoted
+                    or source.epoch != bound.epoch):
+                continue
+            if self.released.is_set() and not self.flushed.wait(.04):
+                continue
+            def current():
+                return (not self.done.is_set() and self.speech == bound and self.epoch == bound.epoch
+                        and (not self.released.is_set() or self.flushed.is_set()))
+            if not current():
+                continue
             self.busy = True
+            seen, commands, final_error = bound, draft.orders, ''
             try:
+                if not commands:
+                    raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
-                def alive():
-                    return not self.done.is_set()
-                def useful():
-                    fresh = self.speech
-                    return (alive() and speech.epoch == self.epoch and
-                            (fresh.words == speech.words or (not fresh.sealed and not speech.sealed and fresh.words.startswith(speech.words)
-                             and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
-                if context is None:
-                    context = context_for(self.scene)
-                stable = (previous[1] if previous and previous[0].epoch == speech.epoch and
-                          extension(previous[0].words, speech.words) else ())
-
-                def preview(orders):
-                    nonlocal early_tab
-                    # The first complete tool token is available while later
-                    # steps are still being decoded on the accelerator.
-                    bound = self.speech
-                    named = orders[0].op == 'tab' and self.tabs is not None
-                    if (completed or (not named and (
-                            not stable or orders[0] != stable[0] or orders[0].op not in EARLY))
-                            or bound.sealed or self.released.is_set() or not useful()
-                            or freeze(bound.words) or not bound.words.startswith(speech.words)):
-                        return
-                    before = self.scene
-                    def valid():
-                        return (alive() and self.speech == bound and self.epoch == bound.epoch
-                                and not self.released.is_set())
-                    try:
-                        if named:
-                            if not extension(speech.words, bound.words) and not stable:
-                                return
-                            target = self.tabs.early_match(before, speech.words, bound.words)
-                            if not target:
-                                return
-                            action = Action('tab', target)
-                        else:
-                            action = ground(engine, retrieval, valid, bound.words, orders[0], before, self.memory)
-                        result = self._apply(action, before, valid)
-                    except (Refused, InterruptedError):
-                        if self.sent > self.count:
-                            raise
-                        return
-                    self.memory.remember(before, orders[0], result, action)
-                    if named:
-                        early_tab = (before, target, bound.words)
-                    self.report('observed', (orders[0].op, result.verified, result.detail))
-                    self.count += 1
-                    completed.append(orders[0])
-
-                commands = plan(engine, speech.words, history, useful, preview, context=context)
-                if not useful():
-                    continue
-                self.report('plan', tuple(map(str, commands)))
-                previous = (speech, commands)
-                preview(commands)
-                bound = self.speech
-                def current():
-                    return (alive() and self.speech == bound and self.epoch == bound.epoch and
-                            (not self.released.is_set() or self.flushed.is_set() and bound.sealed))
-                # Never commit an old final or transfer a late decision across
-                # a cut. A growing prefix needs independent agreement.
-                final = bound.sealed and bound.words == speech.words
-                if final and self.released.is_set() and not self.flushed.is_set():
-                    if not self.flushed.wait(.08):
-                        seen = None
-                        continue
-                if not current() or bound.sealed and not final:
-                    continue
-                if final:
-                    seen = bound
-                    final_error = ''
-                if not final:
-                    continue
                 if any(c.op == 'stop' for c in commands):
                     cut = max(i for i, c in enumerate(commands) if c.op == 'stop')
                     commands = commands[cut:]
                     completed.clear()
                     early_tab = None
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
-                if final and effects and (
+                if effects and (
                         freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
-                                                   for o in effects) or '«' in bound.words):
+                                                   for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current):
                         raise Refused('Уточни просьбу')
                 shared = 0
@@ -438,8 +500,6 @@ class Session:
                             shared = 0
                     early_tab = None
                 if shared < len(completed):
-                    if not final:
-                        continue
                     # Revisions may replace an already observed result. Never
                     # replay any prior effect or roll it back implicitly.
                     if any(c in completed for c in commands[shared:]):
@@ -448,7 +508,7 @@ class Session:
                     if not current():
                         raise InterruptedError
                     if order.op in ('stop', 'wait'):
-                        if final and order.op == 'wait' and not completed:
+                        if order.op == 'wait' and not completed:
                             final_error = 'Уточни просьбу'
                         if order.op == 'stop':
                             self.detail = 'Остановлено'
@@ -473,20 +533,16 @@ class Session:
                     completed.append(order)
                     if result.detail:
                         self.detail = result.detail
-                    if final:
-                        final_error = ''
+                    final_error = ''
             except InterruptedError:
                 if self.released.is_set() and self.speech.sealed and not self.done.is_set():
                     seen = None
                 continue
             except Refused as e:
-                if self.sent > self.count:
-                    self.cancel(str(e))
-                    return
-                if self.speech.sealed and self.speech.words == speech.words:
+                if self.speech == bound:
                     final_error = str(e)
             except (ValueError, KeyError):
-                if self.speech.sealed and self.speech.words == speech.words:
+                if self.speech == bound:
                     final_error = 'Не удалось понять просьбу'
             finally:
                 self.busy = False

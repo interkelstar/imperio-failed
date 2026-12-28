@@ -7,7 +7,7 @@ from time import monotonic, sleep
 import pywin32_bootstrap
 import win32gui
 
-from desk_access import Changed, Refused, Scene, Item, Window, user
+from desk_access import Changed, Refused, Scene, Item, Window, user, U, owner
 from desk_keys import INPUT_TAG
 
 
@@ -68,6 +68,11 @@ def relevant(scene, action):
     if action.op in ('invoke', 'toggle', 'choose', 'reveal', 'inspect', 'check'):
         return scene.surface, tuple((i.uid, i.name, i.box, i.visible, i.enabled, i.toggle, i.selected)
                                     for i in scene.items if i.name)
+    if action.op == 'tab' and action.value == 'history':
+        # A document can update its own caption during the preceding verified
+        # scroll. A return addresses one recorded identity, never that caption.
+        return (scene.window, tuple((i.uid, i.selected) for i in scene.tabs),
+                scene.documents[0].uid if scene.documents else None, scene.by_id(action.item.uid))
     if action.op in ('tab', 'new'):
         return scene.surface[:3]
     if action.op in ('up', 'down', 'bottom', 'top', 'pageup', 'pagedown'):
@@ -81,6 +86,34 @@ def scroll_at(item, op):
     # Percent of scrollable distance corresponding to part of one viewport.
     step = (85 if op.startswith('page') else 44) * item.view / max(1, 100-item.view)
     return max(0., min(100., item.scroll + (1 if op.endswith('down') else -1) * max(.05, step)))
+
+
+def qt_list_choice(access, win, item, valid):
+    """Qt's Select can update the selected set but leave currentIndex untouched.
+
+    Only a reviewed ListItem may receive this message pair. Require the exact
+    accessible object and the original top-level client under its centre.
+    No global pointer movement, coordinate from inference, or fallback click.
+    """
+    x, y = item.center
+    point = access.api.ElementFromPoint(U.tagPOINT(x, y))
+    if (not access.api.CompareElements(point, access.refs[item.uid])
+            or point.CurrentIsPassword or not point.CurrentIsEnabled or point.CurrentIsOffscreen
+            or not point.CurrentIsKeyboardFocusable):
+        raise Changed()
+    u, v = win32gui.ScreenToClient(win.hwnd, (x, y))
+    if not (0 <= u < 32768 and 0 <= v < 32768):
+        raise Changed()
+    def send():
+        guard(valid, win)
+        if (win32gui.WindowFromPoint((x, y)) != win.hwnd or owner(win.hwnd) != win.pid
+                or win32gui.ClientToScreen(win.hwnd, (u, v)) != (x, y)
+                or any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18, 91, 92))):
+            raise Changed()
+        guard(valid, win)
+        win32gui.PostMessage(win.hwnd, 0x201, 1, (v << 16) | u)
+        win32gui.PostMessage(win.hwnd, 0x202, 0, (v << 16) | u)
+    return send
 
 
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None):
@@ -150,19 +183,13 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if not item.visible or not item.name or now.private or now.incomplete:
             raise Changed()
         if op == 'choose':
-            if item.selected:
-                return Result(now, changed=False)
             select = access.pattern(item, 'SelectionItem')
-            def send():
-                select.Select()
-                # Some providers distinguish the selected set from the
-                # current item. Move focus only to the same approved row.
-                if item.role == 'ListItem':
-                    el = access.refs[item.uid]
-                    if (not el.CurrentHasKeyboardFocus and el.CurrentIsKeyboardFocusable
-                            and select.CurrentIsSelected and el.CurrentIsEnabled):
-                        guard(valid, win)
-                        el.SetFocus()
+            el = access.refs[item.uid]
+            local_list = (item.role == 'ListItem' and el.CurrentFrameworkId == 'Qt'
+                          and not win.browser)
+            if item.selected and (not local_list or el.CurrentHasKeyboardFocus):
+                return Result(now, changed=False)
+            send = qt_list_choice(access, win, item, valid) if local_list else select.Select
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
             if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
@@ -175,9 +202,13 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             row = s.by_id(item.uid)
             if op == 'toggle':
                 return (row and row.role == item.role and str(row.toggle) == action.value
-                        and (row.name == item.name or item.role == 'Button' and row.box == item.box))
+                        and 'Toggle' in row.ops and (row.name == item.name or
+                            item.role in ('Button', 'CheckBox') and row.box == item.box
+                            and row.visible and row.uid in access.refs))
             if op == 'choose':
-                return row and row.name == item.name and row.selected
+                return (row and row.name == item.name and row.selected
+                        and (not local_list or row.uid in access.refs
+                             and access.refs[row.uid].CurrentHasKeyboardFocus))
             # A changed invocation target is useful evidence of delivery only.
             return row is None or row.name != item.name or not row.enabled or not row.visible
     else:
