@@ -36,6 +36,51 @@ The [instrumented regression](../bench/revision/witness.py) on real controlled b
 
 The later implementation c47a4f0 keeps complete anchors within the same uninterrupted run. Both a rejected candidate and a missed pair break the correspondence. A known prior speech proposal and a current corroborated rank can preempt stale computation. A proposal for an old revision still cannot perform any action.
 
+## Scope projection during live speech
+
+The [alternate-slot comparison](../bench/revision/fast_scope.py)
+reused the 26 intervals above. It started with cold public prompts,
+primed two distinct KV slots in one local E4B instance, alternated
+the order, reused only identical previous inputs and cleared dynamic
+contexts between four episodes. The scope projection describes
+opening an existing tab, launching an application and creating a
+blank tab as separate alternatives. Both prompts have the full tool
+set. They receive the speech and history without screen labels.
+See .local/engine-lab/fast-scope.txt.
+
+| Speech model prompt | Current tab proposals | Median first tool | Full plan | Two tab proposals, current inside interval | Also charged previous completion |
+|---|---:|---:|---:|---:|---:|
+| Standard | 9/26 | 228 ms | 436 ms | 2 | 0 |
+| Scope | 26/26 | 239 ms | 579 ms | 6 | 1 |
+
+These are selected prefixes on four episodes. The comparison omits
+all recognition, safety and GUI costs. A separate [resumption probe](../bench/revision/resumption.py)
+tried to choose a current destination without being given a suggested
+operation. It combined English and Russian semantic classifications.
+Requiring agreement missed 4 of 10 legitimate requests in the first
+set, 10 of 14 in the second and 8 of 12 on 24 further independent
+items. It admitted two incorrect directions in the second set. It
+passed no incorrect proposals in either other set. The positive
+resumption after repeated movement did work on text in this probe.
+The errors disqualify this as a replacement check.
+
+On live synthetic speech the change from c47a4f0 to 10c4e0d
+tested the second projection after an uncertain initial proposal,
+interrupting generation as soon as the first tool became definite.
+Both passed 5 of 12 on the complex browser series and neither
+produced a successful early step. The three successful positive
+requests had median first visible changes 2,403 and 2,532 ms after
+the first clip respectively. Median last visible changes came 4,219
+and 4,375 ms after all speech. Peak packet ages were 157 and 324 ms.
+This limited sample did not justify the added projection. See
+.local/dev-flow/trial-1798441278592720800.jsonl and
+trial-1798441671136992100.jsonl. In 5a1bdc5 the main implementation
+again uses the scope question only to verify a final proposal.
+The source short regression continuous-1798441446106453700 passed
+9 of 10 with two early successes, first visible change a median
+1,394 ms after all speech and final change 1,627 ms after speech.
+The interrupted reversal was declined without acting. Peak 151 ms.
+
 ## CPU reranking for concrete references
 
 **Decision on 28 December 2026.** Keep the compact cross-encoder out of Desktop. It retrieved some additional relevant candidates in the top two, but frequently preferred a competing object, a heading or a rejected choice. Its score cannot establish the presence of the requested answer or authorize a control.
