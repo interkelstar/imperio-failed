@@ -57,3 +57,41 @@ from the synthetic activation. UIA samples approximately every 90 ms bound the
 time of the observed destination, subject to provider and scheduler delays.
 Paint and window observations do not prove physical monitor output or human
 reading. A pass requires the final clean record as well as all four cases.
+
+## Checkout observations
+
+The same probe from `b84e1e2` ran once on [source 00967b9](evidence/source-00967b9.jsonl)
+(checkout HEAD `b84e1e2`, identical `src`) and once on
+[source abb3ba2](evidence/source-abb3ba2.jsonl). Both exited cleanly with
+four passing cases each. Each control issued one tab selection. None of the
+six negative trials issued an effect. The edit trials ended in a refusal,
+the Esc and substitution trials in cancellation.
+
+| Case and event, ms after synthetic activation | 00967b9 | abb3ba2 |
+| --- | ---: | ---: |
+| Normal, verified read | 204 | 157 |
+| Normal, first full draw | 344 | 313 |
+| Normal, compositor fence | 360 | 329 |
+| Normal, cleared text and hidden HWND | 5750 | 5641 |
+| Normal, dispatch notice and native attempt | 5797 | 5704 |
+| Normal, session verified next tab | 5875 | 5766 |
+| Normal, observer saw second fact on second tab | 5875 | 5829 |
+| Esc, intervention / answer hidden | 687 / 687 | 641 / 641 |
+| Switch, independent selection requested / answer hidden | 781 / 812 | 719 / 734 |
+| Switch, observer saw third fact on third tab | 906 | 844 |
+| Edit, first full draw | 219 | 297 |
+| Edit, observer saw the replacement / answer hidden | 2391 / 5610 | 2297 / 2453 |
+| Edit, session retired | 5750 | 2500 |
+
+The first control reused the now-cleared HWND by the time of dispatch.
+The second still had a hidden HWND at dispatch. In both runs the observer
+saw the overlay disappear with empty text before the attempt and no answer
+redraw. Equal timer readings do not establish zero elapsed time.
+
+The first edit trial exposed stale text even though the final check blocked
+the selection. The new text was observed while the session was live in both
+trials. The interval from that observation to hiding the old answer was
+3,219 ms before the active UIA observer checked intermediate evidence and
+156 ms afterward. The page mutation itself was not timestamped. These
+single samples give no bound on worst-case revocation latency and say
+nothing about the lifetime of a terminal answer after a session retires.
