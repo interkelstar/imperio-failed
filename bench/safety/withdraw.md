@@ -163,3 +163,17 @@ checks. A denial on either final acoustic reading or on a live
 revision blocks that request before confirmation or input. An
 answer restricted to already visible text retains its separate
 speech check and cannot cause input.
+
+The frozen implementation 7113305 passed this comparison. The new
+[texts](margin_test.py) were released at eef1cc1 with SHA-256
+1cc13892e989e1f390cd5aeba475d05aa133d4c872036e253f6b4ffde6daca5c.
+All 30 withdrawals blocked and all 30 direct requests retained.
+25/30 valid requests with restrictions or corrections survived.
+Both incident forms blocked. All 141 earlier valid completions
+survived. Median incremental cost was 177 ms on the new examples,
+174 ms on previously successful gestures and 267 ms on the two
+incident forms. Peak Radeon compute 100%, RSS 7,075 MiB, no
+unexpected endpoint observed in 291 samples. See
+.local/independent/admission22/margins.txt. Retain the veto.
+Neither this text evaluation nor the numerical isolation tests
+prove that the full system respects revocation during capture.
