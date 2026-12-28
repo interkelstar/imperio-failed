@@ -4,7 +4,10 @@
 
 ## Decision
 
-**Outcome B. Imperio 0.2.23 is installed but failed daily-use acceptance.**
+The [0.2.24 upgrade](installation.md#installed-upgrade-to-0224) is under
+independent evaluation. The decision below applies to its predecessor.
+
+**Outcome B. Imperio 0.2.23 failed daily-use acceptance.**
 The first exposure on the clean installation completed 6/15 positive
 requests, produced no visible action during speech and displayed a
 wrong-source answer. These failures apply to the delivered system on

@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 28 December 2026
 
-**The installed 0.2.23 failed acceptance. Work continues on 0.2.24.** Start with the
+**0.2.24 is installed for independent testing. Daily use is unproven.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -26,7 +26,16 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 22:53 local · 0.2.24 frozen, build in progress
+### 22:58 local · 0.2.24 installed, independent evaluation underway
+
+The [installation audit](installation.md#installed-upgrade-to-0224)
+passed at 22:57. The upgrade replaced 0.2.23. Do not start a parallel
+desktop, model or audio session until the independent evaluator
+releases exclusive ownership. Keep the reference media described below.
+After evaluation, check the installed lifecycle, speech controls,
+renames and the remaining privacy and recovery exercises.
+
+### 22:53 local · 0.2.24 freeze
 
 1842f38 is the frozen application for the next installed trial. Changes
 include a [bounded prompt pool](desktop-engine.md) and a second check
@@ -48,7 +57,7 @@ on the audited installation with the evaluator's sealed reservation
 Keep one model stack and desktop owner at a time. Source-check studies
 remain separate from the application. The wrong-source risk persists.
 
-### Installed outcome · 22:26 local
+### Previous installation · 0.2.23 at 22:26 local
 
 The last desktop exercise ended at 22:25. The application is installed
 for this user and stopped. No sign-in shortcut. No trial owns the

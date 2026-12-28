@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.23. Its local medium is
-`.local/delivery/release-17gcnvvq/setup/Imperio.msi`. Independent
+The installed build is 0.2.24. Its local medium is
+`.local/delivery/release-svjotd46/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -14,6 +14,26 @@ Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install di
 Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
+
+## Installed upgrade to 0.2.24
+
+The offline build from 1842f38 took 151.2 s. The verifier extracted
+all six cabinets, checked 9,428 transport entries and exercised model
+assembly and removal. A separate check validated the installer, all
+six cabinet digests and 26 application scripts against the freeze.
+The seven files total 6,995,973,242 bytes. Keep the whole setup folder.
+
+* ProductCode `{CF31D192-7BEB-4424-B8B5-377F0041DA2E}`.
+* MSI SHA-256 `206cda35d603b0a16866bbdece3aabf943868f82ac2b43e58ce0761da01872ab`.
+* Inventory beside setup, SHA-256 `90cd2990701d5a0003c81d7d02485826854e590dde5a8d62fb232c700408c5b6`.
+
+The 0.2.23 exclusive file audit completed at 22:55:14 on 28 December.
+The per-user upgrade ran from 22:55:19 to 22:57:30 and returned 0.
+The 0.2.23 product query returned 1605, the new one returned version
+0.2.24. Registration, Start, icon, all 9,427 installed files
+(6,992,517,418 bytes) and the additional model ownership receipt
+passed verification. The existing settings digest remained identical
+and sign-in remained off. This establishes upgrade behavior only.
 
 ## How the application starts
 

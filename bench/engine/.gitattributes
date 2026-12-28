@@ -6,3 +6,5 @@ reading_cases.py text eol=lf
 other_incident.py text eol=lf
 external_cases.py text eol=lf
 external_transfer.py text eol=lf
+publications.py text eol=lf
+publication_fit.py text eol=lf
