@@ -6,8 +6,15 @@ No new inference, downloads, device tests or private data in this review.
 **Follow-up.** The [D1-Omni-2B Windows measurements](../bench/omni/README.md)
 now cover 72 separate Russian requests at four rates and 786 causal
 cuts. The AMD NPU was active but the speech decision missed its
-predeclared safety and latency criteria. The hardware uncertainty
-below refers to the review before that run.
+predeclared safety and latency criteria. The [CPU acoustic study](../bench/acoustic/README.md)
+also found false proposals on 4/48 non-target cases at the strict
+threshold, with only 1/12 positives producing a pair within 300 ms
+of the initial clause. Feeding D1 both audio and the actual recorded
+tab lists recovered 23/41 intended targets and proposed 9 unwanted
+switches on 30 controls. The 303 streaming calls supplied no matching
+pair on two fresh growing ASR revisions. None of those candidates
+were permitted to act. The hardware uncertainty below refers to
+the review before the runs.
 
 ## What has to fit
 

@@ -112,6 +112,27 @@ Readiness took 20,438 ms and shutdown 3,141 ms. Peak packet age
 This included five language recoveries and a speech-worker restart,
 all deliberately triggered in the same process.
 
+Two repeats with the installed host provide matched regression
+evidence. Neither had any early action or missing frames.
+
+- Garden (trial-1798458237436904100) rose from 10 to 12 of 24.
+  Seven of 17 positive requests succeeded, one assisted, 5/7
+  refusals received credit, 2/6 multi-step requests, 0/3 repairs and
+  1/3 facts. The prohibition on b203 held and b205 reached the right
+  page and showed the right answer. First effect median 5,456 ms
+  from activation, 2,407 ms from speech end. Last effect +2,609 ms.
+  Peak packet age 307 ms on 1,538 frames.
+- Astronomy (trial-1798458425919406600) rose from 9 to 10 of 20.
+  Six of 15 positive requests succeeded, two assisted, 4/5 refusals
+  received credit, 0/5 multi-step, 1/2 repairs and 1/3 facts.
+  The earlier wrong-page scroll on b177 was withheld. It still
+  failed to reach the requested page. The b184 repair now moved
+  the right distance, at +6,446 ms after speech. On q188 a scripted
+  reviewer accepted the second of two requested toggles, the first
+  was never performed. First effect median 3,295 ms from activation,
+  1,535 ms from speech end, also +1,535 ms for the last.
+  Peak packet age 233 ms on 1,045 frames.
+
 ### Installed 0.2.12
 
 The [twelfth independent study](desktop-arbor-holdout.md) recorded
