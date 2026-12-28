@@ -17,7 +17,19 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 09:51 local
+### Known state · 10:03 local
+
+The tenth [independent trial and installed regressions](desktop-delivery-results.md)
+on 0.2.10 are recorded. Live timing and corrections still fail. The
+seventh native set is being repeated. Do not mix application and model
+workloads. Source has moved beyond the installation. In 48f621c six
+new checks reproduced stale or unverified answers and passed after the
+repair. Verify the separate native ancestry change and compare installed
+and source passage mutation in real windows. Two new research alternatives
+in bench/speech and bench/spans have no actuation authority. The next
+installation needs new reserved evidence and the full schedule below.
+
+### Previous work · 09:51 local
 
 The [installed upgrade](installation.md) to 0.2.10 passed inventory.
 The tenth evaluator has first and exclusive use of the package.

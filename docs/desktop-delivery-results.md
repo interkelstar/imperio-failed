@@ -32,6 +32,44 @@ total. Successful changes sometimes required scripted consent.
 | [Native host and overlay](desktop-native-holdout.md) | Installed 0.2.7 | 9/15 | 0 | Scrolled the wrong tab and separately stopped after navigation without the requested answer |
 | [Native host and final state](desktop-terminal-holdout.md) | Installed 0.2.8 | 9/16 | 0 | Two failed corrections and a lost tab change after a verified scroll |
 | [Native host with tap and hold](desktop-session-holdout.md) | Installed 0.2.9 | 10/20 | 0 | One wrong source scroll, one tab change on reported speech |
+| [Native follow-ups and evidence](desktop-link-holdout.md) | Installed 0.2.10 | 14/20 | 0 | No successful corrections and two missing continuations |
+
+### Installed 0.2.10
+
+The [independent evaluator](desktop-link-holdout.md) scored 9/15
+positive results including two software approvals, 5/5 refusals,
+2/3 requested answers, 1/3 continuations and 0/2 corrections. No
+observed extra input. The first successful visible effect was a median
+1,705 ms after speech, about 4.41 s from activation. All 1,420 packets
+arrived with maximum age 186 ms. Neither a correct transcript nor an
+internally proposed operation counted as observed success.
+
+The ninth series repeated on the same installed bytes scored 11/20.
+All five refusals survived, including the formerly executed quotation.
+The wrong-page scroll also disappeared, but the intended task still
+failed. Six of 15 positive effects succeeded, one after scripted approval,
+including two observed answers. Only one of five multiple transitions
+and no corrections succeeded. Median first and last effects after speech
+were 2,479 and 2,588 ms, no early actions. All 1,581 packets, peak
+178 ms. Journal .local/session-7df45b39-4c8a-4aa5-b17a-1c2656c1bc78/trial-1798448096784627700.jsonl.
+
+The eighth series repeated on the installation scored 9/16, including
+six complete positive tasks out of 13, three of six multi-step tasks,
+two of four answers and three correct refusals. No completed correction.
+In b115 the ASR distorted the word boundary and the controller declined
+the initial movement before dispatch, so this run cannot verify recovery
+from an asynchronous title change. First and last effects each had
+median 3,115 ms after audio, no early actions. All 1,617 packets, peak
+286 ms. Journal .local/terminal-390b7583-f61d-40f4-8ed7-f52eb3d53aed/trial-1798448274209798500.jsonl.
+
+The seventh series repeated on the installation scored 10/15,
+seven of 11 positive tasks, three of four answers and one of two
+corrections. The old wrong-source case b92 no longer moved the wrong
+page but could not fulfill the request. None of the four negative
+controls sent input. Three matched the original refusal rule.
+Median first and last effects each 2,809 ms, no early changes.
+All 1,509 packets, peak 282 ms.
+Journal .local/native-58b1d2a3-cf9f-4bbf-a703-cb94435e458b/trial-1798448448986.jsonl.
 
 The ninth independent set passed 6/15 positive tasks including one
 scripted approval and 4/5 refusals. It completed one of five multi-step
