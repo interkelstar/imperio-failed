@@ -91,10 +91,13 @@ def tokens_digest(seq):
 def bounds():
     sys.path.insert(0, str(RAI/'inspect'))
     import onnx
+    from onnx.external_data_helper import _get_all_tensors
     counts = Counter()
     for path in MODEL.glob('*/model.onnx'):
         graph = onnx.load(path, load_external_data=False)
-        for tensor in graph.graph.initializer:
+        # The decoder wraps its tensor-bearing graphs in If branches.
+        # Inspect nested graphs and attributes as well as root initializers.
+        for tensor in _get_all_tensors(graph):
             if tensor.data_location == onnx.TensorProto.EXTERNAL:
                 options = {r.key: r.value for r in tensor.external_data}
                 data = (path.parent/options['location']).resolve()
@@ -104,7 +107,7 @@ def bounds():
                 length = int(options.get('length', size-offset))
                 check(0 <= offset <= size and 0 <= length <= size-offset, 'Escaped tensor data')
                 counts[path.parent.name] += 1
-    check(len(counts) == 4, 'Incomplete external graphs')
+    check(len(counts) == 4, f'Incomplete external graphs {counts}')
     emit('ready', references=counts)
 
 
@@ -150,14 +153,11 @@ def worker(stage, kind):
                 gen.rewind_to(len(prefix))
         else:
             inputs = processor(prompt)
-            if index:
-                # The SDK's vlm_benchmark reuses the allocation to avoid
-                # pooling a full KV cache for each successive request.
-                gen.rewind_to(0)
-            else:
-                params = og.GeneratorParams(model)
-                params.set_search_options(max_length=4096, do_sample=False)
-                gen = og.Generator(model, params)
+            # A zero-rewind run died between its first and second answers.
+            # Keep the model, dispose each generator before its input tensors.
+            params = og.GeneratorParams(model)
+            params.set_search_options(max_length=4096, do_sample=False)
+            gen = og.Generator(model, params)
         stream = processor.create_stream()
         setup = ms(start)
         if stage == 'cancel':
@@ -195,7 +195,7 @@ def worker(stage, kind):
              decode_tps=round((n-1)/max(done-first, .0001), 2))
         del stream, prompt_ids, sequence
         if not reuse:
-            del inputs
+            del gen, params, inputs
 
 
 class Performance(ctypes.Structure):
@@ -286,7 +286,7 @@ def run(run_dir, stage, kind):
         floor, reserve_ram, reserve_commit = 4608, 3072, 4096
     else:
         cap = min(8192, ram-3584, commit-3840)
-        floor, reserve_ram, reserve_commit = 6144, 3328, 3328
+        floor, reserve_ram, reserve_commit = 5632, 3328, 3328
     check(cap >= floor, f'Insufficient spare memory {ram} {commit}')
     path = run_dir/stage
     path.mkdir()
@@ -420,6 +420,7 @@ def main():
     mode.add_argument('--check', action='store_true')
     mode.add_argument('--control', action='store_true')
     mode.add_argument('--live', metavar='MANIFEST_SHA256')
+    mode.add_argument('--score-only', metavar='MANIFEST_SHA256')
     parser.add_argument('--reuse', action='store_true', help='Test exact nonzero rewind separately')
     args = parser.parse_args()
     check(not args.reuse or args.live, 'Use --reuse with --live')
@@ -431,17 +432,20 @@ def main():
     print('Validated inputs. Available RAM and commit MiB', spare(), flush=True)
     if args.check:
         return
-    if args.live:
-        verify(args.live)
+    if args.live or args.score_only:
+        verify(args.live or args.score_only)
         config(MODEL)
     LAB.mkdir(exist_ok=True)
     path = Path(tempfile.mkdtemp(dir=LAB, prefix='run-'))
-    kind = 'e4' if args.live else 'e2'
+    kind = 'e4' if args.live or args.score_only else 'e2'
     print(path, kind, flush=True)
-    info = dict(model=kind, manifest=args.live, suite=PINS[SUITE])
+    info = dict(model=kind, manifest=args.live or args.score_only, suite=PINS[SUITE])
     try:
-        if args.live:
+        if kind == 'e4':
             info['bounds'] = run(path, 'bounds', kind)
+        if args.score_only:
+            info['score'] = run(path, 'score', kind)
+            return
         info['profile'] = run(path, 'profile', kind)
         placement = info['graphs'] = profile(path/'profile')
         print(placement, flush=True)
