@@ -17,7 +17,33 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 07:28 local
+### Known state · 07:42 local
+
+The [0.2.6 installed regressions](desktop-delivery-results.md) include
+17/20 on the original acceptance and 9/10 with two early successes on
+the short series. All 17 host actions and the app-level network test
+passed. The 900 ms answer check failed on two more attempts. The
+observer saw the correct answer and the browser changed its caption
+109 ms later on both attempts. A candidate in desk_actions.py rereads
+both the document and native caption after ScrollIntoView. Five new
+assertions failed on the old version and pass with this change.
+Check the native probes using bench/revision/paint.py under both
+interpreters, then bench/revision/answer.py --source --trace. The
+first paint probe saw no source on the first UIA read. A new readiness
+loop waits for a complete document, with no change in evidence rules.
+
+The paired classification and simultaneous decoding studies are in
+[safety](desktop-safety.md) and [inference](desktop-engine.md). Check
+the new attribution comparison and measure the named-target schedule
+with bench/revision/witness.py. The independent evaluator reserved
+7dfdfc34ca6f5c7e30366a0184fb5fc0a70fe2a91b0afdfc7bf9e53dd3faa869
+for an installed native host run after the next audited upgrade.
+Keep that reservation sealed. Run the four historical holdouts,
+signed host, direct and shortcut, multi-minute standby, restart,
+offline and other checks on the actual new installation. Do not
+recommend 0.2.6 for real use.
+
+### Previous work · 07:28 local
 
 The [sixth blind test](desktop-transfer-holdout.md) returned 8/12 with
 frozen scoring and 10/12 after independent review of two unrecognized

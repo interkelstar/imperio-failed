@@ -1,5 +1,26 @@
 # Desktop inference on the HP laptop
 
+## Can an extra veto fit inside a live update?
+
+The bilingual [topic veto](../bench/revision/topic_gate.py) replayed
+the actual changing text of six compound requests and two controls,
+then measured 24 independently provided prefix and continuation pairs.
+The optimistic clock allows instant starts on an idle primed E4B with
+no queue, competing speech, dispatch or validation. After the first
+exact clause there were 95 live versions. Only the duration of a complete
+YES before the next change or end of speech can count as timely here.
+
+| Question | Median label | Within window / 95 | Wrong YES on controls / 38 | Reported pairs correct / 4 | Withdrawn pairs correct / 4 |
+|---|---:|---:|---:|---:|---:|
+| English | 179 ms | 40 | 1 | 2 | 0 |
+| Russian | 215 ms | 35 | 38 | 0 | 0 |
+
+Both identified all four direct pairs. In each language the entire
+request including its final transport response returned a positive
+answer in just 31 of the 95 intervals. Neither technique merits an
+additional serial model call, much less reuse of a superseded decision.
+These are labels, not observed UI actions. See .local/engine-lab/topic-gate.txt.
+
 ## Overlapping selection and speech · 07:38 local
 
 The [overlap experiment](../bench/revision/overlap.py) uses one Vulkan
