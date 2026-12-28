@@ -17,14 +17,15 @@ class Resident:
         self.quit = Event()
         self.lock = Lock()
         self.desired = None
+        self.backend = None
         self.thread = Thread(target=self._run, name='Imperio models')
         self.thread.start()
 
-    def request(self, active):
+    def request(self, active, backend='auto'):
         with self.lock:
             self.ready.clear()
             self.desired = object()
-            self.queue.put((self.desired, active))
+            self.queue.put((self.desired, active, backend))
 
     def erase(self):
         self.queue.put(None)
@@ -60,7 +61,7 @@ class Resident:
                         self._off()
                         self.status.put(('error', 'Перезапустите локальную модель'))
                     continue
-                token, load = request
+                token, load, backend = request
                 if token is not self.desired:
                     continue
                 try:
@@ -75,11 +76,12 @@ class Resident:
                         self._off()
                         state = ('off', '')
                     else:
-                        if not self.available():
+                        if not self.available() or self.backend != backend:
                             self._off()
-                            self.engine = Engine(cancelled=self.quit.is_set)
+                            self.engine = Engine(backend=backend, cancelled=self.quit.is_set)
                             self.engine.prime(PRIME)
                             self.retrieval = Retrieval()
+                            self.backend = backend
                         state = ('ready', self.engine.backend.upper())
                 except Exception:
                     self._off()

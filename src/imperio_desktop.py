@@ -32,7 +32,8 @@ class Host:
         self.session = self.capture = self.prompt = self.memory = None
         self.draining = []
         self.panel = Panel(self.start, self.release, self.cancel, app.quit, self.focused,
-                           models=self.models, **options)
+                           models=self.models, preferences=self.changed, **options)
+        self.backend = getattr(self.panel.prefs, 'backend', 'auto')
         self.pool = Resident()
         self.timer = QTimer(interval=25)
         self.timer.timeout.connect(self.refresh)
@@ -42,7 +43,13 @@ class Host:
     def models(self, load):
         self.last = monotonic()
         self.panel.model_state('loading')
-        self.pool.request(load)
+        self.pool.request(load, self.backend)
+
+    def changed(self, preferences):
+        if self.backend != preferences.backend:
+            self.backend = preferences.backend
+            if self.panel.state in ('ready', 'error'):
+                self.models(True)
 
     def focused(self):
         return not self.closing and (self.session is None or self.session.focused())
@@ -107,7 +114,7 @@ class Host:
                 self.panel.ready()
             else:
                 if state == 'ready':
-                    text = 'Qwen3 4B · ' + ('Radeon / Vulkan' if text == 'VULKAN' else text)
+                    text = 'Gemma 4 E4B · ' + ('AMD Radeon' if text == 'VULKAN' else 'Процессор')
                     self.last = monotonic()
                 self.panel.model_state(state, text)
         s = self.session

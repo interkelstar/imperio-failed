@@ -1,0 +1,118 @@
+"""Adversarial scheduling tests. No input devices, desktop inspection or real actuators."""
+from contextlib import contextmanager
+from threading import Event, Thread
+from time import monotonic as now, sleep
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch, Mock
+
+from desk_access import Scene, Item, Refused, Window
+from desk_actions import Action, Order, execute, Result
+from desk_ground import Memory, ground
+from desk_intent import parse
+from desk_session import Session, Speech, freeze
+
+WINDOW = Window(3, 5, 'test.exe', 'Fixture')
+BUTTON = Item((2,), 'CheckBox', 'First', (5, 6, 40, 60), True, True, frozenset({'Toggle'}), toggle=1)
+SCENE = Scene(WINDOW, 'Fixture', (BUTTON,), now())
+FRAME = b'\x00\x04'*640
+
+
+class Guards(unittest.TestCase):
+    def test_strict_result(self):
+        for invalid in ('[]', '["Press something"]', '[null]', '["OpenApp","Unknown"]',
+                        '["Find","Read"', '["NewTab", "NewTab"] extra', '["<|"]'):
+            with self.assertRaises(ValueError):
+                parse(invalid)
+        self.assertTrue(freeze('Возможно. Нет, подожди.'))
+
+    def test_toggled_target_is_bound_to_desired_state(self):
+        view = Mock()
+        view.snapshot.return_value = SCENE
+        toggle = view.pattern.return_value
+        toggle.CurrentToggleState = 1
+        with patch.object(Window, 'valid', return_value=True):
+            with self.assertRaises(Refused):
+                execute(view, SCENE, Action('toggle', BUTTON, '1'), lambda: True,
+                        lambda: True, approved=True)
+            toggle.Toggle.assert_not_called()
+            self.assertFalse(execute(view, SCENE, Action('check', BUTTON, '1'), lambda: True,
+                                     lambda: True).changed)
+
+    def test_unverified_history_has_no_destination(self):
+        with self.assertRaises(Refused):
+            ground(None, None, lambda: True, '', Order('back'), SCENE, Memory())
+
+    def test_after_approval_provider_drift(self):
+        view = Mock()
+        view.snapshot.return_value = Scene(WINDOW, 'Replaced', (BUTTON,), now())
+        with patch.object(Window, 'valid', return_value=True), self.assertRaises(Refused):
+            execute(view, SCENE, Action('toggle', BUTTON, '0'), lambda: True,
+                    lambda: True, approved=True)
+        view.pattern.assert_not_called()
+
+    def test_onset_during_decoder(self):
+        blocked, resume = Event(), Event()
+        class Worker:
+            @contextmanager
+            def decoding(self, *args):
+                yield lambda: self
+            def feed(self, pcm):
+                if pcm is None:
+                    blocked.set()
+                    resume.wait(2)
+                return 'Partial word'
+        s = Session(WINDOW, Worker(), None)
+        s.feed(FRAME)
+        for _ in range(14):
+            s.feed(bytes(1280))
+        t = Thread(target=s._listen)
+        t.start()
+        self.assertTrue(blocked.wait(1))
+        s.last_voice = now()-1
+        s.feed(FRAME)
+        observed = []
+        s.report = lambda name, data: observed.append(s.speech) if name == 'speech' else None
+        resume.set()
+        s.release()
+        t.join(2)
+        self.assertFalse(t.is_alive())
+        self.assertEqual(observed[0].epoch, 1)
+        self.assertTrue(observed[0].sealed)
+        self.assertEqual(s.epoch, 2)
+
+    def test_lost_or_malformed_audio_revokes(self):
+        for fault in ('packet', 'overflow', 'device'):
+            s = Session(WINDOW, None, None)
+            if fault == 'overflow':
+                for _ in range(31):
+                    s.feed(FRAME)
+            elif fault == 'packet':
+                s.feed(b'1')
+            else:
+                s.frames.fail('device')
+            self.assertEqual(s.audio_fault, fault)
+            self.assertTrue(s.done.is_set() and s.released.is_set() and s.frames.empty())
+
+    def test_cancel_during_inference(self):
+        s = Session(WINDOW, None, lambda: (None, None))
+        s.scene = SCENE
+        s.speech = Speech(1, 'Please continue.', True, 0)
+        entered, resume = Event(), Event()
+        def infer(*args, **kwargs):
+            entered.set()
+            resume.wait(1)
+            return Order('down'),
+        with patch('desk_session.plan', infer), patch('desk_session.ground') as bind:
+            t = Thread(target=s._decide)
+            t.start()
+            self.assertTrue(entered.wait(1))
+            s.cancel()
+            resume.set()
+            t.join(2)
+            self.assertFalse(t.is_alive())
+            bind.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

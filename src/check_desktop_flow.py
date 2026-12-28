@@ -3,6 +3,7 @@ import audioop
 from contextlib import ExitStack
 from time import sleep, monotonic
 from threading import Thread
+from unittest.mock import patch
 import sys
 import json
 
@@ -13,6 +14,7 @@ from next_relevance import Retrieval
 from desk_engine import Engine
 from desk_intent import PRIME
 from desk_session import Session
+import desk_session
 
 
 def sound(text, pause=0, rate=1.):
@@ -49,6 +51,15 @@ def trial(b, worker, intelligence, pcm, memory=None, stop=None):
             report('visible', b.title())
     t = Thread(target=watch)
     t.start()
+    execute = desk_session.execute
+    def scoped(access, before, action, *args, **kwargs):
+        if (before.window != b.window or action.op not in
+                ('tab', 'new', 'up', 'down', 'bottom', 'top', 'pageup', 'pagedown', 'reveal', 'inspect')):
+            raise RuntimeError('Out of test scope')
+        return execute(access, before, action, *args, **kwargs)
+    scope = ExitStack()
+    scope.enter_context(patch.object(desk_session, 'execute', scoped))
+    scope.enter_context(patch('desk_ground.inventory', return_value=[]))
     s.begin()
     try:
         for i in range(0, len(pcm), 1280):
@@ -66,6 +77,7 @@ def trial(b, worker, intelligence, pcm, memory=None, stop=None):
     finally:
         s.cancel()
         s.join()
+        scope.close()
         t.join()
     print(json.dumps([s.outcome, s.message, round(peak), events], ensure_ascii=False), flush=True)
     return s

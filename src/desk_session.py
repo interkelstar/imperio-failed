@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order
 from desk_ground import Memory, SCROLL, ground
-from desk_intent import plan
+from desk_intent import plan, context_for, corroborate
 from next_audio import Ingress
 
 
@@ -27,11 +27,22 @@ class Speech:
 def freeze(words):
     return not {'нет', 'не', 'стоп', 'стой', 'подожди', 'отмена', 'постой', 'погоди',
                 'отмени', 'хотя', 'передумал', 'вместо', 'перестань', 'если', 'бы',
-                'сказал', 'скажи', 'слова', 'напиши', 'пример'}.isdisjoint(
+                'сказал', 'скажи', 'слова', 'напиши', 'напечатай', 'пример'}.isdisjoint(
                     word.strip('.,?!—«»"') for word in words.casefold().split())
 
 
-EARLY = frozenset((*SCROLL, 'next', 'previous', 'new', 'first', 'last'))
+def extension(old, new):
+    """The ASR may finish a subword before presenting another word."""
+    return new.startswith(old) and any(ch.isspace() for ch in new[len(old):])
+
+
+def automatic_text(words):
+    # Acoustic punctuation can insert quotation marks around a second
+    # imperative or a correction. Quotation is a semantic property of speech.
+    return ' '.join(words.translate(str.maketrans('','', '"«»„“”')).split())
+
+
+EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
 class Session:
@@ -160,12 +171,12 @@ class Session:
                         quiet += len(pcm)
                     text = decoder.feed(pcm)
                     if active and text:
-                        self._publish((prefix+' '+text).strip(), False, stamp)
+                        self._publish(automatic_text(prefix+' '+text), False, stamp)
                     if quiet < 540*32 and samples < 32000*30:
                         continue
                 final = decoder.feed(None)
                 if active and final:
-                    prefix = (prefix+' '+final).strip()
+                    prefix = automatic_text(prefix+' '+final)
                     self._publish(prefix, True, stamp)
                 if pcm is None:
                     self.flushed.set()
@@ -266,6 +277,7 @@ class Session:
             history = (Order(self.memory.last),)
         seen = None
         final_error = ''
+        context = None
         while not self.done.is_set():
             self.wake.wait(.045)
             self.wake.clear()
@@ -289,13 +301,41 @@ class Session:
                     return (alive() and speech.epoch == self.epoch and
                             (fresh.words == speech.words or (not fresh.sealed and not speech.sealed and fresh.words.startswith(speech.words)
                              and len(fresh.words)-len(speech.words) < 48 and not freeze(fresh.words))))
-                commands = plan(engine, speech.words, history, useful)
+                if context is None:
+                    context = context_for(self.scene)
+                stable = (previous[1] if previous and previous[0].epoch == speech.epoch and
+                          extension(previous[0].words, speech.words) else ())
+
+                def preview(orders):
+                    # The first complete tool token is available while later
+                    # steps are still being decoded on the accelerator.
+                    bound = self.speech
+                    if (completed or not stable or orders[0] != stable[0] or orders[0].op not in EARLY
+                            or bound.sealed or self.released.is_set() or not useful()
+                            or freeze(bound.words) or not bound.words.startswith(speech.words)):
+                        return
+                    before = self.scene
+                    def valid():
+                        return (alive() and self.speech == bound and self.epoch == bound.epoch
+                                and not self.released.is_set())
+                    try:
+                        action = ground(engine, retrieval, valid, bound.words, orders[0], before, self.memory)
+                        result = self._apply(action, before, valid)
+                    except (Refused, InterruptedError):
+                        if self.sent > self.count:
+                            raise
+                        return
+                    self.memory.remember(before, orders[0], result, action)
+                    self.report('observed', (orders[0].op, result.verified, result.detail))
+                    self.count += 1
+                    completed.append(orders[0])
+
+                commands = plan(engine, speech.words, history, useful, preview, context=context)
                 if not useful():
                     continue
                 self.report('plan', tuple(map(str, commands)))
-                stable = (previous[1] if previous and previous[0].epoch == speech.epoch and
-                          speech.words.startswith(previous[0].words+' ') else ())
                 previous = (speech, commands)
+                preview(commands)
                 bound = self.speech
                 def current():
                     return (alive() and self.speech == bound and self.epoch == bound.epoch and
@@ -312,10 +352,14 @@ class Session:
                 if final:
                     seen = bound
                     final_error = ''
-                if not final and (freeze(bound.words) or not stable or self.released.is_set()):
+                if not final:
                     continue
-                if not final and bound != speech and not bound.words.startswith(speech.words+' '):
-                    continue
+                effects = [o for o in commands if o.op not in ('wait', 'stop')]
+                if final and effects and (
+                        freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
+                                                   for o in effects) or '«' in bound.words):
+                    if not corroborate(engine, bound.words, commands, current):
+                        raise Refused('Уточни просьбу')
                 shared = 0
                 for a, b in zip(commands, completed):
                     if a != b:
@@ -331,9 +375,6 @@ class Session:
                 for i, order in enumerate(commands[shared:], shared):
                     if not current():
                         raise InterruptedError
-                    if not final and (i != 0 or order.op not in EARLY or not stable or stable[0] != order
-                                      or not bound.words.startswith(speech.words)):
-                        break
                     if order.op in ('stop', 'wait'):
                         if final and order.op == 'wait' and not completed:
                             final_error = 'Уточни просьбу'
@@ -349,7 +390,8 @@ class Session:
                             self.wake.wait(.05)
                             self.wake.clear()
                             before = self.scene
-                    action = ground(engine, retrieval, current, bound.words, order, before, self.memory)
+                    action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
+                                    commands=commands, index=i)
                     result = self._apply(action, before, current)
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
