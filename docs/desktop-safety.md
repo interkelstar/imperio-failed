@@ -1,5 +1,26 @@
 # CPU inference of intent from a proposed effect
 
+## Additional speech roles and resumption · 28 December 2026
+
+The [speech act test](../bench/engine/roles.py) used a text-only three-way
+Gemma E4B decision between text work, no action and immediate control.
+As a standalone filter it allowed 5 of 9 negative examples in the new
+18-item group, missed 20 negative examples in a 49-item group, and made
+6 false allows and one false rejection in 35 historical cases. Median
+completion was 372–477 ms including prompt processing. This generic gate
+cannot replace the existing safeguards. It even classified a request to
+translate an imperative as immediate control.
+
+A second question proposed recognizing only an explicit resumption after
+a stop. It allowed 3/6 actual continuations and incorrectly accepted
+1/6 negative examples, including writing an instruction as text. No
+operating-system action was possible. Do not rely on this test as a
+solution to voice interruption, or on voice alone for sensitive effects.
+The ordinary Desktop path uses separately checked speech, physical
+approval before untrusted control changes, scoped navigation, postconditions
+and immediate physical cancellation. These do not eliminate unintended
+navigation on a misunderstood utterance.
+
 ## Decision
 
 Keep the tested natural language inference (NLI) models out of the controller. They can assign high entailment to the words inside dictation. They also confuse polite requests and corrections with withdrawn commands. None of the tested vetoes reliably rejected a superseded command while preserving its replacement. A passing score would never independently authorize an operation.
