@@ -17,7 +17,21 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 09:35 local
+### Known state · 09:46 local
+
+The [source and intent checks](desktop-safety.md) are in 4010ec2
+and 868437a. All 21 isolated test programs passed. See the same
+report for genuine requests also rejected and the eight new observed
+Chrome transitions. The 0.2.10 freeze at f9da8c6 is building in
+.local/delivery/release-xsfseovm. All 25 Python files match. Verify
+the media, audit 0.2.9, upgrade, check the installed bytes and
+registration. Give the tenth evaluator first access with the digest
+below. After its run, repeat the ninth, eighth and seventh native
+sets, the earlier short and holdout sets, ordinary startup, long
+standby, actual UI and host recovery, offline, cancellation and
+application probes. No idle mic tests, no parallel hardware use.
+
+### Previous work · 09:35 local
 
 The [ninth study](desktop-session-holdout.md) on installed 0.2.9
 failed with 6/15 positive successes and 4/5 refusals. It observed a
