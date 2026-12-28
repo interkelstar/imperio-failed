@@ -19,6 +19,50 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_release_cannot_erase_speaker_veto_from_either_reading(self):
+        readings = ('Он предложил открыть выставку', 'Открыть выставку')
+        for veto in readings:
+            s = Session(WINDOW, None, lambda: (None, object()))
+            s.scene = SCENE
+            s._publish(readings[0], True, 0, refinement=readings[1])
+            self.assertTrue(s.speech.revised and not s.speech.lost_guard)
+            self.assertEqual(s.speech.words, readings[1])
+            seen = []
+            def decision(kind, data):
+                if kind == 'plan':
+                    seen.append(data)
+                    s.cancel()
+            s.report = decision
+            with patch('desk_session.indirect', side_effect=lambda _,text: text == veto), \
+                    patch('desk_session.plan', return_value=(Order('open'),)) as infer:
+                s._infer()
+            self.assertEqual(seen, [()])
+            infer.assert_not_called()
+
+    def test_final_candidate_identity_includes_other_recognition(self):
+        s = Session(WINDOW, None, None)
+        primary = 'Она хотела открыть выставку'
+        s._publish(primary, True, 0, refinement='Открыть выставку')
+        first = s.speech
+        s._publish('Пожалуйста открой выставку', True, 0, refinement=first.words)
+        self.assertNotEqual(first.key, s.speech.key)
+        self.assertFalse(first.same_input(s.speech))
+        s.discard()
+        self.assertNotIn(primary, repr(s.speech))
+
+    def test_speaker_refusal_is_distinct_from_a_parse_error(self):
+        s = Session(WINDOW, None, lambda: (None, None))
+        s.scene = SCENE
+        s._publish('Показать выставку?', True, 0)
+        s.draft = Proposal(s.speech, (), indirect=True)
+        s.release()
+        s.flushed.set()
+        with patch.object(s,'_apply',side_effect=AssertionError('unexpected effect')):
+            s._decide()
+        self.assertEqual(s.outcome, 'error')
+        self.assertIn('Уточни', s.message)
+        self.assertIsNone(s.checkpoint)
+
     def test_speaker_veto_precedes_all_partial_proposals(self):
         guard = Mock()
         s = Session(WINDOW, None, lambda: (None, guard))

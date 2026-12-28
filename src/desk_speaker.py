@@ -5,9 +5,13 @@ from hashlib import sha256
 import numpy as np
 
 
+def normalized(words):
+    return ' '.join(''.join(c if c.isalnum() else ' ' for c in words.casefold()).split())
+
+
 def indirect(encoder, words):
     """High score means the utterance may be reporting someone else's words."""
-    text = ' '.join(''.join(c if c.isalnum() else ' ' for c in words.casefold()).split())
+    text = normalized(words)
     if not text:
         return True
     _, rows = encoder.features([text])

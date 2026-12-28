@@ -181,6 +181,18 @@ class Tracking(unittest.TestCase):
         self.submit(LAST+' ещё')
         self.assertIsNone(self.tracker.match(SCENE, FIRST, LAST+' ещё'))
 
+    def test_denied_revision_cannot_seed_or_bridge_a_title_match(self):
+        self.tracker = TabTracker(deny=lambda model, phrase: phrase == LAST)
+        self.start()
+        self.submit(FIRST)
+        self.submit(LAST)
+        later = LAST+' снова'
+        self.submit(later)
+        self.assertIsNone(self.tracker.match(SCENE, FIRST, later))
+        self.assertIsNone(self.tracker.match(SCENE, LAST, later))
+        self.submit(later+' дальше')
+        self.assertEqual(self.tracker.match(SCENE, later, later+' дальше'), TABS[1])
+
     def test_requires_encoder_and_revision_agreement_and_unique_inactive_winner(self):
         self.start()
         for i, (left, right) in enumerate((

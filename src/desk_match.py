@@ -223,7 +223,8 @@ class TabIndex:
 class TabTracker:
     """Single ASR publisher, single encoder worker and read-only decision thread."""
 
-    def __init__(self):
+    def __init__(self, *, deny=None):
+        self._deny = deny
         self._changed = Event()
         self._pending = (object(), ())
         self._scores = None
@@ -264,7 +265,18 @@ class TabTracker:
                         or not all(text.startswith(retain.last) for text in parts)):
                     retain = Agreement()
                     scores.clear()
-                for phrase, target in index.rank(parts, current, retain).items():
+                # This lane can see speech the planner skipped while busy.
+                # A rejected revision cannot seed or bridge title evidence.
+                allowed = []
+                for phrase in parts:
+                    if self._deny and self._deny(retrieval, phrase):
+                        retain, scores, allowed = Agreement(), {phrase: None}, []
+                    else:
+                        allowed.append(phrase)
+                    if not current():
+                        return
+                ranked = index.rank(allowed, current, retain) if allowed else {}
+                for phrase, target in ranked.items():
                     if not target or scores and scores[next(reversed(scores))] != target:
                         scores.clear()
                     scores[phrase] = target

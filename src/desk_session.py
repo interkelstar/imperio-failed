@@ -16,7 +16,7 @@ from desk_intent import (plan, context_for, corroborate, remaining, reported, re
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
-from desk_speaker import indirect
+from desk_speaker import indirect, normalized
 from next_audio import Ingress
 
 
@@ -31,6 +31,7 @@ class Speech:
     formed: int | None = None
     lost_guard: bool = False
     revised: bool = False
+    alternate: str = ''
 
     @property
     def key(self):
@@ -39,7 +40,7 @@ class Speech:
         text = self.words
         if text.endswith('.') and len(text)>1 and text[-2].isalpha():
             text = text[:-1]
-        return (self.epoch, text, self.quoted, self.turn, self.lost_guard, self.revised)
+        return (self.epoch, text, self.quoted, self.turn, self.lost_guard, self.revised, self.alternate)
 
     def same_input(self, other):
         # A boundary marker can change while every input to the live
@@ -47,7 +48,7 @@ class Speech:
         return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
                 and self.sealed == other.sealed and self.epoch == other.epoch
                 and self.turn == other.turn and self.lost_guard == other.lost_guard
-                and self.revised == other.revised)
+                and self.revised == other.revised and self.alternate == other.alternate)
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class Proposal:
     orders: tuple
     prior: object = None
     complete: bool = True
+    indirect: bool = False
 
 
 class Reading:
@@ -219,7 +221,7 @@ class Session:
         self.frames = Ingress(self)
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
-        self.tabs = TabTracker()
+        self.tabs = TabTracker(deny=indirect)
         self.evidence = EvidenceIndex()
         self.intent = Event()
         self.draft = None
@@ -368,7 +370,16 @@ class Session:
                 or old.turn == self.turn and (old.lost_guard or (
                     (sealed or self.released.is_set()) and not old.sealed
                     and lost_constraint(old.words, primary))))
-        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed, lost, revised)
+        # A bidirectional rewrite must not drop an attribution present in
+        # another complete interpretation of these exact samples. No short
+        # partials, report callback or previous utterance enter this pair.
+        alternate = ''
+        if refinement is not None and not lost:
+            other = automatic_text(primary if revised else refinement)
+            if normalized(other) != normalized(words):
+                alternate = other
+        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed,
+                        lost, revised, alternate)
         if update == old:
             return
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
@@ -755,10 +766,10 @@ class Session:
                     return False
                 return not (streamed and len(streamed.orders) > self.count-turn_start)
 
-            def publish(orders, complete=False):
+            def publish(orders, complete=False, *, denied=False):
                 nonlocal streamed
                 if useful():
-                    streamed = self.draft = Proposal(speech, orders, previous, complete)
+                    streamed = self.draft = Proposal(speech, orders, previous, complete, denied)
                     self.wake.set()
                     # The grammar already determines an entire tool name.
                     # If the user has said more, spend the next token budget
@@ -767,6 +778,7 @@ class Session:
                             and len(orders) > self.count - turn_start):
                         raise InterruptedError
 
+            veto = False
             try:
                 engine, retrieval = self.intelligence()
                 if not useful():
@@ -774,12 +786,16 @@ class Session:
                 # Check the whole revision before even a partial proposal can
                 # become a witness. Never transfer this result to a longer text.
                 veto = retrieval is not None and indirect(retrieval, speech.words)
-                if not useful():
-                    raise InterruptedError
+                if retrieval is not None and not veto and speech.alternate:
+                    if not useful():
+                        raise InterruptedError
+                    veto = indirect(retrieval, speech.alternate)
                 if veto:
                     previous = None
                     commands = ()
                 else:
+                    if not useful():
+                        raise InterruptedError
                     commands = plan(engine, speech.words, history, useful, publish,
                                     context=context, location=location)
             except InterruptedError:
@@ -793,8 +809,8 @@ class Session:
                 commands = ()
             if useful():
                 self.report('plan', tuple(map(str, commands)))
-                publish(commands, True)
-                previous = agreement(Proposal(speech, commands, previous))
+                publish(commands, True, denied=veto)
+                previous = None if veto else agreement(Proposal(speech, commands, previous))
 
     def _remember(self, before, order, result, action, bound=None):
         self.memory.remember(before, order, result, action)
@@ -1215,6 +1231,8 @@ class Session:
                     self.detail = self.feedback = ''
                     self.answer = None
                     raise Refused('Уточни продолжение')
+                if draft.indirect:
+                    raise Refused('Уточни, нужно ли выполнить действие')
                 if not commands:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
