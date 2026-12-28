@@ -1,5 +1,32 @@
 # CPU inference of intent from a proposed effect
 
+## Corrections and question scope · 06:05 local
+
+Three [correction checks](../bench/revision/repairs.py) were frozen before
+the [36-example set](../bench/revision/repairs_holdout.py) was supplied.
+It contained twelve definite replacements, twelve sequences with more
+than one live step, and twelve withdrawals or ambiguous reports. On the
+original GPU cache, the English three-way check classified 29 correctly
+(6 replacements, 11 sequences and 12 withdrawals). It classified none
+of the other 24 as a single replacement. The Russian variant matched 17,
+missing every replacement. The forced-letter variant marked all 36 as
+single replacements. Median times were 724, 774 and 605 ms. Do not let
+such a classification invent an operation, target or a missing user
+instruction.
+
+Two [evidence questions](../bench/revision/source_act.py) each made six
+mistakes on 40 synthetic examples including navigation alone, reported
+speech and questions about a specific source. A generic control veto
+denied all eight additional genuine questions. The dedicated Russian
+question check now only handles a single question about visible browser
+content, with no acoustic quotation, caution or stop. It can neither
+change tabs nor scroll. There still has to be a fresh, verified visible
+answer. A special check for numeric positions alone proved unsafe.
+English and Russian variants in [the position study](../bench/revision/position.py)
+matched 16/24 and 17/24, respectively. Mentioned numbers within a title,
+negation and discussion led to incorrect proposals. No ordinal parser
+or word list was added.
+
 ## Additional speech roles and resumption · 28 December 2026
 
 The [speech act test](../bench/engine/roles.py) used a text-only three-way
