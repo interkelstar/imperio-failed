@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 28 December 2026
 
-**Daily use has not passed acceptance.** Start with the
+**Outcome B. The installed application failed independent acceptance.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -25,6 +25,44 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### Installed outcome · 22:26 local
+
+The last desktop exercise ended at 22:25. The application is installed
+for this user and stopped. No sign-in shortcut. No trial owns the
+desktop. The [post-test installation audit](installation.md#launch-and-standby-on-the-clean-installation)
+matched all 9,427 files, the model receipt, Start, icon, registration,
+prior settings and all setup digests. The 26 packaged scripts still
+match 3e5a3bf. The active executable is
+`%LOCALAPPDATA%/Programs/Imperio/bin/Imperio.exe`. The current medium is
+`.local/delivery/release-17gcnvvq/setup/Imperio.msi` with six adjacent
+cabinets. Keep this directory intact. The optional automatic startup
+remains off. No owner microphone or physical shortcuts were used.
+
+The fresh [Marina](desktop-marina-holdout.md) evaluation and independent
+receipt audit found 8/20 complete, 6/15 positive, zero early dispatches,
+one wrong-source answer b720 and a median of 4,684 ms after speech to
+the first visible effect on the six successful positive requests.
+The [additional controls](desktop-delivery-results.md#installed-speech-controls-on-0223)
+cover the four historical regressions listed below, the short exercise,
+the original benchmark and a paired information check. The scores
+cannot be pooled as an estimate of accuracy. No supervised synthetic
+exercise certifies everyday use. All recorded sets are now disclosed.
+
+The [decision record](desktop-delivery-results.md#decision) links
+the implementations and failure evidence. In the [last timing audit](../bench/batched/retention.md),
+giving a late tab proposal free target binding and perfect fresh
+revalidation still left no useful hint in three of four matched
+continuations on either schedule. An ideal initial decision would
+have had time on all four. General hardware impossibility has not
+been demonstrated. Keep the tested safeguards. Neither repeating
+known examples nor discounting correct visits with missing results
+establishes readiness.
+
+### Earlier activity log
+
+All time-stamped entries below describe work in progress at the time.
+The installed outcome above supersedes their run and ownership notes.
 
 ### 22:16 local
 
