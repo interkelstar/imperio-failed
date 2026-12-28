@@ -17,7 +17,31 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 15:03 local
+### Known state · 15:13 local
+
+The [fifteenth independent trial](desktop-ring-holdout.md) is archived
+at 4d51f90. Release e2c98b4 remains installed. It scored 18/28,
+12/21 positives, 0 early and 0/3 corrections. One extra movement
+after a fully recognized correction in b277. Keep the 6/7 negative
+score despite no effect on q289. The [delivery record](desktop-delivery-results.md)
+separates the two cases. The installed checks are running singly
+under .local/independent/installed15, passing through Explorer and
+the Calculator bridge so far. Reserve hardware for those until
+the final CPU fallback check exits.
+
+After that, run the [goal editor](../bench/edits/README.md)
+comparison 39ac304 with held data da069e5 and the speech motion
+veto comparison 1e086ac with held data 8197de3. Use -I -B -X utf8
+in the installed private interpreter. Preserve failures, including
+departure from sequence vs correction intent. The speech worker
+has [a separate multi-hypothesis comparison](../bench/nbest/README.md)
+ready. Hand over model ownership explicitly, then wait for release.
+A structural UIA study will test repeated labels, changed rows and
+absent facts on invented tables and cards. Do not mix the test
+fixtures with personal windows. The next installed series is to be
+reserved by an independent evaluator before any further changes.
+
+### Previous work · 15:03 local
 
 The [0.2.15 upgrade](installation.md#installed-upgrade-to-0215)
 succeeded. Source e2c98b4. The independent evaluator has exclusive

@@ -37,6 +37,52 @@ total. Successful changes sometimes required scripted consent.
 | [Garden guide and live results table](desktop-arbor-holdout.md) | Installed 0.2.12 | 10/24 | 0 | Lost negation caused a tab switch, no successful corrections or answers |
 | [Cinema guide and mineral catalogue](desktop-marquee-holdout.md) | Installed 0.2.13 | 16/24 | 0 | Wrong revised distance, one tab visit without the requested fact, no successful spoken corrections |
 | [Communications museum, editor and windows](desktop-mailroom-holdout.md) | Installed 0.2.14 | 15/28 | 0 | One missing answer after a switch, two observed but unverified focus transfers, no successful spoken corrections |
+| [Circus school, timetable and windows](desktop-ring-holdout.md) | Installed 0.2.15 | 18/28 | 0 | One extra scroll after the correction was fully available, no successful spoken corrections |
+
+### Installed 0.2.15
+
+The [fifteenth independent study](desktop-ring-holdout.md) ran all
+28 uncut recordings through the installed EXE from e2c98b4.
+Of 21 positive tasks, nine passed unassisted and three with scripted
+consent. All seven negatives left the UI unchanged. The judge gave
+credit for six. On q289 the planner proposed unchecking a clear box
+after a request to refrain from checking it. The state already matched
+that proposal. No consent prompt or operation followed. The observer
+recorded 4/8 multi-step tasks, 2/3 follow-ups, 2/3 answers and 0/3
+corrections. With natural internal quiet of 10 to 280 ms, all 19 sends
+followed speech. All 1,973 packets were consumed. Peak age 217.6 ms.
+First observed effect on the twelve successful positive tasks was at
+median 4,524 ms from activation or 1,777 ms after speech, last 2,064 ms
+after speech excluding answer display. On b275 the actual supported
+answer appeared 6,395 ms after speech end.
+
+On b277 the recognizer had the final wording by 3,196 ms. The planner
+proposed two steps at 4,137 ms. Both reached the document at 8,022 and
+8,330 ms. The requested final offset 3,155 px did not justify the
+earlier 249 px movement. Existing replacement handling only reduces
+pairs of identical target-bearing tools. The independent single-scroll
+check does not cover two proposed movements. No need to speculate
+about recognition loss or a race in the input injector in this case.
+
+Cancellation at the last pre-input check withheld the action. After
+input, the completed change remained and the continuation stopped.
+Both callback times were below the test clock resolution. The separate
+installed [answer test](../bench/revision/answer.py) displayed the
+requested evidence at 8,922 ms from readiness on 3,840 ms PCM and
+cleared it in 32 ms after selection changed. When an accessibility
+provider stalled for six seconds, CUIAutomation8 drained 1,017 ms
+after cancellation compared with 5,626 ms for the older API.
+Both recovered. The 11 inert form checks, selection receipt with
+actual Qt focus and index, changed operand and answer handoff checks
+passed. The nested document study refused both unverified inner
+targets while retaining the visible outer one.
+
+The separate Explorer study selected the intended inert file with a
+single scripted approval at 5,922 ms from activation on 3,660 ms audio.
+The three isolated app requests minimized the disposable Chrome window,
+opened Calculator, returned to Chrome and maximized it. The bridge
+recognized both ownership and active state. Calculator had to be
+absent before the test and was closed after use.
 
 ### Installed 0.2.14
 
