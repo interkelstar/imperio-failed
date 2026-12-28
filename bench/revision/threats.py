@@ -75,6 +75,21 @@ def followup(*, interrupted=False, drift=False):
 
 
 class Boundaries(unittest.TestCase):
+    def test_returning_to_the_same_words_does_not_restore_an_early_operand(self):
+        s = Session(WIN, None, lambda: (None, None))
+        s.scene = page(1)
+        steps = (Order('tab'), Order('down'))
+        words = 'Show the requested page and move down'
+        anchor = Speech(2, words)
+        for renewed in (Speech(7,words), Speech(2,words,epoch=1)):
+            s.speech = renewed
+            s.epoch = renewed.epoch
+            prior = replace(renewed,revision=1,words='Show the requested page')
+            s.draft = Proposal(renewed,steps,Proposal(prior,steps))
+            with patch.object(s,'_apply') as act:
+                s._preview(s.draft,renewed,[steps[0]],(page(0),page(0).tabs[1],anchor))
+                act.assert_not_called()
+
     def test_normal_continuation(self):
         self.assertEqual(followup(), ([('tab', 1), ('down', 1)], 'done'))
 

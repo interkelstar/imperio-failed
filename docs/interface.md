@@ -37,6 +37,11 @@ The one-operation confirmation surface leaves the original application active. W
 
 Acceptance requires a matching physical left-button press and release on the same confirmation button, plus its Qt click. The input filter uses the message's original position and checks the window at that point. The pair must have the same device handle, including the zero handle that [Windows permits for precision touchpads](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-rawinputheader). A fresh pair is valid for one prompt only. A drag ending outside, mixed devices, an expired or incomplete pair, a standalone programmatic button invocation, a focus change or another physical action cannot approve the request. The input check is a guard against accidental activation. It does not isolate a compromised Windows session.
 
+Choosing **Отмена** explicitly ends the active gesture, including
+capture. Replacing a card automatically after a speech revision
+declines that proposal only. A retired card cannot cancel or approve
+the replacement.
+
 ## Independent UI checks
 
 Run the standalone test module with the existing Windows Python environment.

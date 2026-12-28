@@ -42,6 +42,25 @@ class Status(unittest.TestCase):
             self.host.pool.status.put((state, ''))
         self.host.refresh()
 
+    def test_device_drain_cannot_delay_request_to_retire_children(self):
+        events = []
+        host = self.host
+        host.closing, host.timer = False, Mock()
+        session, capture = Mock(), Mock()
+        host.draining = [(session,capture)]
+        for component, method, label in (
+                (host.pool.worker,'interrupt','speech'),
+                (host.pool.engine,'cancel','cancel pending'),
+                (host.pool,'interrupt','retire models'),
+                (capture,'join','wait device'),(session,'join','wait session'),
+                (session,'discard','clear'),(host.pool,'close','wait models')):
+            getattr(component,method).side_effect = lambda value=label: events.append(value)
+        host.close()
+        host.close()
+        self.assertEqual(events, ['speech','cancel pending','retire models',
+                                  'wait device','wait session','clear','wait models'])
+        self.assertFalse(host.draining)
+
     def test_speech_exit_during_language_load_or_unload(self):
         self.host.pool.worker.proc.poll.return_value = 1
         self.deliver()

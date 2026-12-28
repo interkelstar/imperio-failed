@@ -808,7 +808,7 @@ class Session:
         # A named tab is an operand, not just a tool type. A later plan may
         # still say "select, scroll" but now refer to a different document.
         # Rebind against the original strip in the full decision below.
-        if k and completed[0].op == 'tab' and (not first_tab or first_tab[2] != bound.words):
+        if k and completed[0].op == 'tab' and (not first_tab or not first_tab[2].same_input(bound)):
             return
         before = self.scene
         self._scope(before)
@@ -860,7 +860,7 @@ class Session:
         self.count += 1
         completed.append(order)
         if action.op == 'tab' and k == 0:
-            return before, action.item, bound.words
+            return before, action.item, bound
 
     def _decide(self):
         completed = []
@@ -1012,12 +1012,12 @@ class Session:
                     if chosen.item.uid == target.uid:
                         shared = 1
                         completed[0] = commands[0]
-                        first_tab = old_scene, target, bound.words
+                        first_tab = old_scene, target, bound
                     elif commands[0].op in ('previous', 'next'):
                         raise Refused('Уточни, на какую вкладку перейти')
                 if shared and first_tab and commands[0].op == 'tab':
                     old_scene, old_target, anchor = first_tab
-                    if bound.words != anchor:
+                    if bound.words != anchor.words or bound.key != anchor.key:
                         # The complete request can replace an already visible
                         # topic. A match of tool names alone is insufficient.
                         revised = ground(engine, retrieval, current, bound.words, commands[0],
@@ -1030,7 +1030,7 @@ class Session:
                             completed.clear()
                             bindings.clear()
                             shared = 0
-                    first_tab = old_scene, old_target, bound.words
+                    first_tab = old_scene, old_target, bound
                 for number in range(shared):
                     if number not in bindings or bindings[number] == bound.words:
                         continue
@@ -1136,7 +1136,7 @@ class Session:
                     # turn retires. Preserve the actual target even if the
                     # proposal was sealed when dispatch started.
                     if order.op in POSITION and not completed:
-                        first_tab = before, action.item, bound.words
+                        first_tab = before, action.item, bound
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
                                       'select', 'press', 'check', 'uncheck'):
                         bindings[len(completed)] = bound.words
