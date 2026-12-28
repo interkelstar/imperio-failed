@@ -1,5 +1,48 @@
 # Can another negative-only check prevent cross-source answers?
 
+## Revision after 0.2.23
+
+[Three-way scope](origin_relation.py) at 953c017 used all 167
+previously disclosed inputs including the reconstructed incident.
+The installed instruction admitted 43/46 direct, 39/46 current and
+7/75 mismatched sources. The ternary alternative called 65 mismatches
+unspecified, 8 matches and just 2 mismatches correctly. A separate
+question about the need to know the source when the title is absent
+did not identify the seven false admissions either. No combination
+stopped any of the seven, including the incident. Warm grouped
+medians were 238, 231, 218 and 236 ms for baseline, relation,
+necessity and identity. Peak RSS 7,097 MiB, 1,034 TCP samples with no
+unexpected endpoint. See `.local/engine-lab/relation-799322536.jsonl`.
+
+The [raw first-choice check](first_choice.py) removed forced grammar
+on 11 disclosed examples. The unsupported A for the incident remained.
+A Russian yes/no question rejected all 11, including three good sources.
+This sample cannot establish accuracy. The follow-up
+[ablation](contrast_source.py) at ebca102 kept the original binary
+grammar and changed only the title. It added [36 matched pairs](publications.py)
+with author, edition and place differences. The table counts only
+examples admitted by the original instruction. An empty title or
+an explicit unknown source is supplied as a hypothetical second
+check. Neither could add an admission.
+
+| Class | Original / total | Also accepts empty | Also accepts unknown |
+|---|---:|---:|---:|
+| Direct | 43/46 | 43 | 26 |
+| Current | 39/46 | 33 | 17 |
+| Named and correct | 32/36 | 9 | 0 |
+| Wrong | 13/111 | 8 | 1 |
+
+The incident's log odds of admission were +0.45, +1.25, −0.12.
+The unknown-source condition would catch this one but remove every
+valid named match that the baseline accepted. Times were 234, 192,
+189 ms median. Later probes reuse the first prompt prefix. Peak RSS
+7,070 MiB, 986 TCP samples without unexpected endpoints.
+See `.local/engine-lab/contrast-799881474.jsonl`. No additional
+check here enters 0.2.24. Neither title vote nor admitting a source
+in isolation establishes that the complete task returns an answer.
+
+## Initial study
+
 0.2.23 answered from the wrong document after an initial Wait.
 A new evaluation will use the utterance and title from that incident,
 the 54 source cases from the [prior comparison](foreground.md)
