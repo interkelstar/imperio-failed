@@ -884,15 +884,24 @@ class Session:
             if doc in self.memory.departed:
                 doc = None
             self.anchor = (scene.window, scene.selected.uid, doc)
-            if (doc and action.op == 'tab' and order.op in EARLY and result.verified and result.changed
+            if (doc and action.op == 'tab' and order.op in POSITION and result.verified and result.changed
                     and action.item and scene.selected.uid == action.item.uid):
                 # Only retain the destination within the current gesture.
                 try:
-                    self._same_neighbours(strip_signature(before), scene, action.item)
+                    initial = strip_signature(before)
+                    self._same_neighbours(initial, scene, action.item)
                     evidence = evidence_set(scene)
                     ids = [row[0] for row in evidence]
-                    if all(ids) and len(ids) == len(set(ids)) and all(row[3] for row in evidence):
-                        self.arrival = evidence
+                    if evidence and all(ids) and len(ids) == len(set(ids)) and all(row[3] for row in evidence):
+                        named = None
+                        if order.op == 'tab':
+                            # The first verified frame has to establish the
+                            # original name and content together. No inference
+                            # can recover a missing arrival observation.
+                            if not bound or not bound.sealed or strip_signature(scene) != initial:
+                                return
+                            named = bound, self._named_source(scene)
+                        self.arrival = evidence, named
                 except Refused:
                     pass
 
@@ -904,19 +913,51 @@ class Session:
         if scene.selected.uid != target.uid or live != (initial[0], expected):
             raise Changed()
 
-    def _visit_strip(self, first_tab, scene, commands, completed, bound, interrupted):
+    @staticmethod
+    def _named_source(scene):
+        """Only factor out a single synchronized change of the document caption."""
+        selected = scene.selected
+        if (scene.private or scene.incomplete or not selected or len(scene.documents) != 1
+                or not scene.window.browser):
+            raise Changed()
+        doc = scene.documents[0]
+        if (not doc.uid or not doc.name or not doc.complete_name or scene.title.count(doc.name) != 1
+                or not selected.name.startswith(doc.name)):
+            raise Changed()
+        body = scene.body
+        if not body or not all(i.uid and i.complete_name for i in body):
+            raise Changed()
+        identities = {i.uid for i in (*scene.tabs, doc, *body)}
+        if (len(identities) != len(scene.tabs)+1+len(body)
+                or sum(i.uid in identities for i in scene.items) != len(identities)):
+            raise Changed()
+        # A navigation can reuse document IDs and identical page text.
+        # Keep all other observable state, including browser controls,
+        # off-screen alternatives, geometry and viewport.
+        rows = tuple(replace(i, name=i.name[len(doc.name):]) if i is selected or i is doc else i
+                     for i in scene.items)
+        return doc.name, (scene.title.partition(doc.name)[::2], rows)
+
+    def _pin_visit(self, settled, latest, current):
+        if not current():
+            raise InterruptedError
+        self._scope(latest)
+        if (latest.private or latest.incomplete or latest.window != settled.window
+                or latest.title != settled.title or latest.items != settled.items):
+            raise Changed()
+
+    def _visit_strip(self, first_tab, scene, commands, completed, bound, interrupted, current, memory,
+                     previous=None):
         """A newly selected page can retitle itself when it becomes visible."""
         origin, target, request = first_tab
         initial = strip_signature(origin)
         live = strip_signature(scene)
         if initial == live:
             return live, False
-        # A named visit, a correction and a changed competitor always
-        # require the original catalog. Only a position, followed by a
-        # single movement in that very document, is independent of its
-        # caption. Pin the fresh complete catalog for the rest of the wait.
-        if (len(commands) != 2 or commands[0] != completed[0] or commands[0].op not in EARLY
-                or commands[1].op not in SCROLL or interrupted or bound.quoted or freeze(bound.words)
+        named = commands[0].op == 'tab'
+        if (len(commands) != 2 or commands[0] != completed[0] or commands[0].op not in POSITION
+                or not (commands[1].op in SCROLL or named and commands[1].op in ('read', 'find'))
+                or interrupted or bound.quoted or freeze(bound.words)
                 or request.epoch != bound.epoch or request.turn != bound.turn
                 or not bound.words.startswith(request.words)
                 or not self.arrival or not self.anchor or not self.anchor[2]
@@ -926,9 +967,35 @@ class Session:
         doc = scene.documents[0]
         if (self.anchor != (scene.window, target.uid, doc.uid) or doc.uid in self.memory.departed
                 or not doc.name or not doc.complete_name or doc.name not in scene.title
-                or not scene.selected.name.startswith(doc.name) or self.arrival != evidence_set(scene)):
+                or not scene.selected.name.startswith(doc.name) or self.arrival[0] != evidence_set(scene)):
             raise Changed()
         self._same_neighbours(initial, scene, target)
+        if named:
+            receipt = self.arrival[1]
+            if (memory is None or not receipt or not request.same_input(bound)
+                    or not receipt[0].same_input(bound)):
+                raise Changed()
+            old_name, original = receipt[1]
+            new_name, fresh = self._named_source(scene)
+            if (old_name == new_name or original != fresh
+                    or previous is not None and self._named_source(previous) != receipt[1]):
+                raise Changed()
+            # Recreate the first decision with every current title, but
+            # preserve the original active marker and history. Our own
+            # selection cannot count as evidence for choosing this tab.
+            catalog = replace(origin, items=tuple(
+                replace(i, name=scene.selected.name) if i == target else i for i in origin.items))
+            if strip_signature(catalog) != live:
+                raise Changed()
+            self._pin_visit(scene, self.scene, current)
+            engine, retrieval = self.intelligence()
+            choice = ground(engine, self.evidence.for_request(retrieval), current, bound.words,
+                            commands[0], catalog, memory, commands=commands)
+            self._pin_visit(scene, self.scene, current)
+            if choice != Action('tab', replace(target, name=scene.selected.name)):
+                raise Changed()
+            self._confirm_visit(bound, scene, scene.selected, current, memory)
+            self._pin_visit(scene, self.scene, current)
         return live, True
 
     def _answer_item(self, scene, answer):
@@ -1423,10 +1490,13 @@ class Session:
                 shared = 0
                 initial_strip = None
                 retitled = False
+                def check_visit(frame, previous=None):
+                    return self._visit_strip(first_tab, frame, commands, completed, bound,
+                                             interrupted, current, None if disputed_name else original_memory,
+                                             previous)
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
                         and (not first_tab[2].same_input(bound) or len(commands) > 1)):
-                    initial_strip, retitled = self._visit_strip(first_tab, settled, commands, completed,
-                                                                bound, interrupted)
+                    initial_strip, retitled = check_visit(settled)
                 for a, b in zip(commands, completed):
                     if a != b:
                         break
@@ -1534,8 +1604,7 @@ class Session:
                         # check as for a visit observed during capture.
                         settled = self.scene
                         self._scope(settled)
-                        initial_strip, retitled = self._visit_strip(
-                            first_tab, settled, commands, completed, bound, interrupted)
+                        initial_strip, retitled = check_visit(settled)
                     self._check_travel(bound, current, commands, i)
                     before = self.scene
                     reconfirmed = False
@@ -1544,7 +1613,12 @@ class Session:
                         before = self._document(before, current, wait=True)
                     self._scope(before)
                     if initial_strip and i <= 1 and strip_signature(before) != initial_strip:
-                        raise Changed()
+                        if retitled or i != 1 or commands[0].op != 'tab':
+                            raise Changed()
+                        initial_strip, retitled = check_visit(before, settled)
+                        settled = before
+                    if retitled and i == 1 and commands[0].op == 'tab':
+                        self._pin_visit(settled, before, current)
                     if supplement and (before.window != origin or not before.selected
                                        or before.private or before.incomplete
                                        or before.selected.uid != first_tab[1].uid):
@@ -1604,10 +1678,26 @@ class Session:
                             raise Changed()
                         if initial_strip and strip_signature(before) != initial_strip:
                             raise Changed()
+                    if (initial_strip and i == 1 and commands[0].op == 'tab'
+                            and order.op in (*SCROLL, 'read', 'find')):
+                        latest = self.scene
+                        if not retitled and strip_signature(latest) != initial_strip:
+                            # The page can rename itself during retrieval.
+                            # No input has been issued. Bind the second
+                            # operand again and require exact agreement.
+                            self._pin_visit(settled, before, current)
+                            initial_strip, retitled = check_visit(latest, before)
+                            settled = latest
+                            if not retitled or ground(engine, retrieval, current, bound.words, order,
+                                                     latest, self.memory, commands=commands, index=i) != action:
+                                raise Changed()
+                            before = latest
+                        if retitled:
+                            self._pin_visit(settled, self.scene, current)
                     if initial_strip and i == 1 and action.op in SCROLL:
                         if retitled:
                             if (not before.documents or before.documents[0] != action.item
-                                    or before.surface != settled.surface or self.arrival != evidence_set(before)):
+                                    or before.surface != settled.surface or self.arrival[0] != evidence_set(before)):
                                 raise Changed()
                             action = replace(action, value='arrival-check')
                         else:
