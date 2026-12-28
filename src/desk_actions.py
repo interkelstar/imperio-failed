@@ -48,11 +48,12 @@ class Key(c.Structure):
                 ('pad', c.c_size_t)]
 
 
-def new_tab():
+def new_tab(valid, window):
     if any(user.GetAsyncKeyState(vk) & 0x8000 for vk in (16, 17, 18, 91, 92, 84)):
         raise Refused('Отпусти клавиши')
     sequence = (Key * 4)(*(Key(1, vk, 0, flags, 0, INPUT_TAG, 0)
                            for vk, flags in ((17, 0), (84, 0), (84, 2), (17, 2))))
+    guard(valid, window)
     if c.sizeof(Key) != 40 or user.SendInput(4, sequence, c.sizeof(Key)) != 4:
         raise Refused('Браузер не принял сочетание')
 
@@ -271,7 +272,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if not win.browser or not now.selected or now.incomplete or now.private:
             raise Refused('Не вижу вкладки браузера')
         old = {i.uid for i in now.tabs}
-        send = new_tab
+        send = lambda: new_tab(valid, win)
         def observed(s):
             ids = {i.uid for i in s.tabs}
             return len(ids-old) == 1 and old <= ids and s.selected and s.selected.uid not in old

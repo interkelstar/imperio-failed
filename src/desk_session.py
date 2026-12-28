@@ -122,6 +122,7 @@ class Session:
         self.intent = Event()
         self.draft = None
         self.checkpoint = None
+        self.anchor = None
         self.turn = 0
         self.seen_scene = Event()
         self.threads = []
@@ -164,6 +165,7 @@ class Session:
     def discard(self):
         """Only after all owners retire. Break callbacks and drop transient data."""
         self.evidence = None
+        self.anchor = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = ''
@@ -568,6 +570,25 @@ class Session:
                 publish(commands, True)
                 previous = agreement(Proposal(speech, commands, previous))
 
+    def _remember(self, before, order, result, action):
+        self.memory.remember(before, order, result, action)
+        scene = result.scene
+        self.anchor = None
+        if scene.window.browser and scene.selected:
+            doc = scene.documents[0].uid if scene.documents else None
+            # A selected tab can briefly expose the departing page.
+            if doc in self.memory.departed:
+                doc = None
+            self.anchor = (scene.window, scene.selected.uid, doc)
+
+    def _scope(self, scene):
+        """A focus check alone cannot detect another tab in the same window."""
+        if self.anchor:
+            window, selected, doc = self.anchor
+            if (scene.window != window or not scene.selected or scene.selected.uid != selected
+                    or doc and (not scene.documents or scene.documents[0].uid != doc)):
+                raise Changed()
+
     def _document(self, scene, valid, *, wait):
         """Do not act on the departing tab's still-visible document."""
         if not scene.window.browser:
@@ -607,6 +628,7 @@ class Session:
         if bound.sealed and (k or draft.complete or not prior or prior.source.sealed):
             return
         before = self.scene
+        self._scope(before)
         def valid():
             latest = self.draft
             return (not self.done.is_set() and self.speech.same_input(bound) and self.epoch == bound.epoch
@@ -644,7 +666,7 @@ class Session:
         if not result.verified:
             self.cancel(result.detail)
             return
-        self.memory.remember(before, order, result, action)
+        self._remember(before, order, result, action)
         self.detail = result.detail
         self.count += 1
         completed.append(order)
@@ -723,7 +745,9 @@ class Session:
                         continue
                     if bound.quoted:
                         raise Refused('Уточни продолжение')
-                    first_tab = None
+                    # Preserve the identity of an already selected tab. The
+                    # resumed request can name a different one with the same
+                    # operation, and must be rebound before any continuation.
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
@@ -747,6 +771,7 @@ class Session:
                         # The evidence check itself cannot authorize changing tabs.
                         raise Refused('Уточни, на какую вкладку перейти')
                     commands = (Order('tab'), *commands)
+                self._scope(self.scene)
                 shared = 0
                 for a, b in zip(commands, completed):
                     if a != b:
@@ -812,6 +837,7 @@ class Session:
                     if order.op in ('find', 'read', *SCROLL, 'check', 'uncheck', 'select', 'press') or (
                             order.op == 'repeat' and self.memory.last in SCROLL):
                         before = self._document(before, current, wait=True)
+                    self._scope(before)
                     action = ground(engine, retrieval, current, bound.words, order, before, self.memory,
                                     commands=commands, index=i)
                     if question and (action.op not in ('inspect', 'reveal')
@@ -830,7 +856,7 @@ class Session:
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
                                       'select', 'press', 'check', 'uncheck'):
                         bindings[len(completed)] = bound.words
-                    self.memory.remember(before, order, result, action)
+                    self._remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)
                     # Do not carry private evidence from one surface onto
