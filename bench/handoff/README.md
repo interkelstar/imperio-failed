@@ -95,3 +95,25 @@ trials. The interval from that observation to hiding the old answer was
 156 ms afterward. The page mutation itself was not timestamped. These
 single samples give no bound on worst-case revocation latency and say
 nothing about the lifetime of a terminal answer after a session retires.
+
+## Installed 0.2.17
+
+The [first installed run](evidence/installed-0.2.17.jsonl) used the same
+probe with `--installed` against the windowed host packaged from `53ea0ac`.
+The preflight SHA-256 of `.local/delivery/release-vepk_zay/installed.json`
+matched `7f8173829391cbb5e0ab8a7f56454a8796e91484335a5d6c258f9fa249d9bfdc`.
+The process exited cleanly and all four cases passed.
+
+| Case | Observations in ms from activation | Agent dispatches | Final state |
+| --- | --- | ---: | --- |
+| Normal | Verified read 156, full draw 219, compositor fence 234, hidden 5609, attempted 5656, verified next 5734, observed destination 5797 | 1 | Second tab and its own fact |
+| Esc | Intervention 703, hidden 703, retired 828 | 0 | Cancelled on the original tab |
+| Switch | Intervention 719, hidden 734, observed substitution 844, retired 859 | 0 | Refused on the independently selected third tab |
+| Edit | First full draw 281, observed edit 2422, hidden 2562, retired 2578 | 0 | Refused on the original tab with its new text |
+
+The control kept its answer visible for 5,390 ms from the first full draw.
+The HWND was still hidden at the dispatch notification. In the edit trial,
+the session was active when the independent observer saw the replacement.
+The measured interval from that sample to clearing the overlay was 140 ms.
+This tests the installed host with injected decisions and a real browser.
+It does not establish how often speech or the planner produces this sequence.
