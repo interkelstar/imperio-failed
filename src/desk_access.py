@@ -246,24 +246,25 @@ def check_fields(api, window, target):
             chain.append((element, role, landmark, navigation))
         raise Refused('Не удалось проверить границы формы')
 
-    # A real form owns even nested button groups. Otherwise keep a nearby
-    # group or the document itself, excluding unrelated browser chrome.
+    # Layout groups can put the submit button and its fields in different
+    # branches. Only a form landmark, document or the active window bounds
+    # the review. Unrelated browser chrome stays outside the document.
     scope, form = root, False
+    target_bar = None
     for parent, role, landmark, navigation in parents(target, root):
         if landmark == U.UIA_FormLandmarkTypeId:
             scope, form = parent, True
             break
         if role == U.UIA_DocumentControlTypeId:
-            if scope is root:
-                scope = parent
-            break
-        if scope is root and (role == U.UIA_GroupControlTypeId or navigation):
             scope = parent
+            break
+        if navigation:
+            target_bar = parent
 
+    # Scrolling a mutable field out of view does not remove it from a form.
     condition = api.CreatePropertyCondition
-    visible = api.CreateAndCondition(condition(U.UIA_IsEnabledPropertyId, True),
-                                     condition(U.UIA_IsOffscreenPropertyId, False))
-    edits = api.CreateAndCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId), visible)
+    edits = api.CreateAndCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId),
+                                   condition(U.UIA_IsEnabledPropertyId, True))
     fields = api.CreateCacheRequest()
     for prop in (U.UIA_IsPasswordPropertyId, U.UIA_IsValuePatternAvailablePropertyId,
                  U.UIA_ValueIsReadOnlyPropertyId):
@@ -279,8 +280,13 @@ def check_fields(api, window, target):
         if (get(U.UIA_IsValuePatternAvailablePropertyId) is True
                 and get(U.UIA_ValueIsReadOnlyPropertyId) is True):
             continue
-        if not form and any(navigation for _, _, _, navigation in parents(edit, scope)):
-            continue
+        if not form:
+            # A separate toolbar can have an address or search field.
+            # Compare the outermost navigation ancestors, since a nested
+            # group inside a shared toolbar can still own the button.
+            bars = [p for p, _, _, nav in parents(edit, scope) if nav]
+            if bars and (target_bar is None or not api.CompareElements(bars[-1], target_bar)):
+                continue
         raise Refused('Проверь поля формы и нажми вручную')
 
 

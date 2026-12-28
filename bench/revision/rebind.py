@@ -187,16 +187,39 @@ class Rebinding(unittest.TestCase):
                 else:
                     self.rejected(add_field)
 
-    def test_only_visible_enabled_provably_readonly_fields_can_be_ignored(self):
+    def test_only_disabled_or_provably_readonly_fields_can_be_ignored(self):
         self.prepare(BUTTON)
-        for flags in ({'enabled': False}, {'hidden': True}, {'readonly': True}):
+        for flags in ({'enabled': False}, {'hidden': True, 'readonly': True}, {'readonly': True}):
             Node(self.root, U.UIA_EditControlTypeId, **flags)
         self.preflight()
         Node(self.root, U.UIA_EditControlTypeId, readonly=True, available=False)
         with self.assertRaisesRegex(Refused, 'вручную'):
             self.preflight()
 
-    def test_unrelated_chrome_group_and_navigation_do_not_block(self):
+    def test_scrolled_or_hidden_enabled_field_still_belongs_to_the_form(self):
+        for landmark in (0, U.UIA_FormLandmarkTypeId):
+            with self.subTest(landmark=landmark):
+                self.prepare(BUTTON)
+                scope = Node(self.root, U.UIA_GroupControlTypeId, landmark)
+                self.el.parent = scope
+                Node(scope, U.UIA_EditControlTypeId, hidden=True)
+                with self.assertRaisesRegex(Refused, 'вручную'):
+                    self.preflight()
+                self.rejected()
+
+    def test_group_does_not_exclude_a_sibling_field_before_or_after_review(self):
+        for document in (False, True):
+            with self.subTest(document=document):
+                self.prepare(BUTTON)
+                scope = Node(self.root, U.UIA_DocumentControlTypeId) if document else self.root
+                self.el.parent = Node(scope, U.UIA_GroupControlTypeId)
+                sibling = Node(scope, U.UIA_GroupControlTypeId)
+                self.preflight()
+                self.rejected(lambda: Node(sibling, U.UIA_EditControlTypeId))
+                with self.assertRaisesRegex(Refused, 'вручную'):
+                    self.preflight()
+
+    def test_unrelated_chrome_and_navigation_do_not_block(self):
         self.prepare(BUTTON)
         Node(Node(self.root, U.UIA_ToolBarControlTypeId), U.UIA_EditControlTypeId)
         self.preflight()
@@ -206,7 +229,24 @@ class Rebinding(unittest.TestCase):
         Node(Node(doc, U.UIA_GroupControlTypeId, U.UIA_NavigationLandmarkTypeId), U.UIA_EditControlTypeId)
         self.preflight()
         self.el.parent = Node(doc, U.UIA_GroupControlTypeId)
-        Node(Node(doc, U.UIA_GroupControlTypeId), U.UIA_EditControlTypeId)
+        self.preflight()
+
+    def test_toolbar_cannot_exclude_its_own_sibling_field(self):
+        self.prepare(BUTTON)
+        toolbar = Node(self.root, U.UIA_ToolBarControlTypeId)
+        Node(Node(toolbar, U.UIA_GroupControlTypeId), U.UIA_EditControlTypeId)
+        self.el.parent = Node(toolbar, U.UIA_GroupControlTypeId)
+        with self.assertRaisesRegex(Refused, 'вручную'):
+            self.preflight()
+        self.rejected()
+
+    def test_form_landmark_preserves_the_scope_of_a_separate_form(self):
+        self.prepare(BUTTON)
+        doc = Node(self.root, U.UIA_DocumentControlTypeId)
+        first = Node(doc, U.UIA_GroupControlTypeId, U.UIA_FormLandmarkTypeId)
+        second = Node(doc, U.UIA_GroupControlTypeId, U.UIA_FormLandmarkTypeId)
+        self.el.parent = Node(first, U.UIA_GroupControlTypeId)
+        Node(second, U.UIA_EditControlTypeId)
         self.preflight()
 
     def test_incomplete_or_private_context_refused(self):

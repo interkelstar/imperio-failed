@@ -2,6 +2,7 @@ r"""Live synthetic UIA approval checks in one owned Qt process.
 
 Run .local\py\python.exe -I -B -X utf8 bench\revision\forms.py --source
 or pass the installation root instead. Add --check for imports only.
+Use --boundaries for the separate grouped and scrolled field fixture.
 Only Session observation and application run. Actions and approvals are scripted.
 No host, speech, model, input hooks, keyboard, mouse or other UI targets.
 """
@@ -22,6 +23,7 @@ from time import monotonic, sleep
 HERE = Path(__file__).resolve()
 CASES = ('plain', 'toggle', 'decline', 'disabled', 'visible',
          'prompt-edit', 'prompt-name', 'dispatch-edit', 'dispatch-name')
+BOUNDARIES = ('sibling', 'scrolled')
 
 
 def require(ok, message):
@@ -33,21 +35,35 @@ def emit(**data):
     print(json.dumps(data, ensure_ascii=False), flush=True)
 
 
-def fixture(token):
+def fixture(token, boundaries):
     """Report Qt state over the private pipe, independently of UI Automation."""
     from PySide6.QtCore import QTimer, QSignalBlocker
-    from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QWidget
+    from PySide6.QtWidgets import (QApplication, QCheckBox, QGroupBox, QLineEdit,
+                                   QPushButton, QScrollArea, QWidget)
     app = QApplication([])
     form = QWidget()
     form.setWindowTitle('Imperio form '+token)
-    form.setFixedSize(370, 190)
-    button = QPushButton('Probe '+token, form)
-    button.setGeometry(25, 20, 310, 38)
-    check = QCheckBox('Flag '+token, form)
+    if boundaries:
+        form.setFixedSize(370, 260)
+        actions = QGroupBox('Actions', form)
+        actions.setGeometry(5, 5, 360, 120)
+        fields = QGroupBox('Fields', form)
+        fields.setGeometry(5, 130, 360, 120)
+        scroll = QScrollArea(fields)
+        scroll.setGeometry(8, 24, 340, 85)
+        contents = QWidget()
+        contents.setFixedSize(300, 480)
+        scroll.setWidget(contents)
+    else:
+        form.setFixedSize(370, 190)
+        actions = contents = form
+    button = QPushButton('Probe '+token, actions)
+    button.setGeometry(25, 25 if boundaries else 20, 310, 38)
+    check = QCheckBox('Flag '+token, actions)
     check.setGeometry(25, 72, 310, 32)
     # Absolute positions keep the button and every other exposed item fixed
     # when this empty Edit appears. Never request the field's contents.
-    field = QLineEdit(form)
+    field = QLineEdit(contents)
     field.setGeometry(25, 120, 310, 34)
     field.hide()
     events = []
@@ -62,16 +78,23 @@ def fixture(token):
             pending.put(line.decode('ascii').strip())
         pending.put('exit')
     def state():
+        clipped = boundaries and not scroll.viewport().rect().intersects(
+            field.geometry().translated(contents.pos()))
         emit(pid=os.getpid(), hwnd=int(form.winId()), token=token,
              enabled=button.isEnabled(), renamed=button.text() != 'Probe '+token,
              checked=check.isChecked(), visible=field.isVisible(),
-             writable=field.isEnabled(), events=events)
+             writable=field.isEnabled(), events=events, clipped=clipped)
     def poll():
         try:
             command = pending.get_nowait()
         except Empty:
             return
-        if command in CASES:
+        if boundaries and command in BOUNDARIES:
+            button.setFocus()
+            field.setGeometry(12, 340 if command == 'scrolled' else 12, 270, 34)
+            field.show()
+            scroll.verticalScrollBar().setValue(0)
+        elif not boundaries and command in CASES:
             button.setEnabled(True)
             button.setText('Probe '+token)
             with QSignalBlocker(check):
@@ -170,8 +193,10 @@ def exercise(case, token, win, focused, ask, prior):
     from desk_session import Session
 
     before = ask(case)
+    deny_before_review = case == 'visible' or case in BOUNDARIES
     require(before['events'] == prior and before['enabled'] and not before['checked']
-            and not before['renamed'] and before['visible'] == (case in ('visible', 'disabled'))
+            and not before['renamed'] and before['visible'] == (deny_before_review or case == 'disabled')
+            and before['clipped'] == (case == 'scrolled')
             and before['writable'] == (case != 'disabled'), 'Invalid initial state')
     toggle = case == 'toggle'
     op = 'toggle' if toggle else 'invoke'
@@ -224,7 +249,7 @@ def exercise(case, token, win, focused, ask, prior):
             require(focused() and monotonic() < deadline, 'Request interrupted')
             prompt = session.prompt
             if prompt and prompt is not handled:
-                require(not reviews and prompt[:2] == (win.app, expected) and case != 'visible',
+                require(not reviews and prompt[:2] == (win.app, expected) and not deny_before_review,
                         'Unexpected approval request')
                 handled = prompt
                 mutate('prompt')
@@ -249,7 +274,7 @@ def exercise(case, token, win, focused, ask, prior):
     expected_sent = ([op],) if positive or case.startswith('dispatch-') else ([],)
     if case == 'prompt-edit':
         expected_sent = ([], [op])
-    ok = (not faults and reviews == ([] if case == 'visible' else [case != 'decline'])
+    ok = (not faults and reviews == ([] if deny_before_review else [case != 'decline'])
           and sent in expected_sent
           and after['events'] == prior+([op] if positive else [])
           and after['enabled'] == (not positive or toggle) and after['checked'] == toggle
@@ -257,7 +282,7 @@ def exercise(case, token, win, focused, ask, prior):
                else result is None and refusal == reason))
     emit(case=case, ok=ok, reviews=reviews, dispatch_observer=sent, signals=after['events'][len(prior):],
          verified=result.verified if result else None, expected_refusal=refusal == reason,
-         visible_edit=after['visible'], renamed=after['renamed'], faults=len(faults))
+         visible_edit=after['visible'], clipped=after['clipped'], renamed=after['renamed'], faults=len(faults))
     require(ok, 'Unexpected result for '+case)
     return after['events']
 
@@ -268,6 +293,7 @@ def main():
     group.add_argument('installation', type=Path, nargs='?')
     group.add_argument('--source', action='store_true')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--boundaries', action='store_true')
     parser.add_argument('--fixture', help=argparse.SUPPRESS)
     args = parser.parse_args()
     root = HERE.parents[2] if args.source else args.installation.resolve(strict=True)
@@ -280,7 +306,8 @@ def main():
             and all(Path(d).resolve().is_relative_to(root) for d in sys.path), 'Foreign interpreter path')
     if args.fixture:
         require(not args.check and len(args.fixture) == 10, 'Invalid fixture arguments')
-        return fixture(args.fixture)
+        return fixture(args.fixture, args.boundaries)
+    cases = BOUNDARIES if args.boundaries else CASES
     import desk_access, desk_actions, desk_session
     import win32api, win32event
     hashes = {}
@@ -289,7 +316,7 @@ def main():
         require(path == root/'src'/(module.__name__+'.py'), 'Foreign module')
         hashes[module.__name__] = sha256(path.read_bytes()).hexdigest()
     require(hasattr(desk_access.Access, 'require_invoke'), 'This package predates the form guard')
-    emit(checked=True, source=args.source, cases=len(CASES), live=not args.check, hashes=hashes)
+    emit(checked=True, source=args.source, cases=len(cases), live=not args.check, hashes=hashes)
     if args.check:
         return 0
     lock = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
@@ -297,11 +324,11 @@ def main():
         require(win32api.GetLastError() != 183, 'Another input owner is running')
         with owned_form() as form:
             prior = []
-            for case in CASES:
+            for case in cases:
                 prior = exercise(case, *form, prior)
     finally:
         lock.Close()
-    emit(completed=True, source=args.source, cases=len(CASES))
+    emit(completed=True, source=args.source, cases=len(cases))
     return 0
 
 
