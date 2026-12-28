@@ -435,7 +435,7 @@ def recheck_control(access, now, action, item, original, valid):
 
 
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
-            attempting=lambda: None):
+            attempting=lambda: None, *, prepared=None):
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
@@ -450,7 +450,16 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     moves = (op == 'tab' and action.item and not action.item.selected or
              op in SCROLLS and action.item and scroll_at(action.item, op) != action.item.scroll)
     brief = win.browser and moves and action.value != 'arrival-check'
-    now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
+    if (prepared is not None and brief and op == 'tab' and not action.value
+            and prepared is access._latest and prepared.window == win
+            and not prepared.private and not prepared.incomplete
+            and 0 <= monotonic()-prepared.captured <= .16):
+        # A full read from this very apartment overlapped the checks on
+        # this exact request. It cannot replace the final fresh strip,
+        # provider and speech checks after the dispatch observer.
+        now = prepared
+    else:
+        now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
             raise TabAnnotationChanged()

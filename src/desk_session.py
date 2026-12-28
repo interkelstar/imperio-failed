@@ -233,6 +233,7 @@ class Session:
         self.checked_strip = None
         self.checked_report = None
         self.checked_attribution = None
+        self._checking_tab = self._read_ticket = None
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
@@ -287,6 +288,7 @@ class Session:
         self.checked_strip = None
         self.checked_report = None
         self.checked_attribution = None
+        self._checking_tab = self._read_ticket = None
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
@@ -579,6 +581,11 @@ class Session:
                 if self.opaque:
                     continue
                 try:
+                    # A concurrent full read may supply the initial view of
+                    # one pending tab action. Never share provider references
+                    # across threads or reuse a read from before the decision.
+                    self._read_ticket = None
+                    ticket = self._checking_tab
                     scene = access.snapshot(self.window)
                     if self.done.is_set():
                         return
@@ -590,6 +597,7 @@ class Session:
                     if self.scene is None:
                         self._begin_scope(scene)
                     self.scene = scene
+                    self._read_ticket = ticket
                     self.seen_scene.set()
                     self.wake.set()
                     misses = 0
@@ -626,6 +634,7 @@ class Session:
                 self.report('fault', ('execute', type(e).__name__))
                 reply.put(Refused('Не удалось проверить результат'))
             finally:
+                self._read_ticket = None
                 self.transitioning = False
 
     def _approve(self, action, current):
@@ -657,6 +666,15 @@ class Session:
             return current() and bound.same_input(self.speech)
         if not exact() or not bound.words or bound.lost_guard:
             raise InterruptedError
+        if (before.window.browser and action.op == 'tab' and not action.value
+                and action.item and not action.item.selected):
+            self._checking_tab = object()
+        try:
+            return self._checked_action(action, before, bound, exact)
+        finally:
+            self._checking_tab = None
+
+    def _checked_action(self, action, before, bound, exact):
         # A visible factual answer is not a request to operate Windows.
         # The executor independently rejects any movement, including a
         # passage that has gone off screen since the original observation.
@@ -727,10 +745,13 @@ class Session:
             dispatched.set()
             self.sent += 1
         def work(access):
+            prepared = None
+            if self._checking_tab is not None and self._read_ticket is self._checking_tab:
+                prepared = self.scene
             return execute(access, before, action, current, lambda: not self.done.is_set(),
                            approved=action if action.op == 'pick' else action.review,
                            transition=lambda v: setattr(self, 'transitioning', v),
-                           issued=issued, attempting=attempting)
+                           issued=issued, attempting=attempting, prepared=prepared)
         return self._submit(work, current, dispatched)
 
     def _submit(self, work, current, dispatched=None):
