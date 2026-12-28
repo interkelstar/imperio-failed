@@ -44,6 +44,64 @@ class Effects(unittest.TestCase):
                         issued=alive.clear)
         access.pattern.return_value.Select.assert_not_called()
 
+    def test_cancel_during_final_foreground_query(self):
+        alive, issuing = Event(), Event()
+        alive.set()
+        access = Mock()
+        access.snapshot.return_value = SCENE
+
+        def reenter():
+            # The foreground query can release the GIL. It may still return
+            # True if the user pressed Esc without changing the active window.
+            if issuing.is_set():
+                alive.clear()
+            return True
+
+        with patch.object(Window, 'valid', side_effect=reenter):
+            with self.assertRaises(InterruptedError):
+                execute(access, SCENE, Action('tab', TABS[1]), alive.is_set, alive.is_set,
+                        issued=issuing.set)
+        access.pattern.return_value.Select.assert_not_called()
+
+    def test_revision_invalidates_previous_information_and_approval(self):
+        for operation, tool in (('read', 'inspect'), ('find', 'reveal'), ('select', 'choose')):
+            with self.subTest(operation=operation):
+                review = tool == 'choose'
+                role = 'ListItem' if review else 'Text'
+                choices = tuple(replace(t, role=role) for t in TABS)
+                session = Session(WINDOW, None, lambda: (None, None))
+                session.scene = replace(SCENE, items=choices)
+                session._publish('Покажи раздел Север', True, 0)
+                orders = (Order(operation),)
+                session.draft = Proposal(session.speech, orders)
+                corrected = 'Покажи раздел Север, нет, Восток'
+                sent = []
+
+                def bind(engine, retrieval, valid, words, op, scene, memory, **kwargs):
+                    return Action(tool, scene.items[2 if words == corrected else 1])
+
+                def apply(action, before, valid):
+                    self.assertTrue(valid())
+                    sent.append(action.item.uid)
+                    if review:
+                        session.scene = replace(before, items=tuple(
+                            replace(t, selected=t.uid == action.item.uid) for t in choices))
+                    if len(sent) == 1:
+                        session.epoch += 1
+                        seal(session, corrected, orders)
+                    return Result(session.scene, '' if review else action.item.name, changed=review)
+
+                with patch('desk_session.ground', bind), patch('desk_session.corroborate', return_value=True), \
+                        patch.object(session, '_apply', apply):
+                    session._decide()
+                if review:
+                    self.assertEqual(sent, [choices[1].uid])
+                    self.assertEqual(session.outcome, 'error')
+                else:
+                    self.assertEqual(sent, [choices[1].uid, choices[2].uid])
+                    self.assertEqual(session.outcome, 'done')
+                    self.assertEqual(session.message, choices[2].name)
+
     def test_same_operation_correction_during_verification(self):
         session = Session(WINDOW, None, lambda: (None, None))
         session.scene = SCENE
