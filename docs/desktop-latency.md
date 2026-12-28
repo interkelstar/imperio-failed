@@ -140,6 +140,26 @@ SHA-256 4d2d5919ba262eae63119746b3a81f116c3f668fb29c6a5d490d557087940461.
 The separate counters in .local/timeline/trial-1798454210116458500.json
 have SHA-256 bf0116d543cebee214eb308fd8682ff9b34fd49d1f438489f1269ee3cdd1075d.
 
+### Would a perfect prediction of the next revision have helped?
+
+Independent retrospective review of the instrumented run above
+considered starting an exact next-revision forecast as soon as the
+first unambiguous tool was available on the current text. Require
+both growing revisions to remain eligible in the same epoch. Even
+giving the second decision zero cost leaves zero opportunities for
+the first eight requests requiring a tab visit in that trace. All
+20 select-tab callbacks in the first six requests were already
+23–564 ms late for the first decision.
+
+Removing the wait before each observed model call, retaining its
+actual duration, would leave one of those 20 callbacks current.
+On b54 revision 11, 631 ms between revisions minus 515 ms to the
+first tool gives 116 ms. There is no record that the next revision
+selected the same target. This is a timing counterfactual, neither
+a new execution nor an estimate for unobserved, cancelled calls.
+The later independent sets do not record every partial callback.
+This analysis cannot establish a bound on a different scheduler.
+
 ## Causal verification through the native library
 
 The [direct inference test](../bench/batched/measurements.md) records
