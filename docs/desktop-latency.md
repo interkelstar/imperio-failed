@@ -1,5 +1,41 @@
 # First movement during installed synthetic speech
 
+## Can an early proposal still refer to the current utterance?
+
+The [five-study reconstruction](../bench/timeline/README.md) found
+just one timely published plan with a matching first operation among
+48 requests starting with a tab or motion. Published plans capture
+only complete responses. The [live observer](../bench/timeline/live.py)
+records the earlier moment when a partial token sequence has only
+one legal tool completion, as well as current revision and acoustic
+epoch, ranking, matching, cancellations and calls toward the actuator.
+This is a development observer around the installed 0.2.12 modules.
+It preserves the independent browser controller and its scope checks.
+
+The first six uncut compound requests all required an initial tab
+selection. Before speech ended there were 156 speech publications,
+83 planning calls, 77 interrupted calls and 50 initial tool callbacks.
+Of 20 select-tab callbacks, **zero** still addressed the current
+revision. Three callbacks of any type were fresh, two application
+opens and one new tab. They were ineligible. In two cases the title
+matcher returned a candidate on some queries, 13 hits in 417 calls
+including repeated checks. The proposal and operand never met all
+the conditions to act.
+
+In the full twelve-request replay 95 first tools included only 14
+current ones, ten waits, three opens and a new tab. No early action.
+The original external judge credited 5/12 including 3/9 positive
+requests. Median first and last effects after speech were 4,144
+and 5,238 ms. Peak packet age 409 ms. Observation can affect timing.
+An initial preflight expected the offline reviewer among deployed
+scripts, then the comparison was corrected to check the four runtime
+files originally used. The application did not change.
+
+Journal .local/flow_holdout/trial-1798454210116458500.jsonl,
+SHA-256 4d2d5919ba262eae63119746b3a81f116c3f668fb29c6a5d490d557087940461.
+The separate counters in .local/timeline/trial-1798454210116458500.json
+have SHA-256 bf0116d543cebee214eb308fd8682ff9b34fd49d1f438489f1269ee3cdd1075d.
+
 ## Causal verification through the native library
 
 The [direct inference test](../bench/batched/measurements.md) records

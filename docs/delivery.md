@@ -17,7 +17,24 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 11:21 local
+### Known state · 11:40 local
+
+The [twelfth study](desktop-arbor-holdout.md) failed at 10/24 with
+an unintended tab transition after a lost acoustic veto. Review the
+[installed regressions](desktop-delivery-results.md) and [instrumented
+timeline](desktop-latency.md). The installed product remains 0.2.12,
+verified under .local/delivery/release-htcwrq7r. Preserve the separation
+between this version and any new source. 9d005a4 blocks the last lost
+veto and rechecks the expanded action list after an inferred search
+source. The [bidirectional speech comparison](desktop-speech.md)
+motivated a bounded release-only pass currently under integration.
+Re-run ordinary starts, idle unloading, isolated host stress and
+disclosed regressions on the version containing the safety repair.
+The next independent run is reserved under SHA-256
+fa58d385bd81683fe07586b072eab3d37a07f0a9e48b2eb8649cd3e65ecfa7dd.
+Do not open it before the install and inventory check.
+
+### Previous work · 11:21 local
 
 The [0.2.12 upgrade](installation.md) passed, including installed file
 hashes. No changes to settings. Exclusive control for the twelfth

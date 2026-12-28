@@ -34,6 +34,49 @@ total. Successful changes sometimes required scripted consent.
 | [Native host with tap and hold](desktop-session-holdout.md) | Installed 0.2.9 | 10/20 | 0 | One wrong source scroll, one tab change on reported speech |
 | [Native follow-ups and evidence](desktop-link-holdout.md) | Installed 0.2.10 | 14/20 | 0 | No successful corrections and two missing continuations |
 | [Uncut short requests and scroll distance](desktop-orbit-holdout.md) | Installed 0.2.11 | 9/20 | 0 | Wrong document, retracted movement executed, missing answer after a switch |
+| [Garden guide and live results table](desktop-arbor-holdout.md) | Installed 0.2.12 | 10/24 | 0 | Lost negation caused a tab switch, no successful corrections or answers |
+
+### Installed 0.2.12
+
+The [twelfth independent study](desktop-arbor-holdout.md) recorded
+6/17 positive completions, one assisted, 4/7 explicit refusals
+and 6/7 negative requests without input. Only one of six multi-step
+tasks succeeded, two of three follow-ups, no corrections or facts in
+three attempts each. Median first effect from activation was 4,553 ms
+and from speech end 1,822 ms. Median last effect was 1,924 ms after
+speech. All 1,538 frames arrived with a 354 ms peak age. No early
+action on any of the 23 uncut clips, internal quiet 0 to 210 ms.
+One dependency could not run. The b203 error was an actual extra
+effect, a switch followed by the page heading despite a prohibition.
+The [acoustic analysis](desktop-speech.md) looks at this error.
+
+The installed controls passed all 18 inert Effects cases, both live
+operand cases (0 or 275 px), five independently triggered dismissals
+and explicit cancellation, eleven native form cases, Qt focus and
+selection, editor ancestry, nested document, gesture history, four
+mutation, four caption and four delayed tab checks. A stalled provider
+drained after 1,012 ms rather than 5,638 ms. The two artificial Esc
+callbacks returned within the clock tick. An off-screen Chrome answer
+with known wording appeared 8,891 ms after activation, remained visible
+for at least 900 ms and cleared in 31 ms after a tab change.
+
+Explorer selected the right synthetic file in 5,781 ms for 3,660 ms
+of speech and one scripted approval. The first cross-window preflight
+could not identify a fresh foreground Explorer window. No speech or
+action was attempted. A later exact-title check located a separate
+single-view Explorer thread created 346 ms after the random temporary
+directory, still showing only the generated folder. Only this verified
+window was closed. Automatic approval review rejected removal of the
+directory and three empty fixture files. They remain in
+%TEMP%/Imperio-2624312a95-67m2_aj0. The unmodified trial subsequently
+completed minimize, Calculator launch, return and maximize.
+
+The real GUI host and synthetic capture delivered 17 verified changes.
+Ready at 23.891 s, at most 128 ms packet age among successes, shutdown
+in 3,172 ms with no remaining child. Queue, device and worker recovery
+passed. The application-level offline exercise sampled 298 times, with
+254 local listener observations, and completed switch, bottom and
+return. The OS network configuration stayed unchanged.
 
 ### Installed 0.2.11
 

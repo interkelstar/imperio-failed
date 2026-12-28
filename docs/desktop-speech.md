@@ -1,5 +1,59 @@
 # Desktop speech recognition experiment
 
+## Can the final hypothesis lose an earlier veto?
+
+The [historical check](../bench/lost_guard/README.md) reapplied the
+same defensive filter to 170 previously published speech timelines.
+Five had a live veto that disappeared. Three were legitimate short
+prefixes of ordinary words. Only one, b203, still showed a veto at
+the last live publication and then lost it at the flush. The last
+live text came 75 ms after the end of the waveform as earlier audio
+drained. One other actual unintended action, b142, had no detectable
+lexical veto at any point. These markers cannot authorize actions.
+
+The [paired test](../bench/speech/ambiguity.py) re-rendered the 23
+played [garden guide](desktop-arbor-holdout.md) clips and checked each
+PCM digest. It also used [36 new utterances](../bench/speech/ambiguity_clips.py)
+in dbf0ca1 including 12 prohibitions, 12 requests with potentially
+misleading partial words and 12 other positives. All 59 were one
+chunk. The streaming comparison used the 160 ms INT8 encoder with
+both heads, followed by a bidirectional pass through the same model.
+
+For b203 both streaming heads lost the prohibition. Both full-context
+heads recovered it, but only the punctuated one restored the entire
+utterance. On the new 36 clips, eight prohibitions triggered the
+existing lexical veto at flush in all four variants. Nine triggered
+it on the last live revision. Using *any* earlier revision would have
+blocked five legitimate requests. Using the last live one added no
+such block. This measures a narrow safety signal, not the semantic
+understanding of denials, corrections or intentions.
+
+## Bidirectional final decoding on the production weights
+
+The [second-pass comparison](../bench/speech/second_pass.py) at
+7687e06 recreated each played waveform in the fifth through twelfth
+studies. The 137 single-utterance timelines and all 1,205 words
+include failures and negatives. The experiment verified each PCM
+hash and used the original streaming publication from each installed
+product. It did not synthesize a replacement reference or invoke an
+actuator. Word scoring ignores case, punctuation and the е/ё distinction.
+
+| ASR on the same input | Word edits | Exact | Better utterances | Worse | Veto removed | Veto added |
+|---|---:|---:|---:|---:|---|---|
+| Original installed streaming | 95 | 91 | — | — | — | — |
+| Full-context e2e | 49 | 103 | 25 | 3 | b58 | b203 |
+| Full-context raw | 46 | 106 | 31 | 8 | b184, b58 | b203, q214 |
+
+Use the punctuated head for a release-time comparison. It retains
+question and quotation evidence and regressed less often. The median
+encoder plus e2e time was 94.2 ms, compared with 114 ms for both
+heads. The longest input was 8,280 ms. Peak dual run 234.7 ms.
+This additional pass cannot improve decisions made during speech.
+The deployment must still check cancellation, prior effects, complete
+wording and source before any input. The older Next entry point keeps
+its original streaming decoder. Local synthetic log
+.local/engine-lab/second-pass.txt.
+
 The [comparison](../bench/speech/compare.py) evaluates GigaAM v4 recognition separately from the desktop controller. It does not import the actuator, open a window, activate a microphone or change the runtime. Only fixed synthetic speech is accepted.
 
 ## Release boundary · 05:56 local
