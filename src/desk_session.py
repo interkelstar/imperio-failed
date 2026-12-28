@@ -12,7 +12,7 @@ from desk_actions import execute, Order, Action, guard, relevant, require_eviden
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND,
                          competing_title, strip_signature)
-from desk_intent import (attribution_conflict, plan, context_for, corroborate, remaining, reported,
+from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
@@ -655,8 +655,13 @@ class Session:
             return current() and bound.same_input(self.speech)
         if not exact() or not bound.words or bound.lost_guard:
             raise InterruptedError
+        # A visible factual answer is not a request to operate Windows.
+        # The executor independently rejects any movement, including a
+        # passage that has gone off screen since the original observation.
+        passive = action.op == 'inspect' and action.value == 'visible-only'
+        conflict = inquiry_conflict if passive else attribution_conflict
         check = self.checked_attribution
-        if not check or not check[0].same_input(bound):
+        if not check or not check[0].same_input(bound) or check[2] != passive:
             engine, _ = self.intelligence()
             denied = True
             for words in (bound.words, bound.alternate):
@@ -664,16 +669,16 @@ class Session:
                     continue
                 if not exact():
                     raise InterruptedError
-                denied = attribution_conflict(engine, words, exact)
+                denied = conflict(engine, words, exact)
                 if not exact():
                     raise InterruptedError
                 if denied:
                     break
-            check = self.checked_attribution = bound, denied
+            check = self.checked_attribution = bound, denied, passive
         if not exact():
             raise InterruptedError
         if check[1]:
-            raise Refused('Уточни, нужно ли выполнить действие')
+            raise Refused('Уточни вопрос' if passive else 'Уточни, нужно ли выполнить действие')
         return self._dispatch(action, before, exact)
 
     def _dispatch(self, action, before, current):
@@ -1546,6 +1551,12 @@ class Session:
                                     or before.incomplete or target not in before.body):
                                 raise Refused('Не вижу ответа на экране')
                             action = replace(action, value='visible-only')
+                        elif (not i and target.visible and target.role == 'Text'
+                              and target in before.body and before.selected and not before.incomplete):
+                            # The evidence and source checks have already
+                            # established a factual question. Reduce the
+                            # operation to an inspection on this very page.
+                            action = replace(action, op='inspect', value='visible-only')
                         if not target.visible and not (
                                 order.op == 'find' and action.op == 'reveal'
                                 and target.role == 'Text' and 'ScrollItem' in target.ops

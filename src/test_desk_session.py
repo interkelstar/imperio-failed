@@ -19,6 +19,39 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_inquiry_can_never_clear_a_native_operation_or_scroll(self):
+        from desk_intent import INQUIRY, ATTRIBUTION
+        engine = Mock()
+        engine.ask.side_effect = ('A','B','B','B')
+        s = Session(WINDOW, None, lambda: (engine, None))
+        s._publish('Где находится мастерская?', True, 0)
+        read = Action('inspect', BUTTON, 'visible-only')
+        with patch.object(s,'_dispatch') as submit:
+            s._apply(read, SCENE, lambda:True)
+            self.assertTrue(engine.ask.call_args.args[0].startswith(INQUIRY))
+            self.assertNotIn('attribution', engine.ask.call_args.kwargs)
+            for operation in (Action('reveal',BUTTON), Action('inspect',BUTTON),
+                              Action('down'), Action('invoke',BUTTON)):
+                with self.assertRaises(Refused):
+                    s._apply(operation,SCENE,lambda:True)
+            self.assertTrue(engine.ask.call_args.args[0].startswith(ATTRIBUTION))
+            with self.assertRaisesRegex(Refused,'Уточни вопрос'):
+                s._apply(read,SCENE,lambda:True)
+            self.assertEqual(engine.ask.call_count,3)
+            submit.assert_called_once()
+
+    def test_either_acoustic_reading_can_block_a_visible_answer(self):
+        engine = Mock()
+        engine.ask.side_effect = ('A','B')
+        s = Session(WINDOW, None, lambda:(engine,None))
+        s._publish('Уточняли про доставку',True,0,refinement='Сколько стоит доставка?')
+        self.assertTrue(s.speech.alternate)
+        with patch.object(s,'_dispatch') as submit:
+            with self.assertRaisesRegex(Refused,'Уточни вопрос'):
+                s._apply(Action('inspect',BUTTON,'visible-only'),SCENE,lambda:True)
+            self.assertEqual(engine.ask.call_count,2)
+            submit.assert_not_called()
+
     def test_attribution_precedes_approval_and_passive_answers(self):
         for operation in ('invoke','inspect','down','tab'):
             for label in ('B','','AB','a','A '):

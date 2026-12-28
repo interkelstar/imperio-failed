@@ -18,7 +18,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 
-ROOT = Path(os.environ['LOCALAPPDATA']).resolve() / 'Programs/Imperio'
+ROOT = (Path(__file__).resolve().parents[2] if '--source' in sys.argv
+        else Path(os.environ['LOCALAPPDATA']).resolve() / 'Programs/Imperio')
 CASES = (
     ('С какого возраста здесь можно работать на станке?', 'К станку допускают с шестнадцати лет.'),
     ('Где тут можно бесплатно оставить машину?', 'Бесплатная парковка у восточных ворот.'),
@@ -80,9 +81,13 @@ class Decisions:
         self.stages = []
 
     def ask(self, prompt, limit, *, grammar, current, slot, attribution=False):
-        from desk_intent import ANSWER_RULE, ANSWER_TARGETS, ATTRIBUTION
+        from desk_intent import ANSWER_RULE, ANSWER_TARGETS, ATTRIBUTION, INQUIRY
         require(current() and self.question in prompt, 'Stale or unrelated question')
-        if attribution:
+        if prompt.startswith(INQUIRY):
+            require(not attribution and limit == 1 and grammar == 'root ::= "A" | "B"',
+                    'Invalid inquiry request')
+            stage, expected = 'inquiry', 'A'
+        elif attribution:
             require(prompt.startswith(ATTRIBUTION) and grammar == 'root ::= "A" | "B"'
                     and limit == 1, 'Invalid attribution request')
             stage, expected = 'attribution', 'A'
@@ -181,7 +186,7 @@ def run_case(host, first, index, engine):
         observed = [data for name, data in events if name == 'observed']
         expected = [(stage, True) for stage in ('here', 'question', 'source', 'choice', 'proof')]
         if visible:
-            expected.append(('attribution', True))
+            expected.append(('inquiry', True))
         ok = decisions.stages == expected
         if visible:
             ok &= (session.outcome == 'done' and session.count == 1 and session.answer is not None
@@ -202,6 +207,7 @@ def run_case(host, first, index, engine):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', action='store_true', help='Use the development interpreter')
     parser.add_argument('--live', action='store_true')
     parser.add_argument('--settled', action='store_true',
                         help='Also require a stable pre-trial surface after Chrome startup')
@@ -209,7 +215,8 @@ def main():
     require(Path(sys.executable).resolve() == ROOT/'.local/py/python.exe' and sys.flags.isolated
             and sys.dont_write_bytecode and sys.flags.utf8_mode
             and all(Path(p).resolve().is_relative_to(ROOT) for p in sys.path),
-            'Use the installed private interpreter with -I -B -X utf8')
+            'Use the matching private interpreter with -I -B -X utf8')
+    print('Development source' if args.source else 'Installed application',flush=True)
     import desk_session
     import win32api
     import win32event

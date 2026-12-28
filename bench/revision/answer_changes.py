@@ -68,6 +68,23 @@ class Answers(unittest.TestCase):
             self.assertFalse(s.answer)
             self.assertIn('Уточни',s.message)
 
+    def test_direct_visible_fact_cannot_turn_into_scroll_permission(self):
+        for op in ('read','find'):
+            with self.subTest(op=op), patch('desk_session.inquiry_conflict', return_value=False) as read, \
+                    patch('desk_session.attribution_conflict', return_value=True) as motion:
+                s = self.passive(ops=(op,), command='reveal')
+                self.assertEqual((s.outcome,s.detail),('done',self.answer.name))
+                read.assert_called_once()
+                motion.assert_not_called()
+                hidden = change(self.base,4,visible=False)
+                s = self.passive(ops=(op,), command='reveal', start=hidden)
+                self.assertEqual((s.outcome,s.count),('error',0))
+                read.assert_called_once()
+                if op=='find':
+                    motion.assert_called_once()
+                else:
+                    motion.assert_not_called()
+
     def intermediate(self, *, change_after=False, host=True, abort=False):
         source = self.base
         access = Mock()

@@ -61,6 +61,18 @@ def attribution_conflict(engine, words, current):
     return engine.ask(prompt, 1, grammar='root ::= "A" | "B"', slot=2,
                       current=current, attribution=True) != 'A'
 
+
+INQUIRY = """Тебе передали речь человека перед экраном. Определи, кто сейчас спрашивает и зачем.
+A = сам говорящий хочет сейчас получить от тебя ответ, узнать сведения с экрана, возможно для кого-то ещё.
+B = он только пересказывает чужой вопрос или прошлый разговор, диктует текст, отказался от вопроса, либо нет ясной просьбы дать ответ сейчас.
+Реплика: """
+
+
+def inquiry_conflict(engine, words, current):
+    """Only for an answer that cannot issue input, including a reveal."""
+    prompt = INQUIRY+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
+    return engine.ask(prompt, 1, grammar='root ::= "A" | "B"', slot=2, current=current) != 'A'
+
 # Descriptions of postconditions, independent of any user phrasing. Use
 # only an observed prior gesture in this same browser scope. The model
 # still gets the full tool set and the entire current utterance.
