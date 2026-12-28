@@ -1,5 +1,37 @@
 # Desktop inference on the HP laptop
 
+## Reducing startup memory · development after 0.2.25
+
+The [worker study](../bench/engine/memory.md) matched 50 reference
+answers with the compact pool. b882929 keeps a 4,096-token window
+per slot, reserves two full windows and uses 6,144 for 13 shared
+checks. The authenticated worker tokenizes only the fixed public
+prefixes when starting up. Dynamic growth still charges a token per
+byte plus generation and margin, keeping high-water marks after
+cancellation. Overflow sends the entire request to scratch. Microbatch
+limit 128. No precision change. 99bd062 initializes NumPy with one
+OpenBLAS thread in the desktop host and private desktop ASR process.
+The host restores the prior environment before starting any children.
+
+The [boundary probe](../bench/engine/memory_edge.py) on the real
+new engine was stopped by its memory guard in phase edge, minimum
+remaining commit 2,040 MiB, worker peak 6,725 MiB. Its connection
+reset and a momentary remaining process were observed. The next
+launch was refused, then the process exited with no intervention.
+See .local/engine-lab/memory-edge-cvg8oa_q. Simultaneous near-limit
+reuse has not been demonstrated. The first startup trace also failed
+because the observer did not recognize /tokenize. ee61264 added that
+event without saving payloads.
+
+On the next resident launch readiness took 15.82 s on Vulkan. Summed
+peak private bytes were 9,954 MiB compared to 11,211 on the earlier
+installed trace. Starting headroom was 8,964 MiB. Minimum available RAM
+2,031 MiB and minimum remaining commit **190 MiB** as Windows expanded
+the commit limit from 35,130 to 37,270 MiB. Both children closed,
+114 samples with no unexpected endpoint. See the local trace ending
+in 1798501460734447400. Lower application memory does not guarantee
+system margin under variable load. No Windows settings changed.
+
 ## Installed 0.2.25 · 29 December 2026
 
 The corrected [per-user installation](installation.md) reached

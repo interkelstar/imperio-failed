@@ -1,5 +1,38 @@
 # Desktop safety measurements
 
+## What received the scroll · after 0.2.25
+
+An [independent follow-up](../bench/revision/guard25_followup.py)
+in ed2d54a reproduced five incorrect dispatches followed by apparent
+success in the 0.2.25 source. When the main document was not scrollable
+the executor could move the old one. A new gesture with the same
+selected tab could lose the exclusion if the old document reappeared.
+A visit through an intermediate tab could also erase an earlier
+exclusion, including when that intermediate tab had no document.
+These are inert provider results with real control flow, no real input.
+
+adcd93c restricts browser scroll to the very document the session
+validated. Keep document IDs and their original tab identities through
+in-scope history. An explicit return to the original tab can recover
+its own document. A tree arriving late cannot acquire a different
+owner. Discard relative authority on page change. Recheck the selected
+provider during the final read and on receipt. Native containers keep
+their separate path. This deliberately does not choose an inner pane
+when the main document cannot scroll.
+
+479 inert tests passed including all reproductions and the positive
+return. In the first ready Chrome [walk](../bench/revision/arrival_live.py)
+the first visit and scroll succeeded, then a late annotation stopped
+the next preflight. There is no session-level retry in this direct
+executor test. Two new walks each verified all 15 selections and all
+10 endpoint movements, including repeated visits with independently
+observed positions. Logs in .local/independent/layout29, layout29b
+and layout29c. No speech or approval in these walks.
+
+The [source comparison](../bench/referents/results.md) produced
+eight unwanted visit proposals even with two checks of speaker intent
+and matching title choices. It is not enabled.
+
 ## Destination identity in the corrected 0.2.25 source
 
 An [independent reproduction](../bench/revision/guard25.py) at

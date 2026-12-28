@@ -1,5 +1,40 @@
 # Desktop speech recognition experiment
 
+## What survives after the visit · 29 December 2026
+
+In .local/estuary-replay-knh37o2v the installed build received all
+frames on two more presentations each of b844 and b859, ages at most
+239 ms. Each produced only one observed tab change. Both b844 attempts
+reported completion prematurely. The final publication retained a quote
+flag, a revision and a different second reading. The hidden question
+could not trigger the additional lookup. In both b859 attempts a new
+document caption changed the selected label wrapper and the name of
+one Pane. No missing or added identities, reordering or other field
+changes in the comparison. The top-level title frame stayed fixed.
+
+The [title probe](../bench/estuary_replay/captions.py) verified in four
+fresh Chrome windows that a top-level pane reflected the full native
+caption. The selected tab went from a plain name to a quoted title
+with a new annotation. Both changes followed the document title.
+b522806 allows these projections only with a unique, otherwise identical
+enclosing pane, the same native title frame and unchanged other rows.
+A prior annotation cannot be removed or replaced. The original source
+and the new catalog must still identify the same target independently.
+4a69643 checks for a missing answer also when a quote or a dispute
+prevents obtaining one. A blocked or inconsistent question should
+leave an explicit incomplete result. No new permission to reveal a
+hidden passage from quoted speech.
+
+The [isolated listener comparison](../bench/revision/quiet_turn.py)
+reconstructed four Lantern clips twice each on 0.2.25 and 99bd062.
+Every PCM hash matched and all 16 streams drained. Peak ages were
+70.36 and 43.95 ms respectively. All live and final texts, lexical
+frame markers and refinements matched across versions. q912 remained
+empty even at flush. Forcing a separate diagnostic full-window decode
+produced the wrong object. No control was invoked. The new session
+reports an acoustic onset without recognized speech instead of closing
+silently. See .local/independent/layout29/{knownspeech,newspeech}.txt.
+
 ## Installed 0.2.25 · matched interruption replays
 
 The [synthetic Estuary replay](../bench/estuary_replay/) at 77e377b
