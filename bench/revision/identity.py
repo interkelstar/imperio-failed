@@ -79,6 +79,17 @@ class Proof(unittest.TestCase):
         self.gui.PostMessage.assert_not_called()
         self.access.pattern.assert_not_called()
 
+    def test_selection_never_degrades_into_a_button_press(self):
+        button = replace(LIST, role='Button', ops=frozenset({'Invoke'}))
+        with self.assertRaises(Refused):
+            ground(None, None, lambda: True, 'item', Order('select'), scene(button), Memory())
+        with patch('desk_ground.resolve', return_value=button):
+            with self.assertRaises(Refused):
+                ground(None, None, lambda: True, 'item', Order('select'), scene(button), Memory())
+            request = ground(None, None, lambda: True, 'item', Order('press'), scene(button), Memory())
+            self.assertEqual(request.op, 'invoke')
+            self.assertTrue(request.review)
+
     def test_pick_is_one_verified_pair_to_the_original_window(self):
         pick = self.pick()
         def delivered(hwnd, msg, state, point):

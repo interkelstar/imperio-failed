@@ -282,6 +282,10 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
                 and i.ops & {'Invoke', 'Toggle', 'SelectionItem'}]
         if op in ('check', 'uncheck'):
             rows = [i for i in rows if 'Toggle' in i.ops]
+        elif op == 'select':
+            # An instruction to select cannot propose an invocation on a
+            # competing button merely because the same label appears there.
+            rows = [i for i in rows if i.ops & {'SelectionItem', 'Toggle'}]
         previous = None
         if memory.target:
             uid, version = memory.target
@@ -311,5 +315,7 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
             return Action('toggle', item, str(desired))
         if 'SelectionItem' in item.ops:
             return Action('choose', item)
-        return Action('invoke', item)
+        if op == 'press' and 'Invoke' in item.ops:
+            return Action('invoke', item)
+        raise Refused('Не могу выбрать этот элемент')
     raise Refused('Уточни действие')
