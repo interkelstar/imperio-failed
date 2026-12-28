@@ -78,6 +78,10 @@ def historical(name):
     original = read(*pin)
     audio = json.loads(child(ROOT/'bench'/(name+'_holdout')/'sound.py', '--render'))
     for row in original:
+        if row.get('kind') == 'dependency' and row.get('blocked_by'):
+            # A failed prerequisite prevented playback. It is still a failed
+            # product request but has no observed packet stream to replay.
+            continue
         if not row['full_audio']:
             continue
         case = row['case']
