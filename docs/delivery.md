@@ -26,6 +26,24 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 22:16 local
+
+The [seven paired series](desktop-safety.md#installed-0223--identical-speech-replays)
+on 0.2.23 are complete. All 12,667 packets were consumed. Only 44
+of 134 positive requests completed, eight with scripted consent.
+No effect, answer or approval on 49 negative controls. First
+successful effects still came after speech. Separately, the short
+exercise reached 9/10, the original Chrome and Qt exercise 15/20.
+See .local/independent/installed23-speech. Both returned 1 for
+missed goals. The matched present and missing fact check passed.
+
+The installed speech regressions now have exclusive access to the
+desktop, in order Flow, Continuity, Conversation and Portability.
+The installed payload is unchanged since 3e5a3bf. Keep all media for
+0.2.23 and 0.2.22, plus release-htcwrq7r/setup which is the base of
+the historical archives. Verify the installation again after the
+trials. No data from personal windows or devices is required.
+
 ### 21:43 local
 
 The 0.2.23 [launch and recovery checks](installation.md#launch-and-standby-on-the-clean-installation)
