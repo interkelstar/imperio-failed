@@ -56,3 +56,29 @@ endpoint appeared in 687 samples. The log is in
 ~~~powershell
 .local/py/python.exe -I -B -X utf8 bench/engine/external_source.py bench/engine/external_cases.py 39f937f7011de833138d14b0665889a48850cf2487c2b37f26ad7e58e85ed74f bench/engine/other_incident.py b99ab311c56fc9126400210c53c6ed4c18dab7a5e57066e252bcfa088a1393c7
 ~~~
+
+## Can an uncertainty veto separate the sources?
+
+The [fixed margin test](source_margin.py) added the same 4.596 logit
+refusal bias used for withdrawals to the source choice only. It
+withheld every legitimate title as well. See the 103 synthetic
+judgments in .local/independent/validation23/byline.txt.
+
+The [descriptive bound](source_separation.py) measured the relative
+log probability of the two forced tokens on these now disclosed
+cases. At zero, the counts match greedy decoding. The highest wrong
+scores were -0.168, 0.948 and 0.453 for the prior, recent and
+incident groups. Even a retrospective oracle choosing a constant
+threshold that excludes all mismatches can keep at most 27/32 and
+17/21 correct admissions in the two groups. No generalization
+is established by this calculation. See
+.local/independent/validation23-separation/separation.txt and
+.local/engine-lab/separation-794633507.json.
+
+For a prospective test freeze a single one-nat refusal bias, a small
+round margin above the worst disclosed mismatch. This is a relative
+token preference, not a probability of truth. Use real greedy
+decoding. Keep the same requirement of zero mismatched admissions
+and at least 80% retention in each group, including an independently
+reserved set of 64. Reject on any newly admitted source. Keep all
+other gates in force. Do not select another bias on those cases.

@@ -13,12 +13,12 @@ from external_source import (load,automatic_text,BenchEngine,PRIME,source_permit
 from desk_intent import BYLINE
 
 
-def evaluate(engine, rows):
+def evaluate(engine, rows, penalty=4.596):
     actual = engine._receive
     def bias(body, *args):
         assert (body['prompt'].startswith(engine._head + BYLINE) and body['id_slot']==1
                 and body['n_predict']==1 and body['grammar']=='root ::= "A" | "B"')
-        return actual(dict(body,logit_bias=[['B',4.596]]),*args)
+        return actual(dict(body,logit_bias=[['B',penalty]]),*args)
     records=[]
     def measure():
         start=clock()
@@ -41,11 +41,20 @@ if __name__=='__main__':
     previous+=load(HERE/'reading_cases.py','dbc72cd68b34eba51f6dd06bdd94bb0a0b3fe14ccd06eacaca1266e0003e646d',60)
     recent=load(HERE/'external_cases.py','39f937f7011de833138d14b0665889a48850cf2487c2b37f26ad7e58e85ed74f',48)
     incident=load(HERE/'other_incident.py','b99ab311c56fc9126400210c53c6ed4c18dab7a5e57066e252bcfa088a1393c7',1)
+    studies=[('previous',previous),('recent',recent),('incident',incident)]
+    penalty=4.596
+    if sys.argv[1:]:
+        dataset,digest=sys.argv[1:]
+        held=load(Path(dataset),digest,64)
+        assert Counter(g for g,*_ in held)==dict(direct=16,here=16,other=32)
+        assert len({w for _,w,*_ in held})==64
+        studies.append(('transfer',held))
+        penalty=1.0
     info={}
     with BenchEngine('vulkan','e4') as e,watch(e,info):
         e.prime(PRIME)
-        for label,rows in [('previous',previous),('recent',recent),('incident',incident)]:
-            data=evaluate(e,rows)
+        for label,rows in studies:
+            data=evaluate(e,rows,penalty)
             for k in ('ordinary','strict'):
                 print(label,k,dict(Counter(r['category'] for r in data if r[k])),
                       'ms',median(r['ms'] for r in data),
