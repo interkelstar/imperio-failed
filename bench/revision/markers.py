@@ -23,6 +23,52 @@ def channel(*responses, desktop=True):
 
 
 class Progress(unittest.TestCase):
+    def test_refinement_never_claims_another_gesture(self):
+        from next_giga import REDECODE
+        worker = channel(('reset',0,0), ('part',640,0), ('reset',0,0))
+        with worker.decoding(Event()) as fresh:
+            old = fresh()
+            old.feed(PACKET)
+            with worker.decoding(Event()) as replace:
+                new = replace()
+                with self.assertRaises(InterruptedError):
+                    old.request(REDECODE)
+                self.assertIs(worker.owner,new.token)
+                self.assertIsNone(old.refinement)
+                worker.owner = None
+
+    def test_cancel_during_final_redecode_discards_both_results(self):
+        stop = Event()
+        worker = channel(('reset',0,0), ('a',640,0), *[('ab',640,0)]*4,
+                         ('abc',640,3,'revision'))
+        decoder = Stream(worker,object(),stop)
+        decoder.request(-1)
+        decoder.feed(PACKET)
+        decoder.report = lambda _,row: stop.set() if row['kind']=='finish' else None
+        with self.assertRaises(InterruptedError):
+            decoder.finish_window()
+        self.assertIsNone(decoder.refinement)
+        self.assertIsNone(worker.owner)
+
+    def test_redecode_protocol_and_length_bounds(self):
+        from next_giga import REDECODE, FINAL_CONTEXT_BYTES, Decoder
+        for reply in [('a',0,1),('a',0,1,None),('a',0,1,1),('a',1,1,'b')]:
+            with self.subTest(reply=reply), self.assertRaises(RuntimeError):
+                Stream(channel(reply)).request(REDECODE)
+        worker = channel(*[('word',640,0)]*4,('word.',640,5))
+        decoder = Stream(worker)
+        decoder._samples = FINAL_CONTEXT_BYTES//2+640
+        self.assertEqual(decoder.finish_window(),'word.')
+        self.assertIsNone(decoder.refinement)
+        window = DesktopDecoder.__new__(DesktopDecoder)
+        window._window = bytearray(FINAL_CONTEXT_BYTES)
+        with patch.object(Decoder,'feed',return_value=''):
+            for _ in range(5):
+                window.feed(PACKET)
+            self.assertIsNone(window._window)
+            window.feed(PACKET)
+            self.assertIsNone(window._window)
+
     def test_subwords_and_final_padding(self):
         # A fake SentencePiece token is its own ID for this fixture.
         state = SimpleNamespace(tokens=[], frames=[])
@@ -97,7 +143,7 @@ class Progress(unittest.TestCase):
 
     def test_right_context_cannot_advance_the_actual_audio_clock(self):
         channel_ = channel(('reset', 0, 0), ('part', 640, 0),
-                           *[('partial', 1280, 0)]*4, ('partial.', 1920, 8))
+                           *[('partial', 1280, 0)]*4, ('partial.', 1920, 8, 'alternative.'))
         token = object()
         decoder = Stream(channel_, token, Event())
         decoder.request(-1)
@@ -105,6 +151,8 @@ class Progress(unittest.TestCase):
         self.assertEqual('partial.', decoder.finish_window())
         self.assertEqual(decoder.lexical_samples, 640)
         self.assertEqual(decoder.complete_chars, 8)
+        self.assertEqual(decoder.refinement, 'alternative.')
+        self.assertEqual(decoder.padding_text, ('partial',)*4)
         self.assertIsNone(channel_.owner)
 
     def test_cancellation_inside_right_context_discards_flush(self):

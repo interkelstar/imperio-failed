@@ -368,6 +368,30 @@ class Guards(unittest.TestCase):
         self.assertEqual(s.outcome, 'error')
         self.assertEqual(s.sent, 0)
 
+    def test_first_onset_can_use_right_context_after_leading_silence(self):
+        class Worker:
+            lexical_samples = 0
+            refinement = None
+            @contextmanager
+            def decoding(self, *args):
+                yield lambda: self
+            def feed(self, pcm):
+                if pcm == FRAME:
+                    self.lexical_samples = 1280
+                    return 'Пока'
+                return ''
+            def finish_window(self):
+                self.refinement = 'Покажи документ.'
+                return 'Покажи документы.'
+        s = Session(WINDOW, Worker(), None)
+        s.feed(bytes(1280))
+        s.feed(FRAME)
+        s.release()
+        s._listen()
+        self.assertEqual(s.speech.words, 'Покажи документ.')
+        self.assertEqual(s.speech.epoch, s.epoch)
+        self.assertTrue(s.speech.sealed and s.speech.revised)
+
     def test_replace_unstarted_tokens_after_the_first_witness(self):
         session = Session(WINDOW, None, lambda: (None, None))
         session.scene = SCENE

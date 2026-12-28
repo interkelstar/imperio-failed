@@ -305,6 +305,21 @@ def narrow_motion(engine, words, movement, current):
     return None
 
 
+ANSWER_TARGETS = ('видимая страница', 'другая страница', 'нет вопроса')
+ANSWER_PROMPT = """Пользователь управляет браузером голосом. Нужно ли найти ответ на конкретный вопрос или показать определённые сведения? Если да, укажи источник этих сведений.
+видимая страница — ответ требуется здесь, на уже открытой перед пользователем странице.
+другая страница — просят перейти на указанную страницу и узнать у неё конкретные сведения.
+нет вопроса — пользователь лишь указывает, какую вкладку открыть, или не просит отыскать сведения сейчас. Также выбери для отмены, обсуждения текста, примеров и неясной речи.
+Реплика: """
+ANSWER_RULE = 'root ::= '+choices(ANSWER_TARGETS)
+
+
+def visible_question(engine, words, current):
+    """Reconsider an unanswered question only for passive evidence on this page."""
+    prompt = ANSWER_PROMPT+json.dumps(words,ensure_ascii=False)+'\nОтвет:'
+    return engine.ask(prompt,14,grammar=ANSWER_RULE,slot=1,current=current) == ANSWER_TARGETS[0]
+
+
 def research_scope(engine, words, current):
     """Only explicit source references allow a search to cross a tab boundary."""
     prompt = ('Is the user explicitly identifying a source page by subject or name '

@@ -12,7 +12,7 @@ from desk_actions import execute, Order, Action, guard, relevant, require_eviden
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
-                         research_scope, scroll_here, sequence, narrow_motion)
+                         research_scope, scroll_here, sequence, narrow_motion, visible_question)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source
 from next_audio import Ingress
 
@@ -27,6 +27,7 @@ class Speech:
     turn: int = 0
     formed: int | None = None
     lost_guard: bool = False
+    revised: bool = False
 
     @property
     def key(self):
@@ -35,14 +36,15 @@ class Speech:
         text = self.words
         if text.endswith('.') and len(text)>1 and text[-2].isalpha():
             text = text[:-1]
-        return (self.epoch, text, self.quoted, self.turn, self.lost_guard)
+        return (self.epoch, text, self.quoted, self.turn, self.lost_guard, self.revised)
 
     def same_input(self, other):
         # A boundary marker can change while every input to the live
         # planner remains identical. This is not a second corroboration.
         return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
                 and self.sealed == other.sealed and self.epoch == other.epoch
-                and self.turn == other.turn and self.lost_guard == other.lost_guard)
+                and self.turn == other.turn and self.lost_guard == other.lost_guard
+                and self.revised == other.revised)
 
 
 @dataclass(frozen=True)
@@ -55,11 +57,14 @@ class Proposal:
 
 # This veto can only *withdraw* permission for speculative work. All requests
 # still go through the semantic model, including corrections and continuation.
+def lexical(text):
+    return ''.join(c if c.isalnum() else ' ' for c in text.casefold().replace('ё','е')).split()
+
+
 def caution(words):
     return not {'нет', 'не', 'стоп', 'стой', 'подожди', 'отмена', 'постой', 'погоди',
                 'отмени', 'хотя', 'передумал', 'вместо', 'перестань', 'если', 'бы',
-                'сказал', 'скажи', 'слова', 'пример'}.isdisjoint(
-                    word.strip('.,?!—«»"') for word in words.casefold().split())
+                'сказал', 'скажи', 'слова', 'пример'}.isdisjoint(lexical(words))
 
 
 def embedded_text(words):
@@ -70,12 +75,20 @@ def embedded_text(words):
     # document is not by itself evidence that this is dictation.
     markers = {'диктую', 'продиктую', 'цитирую', 'процитируй', 'напечатай', 'печатай',
                'запиши', 'напиши', 'вставь', 'надиктую', 'набери'}
-    return any(word.strip('.,?!—«»"').removesuffix('те') in markers
-               for word in words.casefold().split())
+    return any(word.removesuffix('те') in markers for word in lexical(words))
 
 
 def freeze(words):
     return caution(words) or embedded_text(words)
+
+
+def lost_constraint(before, after):
+    """An unfinished word can grow. During release no established veto can disappear."""
+    if not freeze(before):
+        return False
+    tokens = lexical(after)
+    return any(freeze(word) and (i >= len(tokens) or tokens[i] != word)
+               for i,word in enumerate(lexical(before)))
 
 
 def presentation(words):
@@ -91,7 +104,28 @@ def extension(old, new):
 def automatic_text(words):
     # Acoustic punctuation can insert quotation marks around a second
     # imperative or a correction. Quotation is a semantic property of speech.
-    return ' '.join(words.translate(str.maketrans('','', '"«»„“”')).split())
+    return ' '.join(words.translate(str.maketrans(dict.fromkeys('"«»„“”',' '))).split())
+
+
+def quotation(text):
+    return any(c in text for c in '"«»„“”') or ': ' in text
+
+
+def reconcile(primary, refinement):
+    """Keep punctuation-only stability. A new interpretation must replan.
+
+    Neither reading can erase the other's negation, stop, quotation
+    or question. Compare veto-bearing tokens without adding vocabulary.
+    """
+    before, after = lexical(primary), lexical(refinement)
+    if not before or not after:
+        return primary, True
+    if (before != after and (freeze(primary) or freeze(refinement))
+            or ('?' in primary and '?' not in refinement)):
+        return primary, True
+    if before == after and not ('?' in refinement and '?' not in primary):
+        return primary, False
+    return refinement, False
 
 
 POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
@@ -264,21 +298,30 @@ class Session:
             elif not self.released.is_set() and now-self.last_frame > 2.5:
                 self.frames.fail('device')
 
-    def _publish(self, transcript, sealed, epoch, formed=None):
+    def _publish(self, transcript, sealed, epoch, formed=None, *, refinement=None, padding=()):
+        primary = transcript
+        conflict = False
+        if refinement is not None:
+            if not sealed:
+                raise ValueError('A live hypothesis cannot use final audio')
+            transcript, conflict = reconcile(primary, refinement)
+            formed = len(automatic_text(transcript))
         words = automatic_text(transcript)
-        quoted = any(c in transcript for c in '"«»„“”') or ': ' in transcript
+        revised = transcript != primary
+        quoted = quotation(primary) or quotation(refinement or '')
         if not words or self.done.is_set():
             return
         old = self.speech
-        if (words, sealed, epoch, quoted, formed, self.turn) == (
-                old.words, old.sealed, old.epoch, old.quoted, old.formed, old.turn):
-            return
         # A partial word can grow into an ordinary word during speech.
         # The flush itself, however, cannot erase the last live veto and
         # acquire permission. Include the drain of already captured PCM.
-        lost = (old.turn == self.turn and (old.lost_guard or (
-                sealed and not old.sealed and freeze(old.words) and not freeze(words))))
-        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed, lost)
+        lost = (conflict or any(lost_constraint(text, primary) for text in padding)
+                or old.turn == self.turn and (old.lost_guard or (
+                    (sealed or self.released.is_set()) and not old.sealed
+                    and lost_constraint(old.words, primary))))
+        update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed, lost, revised)
+        if update == old:
+            return
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
         if (old.epoch, old.turn) != (epoch, self.turn):
             self.tabs.offer('')
@@ -307,7 +350,9 @@ class Session:
                 epoch = stamp if lexical is None or lexical > edge else -1
                 boundary = getattr(decoder, 'complete_chars', None)
                 formed = None if boundary is None else len(automatic_text(prefix+' '+text[:boundary]))
-                self._publish(prefix+' '+text, sealed, epoch, formed)
+                alternative = getattr(decoder,'refinement',None) if sealed and not prefix else None
+                padding = getattr(decoder,'padding_text',()) if sealed and not prefix else ()
+                self._publish(prefix+' '+text, sealed, epoch, formed, refinement=alternative, padding=padding)
             while not self.done.is_set():
                 try:
                     _, pcm = self.frames.get(timeout=.012)
@@ -345,8 +390,9 @@ class Session:
                 # An intra-stream change of acoustic authority must first be
                 # attributable to a real lexical frame beyond the new onset.
                 finish = getattr(decoder, 'finish_window', None)
-                if (pcm is None and active and quiet < 160*32 and not edge and not prefix
-                        and getattr(decoder, 'lexical_samples', None)
+                if (pcm is None and active and quiet < 160*32 and not prefix
+                        and (not edge or stamp == 1)
+                        and (getattr(decoder, 'lexical_samples', None) or 0) > edge
                         and self.epoch == stamp and finish is not None):
                     final = finish()
                 else:
@@ -802,7 +848,7 @@ class Session:
         # the speaker has already replaced it. Cached proposals are useful
         # as corroboration, but only the exact current revision can act.
         if (len(ops) <= k or tuple(completed) != ops[:k] or self.count >= 12 or
-                not source.same_input(bound) or bound.lost_guard or bound.quoted
+                not source.same_input(bound) or bound.lost_guard or bound.revised or bound.quoted
                 or '?' in bound.words or freeze(bound.words)
                 or presentation(bound.words) and (
                     not prior or not prior.complete or presentation(prior.source.words))
@@ -951,6 +997,12 @@ class Session:
             self.busy = True
             seen, commands, final_error = bound, draft.orders, ''
             try:
+                # A different second reading of the same captured samples
+                # cannot replace an already executed step with another one.
+                if bound.revised and completed:
+                    self.detail = self.feedback = ''
+                    self.answer = None
+                    raise Refused('Уточни продолжение')
                 if not commands:
                     raise Refused('Не удалось понять просьбу')
                 engine, retrieval = self.intelligence()
@@ -988,6 +1040,15 @@ class Session:
                             and not (first_tab and commands[0].op == 'tab' and len(completed) == 1)):
                         raise Refused('Уточни продолжение')
                 commands = sequence(engine, bound.words, commands, current)
+                # The action planner can abstain on a factual question. Allow
+                # a separate reader to show evidence without any native input.
+                passive = (commands == draft.orders == (Order('wait'),)
+                           and origin.browser and not completed and not interrupted
+                           and not disputed and not bound.quoted and '?' in bound.words
+                           and not freeze(bound.words) and not presentation(bound.words)
+                           and visible_question(engine, bound.words, current))
+                if passive:
+                    commands = (Order('read'),)
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
                 # Creating an empty page cannot supply source material
@@ -1017,8 +1078,10 @@ class Session:
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
+                if passive and not question:
+                    raise Changed()
                 if (commands[0].op in ('read', 'find') and self.scene.window.browser
-                        and len(self.scene.tabs) > 1 and
+                        and (passive or len(self.scene.tabs) > 1) and
                         research_scope(engine, bound.words, current)):
                     if question:
                         # The evidence check itself cannot authorize changing tabs.
@@ -1135,6 +1198,12 @@ class Session:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:
                             raise Refused('Не вижу ответа на экране')
+                        if passive:
+                            if (action.op != 'inspect' or not target.visible or target.role != 'Text'
+                                    or before.window != origin or not before.selected or before.private
+                                    or before.incomplete or target not in before.body):
+                                raise Refused('Не вижу ответа на экране')
+                            action = replace(action, value='visible-only')
                         if not target.visible and not (
                                 order.op == 'find' and action.op == 'reveal'
                                 and target.role == 'Text' and 'ScrollItem' in target.ops

@@ -399,6 +399,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             return abs(row.scroll-target) <= tolerance
     elif op in ('inspect', 'reveal'):
         require_evidence(now, item)
+        if action.value == 'visible-only' and (
+                op != 'inspect' or not item.visible or item.role != 'Text'
+                or not now.window.browser or not now.selected or item not in now.body):
+            raise Changed()
         candidates = evidence_set(now)
         if candidates != evidence_set(before):
             raise Changed()

@@ -16,6 +16,11 @@ ASSETS = LOCAL / 'next-giga'
 SOURCE = 'dc0b2b56e98c55dddcce2ec6400ea8df3958883a700c153a869577bcf4f52db8'
 # Transport failure limit after startup. Audio ingress keeps its own 850 ms budget.
 DESKTOP_EXCHANGE_TIMEOUT = 2.5
+# Only the active desktop decoder can retain a short utterance for
+# bidirectional final recognition. Never spill samples to a file.
+FINAL_CONTEXT_BYTES = 10*32000
+RIGHT_CONTEXT_PACKETS = 4
+REDECODE = -2
 
 
 def load():
@@ -63,6 +68,32 @@ class DesktopDecoder(Decoder):
     def __init__(self, model):
         super().__init__(model, 160, punctuated=True)
         self._seen = self._lexical = self._complete = 0
+        self._window = bytearray()
+
+    def feed(self, pcm):
+        if self._window is not None:
+            if len(self._window)+len(pcm) <= FINAL_CONTEXT_BYTES+1280*RIGHT_CONTEXT_PACKETS:
+                self._window.extend(pcm)
+            else:
+                self._window = None
+        return super().feed(pcm)
+
+    def rescore(self):
+        """One sealed, uninterrupted request. Exclude all acoustic padding."""
+        import torch
+        padding = 1280*RIGHT_CONTEXT_PACKETS
+        buf, self._window = self._window, None
+        if buf is None or len(buf) <= padding or any(buf[-padding:]):
+            raise RuntimeError('Invalid final speech window')
+        del buf[-padding:]
+        model = self.stream.model
+        with torch.inference_mode():
+            waveform = torch.frombuffer(buf,dtype=torch.int16).float().unsqueeze(0)/32768
+            lengths = torch.tensor([waveform.shape[-1]])
+            encoded, sizes = model(waveform, lengths, future_context_ms=None)
+            text = model._decode_head(model.heads[self.head], model.decodings[self.head],
+                                      encoded, sizes)[0][0]
+            return text.strip()
 
     def markers(self, final=False):
         state = self.stream.decoder_states[self.head]
@@ -145,7 +176,8 @@ def serve(desktop=False):
     print('ready', flush=True)
     while header := sys.stdin.buffer.read(4):
         size, = struct.unpack('<i', header)
-        if size < -1 or size > 1280 or size > 0 and size % 2:
+        if (size < -1 and not (desktop and size == REDECODE and decoder is not None)
+                or size > 1280 or size > 0 and size % 2):
             raise ValueError('Invalid audio packet')
         pcm = sys.stdin.buffer.read(size) if size > 0 else None
         if size > 0 and len(pcm) != size:
@@ -154,7 +186,7 @@ def serve(desktop=False):
         if size == -1:
             decoder = None
             text = 'reset'
-        elif size == 0:
+        elif size in (0, REDECODE):
             text = decoder.finish() if decoder else ''
         else:
             if decoder is None:
@@ -162,12 +194,14 @@ def serve(desktop=False):
             text = decoder.feed(pcm)
         markers = ()
         if desktop:
-            markers = decoder.markers(final=size == 0) if decoder else (0, 0)
-        if size == 0:
+            markers = decoder.markers(final=size in (0, REDECODE)) if decoder else (0, 0)
+            if size == REDECODE:
+                markers = (*markers, decoder.rescore())
+        if size in (0, REDECODE):
             decoder = None
         elapsed = time.perf_counter_ns() - started
         print(json.dumps((elapsed, text, *markers), ensure_ascii=False), flush=True)
-        del pcm, text
+        del pcm, text, markers
 
 
 class Worker:
@@ -263,11 +297,11 @@ class Worker:
             raise RuntimeError('Speech engine stopped')
         response = json.loads(reply)
         compute_ns, text, *markers = response
-        if len(markers) != (2 if self.desktop else 0):
+        if len(markers) != (2 + int(size == REDECODE) if self.desktop else 0):
             raise RuntimeError('Invalid speech response')
         if report is not None:
             wall_ns = time.perf_counter_ns() - started
-            report('decoder', dict(kind='feed' if size > 0 else 'reset' if size < 0 else 'finish',
+            report('decoder', dict(kind='feed' if size > 0 else 'reset' if size == -1 else 'finish',
                                    giga_ms=compute_ns/1e6, ipc_ms=max(0, wall_ns-compute_ns)/1e6,
                                    lock_ms=lock_ns/1e6))
         return (text.strip(), *markers) if self.desktop else text.strip()
@@ -337,20 +371,25 @@ class Stream:
         self.worker = worker
         self.token, self.done, self.report = token, done, report
         self.lexical_samples = self.complete_chars = None
+        self.refinement = None
+        self.padding_text = ()
         self._samples = 0
 
     def _accept(self, size, reply):
         if not self.worker.desktop:
             return reply
-        text, lexical, complete = reply
-        samples = self._samples + size//2 if size >= 0 else 0
+        text, lexical, complete, *other = reply
+        samples = 0 if size == -1 else self._samples + max(size,0)//2
         if (type(lexical) is not int or type(complete) is not int
                 or not 0 <= lexical <= samples or not 0 <= complete <= len(text)
-                or size < 0 and (lexical or complete)
-                or size == 0 and complete != len(text)
-                or size >= 0 and lexical < (self.lexical_samples or 0)):
+                or size == -1 and (lexical or complete)
+                or size in (0, REDECODE) and complete != len(text)
+                or size != -1 and lexical < (self.lexical_samples or 0)
+                or len(other) != int(size == REDECODE)
+                or other and not isinstance(other[0], str)):
             raise RuntimeError('Invalid speech markers')
         self._samples = samples
+        self.refinement = other[0] if other else None
         self.lexical_samples, self.complete_chars = lexical, complete
         return text
 
@@ -361,13 +400,13 @@ class Stream:
         with self.worker.lock:
             if self.done.is_set():
                 raise InterruptedError('Capture cancelled')
-            if size < 0:
+            if size == -1:
                 self.worker.owner = self.token
             elif self.worker.owner is not self.token:
                 raise InterruptedError('Superseded audio stream')
             reply = self.worker.exchange(size, data, lock_ns=time.perf_counter_ns()-started,
                                          report=self.report)
-            if size == 0:
+            if size in (0, REDECODE):
                 self.worker.owner = None
             if self.done.is_set():
                 raise InterruptedError('Late decoder result')
@@ -384,9 +423,9 @@ class Stream:
         # Feed the recognizer in the same packet size as the real capture.
         # No sleeping, reporting as incoming PCM, or publishing intermediate
         # hypotheses. Every exchange still checks ownership and cancellation.
-        for _ in range(4):
-            self.feed(bytes(1280))
-        final = self.feed(None)
+        padding = tuple(self.feed(bytes(1280)) for _ in range(RIGHT_CONTEXT_PACKETS))
+        final = self.request(REDECODE if 2*end <= FINAL_CONTEXT_BYTES else 0)
+        self.padding_text = padding
         self._samples = end
         self.lexical_samples = min(end, self.lexical_samples)
         return final

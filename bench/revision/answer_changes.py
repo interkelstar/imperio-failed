@@ -10,7 +10,7 @@ from document import scene, change
 from desk_access import Changed, Refused, Window
 from desk_actions import Action, Order, Result, execute, require_evidence
 from desk_ground import Memory, ground
-from desk_session import Session
+from desk_session import Proposal, Session
 
 
 def additional(s):
@@ -30,6 +30,53 @@ class Answers(unittest.TestCase):
         for start in self.base, self.native:
             with self.assertRaises(Refused):
                 require_evidence(replace(start,incomplete=True), self.answer)
+
+    def passive(self, text='How high is it?', *, accept=True, here=True, named=False,
+                command='inspect', start=None, ops=('wait',)):
+        access = Mock()
+        start = start or self.base
+        access.snapshot.return_value = start
+        engine = Mock()
+        s = Session(start.window, None, lambda: (engine, None))
+        s.scene = start
+        s._publish(text,True,0)
+        s.release()
+        s.flushed.set()
+        s.draft = Proposal(s.speech,tuple(map(Order, ops)))
+        with patch.object(s,'_submit',side_effect=lambda f,*args:f(access)), \
+                patch.object(Window,'valid',return_value=True), \
+                patch('desk_session.visible_question',return_value=here), \
+                patch('desk_session.research_scope',return_value=named), \
+                patch('desk_session.requests_evidence',return_value=accept), \
+                patch('desk_session.ground',return_value=Action(command,start.items[4])):
+            s._decide()
+        self.assertEqual(s.sent,0)
+        access.pattern.assert_not_called()
+        return s
+
+    def test_passive_answer_undergoes_both_freshness_checks(self):
+        s = self.passive()
+        self.assertEqual((s.outcome,s.detail),('done',self.answer.name))
+        self.assertEqual(s.count,1)
+        self.assertTrue(s.answer)
+
+    def test_passive_question_cannot_authorize_motion_or_cancel_a_constraint(self):
+        for kwargs in (dict(accept=False), dict(here=False), dict(named=True),
+                       dict(command='tab'), dict(command='reveal'), dict(start=self.native),
+                       dict(start=change(self.base,4,visible=False)), dict(start=replace(self.base,private=True)),
+                       dict(start=change(self.base,4,role='Button')), dict(text='A question'),
+                       dict(text='«Question?»'), dict(text='Не надо?'), dict(ops=('stop','wait'))):
+            with self.subTest(kwargs=kwargs):
+                s = self.passive(**kwargs)
+                self.assertEqual((s.outcome,s.count),('error',0))
+
+    def test_passive_binding_cannot_dispatch_scroll_into_view(self):
+        access = Mock()
+        start = change(self.base,4,visible=False)
+        access.snapshot.return_value = start
+        with patch.object(Window,'valid',return_value=True), self.assertRaises(Changed):
+            execute(access,start,Action('inspect',start.items[4],'visible-only'),lambda:True,lambda:True)
+        access.pattern.assert_not_called()
 
     def test_no_answer_from_an_incomplete_catalog(self):
         engine = Mock()

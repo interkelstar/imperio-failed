@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from desk_access import Item, Refused, Scene, Window
 from desk_actions import Action, Order, Result, execute
-from desk_session import Proposal, Session, Speech
+from desk_session import Proposal, Session, Speech, embedded_text, freeze
 from desk_windows import operate
 
 
@@ -22,7 +22,7 @@ def page(selected):
     return Scene(WIN, LABELS[selected], (*tabs, doc), 0.)
 
 
-def followup(*, interrupted=False, drift=False):
+def followup(*, interrupted=False, drift=False, refined=False):
     # Script only the approved plan, target score and observed browser effects.
     # Exercise the actual early preview, completion bookkeeping and final binding.
     engine = Mock()
@@ -59,7 +59,8 @@ def followup(*, interrupted=False, drift=False):
             # A newly active tab in this same HWND arrives in the next UIA snapshot.
             s.scene = page(2)
         correction = ' стоп, теперь вкладку Море и' if interrupted else ''
-        s._publish(request+' и'+correction+' прокрути вниз', True, 0)
+        alternative = 'Покажи вкладку Море и прокрути вниз' if refined else None
+        s._publish(request+' и'+correction+' прокрути вниз', True, 0, refinement=alternative)
         ops = ('stop', 'tab', 'down') if interrupted else ('tab', 'down')
         s.draft = Proposal(s.speech, tuple(map(Order, ops)))
         # A non-correction still refers to the same initial destination.
@@ -75,6 +76,67 @@ def followup(*, interrupted=False, drift=False):
 
 
 class Boundaries(unittest.TestCase):
+    def test_veto_identity_survives_punctuation_and_reordering(self):
+        self.assertTrue(embedded_text('Напиши: открой вторую вкладку'))
+        self.assertTrue(freeze('Не-листай вниз'))
+        s = Session(WIN,None,None)
+        s._publish('Не листай вверх, листай вниз.',True,0,
+                   refinement='Листай вверх, не листай вниз.')
+        self.assertTrue(s.speech.lost_guard)
+
+    def test_right_context_cannot_erase_a_veto(self):
+        s = Session(WIN,None,None)
+        s._publish('Прокрути ниже',True,0,padding=('Прокрути ниже нет','Прокрути ниже'))
+        self.assertTrue(s.speech.lost_guard)
+
+    def test_release_drain_cannot_erase_a_veto_before_sealing(self):
+        s = Session(WIN,None,None)
+        s._publish('Нет, открой не',False,0)
+        s.release()
+        s._publish('Нет, открой непрочитанное',False,0)
+        self.assertTrue(s.speech.lost_guard)
+        s._publish('Нет, открой непрочитанное.',True,0)
+        self.assertTrue(s.speech.lost_guard)
+
+    def test_revised_acoustics_cannot_repeat_an_effect(self):
+        self.assertEqual(followup(refined=True),([('tab',1)],'error'))
+
+    def test_second_reading_cannot_override_a_constraint(self):
+        for primary, other in (('Хочу остаться','Не хочу остаться'),
+                               ('Не трогай','Трогай'), ('Не сейчас нет','Сейчас нет'),
+                               ('Можно открыть?', 'Можно открыть.'),('Только сюда', '')):
+            with self.subTest(primary=primary):
+                s = Session(WIN, None, lambda: (Mock(),None))
+                s.scene = page(0)
+                s._publish(primary,True,0,refinement=other)
+                self.assertTrue(s.speech.lost_guard)
+                s.release()
+                s.flushed.set()
+                with patch.object(s,'_apply') as act:
+                    s._decide()
+                act.assert_not_called()
+                self.assertEqual(s.outcome,'error')
+
+    def test_second_reading_rebinds_and_preserves_quote_evidence(self):
+        s = Session(WIN,None,None)
+        s._publish('Покажи «запись».',False,0)
+        original = s.speech
+        s._publish('Покажи «запись».',True,0,refinement='Покажи записку.')
+        self.assertNotEqual(original.key,s.speech.key)
+        self.assertTrue(s.speech.revised and s.speech.quoted and not s.speech.lost_guard)
+        self.assertEqual(s.speech.words,'Покажи записку.')
+        self.assertEqual(s.speech.formed,len(s.speech.words))
+        s.discard()
+        self.assertEqual(s.speech,Speech())
+
+    def test_punctuation_alone_cannot_create_a_second_witness(self):
+        s = Session(WIN,None,None)
+        s._publish('Только здесь',False,0)
+        original = s.speech
+        s._publish('Только здесь.',True,0,refinement='только здесь')
+        self.assertEqual(original.key,s.speech.key)
+        self.assertFalse(s.speech.revised)
+
     def test_finalization_cannot_silently_remove_a_pending_veto(self):
         for lost, final in (('Подпись не','Подпись невидима.'),
                             ('В соседнее окно нет','В соседнее окно.'),
