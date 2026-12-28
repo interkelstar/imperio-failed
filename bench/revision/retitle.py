@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
-from desk_access import Changed, Item, Window
+from desk_access import Changed, Item, Refused, Window
 from desk_actions import Action, Order, Result, execute
 from desk_ground import Memory
 from desk_session import Proposal, Session, Speech
@@ -37,6 +37,38 @@ ORDERS = Order('tab'), Order('find')
 
 
 class Retitle(unittest.TestCase):
+    def test_speech_disagreement_never_turns_a_pending_answer_into_success(self):
+        bound = Speech(1,WORDS,True,alternate='Second hypothesis')
+        for votes,goals,eligible,expected in (
+                ((True,True),(),False,None),
+                ((False,True),(),True,None),
+                ((True,False),(),True,None),
+                ((True,True),('answer','none'),True,None),
+                ((True,True),('answer','answer'),True,True),
+                ((False,False),(),False,False)):
+            session = Session(WIN,None,None)
+            with patch('desk_session.visit_question', side_effect=votes), \
+                    patch('desk_session.visit_goal', side_effect=goals):
+                def check():
+                    return session._question_after_selection(None,bound,lambda:True,eligible)
+                if expected is None:
+                    with self.assertRaises(Refused):
+                        check()
+                else:
+                    self.assertIs(check(),expected)
+        with self.assertRaises(InterruptedError):
+            session._question_after_selection(None,bound,lambda:False,True)
+
+    def test_empty_utterance_cannot_act_and_an_acoustic_onset_gets_feedback(self):
+        for onset in (False,True):
+            s = Session(WIN,None,lambda: self.fail('No inference on an empty result'))
+            s.epoch = int(onset)
+            s.release()
+            s.flushed.set()
+            s._decide()
+            self.assertEqual((s.outcome,s.sent), ('error' if onset else 'idle',0))
+            self.assertEqual(bool(s.message),onset)
+
     def test_browser_pane_mirrors_window_and_selected_annotation_appears(self):
         def shell(scene):
             root = Item((70,), 'Pane', scene.title, (0,0,800,720), True, True, frozenset())

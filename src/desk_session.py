@@ -1235,6 +1235,26 @@ class Session:
             self.checked_visit = check
         return check[1]
 
+    def _question_after_selection(self, engine, bound, current, allow_lookup):
+        """A speech risk can block a missing step. It cannot prove the step unnecessary."""
+        readings = [bound.words]
+        if bound.alternate:
+            readings.append(bound.alternate)
+        pending = []
+        for words in readings:
+            if not current():
+                raise InterruptedError
+            pending.append(visit_question(engine, words, current))
+        if not current():
+            raise InterruptedError
+        if not any(pending):
+            return False
+        if (not allow_lookup or not all(pending)
+                or self._after_visit(engine, bound, current) != 'answer'
+                or bound.alternate and visit_goal(engine, bound.alternate, current) != 'answer'):
+            raise Refused('Вкладка открыта, но ответ не подтверждён')
+        return True
+
     def _confirm_visit(self, bound, scene, target, current, memory=None):
         engine, retrieval = self.intelligence()
         for words in (bound.words, bound.alternate):
@@ -1378,6 +1398,10 @@ class Session:
                 if self.flushed.is_set() and self.speech == bound:
                     if bound.words and bound.epoch != self.epoch:
                         final_error = 'Не расслышал продолжение'
+                    elif not bound.words and self.epoch and not self.count:
+                        # The stream had an acoustic onset but no lexical
+                        # evidence. An empty flush must never trigger input.
+                        final_error = 'Не удалось разобрать речь'
                     if self.answer and not final_error and self.detail:
                         try:
                             self._verify_answer(bound)
@@ -1654,9 +1678,10 @@ class Session:
                 # Only after an independently verified visit may a second
                 # reading of speech recover a dropped factual question.
                 # Do not change the first target or infer any navigation.
-                revisit = (origin.browser and commands == draft.orders == (Order('tab'),)
-                           and not interrupted and not disputed and not bound.quoted
-                           and not freeze(bound.words) and not presentation(bound.words))
+                revisit = origin.browser and commands == draft.orders == (Order('tab'),)
+                allow_lookup = (not interrupted and not disputed and not bound.quoted
+                                and not any(freeze(w) or presentation(w)
+                                            for w in (bound.words, bound.alternate)))
                 for i in range(shared, len(commands)+int(revisit)):
                     if not current():
                         raise InterruptedError
@@ -1666,14 +1691,9 @@ class Session:
                                 or not first_tab[2].same_input(bound)):
                             break
                         self._scope(self.scene)
-                        if not visit_question(engine, bound.words, current):
+                        if not self._question_after_selection(engine, bound, current, allow_lookup):
                             break
                         self._scope(self.scene)
-                        if self._after_visit(engine, bound, current) != 'answer':
-                            # The user may still expect information. A
-                            # conflicting vote cannot authorize a reveal
-                            # or mark the full request as complete.
-                            raise Refused('Уточни, что найти на вкладке')
                         commands += (Order('find'),)
                         question = True
                     order = commands[i]
