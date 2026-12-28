@@ -37,6 +37,25 @@ For an installed build run the developer check below with the release directory 
 .local\py\python.exe -B -X utf8 packaging\audit.py .local\delivery\release-EXAMPLE
 ~~~
 
+Before removing a test build, close it from the tray and audit the installed product. Use Windows Installed apps or the exact registered ProductCode from that build's inventory. Windows Installer owns its File table paths and its Start link, so a replacement at a managed path may also be removed. Stop if the audit finds a mismatch. Empty-folder removal has no wildcard file rules. The separately generated model and the opt-in sign-in link have additional ownership checks. Both cleanup helpers run as the user, and failures leave those files behind without blocking MSI removal.
+
+## Installed offline trial
+
+Run only the self-check during unrelated measurements. The installed trial needs an idle test desktop, the verified installed build, the existing development speech generator and Chrome, and no other Imperio input owner or competing model workload. Close the ordinary tray app first. Run from the repository root in native Windows.
+
+~~~powershell
+.local\py\python.exe -I -B -X utf8 bench\offline\check.py --self-check
+.local\py\python.exe -I -B -X utf8 bench\offline\check.py --installed
+~~~
+
+The self-check simulates four disallowed socket audit events and uses an actual private TCP listener and client. It makes no external or DNS requests and opens no windows. The installed trial uses the signed installed GUI interpreter with a separate controller, stock installed Host and model modules, the synthetic capture path from check_desktop_host.py and an isolated local-page browser. It replaces the profile and cache environment variables for the subject, uses in-memory preferences, and limits effects to that disposable browser. The speech worker enters the same installed script through a temporary test wrapper. No installed file or machine networking setting is changed.
+
+The host and Python speech process each install a process-local [CPython audit hook](https://docs.python.org/3.12/library/sys.html#sys.addaudithook), reject non-loopback socket operations and guard names before connection resolution. Python child launches are limited to the expected worker and the installed local engine. The checker verifies the native server's offline, loopback and proxy arguments and samples the subject's process tree for TCP and UDP endpoints. Only aggregate counts and pass flags reach the console. The test requires the private engine listener, both Python guards, no observed external endpoint, a visible tab change, bottom scroll and return, and child termination.
+
+This is application-level evidence. A native library or subprocess can issue network operations outside CPython, and snapshots can miss short-lived sockets, UDP sends and brokered DNS. The check cannot establish a physically disconnected machine or absence of all network traffic. It does not instrument the development speech generator or the independent browser, which has its own disposable profile, local pages, disabled background networking and a loopback proxy. It is separate from the uninstrumented Start and direct-launch tests.
+
+[Windows Sandbox](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file) supports a guest with networking disabled. Its launcher was absent on this laptop. [AppContainer isolation](https://learn.microsoft.com/en-us/windows/apps/develop/communication/interprocess-communication#loopback) restricts local TCP by default. Windows Filtering Platform filters, firewall rules, loopback exemptions, adapter changes and feature installation are outside this non-mutating trial.
+
 ## Third-party components
 
 [NOTICES.md](../packaging/NOTICES.md) is shipped with the application. GigaAM v4, E5, llama.cpp and the ONNX Runtime use MIT terms. MiniLM and [Gemma 4](https://ai.google.dev/gemma/docs/gemma_4_license) use Apache 2.0 terms. The included inference notice records the upstream quantization, revision and split. Qt, PySide6 and Shiboken use separate replaceable dynamic libraries. Their LGPL terms and source references accompany the installation. Python and PyTorch include their own license files and third-party notices. The [Microsoft runtime licensing terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) apply to Visual C++ dependencies. No files are taken from System32. This package is for the owner's private local use. Distribution to others has not been cleared.
