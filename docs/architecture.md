@@ -2,6 +2,23 @@
 
 ## Desktop application
 
+The 0.2.25 package uses the signed b13219 foreground server with
+explicit local weights and one authenticated loopback listener.
+It retains no conversations on disk. A bounded shared attention
+cache can keep the public instructions hot on either CPU or Vulkan.
+The first CPU load defers unused policy instructions. The owner
+restores all touched slots at retirement before admitting another
+request. A failed reset closes the worker. See the [provider and
+memory observations](desktop-engine.md).
+
+Normal release runs after any packet accepted in the same capture
+critical section. Cancellation bypasses it. If more than one live
+acoustic window is outstanding, speculative planning, tab ranking
+and scene preparation yield. Decoding still consumes each captured
+frame in order and signals catch-up without waiting for a change
+in recognized words. The 850 ms packet expiry check at both ends
+of the input queue is separate from this scheduling decision.
+
 The desktop session stops spending compute on an obsolete first token if it
 already has a compatible witness for a reversible step. Only a response to
 the current speech can act. Browser navigation checks project all password

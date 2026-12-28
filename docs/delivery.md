@@ -26,6 +26,24 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 23:39 local · 0.2.25 freeze
+
+The runtime is frozen at f5a02c4. The build directory is
+`.local/delivery/release-o0269mn7`. Verify every cabinet and staged
+source before an upgrade and verify ownership of the current
+installation again before running Windows Installer. The new
+package stages the [signed upstream executable](../bench/engine/signed.md)
+and accompanying licenses from 88ea4f1. Development Vulkan checks
+and a forced CPU recovery ran in `.local/independent/new27`.
+All 458 inert cases in unit27b passed. ef01fff defers competing work
+as soon as live recognition falls behind. Test this with actual
+installed audio, including the [interrupted recordings](desktop-speech.md).
+The [next independent evaluation](../bench/lantern_holdout/) must
+run in isolation. Keep new prompts and scores separate from replays.
+Use [the AMD test](../bench/rai_e4b/) only without another model
+owner. Its E2B positive control observed both CPU and accelerator
+partitions. E4B placement and performance are unverified.
+
 ### 23:31 local · 0.2.24 remains the installed subject
 
 The [Estuary result](../bench/estuary_holdout/results.md) at da24a36

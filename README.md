@@ -2,9 +2,11 @@
 
 ## Windows desktop
 
-**Version 0.2.23 failed independent acceptance.** It can misinterpret
-speech and show an answer from the wrong source even when the words
-are correct. Keep it away from personal data and consequential work.
+**Daily use has not passed independent acceptance.** Version 0.2.24
+interrupted a normal utterance and completed only six of eighteen
+positive requests. An earlier installation showed an answer from
+the wrong source even with accurate transcription. Keep the application
+away from personal data and consequential work.
 See the [delivery record](docs/desktop-delivery-results.md) for
 complete requests, false actions and timing.
 
