@@ -2,6 +2,11 @@
 
 ## Install and remove
 
+The installed build is 0.2.10. Its local medium is
+`.local/delivery/release-xsfseovm/setup/Imperio.msi`. Independent
+testing has found unintended actions in this project. See the
+[measured results](desktop-delivery-results.md) before use.
+
 Keep the setup folder together. Open **Imperio.msi** on the target laptop. The adjacent **imp*.cab** files hold application code, models and native libraries. The MSI installs for the current user at `%LOCALAPPDATA%\Programs\Imperio`. It creates a Start menu shortcut and a Windows Installed apps entry. Setup has no downloader and does not change drivers or security settings.
 
 Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install directory. No repository, developer shell, system Python, external inference service or internet connection is needed. The tested device has Windows 11 x64, Microsoft Visual C++ x64 Runtime 14.50.35719 and a Vulkan-capable Radeon driver. Setup checks the existing v14 runtime from version 14.50. The MSI does not install or replace shared runtimes.
@@ -233,6 +238,28 @@ staging trees recovered 76,878,572,706 bytes. The files came from
 this session, outside setup and the install location. Each had
 matching pinned and retained SHA-256 values. These older scratch
 app folders no longer contain runnable model sets.
+
+## Installed upgrade to 0.2.10
+
+The private release folder is `.local/delivery/release-xsfseovm`.
+Version 0.2.10 uses source f9da8c6 and ProductCode
+`{15E70DB4-0F10-4C71-A166-894B4A0A5D73}`. The installation media
+occupy 6,995,865,177 bytes in `setup`. The MSI SHA-256 is
+`D959BD2E2A9706FAF6F4C87F1A70BFD372D454862AED0A0447A825A1D88D6F69`.
+All 25 application sources matched the frozen commit allowing for
+line endings. The staged app held 9,424 files, 6,992,404,516 bytes.
+The builder checked 9,427 package entries, including the transport
+parts, extracted cabinets, and temporary assembly and removal of
+the model. Staging took 23.6 s, generation 111.1 s, verification
+102.6 s, and total build 238.1 s.
+
+The 0.2.9 registration and installed bytes passed a fresh audit.
+Windows Installer upgraded the per-user application from 09:48:25
+through 09:50:50 on 28 December, exit 0. The removed product returned
+1605. The 0.2.10 audit verified the registration, Start shortcut, icon,
+receipt and all 9,426 installed files with 6,992,410,006 bytes. The
+preferences digest did not change. The installed.json SHA-256 is
+`D258CCDE710B38A3BC15D1E88F37CA5D4A7698754D17385B085A608776346DE4`.
 
 ## Build evidence and limits
 
