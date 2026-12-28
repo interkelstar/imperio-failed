@@ -61,3 +61,14 @@ criterion. No dispatch or evidence could occur. A separate [tail
 comparison](tail.py) removes the previously verified prefix from
 the eligible source spans only on exact speech extension. It uses
 the same 48 cases after disclosure.
+
+The tail experiment 5f8fc9c retained eight replacements and four
+rewrites, but lost every continued question and retained only one
+correct abstention each on withdrawal and explanation. Score 14/48.
+Twenty wrong prefixes included proposals for selecting the already
+active tab using words from the new question. These are proposal
+errors. Some are no-ops, others would ask for a different tab.
+Requiring agreement gave 20/48 and zero wrong prefixes, with no
+correct evidence requests following the visit. Median 2,179 ms
+for editing and binding, .local/independent/tail15/itail.txt.
+The source restriction alone is insufficient to maintain obligations.
