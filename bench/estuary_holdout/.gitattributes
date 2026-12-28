@@ -3,3 +3,5 @@ README.md text eol=lf
 reserve/* -text
 evidence/* -text whitespace=cr-at-eol
 evidence/probe/* -text whitespace=cr-at-eol
+evidence/preactivation/* -text whitespace=cr-at-eol
+acoustic/*.md text eol=lf
