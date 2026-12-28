@@ -242,6 +242,33 @@ def require_evidence(scene, item):
         raise Changed()
 
 
+def painted_answer(access, before, active, observed):
+    """Reconcile the independent UIA and native updates after ScrollIntoView."""
+    win = before.window
+    c.windll.dwmapi.DwmFlush()
+    deadline = monotonic()+.65
+    while True:
+        guard(active, win)
+        frame = access.snapshot(win)
+        guard(active, win)
+        same_content(before, frame)
+        if not observed(frame):
+            raise Changed()
+        # A browser can publish an updated tab or document name before its
+        # top-level HWND reflects that title. Only wait for a correspondence
+        # actually observed before this scroll. A name cannot prove identity.
+        waiting = False
+        for old, new in ((before.selected, frame.selected), (before.documents[0], frame.documents[0])):
+            if (old and new and old.name and old.name in before.title and new.name != old.name
+                    and (not new.name or new.name not in frame.title)):
+                waiting = True
+        if not waiting:
+            return frame
+        if monotonic() >= deadline:
+            raise Changed()
+        sleep(.025)
+
+
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None):
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
@@ -384,6 +411,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op not in ('tab', 'new'):
             same_content(now, after)
         if observed(after):
+            if op in ('reveal', 'inspect') and win.browser:
+                after = painted_answer(access, now, active, observed)
             if op in SCROLLS and win.browser:
                 # The accessibility provider may move before the browser
                 # paints and updates the document's caption. Verify the

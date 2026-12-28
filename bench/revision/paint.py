@@ -4,13 +4,18 @@ import sys
 import time
 import json
 
-from check_desktop_browser import Browser
 from desk_access import Access, Window
 from desk_actions import Action, execute
 from desk_ui import AnswerScope
 from PySide6.QtWidgets import QApplication
 import win32api
 import win32event
+
+root = Path(sys.executable).resolve().parents[2]
+for mod in ('desk_access', 'desk_actions', 'desk_ui'):
+    assert Path(sys.modules[mod].__file__).resolve() == root/'src'/(mod+'.py')
+sys.path.append(str(Path(__file__).resolve().parents[2]/'src'))
+from check_desktop_browser import Browser
 
 
 def trial(app, dynamic, n):
@@ -37,8 +42,17 @@ def trial(app, dynamic, n):
             snap = original(window)
             timeline.append(reading(snap))
             return snap
-        before = original(b.window)
-        target, = [i for i in before.body if i.name==fact]
+        # A first automation request can activate a previously absent
+        # Chromium accessibility tree. Do not send anything until complete.
+        while now() < 4000:
+            before = original(b.window)
+            rows = [i for i in before.body if i.name==fact]
+            if len(rows) == 1 and before.documents and before.selected:
+                target, = rows
+                break
+            time.sleep(.06)
+        else:
+            raise RuntimeError('No unambiguous source in the controlled window')
         assert not target.visible and 'ScrollItem' in target.ops
         sent = []
         access.snapshot = observe
@@ -68,6 +82,7 @@ def trial(app, dynamic, n):
 
 
 def run():
+    print('Runtime',root,flush=True)
     app = QApplication([])
     mutex = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
     if win32api.GetLastError()==183:

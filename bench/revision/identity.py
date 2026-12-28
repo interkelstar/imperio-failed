@@ -256,7 +256,7 @@ class Proof(unittest.TestCase):
     def test_reveal_and_read_reject_reused_identity_on_new_page(self):
         visible = replace(TEXT, visible=True)
         for op in ('reveal', 'inspect'):
-            good = self.dispatch(Action(op, TEXT), page(), page(text=visible))
+            good = self.dispatch(Action(op, TEXT), page(), page(text=visible), page(text=visible))
             self.assertEqual(good.detail, TEXT.name)
             for changed in (page(text=visible, swapped=True), page(replace(DOC, uid=(9,)), visible)):
                 with self.assertRaises(Changed):
