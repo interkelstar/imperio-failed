@@ -2,3 +2,4 @@
 /moves.py text eol=lf
 /adjust.py text eol=lf
 /distances_held.py text eol=lf
+/distances_final.py text eol=lf

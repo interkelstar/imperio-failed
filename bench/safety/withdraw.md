@@ -74,3 +74,32 @@ Keep this method only if it blocks at least 16 withdrawals in 24,
 retains at least 44 of 48 valid requests and blocks both transcript
 versions of the original incident. A pass would justify only a veto.
 Preserve the previous ownership checks in full, including for reports.
+
+The [next set](withdraw_final.py) released in 1640eb7 had SHA-256
+ac14d29f6556ff614884e172ebca6faa869248fa63a4b6a250e1da2cc00c8b00.
+The CPU head flagged 14/24 withdrawals with 16/48 false rejections.
+Confirmation left only 12/24 with 6/48 false rejections and 1/24
+reports blocked. Reject this cascade. The 63 unflagged decisions
+took a median 6.42 ms. The 33 confirmed or disputed ones took
+185.73 ms. No unexpected TCP endpoints over 60 samples. Peak RSS
+7,071 MiB, peak Radeon compute 100%. See .local/independent/accord22.
+
+## Separate training and calibration families
+
+The small head was trained entirely on requests with a common anchor
+and continuation. In [disengage.py](disengage.py), add whole independent
+everyday utterances, with explicit examples of requests that mention
+refusals or restrictions but still require action. Training and
+calibration families have separate authors and no device requests.
+Normalize the four feature blocks separately, balance the classes
+and use the nonnegative 95th percentile of the valid calibration
+scores. No optimization on the old or reserved test sets.
+
+Test a CPU veto alone and with the same English confirmation only on
+CPU hits. Require both forms of the disclosed withdrawal, at least
+16/25 new withdrawals, no more than 4/50 new affirmative losses
+and fewer than 5% losses on past affirmative completions. Among
+eligible methods prefer fewer missed withdrawals, then fewer false
+alarms, then lower cost. Record all decisions on the previous two
+sets as disclosed tests. No decision may approve an action, supply
+a correction or waive a preexisting veto.
