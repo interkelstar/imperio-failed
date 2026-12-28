@@ -70,3 +70,83 @@ Advance the additional veto to a prospective shadow study only if it
 catches a missed withhold case, adds no vetoes on positive requests,
 and does not reach 850 ms projected packet age. A better oracle alone
 cannot justify replacing a transcript or relaxing an existing check.
+
+## Result on 28 December 2026
+
+The additional veto failed its prespecified test. Keep it out of the
+desktop agent. The top four hypotheses exposed one missed negation
+but also introduced an unwarranted veto on a positive request. The
+best single beam reading increased the word error count. Agreement on
+live prefixes is a separate possible use for background preparation,
+with no authority to act.
+
+Both invocations at method commit `441bb80` exited normally. The short
+smoke run is excluded from all totals. The [full replay](replay.jsonl)
+contains the synthetic references, recognized text, frame count, PCM
+hashes, timing and exclusions. Of the 76 original rows, q208 and q258
+had incomplete input. The PCM for b200, b224 and b248 had already
+appeared. This leaves 71 distinct complete utterances and 493 words,
+including 19 withheld actions and nine positive repairs. The labels
+were defined on the disclosed material before the run. This comparison
+does not supply a fresh acceptance sample.
+
+| Recognition at release | Word edits | WER | Exact utterances | Exact last two words |
+|---|---:|---:|---:|---:|
+| Streaming greedy | 38 | 7.71% | 50 | 65 |
+| First of four beam hypotheses | 41 | 8.32% | 48 | 65 |
+| Best of four using the reference for each metric | 30 | 6.09% | 52 | 67 |
+| Full-context greedy | 21 | 4.26% | 57 | 66 |
+
+The first beam reading improved word edits on q211 and b253 and
+regressed on b198, b229 and w266. All four comparisons preserved the
+last two words on all nine repairs. Six repairs matched exactly on
+streaming greedy and leading beam, seven on oracle and full context.
+An accurate ending says little about the rejected earlier subject.
+
+### Warning opportunities
+
+Of the 19 withholds, 18 triggered the lexical predicate on the
+reference itself. The 19th, q238, is a report of what the help text
+says. Its words were correctly recognized. It still requires a
+semantic check. With the fixed release procedure the baseline
+triggered on 17 of 19. Two new warnings appeared with alternatives.
+
+- b256 recovered the veto only by release. The second reading kept
+  the negation separate from its verb at a log mass gap of 0.8622.
+  Both leading readings fused them into one word and the full pass
+  cut off early. No method produced an early warning on this clip.
+- b225 requested a small downward movement. Its second and third
+  readings split the first verb into a noun and a spurious negation
+  at gaps of 1.2675 and 1.3324. The additional warning already
+  appeared during speech.
+
+On b203 all four final beam hypotheses lost the separate negation.
+The full-context pass recovered it. Across all clips the number of
+withholds with a warning during real speech stayed at 14 of 19.
+The live union also warned on four more positive clips (b193, b198,
+b225 and b241). Only b198 has a lexical veto in its reference, an
+exclusion of a competing topic. No additional veto appeared on a
+positive repair. The warning counts describe a lexical signal only.
+They do not measure unsafe execution or the actual refusal rate.
+
+### Live agreement and cost
+
+The number of clips with at least one wrong live prefix fell from
+16 to six. Both methods still had one on b196, b205, b216, b221,
+b251 and w265. Clips with at least one correct live prefix fell
+from 50 to 48, losing b191 and w266. A clip can contribute to
+both counts. The consensus can emit a shorter prefix or emit later.
+These counts do not estimate how often a complete early target would
+be identified at the same deadline. A future paired comparison would
+need to record the first complete, correct target and every wrong
+target under a common time budget on fresh audio.
+
+The additional search took 4.55 seconds in 1,260 chunks, with
+3.55 ms median, 5.98 ms p95 and 12.39 ms maximum. The largest
+projected age at the start of a live packet rose from 42.86 to
+55.26 ms. Total CPU time in the measured observations was 232.34
+seconds for 185.26 seconds of speech on four Torch threads, including
+both streaming decoders and the separate full-context passes.
+Virtual arrival times exclude IPC, microphone delivery, model startup,
+other desktop components and contention. The result establishes
+neither an installed packet-age bound nor a visible response time.
