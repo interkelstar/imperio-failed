@@ -1,5 +1,44 @@
 # Desktop safety measurements
 
+## Early positional visits on changing pages
+
+The [controlled trace](../bench/revision/position_trace.py) with
+scripted proposals and isolation around real Chrome input reproduced
+two interruptions on 0.2.14. A page recomputed its extent after
+becoming visible and rewrote its title, from 2,695 to 2,969 pixels
+and from 2,613 to 2,879. Chrome's selected tab and new document
+kept their UIA identities. The old controller raised Changed at
+desk_session.py line 1143 twice. The original observation of the
+inactive tab used an exact label which was no longer current.
+
+The revised controller permits an updated label only on the newly
+selected destination of the same positional operation followed by
+a single scroll. It pins a verified document and a nonempty ordered
+set of complete passages with distinct IDs. Both the receipt and
+the fresh snapshot must still show every other label and every tab
+ID in its original place. No speech replacement or epoch change.
+After the distance check it compares the document, full surface and
+passages again. The final UIA preflight in this case includes page
+content even for a scroll. Named selections and the speculative
+continuation still require every original label.
+
+The first development patch accepted a transiently changed competitor,
+anonymous or truncated evidence and altered text during the distance
+check. The [boundary study](../bench/revision/resizing.py) confirmed
+these defects and an inadequate preflight before fixing all four.
+No new title is interpreted as a permission or matched by format.
+This does not detect changes entirely between observations.
+
+The same real browser comparison then produced the correct 2,969
+and 267 pixel positions. An independent caption reading verified
+each. Journals in .local/independent/chrome-resize. The actual
+ten-case PCM trial continuous-1798464213963433100 still scored
+only 6/10. The early visits on c01 and c09 now passed the identity
+check but the model disputed the planned distance. The same veto
+stopped c04 after release. These remain incomplete. The real-window
+drift, redirected choice and evidence handoff checks passed in
+.local/independent/dev15.
+
 ## Foreground handoff in the fourteenth study
 
 The [independent scores](desktop-mailroom-holdout.md) include two

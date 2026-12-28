@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 import unittest
 
-from desk_actions import Order, Result
+from desk_actions import Order, Result, Action, execute
+from desk_access import Changed, Window
 from desk_session import Proposal, Session, Speech
 sys.path.append(str(Path(__file__).parent))
 from threats import WIN, page, Item
@@ -22,7 +23,13 @@ def visit(change='', first='next'):
     actions = []
     destination = page(1)
     body = Item((51,), 'Text','Some content',(70,150,590,350),True,True,frozenset())
+    if change == 'anonymous':
+        body = replace(body,uid=())
+    if change == 'truncated':
+        body = replace(body,complete_name=False)
     arrival = replace(destination,items=(*destination.items,body))
+    if change == 'transient':
+        arrival = replace(arrival,items=(replace(arrival.items[0],name='Replacement'),*arrival.items[1:]))
     name = 'Обновлённое имя'
     a,b,c,doc = destination.items
     b = replace(b,name=name)
@@ -63,6 +70,8 @@ def visit(change='', first='next'):
     def goal(*args):
         if change=='again':
             s.scene=replace(settled,items=(a,replace(b,name='Changed twice'),c,doc,body))
+        if change=='late':
+            s.scene=replace(settled,items=(a,b,c,doc,replace(body,name='Changed during model call')))
         return 'partial'
 
     s._apply,s.report=apply,report
@@ -74,16 +83,27 @@ def visit(change='', first='next'):
 
 class Resize(unittest.TestCase):
     def test_same_document_continuation(self):
-        self.assertEqual(visit(),('done',[('tab',''),('down','source-check')]))
+        self.assertEqual(visit(),('done',[('tab',''),('down','arrival-check')]))
 
     def test_changes_revoke_motion(self):
         for change in ('document','content','competitor','reorder','incomplete','private',
-                       'again','no document','caption'):
+                       'again','no document','caption','late','transient','anonymous','truncated'):
             with self.subTest(change=change):
                 self.assertEqual(visit(change),('error',[('tab','')]))
 
     def test_title_bound_choice_never_retargets(self):
         self.assertEqual(visit(first='tab'),('error',[('tab','')]))
+
+    def test_preflight_observes_body_before_motion(self):
+        body = Item((51,), 'Text','Visible',(70,150,590,350),True,True,frozenset())
+        scene = replace(page(1),items=(*page(1).items,body))
+        access = Mock()
+        access.snapshot.return_value = replace(scene,items=(*page(1).items,replace(body,name='Replaced')))
+        action = Action('down',scene.scrollable,'arrival-check')
+        with patch.object(Window,'valid',return_value=True),self.assertRaises(Changed):
+            execute(access,scene,action,lambda:True,lambda:True)
+        access.snapshot.assert_called_once_with(WIN)
+        access.pattern.assert_not_called()
 
 
 if __name__=='__main__':

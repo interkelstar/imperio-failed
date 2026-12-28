@@ -141,6 +141,9 @@ def relevant(scene, action):
     if action.op in ('tab', 'new'):
         return scene.surface[:3]
     if action.op in SCROLLS:
+        if action.value == 'arrival-check':
+            return scene.surface, viewport(scene, scene.scrollable), evidence_set(scene), tuple(
+                (t.uid,t.name,t.selected,t.complete_name) for t in scene.tabs)
         if action.value != 'source-check':
             return viewport(scene, scene.scrollable)
         # Include the observed alternatives in the final check. A changed
@@ -336,7 +339,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     # Never publish a partial view. A no-op needs a full observation too.
     moves = (op == 'tab' and action.item and not action.item.selected or
              op in SCROLLS and action.item and abs(scroll_at(action.item, op)-action.item.scroll) >= .001)
-    now = access.snapshot(win, navigation=True) if win.browser and moves else access.snapshot(win)
+    brief = win.browser and moves and action.value != 'arrival-check'
+    now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
             raise TabAnnotationChanged()

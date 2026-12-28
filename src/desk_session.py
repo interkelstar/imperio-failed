@@ -193,6 +193,7 @@ class Session:
         self.checked_report = None
         self.checked_visit = None
         self.anchor = None
+        self.arrival = None
         self.answer = None
         self.before_answer = None
         self.arm_answer, self.answer_armed = Event(), Event()
@@ -243,6 +244,7 @@ class Session:
         self.checked_report = None
         self.checked_visit = None
         self.anchor = None
+        self.arrival = None
         self.answer = None
         self.before_answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
@@ -582,7 +584,8 @@ class Session:
             self.prompt = None
 
     def _apply(self, action, before, current):
-        if action.op in SCROLL and self.checked_strip == (self.speech.key, before.window, before.tabs):
+        if (action.op in SCROLL and not action.value
+                and self.checked_strip == (self.speech.key, before.window, before.tabs)):
             action = replace(action,value='source-check')
         if action.op == 'invoke':
             # A label alone cannot bind an operation on an editable form.
@@ -741,6 +744,7 @@ class Session:
         self.feedback = feedback(action, result)
         scene = result.scene
         self.anchor = None
+        self.arrival = None
         self.answer = None
         if action.op in ('inspect', 'reveal') and result.detail:
             self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene),
@@ -751,6 +755,52 @@ class Session:
             if doc in self.memory.departed:
                 doc = None
             self.anchor = (scene.window, scene.selected.uid, doc)
+            if (doc and action.op == 'tab' and order.op in EARLY and result.verified and result.changed
+                    and action.item and scene.selected.uid == action.item.uid):
+                # Only retain the destination within the current gesture.
+                try:
+                    self._same_neighbours(strip_signature(before), scene, action.item)
+                    evidence = evidence_set(scene)
+                    ids = [row[0] for row in evidence]
+                    if all(ids) and len(ids) == len(set(ids)) and all(row[3] for row in evidence):
+                        self.arrival = evidence
+                except Refused:
+                    pass
+
+    @staticmethod
+    def _same_neighbours(initial, scene, target):
+        live = strip_signature(scene)
+        expected = tuple((uid, scene.selected.name if uid == target.uid else label)
+                         for uid, label in initial[1])
+        if scene.selected.uid != target.uid or live != (initial[0], expected):
+            raise Changed()
+
+    def _visit_strip(self, first_tab, scene, commands, completed, bound, interrupted):
+        """A newly selected page can retitle itself when it becomes visible."""
+        origin, target, request = first_tab
+        initial = strip_signature(origin)
+        live = strip_signature(scene)
+        if initial == live:
+            return live, False
+        # A named visit, a correction and a changed competitor always
+        # require the original catalog. Only a position, followed by a
+        # single movement in that very document, is independent of its
+        # caption. Pin the fresh complete catalog for the rest of the wait.
+        if (len(commands) != 2 or commands[0] != completed[0] or commands[0].op not in EARLY
+                or commands[1].op not in SCROLL or interrupted or bound.quoted or freeze(bound.words)
+                or request.epoch != bound.epoch or request.turn != bound.turn
+                or not bound.words.startswith(request.words)
+                or not self.arrival or not self.anchor or not self.anchor[2]
+                or not scene.window.browser or scene.window != origin.window
+                or not scene.documents or scene.selected.uid != target.uid):
+            raise Changed()
+        doc = scene.documents[0]
+        if (self.anchor != (scene.window, target.uid, doc.uid) or doc.uid in self.memory.departed
+                or not doc.name or not doc.complete_name or doc.name not in scene.title
+                or not scene.selected.name.startswith(doc.name) or self.arrival != evidence_set(scene)):
+            raise Changed()
+        self._same_neighbours(initial, scene, target)
+        return live, True
 
     def _verify_answer(self, bound):
         # A hold can keep a previously verified result pending for seconds.
@@ -1133,14 +1183,15 @@ class Session:
                     if not corroborate(engine, bound.words, expanded, current, interrupted=interrupted):
                         raise Refused('Уточни, на какую вкладку перейти')
                     commands = expanded
-                self._scope(self.scene)
+                settled = self.scene
+                self._scope(settled)
                 shared = 0
                 initial_strip = None
+                retitled = False
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
                         and (not first_tab[2].same_input(bound) or len(commands) > 1)):
-                    initial_strip = strip_signature(first_tab[0])
-                    if strip_signature(self.scene) != initial_strip:
-                        raise Changed()
+                    initial_strip, retitled = self._visit_strip(first_tab, settled, commands, completed,
+                                                                bound, interrupted)
                 for a, b in zip(commands, completed):
                     if a != b:
                         break
@@ -1282,7 +1333,13 @@ class Session:
                         if initial_strip and strip_signature(before) != initial_strip:
                             raise Changed()
                     if initial_strip and i == 1 and action.op in SCROLL:
-                        action = replace(action, value='source-check')
+                        if retitled:
+                            if (not before.documents or before.documents[0] != action.item
+                                    or before.surface != settled.surface or self.arrival != evidence_set(before)):
+                                raise Changed()
+                            action = replace(action, value='arrival-check')
+                        else:
+                            action = replace(action, value='source-check')
                     if question:
                         target = action.item
                         if action.op not in ('inspect', 'reveal') or not target:
