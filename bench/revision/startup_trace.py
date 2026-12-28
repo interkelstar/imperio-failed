@@ -166,7 +166,8 @@ class Trace:
                 return launch(e, *args)
 
         def request(e, method, path, body=None, timeout=5):
-            label = {'/health': 'health', '/apply-template': 'template', '/completion': 'prime'}[path]
+            label = {'/health': 'health', '/apply-template': 'template', '/completion': 'prime',
+                     '/tokenize': 'measure_public'}[path]
             slot = body['id_slot'] if label == 'prime' else None
             with self.stage(label, backend=e.backend, slot=slot):
                 return post(e, method, path, body, timeout)
