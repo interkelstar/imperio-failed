@@ -14,6 +14,36 @@ from threats import WIN, page
 
 
 class Arrival(unittest.TestCase):
+    def test_conflicting_title_vote_cannot_redirect(self):
+        from desk_access import Refused
+        from desk_ground import verify_visit
+        scene = page(0)
+        first, second, third = scene.tabs
+        tabs = first, replace(second, name='Gallery Fresco'), replace(third, name='Gallery Sculpture')
+        engine = Mock()
+        verify_visit(engine, 'Visit the gallery of statuary', tabs, tabs[2], lambda: True)
+        engine.ask.assert_not_called()
+        words = 'Visit the gallery of sculpture'
+        for reply in ('0','1','3'):
+            engine.ask.return_value = reply
+            with self.assertRaises(Refused):
+                verify_visit(engine, words, tabs, tabs[1], lambda: True)
+        engine.ask.return_value = '2'
+        verify_visit(engine, words, tabs, tabs[1], lambda: True)
+        with self.assertRaises(InterruptedError):
+            verify_visit(engine, words, tabs, tabs[1], lambda: False)
+
+    def test_conflict_prevents_an_early_tab_actuation(self):
+        session = Session(WIN, None, None)
+        session.scene = page(0)
+        session.speech = Speech(2, 'Покажи Море справа')
+        order = (Order('tab'),)
+        session.draft = Proposal(session.speech, order, Proposal(Speech(1,'Покажи Море'), order))
+        with patch.object(session.tabs, 'match', return_value=session.scene.tabs[1]), \
+                patch.object(session, '_apply') as send:
+            session._preview(session.draft,session.speech,[])
+            send.assert_not_called()
+
     def run_turn(self, answers, *, move='', visible=True, role='Text', private=False, change=False):
         engine = Mock()
         origin = page(0)

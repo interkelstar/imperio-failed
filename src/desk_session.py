@@ -10,7 +10,7 @@ import comtypes
 from desk_access import Access, Window, Changed, FocusLost, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
-from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
+from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND, competing_title
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
                          research_scope, scroll_here, sequence, narrow_motion, visible_question,
                          TRAVEL, visit_goal, visit_question)
@@ -917,7 +917,7 @@ class Session:
                 return
         if order.op == 'tab' and not k and stable and not bound.sealed:
             target = self.tabs.match(before, prior.source.words, bound.words)
-            if not target:
+            if not target or competing_title(bound.words, before.tabs, target):
                 return
             action = Action('tab', target)
         elif order.op in EARLY and stable:
