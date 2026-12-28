@@ -223,6 +223,7 @@ def qt_list_choice(access, before, item, selection, valid):
         selected = access.pattern(row, 'SelectionItem')
         if not selected.CurrentIsSelected:
             raise Changed()
+        access.revalidate(row, el)
         guard(valid, win)
         try:
             el.SetFocus()
@@ -260,6 +261,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         item = now.by_id(action.item.uid)
         if not item or not item.enabled:
             raise Changed()
+        original = access.refs.get(item.uid)
         if op in SCROLLS:
             if viewport(now, item) != viewport(before, action.item):
                 raise Changed()
@@ -362,7 +364,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     guard(valid, win)
     if issued:
         issued()
-    # A provider lookup or dispatch observer can cross an interruption.
+    # A provider lookup or dispatch observer can cross a rebind or interruption.
+    if action.item:
+        guard(valid, win)
+        access.revalidate(item, original)
     guard(valid, win)
     send()
     deadline = monotonic()+1.45

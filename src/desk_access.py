@@ -185,11 +185,37 @@ class Scene:
 ROLES = {getattr(U, n): n[4:-13] for n in dir(U) if n.startswith('UIA_') and n.endswith('ControlTypeId')}
 PATTERNS = ('Invoke', 'Toggle', 'SelectionItem', 'Scroll', 'ScrollItem', 'ExpandCollapse', 'Text')
 PROPS = {key: getattr(U, 'UIA_' + key + 'PropertyId') for key in (
-    'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'BoundingRectangle', 'RuntimeId', 'FrameworkId',
+    'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'IsPassword', 'BoundingRectangle', 'RuntimeId', 'FrameworkId',
     'SelectionItemIsSelected', 'ToggleToggleState', 'ScrollVerticalScrollPercent',
     'ScrollVerticalViewSize', 'ScrollVerticallyScrollable',
     *('Is'+p+'PatternAvailable' for p in PATTERNS))}
 OPS = [(p, PROPS['Is'+p+'PatternAvailable']) for p in PATTERNS]
+
+
+def cached_item(el):
+    """Use the same UIA property set for observation and final dispatch."""
+    if el.CachedIsPassword:
+        raise Refused('Защищённое окно')
+    role = ROLES.get(el.CachedControlType, 'Control')
+    if role in ('Thumb', 'Separator', 'ScrollBar', 'TitleBar', 'ToolTip'):
+        return None
+    name, complete = label(el.CachedName, 400 if role == 'Text' else 150)
+    get = el.GetCachedPropertyValue
+    if (not name and role not in ('Document', 'TabItem')
+            and not get(PROPS['ScrollVerticallyScrollable'])):
+        return None
+    uid = tuple(get(PROPS['RuntimeId']) or ())
+    ops = frozenset(p for p, k in OPS if get(k))
+    b = el.CachedBoundingRectangle
+    visible = bool(not el.CachedIsOffscreen and b.left < b.right and b.top < b.bottom)
+    scroll = ('Scroll' in ops and get(PROPS['ScrollVerticallyScrollable']))
+    return Item(uid, role, name, (b.left, b.top, b.right, b.bottom), visible,
+                bool(el.CachedIsEnabled), ops,
+                bool('SelectionItem' in ops and get(PROPS['SelectionItemIsSelected'])),
+                int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
+                round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
+                float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete,
+                (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '')
 
 
 class Access:
@@ -223,30 +249,14 @@ class Access:
         length = rows.Length
         for n in range(min(length, 1800)):
             el = rows.GetElement(n)
-            role = ROLES.get(el.CachedControlType, 'Control')
-            if role in ('Thumb', 'Separator', 'ScrollBar', 'TitleBar', 'ToolTip'):
+            item = cached_item(el)
+            if item is None:
                 continue
-            name, complete = label(el.CachedName, 400 if role == 'Text' else 150)
-            get = el.GetCachedPropertyValue
-            if (not name and role not in ('Document', 'TabItem')
-                    and not get(PROPS['ScrollVerticallyScrollable'])):
-                continue
-            uid = tuple(get(PROPS['RuntimeId']) or ())
-            ops = frozenset(p for p, k in OPS if get(k))
-            b = el.CachedBoundingRectangle
-            visible = bool(not el.CachedIsOffscreen and b.left < b.right and b.top < b.bottom)
-            scroll = ('Scroll' in ops and get(PROPS['ScrollVerticallyScrollable']))
-            item = Item(uid, role, name, (b.left, b.top, b.right, b.bottom), visible,
-                        bool(el.CachedIsEnabled), ops,
-                        bool('SelectionItem' in ops and get(PROPS['SelectionItemIsSelected'])),
-                        int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
-                        round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
-                        float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete,
-                        (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '')
             items.append(item)
+            uid = item.uid
             if uid in self.refs:
                 duplicate.add(uid)
-            elif uid and ops:
+            elif uid and item.ops:
                 self.refs[uid] = el
         for uid in duplicate:
             self.refs.pop(uid, None)
@@ -255,16 +265,30 @@ class Access:
             raise Changed()
         return Scene(window, title, tuple(items), monotonic(), private, length > 1800)
 
+    def revalidate(self, item, original):
+        """A provider can rebind a live object while resolving its pattern."""
+        if original is None or self.refs.get(item.uid) is not original or original.CurrentIsPassword:
+            raise Changed()
+        fresh = original.BuildUpdatedCache(self.cache)
+        if (not fresh or not self.api.CompareElements(original, fresh)
+                or cached_item(fresh) != item):
+            raise Changed()
+
     def pattern(self, item, name):
         if item.uid not in self.refs or name not in item.ops:
             raise Refused('Действие недоступно')
         el = self.refs[item.uid]
+        if el.CurrentIsPassword:
+            raise Changed()
         if name in ('Toggle', 'Invoke', 'SelectionItem') and (
                 not item.complete_name or label(el.CurrentName, 150) != (item.name, True)):
             raise Changed()
-        if (el.CurrentIsPassword or not el.CurrentIsEnabled or
+        if (not el.CurrentIsEnabled or
                 clean(el.CurrentName, 400 if item.role == 'Text' else 150) != item.name or
                 (item.visible and el.CurrentIsOffscreen)):
             raise Changed()
         raw = el.GetCurrentPattern(getattr(U, 'UIA_'+name+'PatternId'))
-        return raw.QueryInterface(getattr(U, 'IUIAutomation'+name+'Pattern'))
+        pattern = raw.QueryInterface(getattr(U, 'IUIAutomation'+name+'Pattern'))
+        if name in ('Toggle', 'Invoke', 'SelectionItem'):
+            self.revalidate(item, el)
+        return pattern
