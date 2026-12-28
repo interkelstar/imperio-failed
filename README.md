@@ -2,14 +2,15 @@
 
 ## Windows desktop
 
-**Independent acceptance is incomplete.** The installed application can
-act on a misheard instruction. Keep it away from sensitive data and
-consequential workflows. See the [delivery record](docs/desktop-delivery-results.md)
-for complete requests, false actions and timing.
+**Version 0.2.23 failed independent acceptance.** It can misinterpret
+speech and show an answer from the wrong source even when the words
+are correct. Keep it away from personal data and consequential work.
+See the [delivery record](docs/desktop-delivery-results.md) for
+complete requests, false actions and timing.
 
 The current application uses a private, per-user MSI. Keep the adjacent cabinet files with **Imperio.msi**. After installation, open **Imperio** in Start. The app runs in the Windows notification area. Click the orange waveform to choose input, gesture, overlay, acceleration and sign-in preferences. Russian is the default. Hold **F8** while speaking, or tap twice to start and stop. **Esc** cancels pending work. Existing key assignments still apply and completed actions remain in place.
 
-The desktop application works with the active Windows interface. It does not need a developer browser, an IDE or a separate model service. Model loading can take time. After startup, only an activation starts audio and foreground observation. Verify the proposed control before permitting a change. Do not rely on speech for sensitive actions. See [delivery status and limitations](docs/delivery.md) before use. This candidate is undergoing acceptance.
+The desktop application works with the active Windows interface. It does not need a developer browser, an IDE or a separate model service. Model loading can take time. After startup, only an activation starts audio and foreground observation. Ordinary navigation can run without review. For controlled testing, verify the proposed control before permitting a change. See [delivery status and limitations](docs/delivery.md).
 
 [Installation](docs/installation.md) · [Interface](docs/interface.md) · [Local inference](docs/desktop-engine.md) · [Independent results](docs/desktop-delivery-results.md)
 

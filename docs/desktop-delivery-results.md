@@ -4,11 +4,57 @@
 
 ## Decision
 
-**Daily use has not passed acceptance.** Local operation and successful
-individual tasks coexist with missed requests, late actions, ambiguous
-operands and observed unintended proposals. Never test this candidate
-against sensitive information or a consequential application. Keep Alpha
-and the earlier Next trial closed while using the desktop application.
+**Outcome B. Imperio 0.2.23 is installed but failed daily-use acceptance.**
+The first exposure on the clean installation completed 6/15 positive
+requests, produced no visible action during speech and displayed a
+wrong-source answer. These failures apply to the delivered system on
+this laptop. They do not prove a limitation of all local architectures.
+Keep this build away from sensitive information and consequential work.
+Run only one Imperio entry point at a time.
+
+### Why the alternatives did not establish readiness
+
+* **A faster proposal.** [Direct native decoding](desktop-latency.md#direct-native-decoding-with-concurrent-speech-and-input)
+  improved a short replay to 496 ms median after speech, with four early
+  successes. On longer uncut speech both transports completed only 3/9
+  positive tasks with zero early successes. The native worker took
+  longer to cancel. A separate [joint plan and speaker batch](../bench/batched/coissue.md)
+  did not create an eligible early pair.
+* **A proposal that survives more speech.** [Speculative ASR endings,
+  learned spans and concurrent CPU matching](desktop-latency.md) left
+  missed or obsolete suggestions. [Joint ranking](../bench/listener/README.md)
+  produced 13 risky pairs on 72 new clips. Its strict version found
+  no clean early case on that set. [Matched requests](../bench/batched/retention.md)
+  with identical opening audio show why faster revalidation of a
+  previous suggestion alone cannot compensate for missing proposals.
+* **Acceleration on XDNA.** [Qwen3.5 on FLM](desktop-engine.md#earlier-backend-comparison)
+  produced 8/14 correct text decisions with 4B and 0/14 with 0.8B.
+  [D1-Omni using speech and tab names](../bench/omni/README.md)
+  got 23/41 visit targets, with nine false choices on 30 controls.
+  The [hybrid](../bench/omni/HYBRID.md) shortened the overlap with
+  CPU decisions. A [causal head on speech frames](../bench/acoustic/README.md)
+  was fast but produced false pairs on four of 48 controls. These were
+  measurements without execution authority.
+* **A different language model.** [Gemma 4 12B and Qwen3.5 9B](desktop-engine.md#larger-text-models--0409-local)
+  were slower on a 60-item text comparison and still proposed tools
+  for quoted speech. [T-lite](../bench/engine/foreground.md) abstained
+  on just 6/25 negative utterances in that comparison. The retained
+  E4B managed 13/25, also insufficient without independent checks.
+* **Verification against a live page.** [OCR](desktop-ocr.md) lost
+  associations between rows and values. [Structural matching](../bench/structured/README.md)
+  still produced wrong answers for competing records. [Stricter title
+  checks](../bench/engine/external_source.md) missed two of 32 source
+  substitutions in transfer and suppressed nine of 29 legitimate
+  prior admissions. Both document identity and the user's intended
+  source matter. Loosening freshness to rescue a changed page also
+  permits acting on the wrong one.
+
+The [installation and recovery evidence](installation.md#installed-upgrade-removal-and-clean-install-of-0223)
+and [interface checks](interface.md) remain valid independently of
+that decision. The [startup investigation](next-startup.md) isolated
+an earlier native failure. The deployed entry path omits that import.
+The [technology review](desktop-alternatives.md) distinguishes local
+measurements, published demonstrations and unverified alternatives.
 
 ## Independent measurements
 
