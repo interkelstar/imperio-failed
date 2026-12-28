@@ -41,6 +41,7 @@ class Host:
         self.models(self.panel.prefs.warm)
 
     def models(self, load):
+        self.want_loaded = load
         self.last = monotonic()
         self.panel.model_state('loading')
         self.pool.request(load, self.backend)
@@ -67,7 +68,10 @@ class Host:
         except Refused as exc:
             self.panel.present('error', str(exc), timeout=2000)
             return False
-        if self.panel.state in ('off', 'error') or self.panel.state == 'ready' and not self.pool.available():
+        # During standby shutdown the UI can still say loading. Supersede
+        # that unload immediately, before the next gesture needs inference.
+        if (not self.want_loaded or self.panel.state in ('off', 'error')
+                or self.panel.state == 'ready' and not self.pool.available()):
             self.models(True)
         s = Session(window, self.pool.worker, lambda: self.pool.need(s.done.is_set),
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)

@@ -216,6 +216,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     guard(valid, win)
     if issued:
         issued()
+    # A provider lookup or dispatch observer can cross an interruption.
+    guard(valid, win)
     send()
     deadline = monotonic()+1.45
     while active():

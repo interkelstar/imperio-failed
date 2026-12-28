@@ -173,6 +173,8 @@ class Session:
 
     def _end(self):
         self.done.set()
+        self.seen_scene.set()
+        self.intent.set()
         self.released.set()
         self.frames.discard()
         self.wake.set()
@@ -395,7 +397,7 @@ class Session:
             self.intent.clear()
             speech = self.speech
             key = speech.key
-            if (not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
+            if (self.done.is_set() or not self.scene or not speech.words or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and len(speech.words) < 5):
                 continue
             if segment != speech.turn:
@@ -456,6 +458,11 @@ class Session:
                 return
             action = Action('tab', target)
         elif order.op in EARLY and stable:
+            if order.op == 'previous' and any(o.op in ('first', 'last', 'next', 'previous', 'tab', 'back')
+                                              for o in completed):
+                # The final history check can change this to Back. A speculative
+                # move would rewrite the history that it must use.
+                return
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
             return
@@ -472,7 +479,7 @@ class Session:
 
     def _decide(self):
         completed = []
-        seen = early_tab = segment = None
+        seen = first_tab = segment = None
         final_error = ''
         while not self.done.is_set():
             self.wake.wait(.045)
@@ -492,10 +499,10 @@ class Session:
                 completed.clear()
                 segment = bound.turn
                 self.detail = final_error = ''
-                early_tab = None
+                first_tab = None
             if not bound.sealed:
                 try:
-                    early_tab = self._preview(draft, bound, completed) or early_tab
+                    first_tab = self._preview(draft, bound, completed) or first_tab
                 except (Refused, InterruptedError):
                     pass
                 continue
@@ -527,7 +534,7 @@ class Session:
                         self.detail = 'Остановлено'
                         self.checkpoint = bound
                         continue
-                    early_tab = None
+                    first_tab = None
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if effects and (
                         freeze(bound.words) or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
@@ -543,23 +550,25 @@ class Session:
                     if a != b:
                         break
                     shared += 1
-                if shared and early_tab and commands[0].op == 'tab':
-                    old_scene, old_target, anchor = early_tab
+                if shared and first_tab and commands[0].op == 'tab':
+                    old_scene, old_target, anchor = first_tab
                     if bound.words != anchor:
                         # The complete request can replace an already visible
                         # topic. A match of tool names alone is insufficient.
                         revised = ground(engine, retrieval, current, bound.words, commands[0],
                                          old_scene, Memory(), commands=commands)
                         if revised.item.uid != old_target.uid:
-                            if not self.scene.by_id(revised.item.uid):
+                            if (len(completed) != 1 or self.scene.window != old_scene.window
+                                    or not self.scene.by_id(revised.item.uid)
+                                    or not self.scene.selected or self.scene.selected.uid != old_target.uid):
                                 raise Changed()
                             completed.clear()
                             shared = 0
-                    early_tab = None
+                    first_tab = old_scene, old_target, bound.words
                 if shared < len(completed):
                     # Revisions may replace an already observed result. Never
                     # replay any prior effect or roll it back implicitly.
-                    if any(c in completed for c in commands[shared:]):
+                    if any(c in completed or c.op in ('back', 'repeat') for c in commands[shared:]):
                         raise Refused('Уточни продолжение')
                 for i, order in enumerate(commands[shared:], shared):
                     if not current():
@@ -586,6 +595,11 @@ class Session:
                     if not result.verified:
                         self.cancel(result.detail)
                         return
+                    # A correction can arrive during verification, before the
+                    # turn retires. Preserve the actual target even if the
+                    # proposal was sealed when dispatch started.
+                    if order.op == 'tab' and not completed:
+                        first_tab = before, action.item, bound.words
                     self.memory.remember(before, order, result, action)
                     self.count += 1
                     completed.append(order)
