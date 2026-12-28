@@ -15,17 +15,20 @@ sys.path.insert(0, str(Path(__file__).absolute().parent))
 import cab_delta as cd
 
 
-def cabinet(folders, width=32768):
+def cabinet(folders, width=32768, deduplicate=False):
     """Uncompressed, non-spanned fixture. Record checksums are opaque to the codec."""
     directory = bytearray()
     payloads = []
     files = 0
     for members in folders:
         body = bytearray()
+        offsets = {}
         for name, value in members:
-            directory += pack('<IIHHHH', len(value), len(body), len(payloads), 0, 0, 0)
+            if not deduplicate or value not in offsets:
+                offsets[value] = len(body)
+                body += value
+            directory += pack('<IIHHHH', len(value), offsets[value], len(payloads), 0, 0, 0)
             directory += name.encode('ascii')+b'\0'
-            body += value
             files += 1
         records = []
         for p in range(0, len(body), width):
@@ -115,6 +118,29 @@ class Cabins(unittest.TestCase):
             self.assertLess(stream.tell(), 35000)
             stream.seek(0)
             cd.replay(stream, a, old, new)
+
+    def test_multiple_file_ids_share_one_extent_in_each_folder(self):
+        body = Random(31).randbytes(120400)
+        tiny = [(f'copy-{i}', b'tiny') for i in range(25)]
+        sibling = [('sibling-'+name, data) for name, data in tiny]
+        rows = [*tiny, ('one', body), ('after', b'more'), ('two', body)]
+        original = cabinet([rows, list(reversed(sibling))], deduplicate=True)
+        changed = cabinet([[('extra', b'shift'), *rows], sibling], 8123, deduplicate=True)
+        self.write(self.base, original)
+        self.write(self.target, changed)
+        self.perform('pack')
+        self.perform('verify')
+        self.perform('restore', '--dest', self.dest)
+        self.assertLess(self.sidecar.stat().st_size, 2000)
+        self.assertEqual((self.dest/'imp1.cab').read_bytes(), changed)
+
+    def test_partial_overlap_and_gap_are_not_aliases(self):
+        for offset in (3, 5):
+            image = bytearray(cabinet([[('a', b'1234'), ('b', b'5678')]]))
+            second = 44+16+2
+            image[second+4:second+8] = pack('<I', offset)
+            with self.assertRaisesRegex(ValueError, 'partial overlap'):
+                cd.Reference(image)
 
     def test_identical_multiple_frames_and_different_bytes(self):
         data = Random(3).randbytes(cd.BATCH+78222)

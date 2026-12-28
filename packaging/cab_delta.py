@@ -74,7 +74,12 @@ def bounds(image):
     yield 0, start, ()
     for (offset, count, compression), rows in zip(directory, members):
         require(not compression and offset == start, 'Unsupported folder layout')
-        rows.sort()
+        # WiX can store the same payload once for several file IDs. Leave all
+        # CFFILE entries in the literal header. Walk each identical physical
+        # extent just once per folder, with a deterministic ID for matching.
+        rows = [next(group) for _, group in groupby(sorted(rows), key=lambda row: row[:2])]
+        require(all(left == (rows[i-1][1] if i else 0) for i, (left, _, _) in enumerate(rows)),
+                'Gap or partial overlap in folder extents')
         cursor = member = 0
         for _ in range(count):
             require(start+DATA.size <= size, 'Truncated CFDATA')
