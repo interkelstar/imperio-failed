@@ -48,15 +48,23 @@ class ActiveLabel(unittest.TestCase):
                 return answer
             engine.ask.side_effect = choose
             end = change(change(tagged,1,selected=False),2,selected=True)
-            with patch.object(session,'_apply', return_value=Result(end)) as send:
+            def finish(*args):
+                # The UIA apartment publishes its postcondition before
+                # the decision worker receives the operation result.
+                session.scene = end
+                return Result(end)
+            with patch.object(session,'_apply', side_effect=finish) as send, \
+                    patch('desk_session.visit_goal', return_value='none') as tail:
                 session._decide()
             self.assertEqual(engine.ask.call_count,2)
             if answer == '2':
                 send.assert_called_once()
+                tail.assert_called_once()
                 self.assertIs(send.call_args.args[1],tagged)
                 self.assertEqual(session.outcome,'done')
             else:
                 send.assert_not_called()
+                tail.assert_not_called()
                 self.assertEqual(session.outcome,'error')
 
     def test_only_the_selected_label_can_change(self):
