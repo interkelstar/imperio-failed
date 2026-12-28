@@ -264,6 +264,18 @@ class SurfaceTests(unittest.TestCase):
             self.assertFalse(p.context)
         self.assertEqual(self.events, ['cancel'] * 3)
 
+    def test_last_effect_is_short_and_does_not_replace_an_error(self):
+        p = self.panel
+        p.update_status('work', 'Transient')
+        p.update_status('done', '', feedback='Переключил вкладку')
+        self.assertEqual(p.words, 'Переключил вкладку')
+        self.assertEqual(p.expire.interval(), 1900)
+        p.update_status('work', 'Transient')
+        p.update_status('error', 'Не нашёл', feedback='Переключил вкладку')
+        self.assertEqual(p.words, 'Не нашёл')
+        p.update_status('done', '')
+        self.assertEqual(p.words, 'Сеанс завершён')
+
     def test_startup_hint_does_not_open_capture(self):
         p = self.panel
         p.enabled = False

@@ -19,6 +19,15 @@ FRAME = b'\x00\x04'*640
 
 
 class Guards(unittest.TestCase):
+    def test_only_describe_last_verified_effect(self):
+        from desk_session import feedback
+        self.assertEqual(feedback(Action('tab'), Result(SCENE)), 'Переключил вкладку')
+        self.assertEqual(feedback(Action('tab'), Result(SCENE, changed=False)), 'Без изменений')
+        self.assertEqual(feedback(Action('down'), Result(SCENE)), 'Прокрутил вниз')
+        self.assertFalse(feedback(Action('tab'), Result(SCENE, verified=False)))
+        self.assertFalse(feedback(Action('inspect'), Result(SCENE, 'Transient evidence')))
+        self.assertFalse(feedback(Action('unknown'), Result(SCENE)))
+
     def test_external_projection_cannot_add_steps_or_authority(self):
         from desk_intent import resolve_scope
         engine = Mock()

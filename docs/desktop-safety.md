@@ -1,5 +1,48 @@
 # Desktop safety measurements
 
+## Where a proposed scroll belongs
+
+The [source comparison](../bench/revision/source_motion.py) replayed
+[36 additional independent judgments](../bench/revision/scroll_sources.py)
+from an evaluator without access to the tests. The positive half needs
+another page before moving. The other half requests movement here.
+These are complete synthetic texts without effects or ASR. The first
+call after each prompt change paid for prefill. The experiment also
+measured the three actual final transcripts from the seventh set
+with intended absolute downward movement. Those are regressions.
+
+| Method | Missed destination / 18 | False veto / 18 | Cold | Median warm |
+|---|---:|---:|---:|---:|
+| Whole goal, veto only MORE | 11 | 2 | 1,106 ms | 281 ms |
+| English source judgment | 8 | 1 | 539 ms | 297 ms |
+| Russian alternative | 0 | 18 | 588 ms | 322 ms |
+| At least two of three | 6 | 2 | — | — |
+
+The English check vetoed both wrong-source proposals on the known
+texts and left the sole request on the current page unchanged.
+The three-way vote required all three costs, including two unreliable
+constituents. The single English question is a bounded additional veto
+in a browser with multiple tabs. A refusal cannot choose another page
+or supply a missing navigation step. Even agreement leaves all the
+normal authorization, identity and postcondition checks in place.
+The result is bound to the exact normalized speech, epoch and turn.
+It is a limited safeguard. The measurements exclude false starts,
+ASR lag, concurrent work and application response.
+
+Initial development run continuous-1798443847630304600 reached 8/10
+with one early success. The check incorrectly blocked a plan whose
+second step changed tabs after scrolling the active document. The
+comparison only studied the sufficiency of a single scroll. Limit it to
+single-operation proposals, including the first speculative step.
+An explicit multi-step plan still depends on the original planner
+for operation order. See .local/engine-lab/motion.txt.
+
+The narrowed source run continuous-1798443965694740300 returned to
+9/10 with three early successes. The failed interruption and reversal
+had no visible effect. The median first change after the first part
+was 2,205 ms, after all speech 1,295 ms. The median final change was
+1,500 ms after all speech. Peak packet age was 202 ms.
+
 ## Missing operations in a single-step plan
 
 The [coverage comparison](../bench/revision/coverage.py) used final

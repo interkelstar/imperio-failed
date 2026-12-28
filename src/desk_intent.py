@@ -219,6 +219,19 @@ def sequence(engine, words, commands, current):
     return commands
 
 
+SCROLL_SOURCE = """A person is giving instructions to a web browser in Russian. Identify the source of the requested scroll, before any movement has happened. Decide from the whole utterance and any corrections.
+OTHER = explicitly asks to go somewhere else first, or scroll a different page or tab.
+HERE = move within the current document. Also choose HERE if no destination change is requested.
+Speech: """
+
+
+def scroll_here(engine, words, current):
+    """Negative evidence only. A different page cannot authorize navigation."""
+    prompt = SCROLL_SOURCE+json.dumps(words, ensure_ascii=False)
+    return engine.ask(prompt, 6, grammar='root ::= "HERE" | "OTHER"',
+                      current=current, slot=2) == 'HERE'
+
+
 def research_scope(engine, words, current):
     """Only explicit source references allow a search to cross a tab boundary."""
     prompt = ('Is the user explicitly identifying a source page by subject or name '

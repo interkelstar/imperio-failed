@@ -11,7 +11,7 @@ from desk_access import Access, Window, Changed, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
 from desk_intent import (plan, context_for, corroborate, remaining, reported, requests_evidence, resolve_scope,
-                         research_scope, sequence)
+                         research_scope, scroll_here, sequence)
 from desk_match import EvidenceIndex, TabTracker, prefix
 from next_audio import Ingress
 
@@ -96,6 +96,28 @@ POSITION = frozenset(('tab', 'next', 'previous', 'first', 'last'))
 EARLY = frozenset((*SCROLL, 'next', 'previous', 'first', 'last'))
 
 
+def feedback(action, result):
+    """Describe the last verified effect only. The plan can omit part of a request."""
+    if not result.verified or result.detail:
+        return ''
+    if not result.changed:
+        return 'Без изменений'
+    if action.op in SCROLL:
+        return 'Прокрутил вниз' if action.op in ('bottom', 'down', 'pagedown') else 'Прокрутил вверх'
+    return {
+        'tab': 'Переключил вкладку',
+        'new': 'Открыл новую вкладку',
+        'switch': 'Переключил окно',
+        'minimize': 'Свернул окно',
+        'maximize': 'Развернул окно',
+        'restore': 'Восстановил окно',
+        'launch': 'Открыл окно',
+        'toggle': 'Включил' if action.value == '1' else 'Выключил',
+        'pick': 'Выделил элемент',
+        'choose': 'Выбрал элемент',
+    }.get(action.op, '')
+
+
 def agreement(proposal):
     """Keep one witness across subword updates agreeing on the same initial movement."""
     earlier = proposal.prior
@@ -128,6 +150,7 @@ class Session:
         self.intent = Event()
         self.draft = None
         self.checkpoint = None
+        self.checked_source = None
         self.anchor = None
         self.answer = None
         self.turn = 0
@@ -139,7 +162,7 @@ class Session:
         self.captured_samples = 0
         self.boundary = (0, 0)
         self.busy = self.transitioning = self.opaque = False
-        self.message = self.detail = ''
+        self.message = self.detail = self.feedback = ''
         self.outcome = 'idle'
         self.count, self.sent = 0, 0
         self._stop_time = None
@@ -172,11 +195,12 @@ class Session:
     def discard(self):
         """Only after all owners retire. Break callbacks and drop transient data."""
         self.evidence = None
+        self.checked_source = None
         self.anchor = None
         self.answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
-        self.message = self.detail = ''
+        self.message = self.detail = self.feedback = ''
         self.frames.discard()
         self.report = lambda *a: None
         while not self.jobs.empty():
@@ -621,6 +645,7 @@ class Session:
 
     def _remember(self, before, order, result, action):
         self.memory.remember(before, order, result, action)
+        self.feedback = feedback(action, result)
         scene = result.scene
         self.anchor = None
         self.answer = None
@@ -686,6 +711,21 @@ class Session:
             scene = latest
         raise InterruptedError
 
+    def _check_source(self, before, bound, valid):
+        if not before.window.browser or len(before.tabs) < 2:
+            return
+        # A proposed first scroll might omit a required trip to a different
+        # page. The answer can veto motion, never supply a missing step.
+        check = self.checked_source
+        if not check or check[0] != bound.key:
+            engine, _ = self.intelligence()
+            check = bound.key, scroll_here(engine, bound.words, valid)
+            if not valid():
+                raise InterruptedError
+            self.checked_source = check
+        if not check[1]:
+            raise Refused('Уточни, на какой странице прокрутить')
+
     def _preview(self, draft, bound, completed):
         """Perform at most one corroborated reversible operation, outside inference."""
         source, prior, ops = draft.source, draft.prior, draft.orders
@@ -732,6 +772,8 @@ class Session:
                 # move would rewrite the history that it must use.
                 return
             if order.op in SCROLL:
+                if not k and len(ops) == 1:
+                    self._check_source(before, bound, valid)
                 before = self._document(before, valid, wait=False)
             action = ground(None, None, valid, bound.words, order, before, self.memory)
         else:
@@ -787,7 +829,7 @@ class Session:
                 origin = self.scene.window
                 location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
                 history = (Order(self.memory.last),) if self.memory.last else ()
-                self.detail = final_error = ''
+                self.detail = self.feedback = final_error = ''
                 self.answer = None
                 first_tab = None
             if not bound.sealed or not draft.complete:
@@ -940,6 +982,8 @@ class Session:
                     if self.count >= 12:
                         raise Refused('Слишком много действий')
                     before = self.scene
+                    if not i and len(commands) == 1 and order.op in SCROLL:
+                        self._check_source(before, bound, current)
                     if order.op in ('find', 'read', *SCROLL, 'check', 'uncheck', 'select', 'press') or (
                             order.op == 'repeat' and self.memory.last in SCROLL):
                         before = self._document(before, current, wait=True)

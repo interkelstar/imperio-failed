@@ -1,0 +1,72 @@
+"""Prove a source disagreement cannot change pages or grant scrolling."""
+from dataclasses import replace
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0,str(Path(__file__).parent))
+from threats import page
+from desk_actions import Order
+from desk_access import Refused
+from desk_session import Proposal, Session, Speech
+
+
+class Motion(unittest.TestCase):
+    def setUp(self):
+        self.engine = Mock()
+        self.engine.ask.return_value = 'OTHER'
+        self.original = page(0)
+        self.s = Session(self.original.window, None, lambda: (self.engine,None))
+        self.s.scene = self.original
+        self.s.speech = Speech(1,'Earlier input')
+        self.ready = True
+
+    def test_denial_neither_dispatches_nor_selects_on_preview(self):
+        steps = (Order('down'),)
+        prior = Proposal(self.s.speech, steps)
+        self.s.speech = Speech(2,'Earlier input continued')
+        self.s.draft = Proposal(self.s.speech, steps, prior)
+        with patch.object(self.s,'_apply') as act, self.assertRaises(Refused):
+            self.s._preview(self.s.draft, self.s.speech, [])
+        act.assert_not_called()
+        self.assertEqual(self.s.sent,0)
+        self.engine.ask.assert_called_once()
+
+    def test_denial_does_not_dispatch_or_claim_completion(self):
+        for result in ('OTHER','', 'unknown'):
+            self.setUp()
+            self.engine.ask.return_value = result
+            self.s._publish('One final instruction',True,0)
+            self.s.draft = Proposal(self.s.speech, (Order('bottom'),))
+            self.s.release()
+            self.s.flushed.set()
+            with patch.object(self.s,'_apply') as act:
+                self.s._decide()
+                act.assert_not_called()
+            self.assertEqual(self.s.outcome, 'error')
+            self.assertEqual(self.s.feedback, '')
+            self.assertEqual(self.s.sent, 0)
+            self.assertEqual(self.s.scene, self.original)
+
+    def test_no_reuse_across_revisions_or_epoch_changes(self):
+        self.engine.ask.return_value = 'HERE'
+        before = self.s.speech
+        self.s._check_source(self.original,before,lambda:True)
+        self.s._check_source(self.original,before,lambda:True)
+        self.engine.ask.assert_called_once()
+        self.engine.ask.return_value = 'OTHER'
+        for change in (dict(epoch=2),dict(turn=3),dict(words='New wording')):
+            with self.assertRaises(Refused):
+                self.s._check_source(self.original,replace(before,**change),lambda:True)
+        self.assertEqual(self.engine.ask.call_count,4)
+
+    def test_late_answer_is_not_retained(self):
+        self.engine.ask.return_value = 'HERE'
+        with self.assertRaises(InterruptedError):
+            self.s._check_source(self.original,self.s.speech,lambda:False)
+        self.assertIsNone(self.s.checked_source)
+
+
+if __name__ == '__main__':
+    unittest.main()

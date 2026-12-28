@@ -343,7 +343,7 @@ class Panel(Overlay):
         if isinstance(scope, AnswerScope) and self.scope is not scope:
             scope.close()
 
-    def update_status(self, phase, text, level=0., *, scope=None, source=None):
+    def update_status(self, phase, text, level=0., *, scope=None, source=None, feedback=''):
         if self.closing_app:
             return
         if self.prompt is not None:
@@ -381,7 +381,9 @@ class Panel(Overlay):
             self.present(phase, text, timeout=max(5000, min(28000, 1600 + 65*len(text))), scope=scope)
             self.watch.start()
         elif terminal:
-            self.present(phase, text or ('Готово' if phase == 'done' else 'Не удалось'),
+            # A local postcondition cannot establish completion of every
+            # intent in free speech. Never claim more than we observed.
+            self.present(phase, text or ((feedback or 'Сеанс завершён') if phase == 'done' else 'Не удалось'),
                          timeout=1900 if phase == 'done' else 3400)
         else:
             self.present(phase, text, level)

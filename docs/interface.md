@@ -25,6 +25,14 @@ A completion without details fades after 1.9 seconds. For a reading result, the 
 
 For a source passage, the application checks the current evidence again before display. A temporary Windows accessibility subscription dismisses the answer on focus, selection, object removal or window title change in the source application. It does not poll page contents. A provider can fail to publish changes. See the [accessibility checks](desktop-safety.md).
 
+When there is no passage or more specific explanation, the short
+acknowledgment reports the last verified effect. For example, the
+overlay can say “Переключил вкладку” or “Прокрутил вниз”. The message
+uses only the type of the observed operation. No title, transcript or
+item label is retained for this purpose. The general session status
+records whether the proposed steps finished. A missed intention is
+still possible, so the interface avoids claiming the whole task is done.
+
 The one-operation confirmation surface leaves the original application active. When a pause opens a prompt during a live session, the prompt shows the microphone state and Esc hint. Finishing capture changes that indicator in place. The application and operation labels wrap even inside long identifiers. The panel refuses control characters, directional formatting and oversized labels. It checks all label and button dimensions and the monitor's available area before showing the prompt and again before accepting a click. For a Qt list row the operation can expressly request a click and warn that the row could open. That permission is distinct from selecting a row through its structural selection API. A click on a confirmation returns a decision to the host for fresh validation. The surface cannot execute an operation itself.
 
 Acceptance requires a matching physical left-button press and release on the same confirmation button, plus its Qt click. The input filter uses the message's original position and checks the window at that point. The pair must have the same device handle, including the zero handle that [Windows permits for precision touchpads](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-rawinputheader). A fresh pair is valid for one prompt only. A drag ending outside, mixed devices, an expired or incomplete pair, a standalone programmatic button invocation, a focus change or another physical action cannot approve the request. The input check is a guard against accidental activation. It does not isolate a compromised Windows session.
