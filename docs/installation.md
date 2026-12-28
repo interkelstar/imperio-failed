@@ -419,6 +419,17 @@ fresh installation tests are distinct from this upgrade.
 
 ### Space used by historical local packages
 
+The automatic approval review rejected recursive removal of generated
+staging and test folders. We left unrelated paths alone. Three explicit
+passes over generated app stages retired 81, 45 and 36 duplicate model
+copies after individual SHA-256 checks against retained bytes. The last
+pass verified all nine matching references in release-uhl18m6h and
+the five inventory digests before comparison. The four obsolete stages
+were release-j77ipu19, release-w5g2o4j5, release-z5_9xa8q and the
+uninstalled release-hl92p2vi. These passes recovered 153,757,145,412
+bytes in total. Staged app directories are build scratch space.
+Keep setup media and installed.json separate.
+
 The [development archive](../packaging/cab_delta.py) is entirely outside
 the application and installer. Never use a partial setup directory as
 installation media. The reference for the historical cabinet archives

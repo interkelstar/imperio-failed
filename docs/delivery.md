@@ -26,24 +26,33 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
-### 16:07 local
+### 16:21 local
 
 [0.2.16](installation.md#installed-upgrade-to-0216) from f7da10b
 is installed and verified. Source, MSI, registration, installed
 inventory, icons, settings preservation and previous product removal
 passed. The correct directory is .local/delivery/release-uhl18m6h.
-The primary evaluator has exclusive control for its synthetic trial.
 Do not install the earlier release-hl92p2vi with the same version,
 withdrawn after reproducing a preflight race. Preserve
 release-htcwrq7r/setup as the base for the historical cabinet archives.
 
-Keep the two independent reservations separate. First the primary
-series faa378f6e9220d8533475c9c72b2a87c19fad284c7ad0b87d3d14e432202bab2,
-then a second synthetic voice series
-92c3e7d98f84fa505b275278aa07b7fad0b267d6d3697972988f15df6a5cad2c.
-After both, repeat installed application, error, offline, ordinary
-startup, idle and known PCM regressions. Preserve failures and distinguish
-installed EXE trials from tests importing installed modules.
+Both installed trials completed. [Tide](desktop-tide-holdout.md)
+scored 18/30 with 11/23 positive goals, [Dusk](../bench/dusk_holdout/RESULTS.md)
+10/14 with 6/10 positive goals. Neither set had an early effect or
+a successful spoken correction. 33e59c7 fixes late expansion of
+repeats. bc27069 and abb3ba2 present verified evidence on the original
+surface before advancing and revoke stale readings. 00967b9 requests
+clarification if a visit appears to need a fact and its postcondition
+is disputed. The [intermediate reading check](../bench/handoff/README.md)
+is running on source. Its known proposal cannot establish intent accuracy.
+
+The next independent set is reserved under
+194b91b3acc229a3a8926cd5e61a3f923ad879c0b366a983e0da4835a3e5bb35.
+Verify the next source, package, audit, upgrade and give the independent
+evaluator exclusive access. Then verify the installed reading behavior,
+application, error, offline, ordinary startup, idle and known PCM
+regressions. Preserve failures and distinguish installed EXE trials
+from tests importing installed modules.
 
 ## Evidence map
 
