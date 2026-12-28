@@ -73,7 +73,8 @@ class BrowserPrivacy(unittest.TestCase):
             self.assertIs(request, self.access.cache)
             return self.batch([self.page, *self.children, *self.public])
         self.assertIs(condition, self.access.edit)
-        self.assertIs(request, self.access.edit_structure)
+        self.assertIs(request, self.access.browser_edits)
+        self.assertIs(request.TreeFilter, self.access.api.ControlViewCondition)
         return self.edits()
 
     def test_only_public_rows_can_reach_the_encoder(self):

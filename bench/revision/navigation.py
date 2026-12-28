@@ -33,7 +33,7 @@ class Navigation(unittest.TestCase):
         self.access = Access.__new__(Access)
         self.access.refs = {}
         self.access.cache = self.access.filter = self.access.password = object()
-        self.access.edit = self.access.edit_structure = object()
+        self.access.edit = self.access.edit_structure = self.access.browser_edits = object()
         self.access.api = Mock()
         root = self.access.api.ElementFromHandle.return_value
         root.CurrentIsPassword = False

@@ -26,7 +26,7 @@ class Ancestry(unittest.TestCase):
         self.enterContext(patch('desk_access.win32gui.GetWindowText', return_value='Page'))
         self.access = Access.__new__(Access)
         self.access.cache = self.access.filter = self.access.password = object()
-        self.access.edit = self.access.edit_structure = object()
+        self.access.edit = self.access.edit_structure = self.access.browser_edits = object()
         self.access.refs = {}
         api = self.access.api = Mock()
         self.walk = api.RawViewWalker.GetParentElementBuildCache

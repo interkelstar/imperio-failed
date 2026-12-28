@@ -330,15 +330,20 @@ class Access:
         self.edit_structure = self.structure.Clone()
         self.edit_structure.TreeFilter = self.api.RawViewCondition
         self.edit_structure.TreeScope = U.TreeScope_Element | U.TreeScope_Children
+        # Chromium exposes layout groups only in the raw cache. Its flat
+        # FindAllBuildCache returns the control descendants of those groups.
+        # Compare direct children in the same view as the published rows.
+        self.browser_edits = self.edit_structure.Clone()
+        self.browser_edits.TreeFilter = self.api.ControlViewCondition
 
     def _active(self):
         if self.cancelled and self.cancelled():
             raise InterruptedError
 
-    def _edit_subtrees(self, root):
+    def _edit_subtrees(self, root, cache):
         """Find editor subtrees using identities only, never their names or values."""
         self._active()
-        fields = root.FindAllBuildCache(U.TreeScope_Descendants, self.edit, self.edit_structure)
+        fields = root.FindAllBuildCache(U.TreeScope_Descendants, self.edit, cache)
         self._active()
         if fields.Length > 1800:
             raise Refused('Слишком много полей для проверки')
@@ -398,7 +403,8 @@ class Access:
             if root.CurrentControlType == U.UIA_EditControlTypeId:
                 raise Refused('Защищённое окно')
             boundary = None if window.browser else tuple(root.GetRuntimeId() or ())
-            return self._edit_subtrees(root), boundary
+            request = self.browser_edits if window.browser else self.edit_structure
+            return self._edit_subtrees(root, request), boundary
         except InterruptedError:
             raise
         except (COMError, OSError, AttributeError, TypeError, ValueError):
