@@ -94,6 +94,20 @@ unknown (1605). The new per-user registration returned version 0.2.2.
 The complete post-install inventory matched 9,426 files, 6,992,327,623
 bytes, Start target and icon. The preferences SHA-256 remained unchanged.
 
+For 0.2.3 the setup directory is .local/delivery/release-holmot20/setup,
+built from a4e9e09. The application scripts matched the source snapshot
+before subsequent development. The MSI SHA-256 is
+`0e83119b4596b5c4bb3a3646933a0a483a859c8a737b59f88590dee4ba8fdad6`.
+The MSI plus six adjacent cabinets total 6,995,802,420 bytes. All 9,427
+packaged files were checked, including assembly and removal of the Gemma
+shard in isolation. Staging, generation and verification took 24.7, 145.2
+and 107.6 seconds. Windows Installer returned 0 for the 0.2.2 → 0.2.3
+upgrade at 05:43:08 local time. ProductCode
+{8DE5A7DC-3ED6-410B-90A9-64D6316D6C55} returned 0.2.3, the old one
+returned 1605. The settings file kept its prior SHA-256. The post-install
+audit verified Start, icon, registration and 9,426 files totaling
+6,992,347,266 bytes.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.

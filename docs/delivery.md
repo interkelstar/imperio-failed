@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. The fourth MSI, version 0.2.2, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. The fifth MSI, version 0.2.3, is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -16,6 +16,10 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The UX worker owns desk_ui, desk_keys, desk_preferences, related surface modules, UI tests, assets/imperio.ico and docs/interface.md.
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
+
+### Installed 0.2.3 · 05:43 local
+
+[Installation and audit](installation.md) passed for a4e9e09. The reserved fourth independent trial has exclusive access to the installed runtime and isolated desktop. Later development in 7a5f9ba, 967149f, 353d5e0 and 26646c4 is **outside** this build. The new shell identity check was tested with an isolated Explorer folder in MTA. Only the known namespace, no path from another shell window, can establish the launch destination. A selection proposal can no longer resolve to an Invoke button. The active UIA object and form context are checked again after provider lookups. A recognized visible writable form is ineligible for a generic button press. This is limited to provider structure. A custom editor, hidden side effect or change between check and native call can still escape detection. Do not treat consent or a click as evidence of the overall result.
 
 ### Fifth installer · 05:36 local
 
