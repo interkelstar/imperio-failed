@@ -161,6 +161,15 @@ class Rebinding(unittest.TestCase):
             self.el.refresh = lambda: setattr(self.valid, 'return_value', False)
         self.rejected(issued)
 
+    def test_new_competitor_after_approval_cannot_preserve_a_live_pattern(self):
+        for target in (BUTTON, ROW, CHECK):
+            with self.subTest(role=target.role):
+                self.prepare(target)
+                rival = replace(target, uid=(8,), box=(2, 60, 58, 90))
+                def appear():
+                    self.access.snapshot.return_value = replace(self.before, items=(target,rival))
+                self.rejected(appear)
+
     def preflight(self):
         self.access.require_invoke(WIN, BUTTON)
 
@@ -269,7 +278,7 @@ class Rebinding(unittest.TestCase):
                                       (ROW, replace(ROW, selected=True), 'Select')):
             with self.subTest(role=target.role):
                 self.prepare(target)
-                self.access.snapshot.side_effect = [self.before, replace(self.before, items=(after,))]
+                self.access.snapshot.side_effect = [self.before, self.before, replace(self.before, items=(after,))]
                 result = self.dispatch()
                 self.assertEqual(result.verified, method != 'Invoke')
                 getattr(self.el, method).assert_called_once_with()

@@ -418,6 +418,22 @@ def recheck_scroll(access, now, action, item, original, valid, brief):
     recheck_provider(access, win, item, original, valid)
 
 
+def recheck_control(access, now, action, item, original, valid):
+    """The approved object may survive alongside a newly conflicting control."""
+    win = now.window
+    guard(valid, win)
+    latest = access.snapshot(win)
+    guard(valid, win)
+    same_content(now, latest)
+    if (latest.incomplete or latest.by_id(item.uid) != item
+            or relevant(latest, action) != relevant(now, action)):
+        raise Changed()
+    unique_control(latest, item)
+    if action.op == 'invoke':
+        access.require_invoke(win, item)
+    recheck_provider(access, win, item, original, valid)
+
+
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
             attempting=lambda: None):
     """valid binds the exact proposal, active survives later speech for verification only."""
@@ -585,6 +601,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             recheck_strip(access, now, item, original, valid)
         elif op in (*SCROLLS, 'inspect', 'reveal'):
             recheck_scroll(access, now, action, item, original, valid, brief)
+        elif action.review:
+            recheck_control(access, now, action, item, original, valid)
     guard(valid, win)
     # Local keyboard and Qt helpers perform further checks before their
     # first native call. Only that call makes replay unsafe.

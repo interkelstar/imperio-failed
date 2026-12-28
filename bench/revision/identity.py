@@ -46,7 +46,7 @@ class Proof(unittest.TestCase):
                        CurrentIsKeyboardFocusable=True)
         self.access.api.GetFocusedElement.return_value = self.el
         self.access.api.CompareElements.side_effect = lambda a, b: a is b
-        self.access.refs = {LIST.uid: self.el}
+        self.access.refs = {LIST.uid: self.el, DOC.uid: Mock(), TEXT.uid: Mock()}
         self.pattern = self.access.pattern.return_value
         self.pattern.CurrentIsSelected = True
         self.pattern.CurrentToggleState = 0
@@ -138,7 +138,7 @@ class Proof(unittest.TestCase):
         self.gui.PostMessage.assert_not_called()
 
     def dispatch(self, action, before, *following, valid=lambda: True, approved=True):
-        self.access.snapshot.side_effect = [before, *following]
+        self.access.snapshot.side_effect = [before, before, *following]
         return execute(self.access, before, action, valid, lambda: True, approved=approved)
 
     def test_select_through_uia_and_prove_focus(self):
