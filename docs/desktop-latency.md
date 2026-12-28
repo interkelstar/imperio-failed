@@ -18,6 +18,18 @@ application with fresh requests.
 Journal .local/independent/continuous-1798469540566036700.jsonl,
 SHA-256 17b6b365706643271b4d5124b6dc851cfb94152c146b77af4c68e0b67b3fc498.
 
+After review found the [preflight race](desktop-safety.md#a-second-operation-arriving-during-preflight),
+the first media were withdrawn without installing. A second freeze
+at f7da10b passed all 339 checks in 28 programs. On the same short
+regression it passed the same nine cases, exit 1. This time only c01
+and c09 were early by 116 and 1,327 ms. Median first effect from
+activation 5,030 ms, from first part 3,425 ms, from speech end
+1,940 ms. Last effect 2,717 ms after speech. Peak packet age 99.2 ms.
+No extra effect, approval, timeout, fault or incomplete audio. These
+two single runs cannot attribute a timing difference to the guard.
+Journal .local/independent/continuous-1798469856796405500.jsonl,
+SHA-256 4155ea223bb19885ccb2412e0b86cb392c3b57cac2b1c7b487d6111e9ba5b955.
+
 ## Development replay for 0.2.15
 
 The [short benchmark](../bench/continuous/check.py) ran on source
