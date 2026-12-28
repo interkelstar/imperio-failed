@@ -1,0 +1,40 @@
+# Imperio desktop on Windows
+
+## Install and remove
+
+Keep the setup folder together. Open **Imperio.msi** on the target laptop. The adjacent **imp*.cab** files hold application code, models and native libraries. The MSI installs for the current user at `%LOCALAPPDATA%\Programs\Imperio`. It creates a Start menu shortcut and a Windows Installed apps entry. Setup has no downloader and does not change drivers or security settings.
+
+Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install directory. No repository, developer shell, system Python, external inference service or internet connection is needed. The tested device has Windows 11 x64, Microsoft Visual C++ x64 Runtime 14.50.35719 and a Vulkan-capable Radeon driver. Setup checks the existing v14 runtime from version 14.50. The MSI does not install or replace shared runtimes.
+
+Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
+
+## How the application starts
+
+The windowed host is the signed x64 [CPython 3.12.10 embedded GUI executable](https://docs.python.org/3.12/using/windows.html#the-embeddable-package) under a private filename. Imperio uses its own icon for Start, Installed apps and the desktop UI. The signed executable retains the Python Software Foundation's PE icon and file metadata. This is a private local MSI without a publisher signature. The host signature covers the original interpreter only.
+
+The Start menu and optional sign-in shortcuts select the installed entry script explicitly. A bare Explorer launch uses [sitecustomize](https://docs.python.org/3.12/library/site.html#sitecustomize) from the private startup archive. Both use the same desktop entry, settings, process mutex and event. A private path list and disabled user site keep external Python environments out. The speech worker uses its own interpreter path without desktop startup hooks. The model service and speech decoder live under the installed application's directory. No user site packages or developer caches are copied at runtime.
+
+## Maintainer build
+
+Use native Windows on the configured development machine. The following commands are for building and checking releases only.
+
+~~~powershell
+.local\py\python.exe -B -X utf8 packaging\build.py --fetch --probe
+.local\py\python.exe -B -X utf8 packaging\build.py
+~~~
+
+The first command can fetch missing build tools and notices from the pinned HTTPS sources in [build-assets.json](../packaging/build-assets.json). It runs a disposable inert entry in a path containing Cyrillic characters and a space. The second runs entirely offline. Each invocation uses a fresh directory under the ignored `.local\delivery` tree. Only a successful build's `release-*\setup` directory is needed for installation. Keep its recorded SHA-256 sums with the media. A staging-only developer run accepts `--stage`.
+
+The build requires the existing .local/py.zip archive, package trees py, aux, next-giga/packages and lab, generated UI Automation type wrappers, and the prepared local model directories. [runtime.json](../packaging/runtime.json) names the exact distributions. The packer checks packaged files against wheel RECORD hashes. Add new runtime distributions there and review the file filters and licenses when dependencies change. [weights.json](../packaging/weights.json) and [engine.json](../packaging/engine.json) pin the speech, retrieval and generation assets. The two Qwen GGUF shards are loaded in place. Keep each file below the configured 1,600 MiB cabinet bound. The build neither downloads weights nor invokes live inference.
+
+The MSI uses [WiX 3.14.1](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and the standard Russian UI. After linking, the verifier opens the MSI read-only through Windows Installer APIs, checks file locations, sizes, Start arguments, registration and removal rules, then extracts every cabinet into a disposable directory and compares every file against staging by SHA-256. This checks package construction. Actual installation, activation, task completion and removal require separate tests.
+
+## Third-party components
+
+[NOTICES.md](../packaging/NOTICES.md) is shipped with the application. GigaAM v4, E5, llama.cpp and the ONNX Runtime use MIT terms. MiniLM and the Qwen3 4B model use Apache 2.0 terms. The included inference notice records the upstream quantization, revision and split. Qt, PySide6 and Shiboken use separate replaceable dynamic libraries. Their LGPL terms and source references accompany the installation. Python and PyTorch include their own license files and third-party notices. The [Microsoft runtime licensing terms](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) apply to Visual C++ dependencies. No files are taken from System32. This package is for the owner's private local use. Distribution to others has not been cleared.
+
+## Build evidence and limits
+
+On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.
+
+An intermediate inert MSI with both candidate language models contained 9,418 files across five cabinets. All extracted bytes matched staging. A subsequent small MSI verified the runtime prerequisite, per-user metadata and uninstall action sequencing. The release manifest retains only Qwen3 4B, saving about 1.1 GB. These trials did not exercise the microphone, input ownership, actual Start shortcuts or registry installation.
