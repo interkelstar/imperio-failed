@@ -38,6 +38,44 @@ fresh validation and a visible postcondition. Count the resulting
 scroll as an effect. Any pending answer now carries its originating
 speech revision through release. See the [inert boundary tests](../bench/revision/arrival_boundary.py).
 
+### Paired Chrome comparison
+
+The [frozen study](../bench/revision/after_visit.py) in 069759a
+was reserved before 825b53a. Its SHA-256 is
+88e88045fd8def5e73c9470acf9d049df7f3652c32b2b66e38290f4854926f76.
+Two cold starts stopped during the first independent observation.
+In an isolated UIA reproduction all three identities remained stable
+while first activation changed the destination's reported maximum
+from 6,030 to 5,974 CSS pixels at the same offset of 2,400.
+The [preparation](../bench/revision/visit_setup.py) in 458dee7
+cycles all three disposable tabs before starting an empty session,
+checks unchanged offsets and returns to the original page. All
+three then reported 5,974. The original judge is unchanged. The
+timed part uses a real Chrome session and 40 ms PCM ingress. The
+observer verifies titles, native identities, actual viewport offsets,
+visible evidence and attempted operations. It does not measure paint
+or the tray overlay. Approval, other applications and unrelated
+effects are forbidden. Identical PCM SHA-256 values on all twelve
+pairs, including 0, 80, 140 and 220 ms joined clips and single takes.
+
+| Subject | Passed | Right destination observed | Median delay to that destination | Median retirement after speech | Peak packet age |
+|---|---:|---:|---:|---:|---:|
+| Installed 0.2.13 private interpreter | 7/12 | 8 | 1,756 ms | 2,329 ms | 116 ms |
+| Source 825b53a | 5/12 | 7 | 1,657 ms | 2,953 ms | 90 ms |
+
+No early effect. Both reached and revealed the requested gathering
+place, refused a missing day and missed both ticket prices. The
+new run declined a correct end position (7) and asked for an
+unnecessary clarification after a bare visit (0). In 957cb71
+an unconfirmed supplementary reading now leaves just the verified
+navigation feedback. In case 2 the control moved too little, the
+new run changed to the wrong tab and the veto blocked the motion.
+In case 5 **both** selected the competing tab and moved it up
+275 pixels despite an accurate subject and corrected direction.
+Journals .local/independent/visit-13-prepared.jsonl and
+visit-14-prepared.jsonl. These failures are independent of whether
+a later version passes the same requests.
+
 ### First comparison
 
 The [arrival probe](../bench/postconditions/arrival.py) at f3f6a0f
