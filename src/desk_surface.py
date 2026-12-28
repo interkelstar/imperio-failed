@@ -1,4 +1,5 @@
 """Focus-preserving, short-lived speech surface and single-operation confirmation."""
+import ctypes
 import math
 import re
 import time
@@ -7,11 +8,11 @@ import pywin32_bootstrap
 import win32api
 import win32gui
 from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import (QColor, QCursor, QFont, QLinearGradient, QPainter,
+from PySide6.QtGui import (QColor, QFont, QLinearGradient, QPainter,
                            QPainterPath, QPen)
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from desk_keys import user
+from desk_keys import ClickGate, LEFT_DOWN, LEFT_UP, user
 
 
 ORANGE = '#f05b24'
@@ -210,17 +211,17 @@ class Overlay(QWidget):
 
 class Confirmation(QWidget):
     """A one-use, non-activating prompt. The host must validate again after approval."""
-    def __init__(self, app_name, action, callback, timeout, native):
+    def __init__(self, app_name, action, callback, timeout, native, listening):
         super().__init__(None, FLAGS)
         no_focus(self, native)
-        self.callback, self.native = callback, native
-        self.pressed_at = None
+        self.callback = callback
         self.until = time.monotonic() + timeout / 1000
         self.setFixedWidth(432)
         self.setWindowTitle('Imperio')
         self.setStyleSheet("""
            QLabel {font: 14px 'Segoe UI'; color: #242322}
            QLabel#origin {font: 600 13px 'Segoe UI'; color: #69635f}
+           QLabel#hint {font: 13px 'Segoe UI'; color: #69635f}
            QPushButton {font: 600 14px 'Segoe UI'; background:#f3f2ef;
                         color:#252323; padding: 8px 18px; border:0; border-radius:9px}
            QPushButton:hover {background:#e8e5e2}
@@ -238,6 +239,14 @@ class Confirmation(QWidget):
         description.setTextFormat(Qt.PlainText)
         description.setWordWrap(True)
         outer.addWidget(description)
+        indicators = QHBoxLayout()
+        self.microphone = QLabel()
+        self.listening = None
+        self.recording(listening)
+        indicators.addWidget(self.microphone)
+        indicators.addStretch()
+        indicators.addWidget(QLabel('Esc для отмены', objectName='hint'))
+        outer.addLayout(indicators)
         buttons = QHBoxLayout()
         buttons.addStretch()
         self.no = QPushButton('Отмена')
@@ -246,7 +255,7 @@ class Confirmation(QWidget):
             btn.setFocusPolicy(Qt.NoFocus)
             buttons.addWidget(btn)
         self.no.clicked.connect(lambda: self.resolve(False))
-        self.yes.clicked.connect(self.accept)
+        self.yes.clicked.connect(lambda: self.event_part('clicked'))
         outer.addLayout(buttons)
         self.adjustSize()
         area = active_area(native)
@@ -254,19 +263,51 @@ class Confirmation(QWidget):
         self.timer = QTimer(self, singleShot=True)
         self.timer.timeout.connect(lambda: self.resolve(False))
         self.timer.start(timeout)
+        self.gate = ClickGate(self.ticks())
 
-    def mouse_down(self, physical_left):
-        if physical_left:
+    @staticmethod
+    def ticks():
+        return ctypes.windll.kernel32.GetTickCount() & 0xffffffff
+
+    def recording(self, active):
+        if self.listening != active:
+            self.listening = active
+            self.microphone.setText('●  Микрофон включён' if active else 'Микрофон выключен')
+            color = '#b53d11' if active else '#69635f'
+            self.microphone.setStyleSheet(f"font:600 13px 'Segoe UI'; color:{color}")
+
+    def hit(self):
+        # Use the position of this message, not a later cursor sample.
+        xy = user.GetMessagePos()
+        point = ctypes.c_short(xy).value, ctypes.c_short(xy >> 16).value
+        hwnd = int(self.winId())
+        try:
+            top = win32gui.WindowFromPoint(point)
+            if not self.isVisible() or (top != hwnd and not win32gui.IsChild(hwnd, top)):
+                return None
+            x, y = win32gui.ScreenToClient(hwnd, point)
+            scale = self.devicePixelRatioF()
             for button in (self.yes, self.no):
-                if button.rect().contains(button.mapFromGlobal(QCursor.pos())):
-                    if button is self.yes:
-                        self.pressed_at = time.monotonic()
-                    return True
-        return False
+                if button.isEnabled() and QRectF(button.geometry()).contains(x/scale, y/scale):
+                    return button
+        except (win32gui.error, TypeError):
+            return None
 
-    def accept(self):
-        if not self.native or (self.pressed_at is not None and time.monotonic()-self.pressed_at < 2):
-            self.resolve(True)
+    def pointer(self, flags, device):
+        if flags not in (LEFT_DOWN, LEFT_UP):
+            return False
+        hit = self.hit()
+        if hit is self.no and not self.gate.down:
+            return True  # Let the normal cancel button finish its click.
+        if hit is not self.yes:
+            return False
+        self.event_part(flags, device=device, stamp=user.GetMessageTime())
+        return True
+
+    def event_part(self, event, **info):
+        accepted = self.gate.event(event, self.ticks(), **info)
+        if accepted is not None:
+            self.resolve(accepted)
 
     def resolve(self, accepted):
         if self.callback is None:

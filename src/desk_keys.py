@@ -9,6 +9,7 @@ user.GetForegroundWindow.restype = w.HWND
 INPUT_TAG = 0x494D504F
 F8, COPILOT, ESC = 119, 134, 27
 HOLD_MS = 350
+LEFT_DOWN, LEFT_UP = 1, 2
 MOD = {16: 4, 17: 2, 18: 1, 91: 8, 92: 8, 160: 4, 161: 4, 162: 2, 163: 2, 164: 1, 165: 1}
 
 
@@ -116,6 +117,42 @@ class Device(c.Structure):
     _fields_ = [('page', w.WORD), ('usage', w.WORD), ('flags', w.DWORD), ('target', w.HWND)]
 
 
+class ClickGate:
+    """One prompt, one physical left click and one corresponding Qt click."""
+    def __init__(self, shown):
+        self.shown = shown
+        self.down = self.up = self.clicked = None
+        self.finished = False
+
+    def event(self, kind, now, *, device=None, stamp=None):
+        # WM_INPUT and Qt's release callback can arrive in either order.
+        # Keep no pointer location. A zero device is valid for a touchpad.
+        if self.finished:
+            return False
+        self.finished = True
+        elapsed = lambda start: (now - start) & 0xffffffff
+        if kind != 'clicked' and (stamp is None or elapsed(stamp) > min(250, elapsed(self.shown))):
+            return False
+        if self.down is None:
+            if kind != LEFT_DOWN:
+                return False
+            self.down = device, stamp
+        elif elapsed(self.down[1]) > 2000:
+            return False
+        elif kind == LEFT_UP and self.up is None and device == self.down[0]:
+            if elapsed(stamp) > elapsed(self.down[1]):
+                return False
+            self.up = stamp
+        elif kind == 'clicked' and self.clicked is None:
+            self.clicked = now
+        else:
+            return False
+        if self.up is not None and self.clicked is not None:
+            return max(elapsed(self.up), elapsed(self.clicked)) <= 250
+        self.finished = False
+        return None
+
+
 class Input(QAbstractNativeEventFilter):
     """Read x64 RAWINPUT packets on the Qt thread and pass all events through."""
     def __init__(self, window, handler, mouse, reset):
@@ -148,8 +185,10 @@ class Input(QAbstractNativeEventFilter):
                 if device == 1 and c.c_uint.from_buffer(data, 36).value != INPUT_TAG:
                     self.handler(c.c_ushort.from_buffer(data, 30).value,
                                  not (c.c_ushort.from_buffer(data, 26).value & 1))
-                elif device == 0 and n >= 48 and c.c_uint.from_buffer(data, 44).value != INPUT_TAG:
-                    flags = c.c_ushort.from_buffer(data, 28).value & 0x0d55
+                elif device == 0 and n < 48:
+                    self.reset()
+                elif device == 0 and c.c_uint.from_buffer(data, 44).value != INPUT_TAG:
+                    flags = c.c_ushort.from_buffer(data, 28).value
                     if flags:
-                        self.mouse(flags == 1 and bool(c.c_void_p.from_buffer(data, 8).value))
+                        self.mouse(flags, c.c_void_p.from_buffer(data, 8).value or 0)
         return False, 0

@@ -153,8 +153,8 @@ class Panel(Overlay):
         if self.settings and self.settings.editor:
             self.settings.editor.reject()
 
-    def mouse(self, physical_left):
-        if self.prompt and self.prompt.mouse_down(physical_left):
+    def mouse(self, flags, device):
+        if self.prompt and self.focused() and self.prompt.pointer(flags, device):
             return
         self.interrupt()
 
@@ -182,7 +182,10 @@ class Panel(Overlay):
                 self.clear()
         elif event == 'release':
             self.release()
-            self.present('work', self.words)
+            if self.prompt:
+                self.prompt.recording(False)
+            else:
+                self.present('work', self.words)
         elif event == 'start':
             self.previous = None
             if self.busy or self.prompt is not None:
@@ -231,7 +234,8 @@ class Panel(Overlay):
             self.previous = None
             callback(bool(accepted and not self.closing_app and self.focused()))
 
-        self.prompt = Confirmation(app_name, action, finish, min(timeout_ms, 15000), self.native)
+        self.prompt = Confirmation(app_name, action, finish, min(timeout_ms, 15000), self.native,
+                                   self.keys.listening)
         self.prompt.show()
         self.watch.start()
 
@@ -240,7 +244,10 @@ class Panel(Overlay):
             self.prompt.resolve(False)
 
     def update_status(self, phase, text, level=0.):
-        if self.closing_app or self.prompt is not None:
+        if self.closing_app:
+            return
+        if self.prompt is not None:
+            self.prompt.recording(phase == 'listen')
             return
         terminal = phase not in ('work', 'listen')
         self.level = level

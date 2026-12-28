@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QPushButton
 
 import desk_preferences
 from desk_preferences import Choices
-from desk_keys import COPILOT, ESC, F8, INPUT_TAG, Gestures, Input, Probe
+from desk_keys import COPILOT, ESC, F8, INPUT_TAG, LEFT_DOWN, LEFT_UP, ClickGate, Gestures, Input, Probe
 from desk_surface_settings import ShortcutEditor
 from desk_ui import Panel
 
@@ -156,15 +156,45 @@ class GestureTests(unittest.TestCase):
             raw[8] = 1
             raw[28] = 1
             pump()
-            mouse.assert_called_once_with(True)
+            mouse.assert_called_once_with(LEFT_DOWN, 1)
+            raw[8] = 0  # Precision touchpads may have a null device handle.
+            pump()
+            mouse.assert_called_with(LEFT_DOWN, 0)
+            raw[28] = LEFT_UP
+            pump()
+            mouse.assert_called_with(LEFT_UP, 0)
             raw[44:] = INPUT_TAG.to_bytes(4, 'little')
             pump()
-            self.assertEqual(mouse.call_count, 1)
+            self.assertEqual(mouse.call_count, 3)
             msg.message, msg.wParam = 0x218, 4
             pump()
             reset.assert_called_once()
             source.shutdown()
             register.assert_called_with(1, None)
+
+    def test_one_click_rollover_and_both_delivery_orders(self):
+        for click_first in (True, False):
+            gate = ClickGate(0xffffff80)
+            self.assertIsNone(gate.event(LEFT_DOWN, 0xffffff95, device=0, stamp=0xffffff90))
+            up = lambda: gate.event(LEFT_UP, 40, device=0, stamp=30)
+            click = lambda: gate.event('clicked', 40)
+            self.assertIsNone(click() if click_first else up())
+            self.assertTrue(up() if click_first else click())
+            self.assertFalse(click())
+
+    def test_reject_stale_duplicate_or_switched_device(self):
+        self.assertFalse(ClickGate(50).event(LEFT_DOWN, 60, device=7, stamp=45))
+        self.assertFalse(ClickGate(50).event(LEFT_DOWN, 550, device=7, stamp=100))
+        for device, event, stamp in ((0, LEFT_UP, 110), (7, LEFT_DOWN, 110),
+                                     (7, LEFT_UP, 2500), (7, LEFT_UP, 95)):
+            gate = ClickGate(50)
+            self.assertIsNone(gate.event(LEFT_DOWN, 100, device=7, stamp=100))
+            self.assertFalse(gate.event(event, max(stamp, 110), device=device, stamp=stamp))
+            self.assertFalse(gate.event('clicked', 120))
+        gate = ClickGate(50)
+        self.assertIsNone(gate.event(LEFT_DOWN, 100, device=7, stamp=100))
+        self.assertIsNone(gate.event(LEFT_UP, 110, device=7, stamp=110))
+        self.assertFalse(gate.event('clicked', 600))
 
 
 def spin(ms):
@@ -361,7 +391,12 @@ class SurfaceTests(unittest.TestCase):
         p.confirm('Окно', '<b>Операция</b>', replies.append)
         self.assertTrue(p.prompt.windowFlags() & Qt.WindowDoesNotAcceptFocus)
         self.assertFalse(p.prompt.grab().isNull())
-        p.prompt.yes.click()
+        with patch.object(p.prompt, 'hit', return_value=p.prompt.yes), \
+                patch('desk_surface.user.GetMessageTime', side_effect=p.prompt.ticks):
+            p.mouse(LEFT_DOWN, 0)
+            p.prompt.yes.click()
+            self.assertFalse(replies)
+            p.mouse(LEFT_UP, 0)
         self.assertEqual(replies, [True])
         p.confirm('Окно', 'Действие', replies.append)
         self.focus = False
@@ -379,6 +414,53 @@ class SurfaceTests(unittest.TestCase):
         p.key(ESC, True)
         self.assertEqual(replies[-2:], [False, False])
         self.assertIsNone(p.prompt)
+
+    def test_consent_cannot_reuse_press_or_cover_live_status(self):
+        p = self.panel
+        replies = []
+        p.key(F8, True, 0)
+        p.confirm('Окно', 'Включить параметр', replies.append)
+        prompt = p.prompt
+        self.assertTrue(prompt.listening)
+        p.update_status('listen', 'Текст')
+        self.assertTrue(prompt.listening)
+        p.key(F8, False, 420)
+        self.assertFalse(prompt.listening)
+        self.assertFalse(p.isVisible())
+        self.assertTrue(prompt.isVisible())
+        with patch.object(prompt, 'hit', side_effect=[prompt.yes, None]), \
+                patch('desk_surface.user.GetMessageTime', side_effect=prompt.ticks):
+            p.mouse(LEFT_DOWN, 12)
+            p.mouse(LEFT_UP, 12)
+        self.assertIsNone(p.prompt)
+        prompt.yes.click()
+        self.assertEqual(replies, [False])
+        self.assertEqual(self.events, ['start', 'release', 'cancel'])
+        p.confirm('Окно', 'Действие', replies.append)
+        p.prompt.yes.click()
+        self.assertEqual(replies, [False, False])
+
+    def test_consent_checks_actual_window_and_button(self):
+        p = self.panel
+        replies = []
+        p.confirm('Окно', 'Действие', replies.append)
+        prompt = p.prompt
+        spin(5)
+        center = prompt.yes.geometry().center()
+        ratio = prompt.devicePixelRatioF()
+        point = round(center.x()*ratio), round(center.y()*ratio)
+        hwnd = int(prompt.winId())
+        with (patch('desk_surface.user.GetMessagePos', return_value=0x0020fff0),
+              patch('desk_surface.win32gui.WindowFromPoint', return_value=hwnd) as top,
+              patch('desk_surface.win32gui.ScreenToClient', return_value=point),
+              patch('desk_surface.win32gui.IsChild', return_value=False),
+              patch('desk_surface.user.GetMessageTime', side_effect=prompt.ticks)):
+            self.assertIs(prompt.hit(), prompt.yes)
+            top.assert_called_with((-16, 32))
+            p.mouse(LEFT_DOWN, 12)
+            top.return_value = hwnd + 1
+            p.mouse(LEFT_UP, 12)
+        self.assertEqual(replies, [False])
 
 
 if __name__ == '__main__':
