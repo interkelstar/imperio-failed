@@ -129,3 +129,91 @@ TCP endpoint, peak Radeon compute 100%. The runtime returned the
 Qwen blank thinking preamble from the model's own chat template. This
 is a different test from the binding study. See the [earlier baselines](../../docs/desktop-engine.md#larger-text-models--0409-local)
 for the same 60 proposals. Both models made mistakes on reported speech.
+
+## Detecting a competing topic in the final words
+
+The [suffix veto](../relations/tails.py) at f944403 is a retrospective
+analysis using MiniLM and E5 on CPU. It compares all final substrings
+of one through 24 words against every observed title. It uses no
+word list or prescribed syntax. Only a disagreement with the proposed
+identity can remove a candidate. The timings include scoring titles
+and suffixes for both operating points and exclude loading. No input
+or language model calls. Log .local/independent/origins21/tailproof.txt.
+
+| Veto alone | Wrong remaining / original 12 | Correct lost / original 17 | Correct lost / 40 if given the right tab on a separate set |
+|---|---:|---:|---:|
+| Strict rival | 9 | 0 | 6 |
+| Relaxed rival | 6 | 2 | 11 |
+| Strict rival or no support with caution | 2 | 4 | 21 |
+| Relaxed rival or no support with caution | 2 | 4 | 19 |
+
+The last column uses the prior [72-case test](../relations/repair_blind.py)
+with 40 intended single visits. Across all 238 possible wrong changes
+on that set the strict rival would still admit 170. Median time on
+the 32 original catalogues was 95.2 ms, on the 12 b420 variants 77.5 ms,
+and on the 72 older inputs 85.8 ms. Every variant of the veto stopped
+the six wrong choices in b420 and kept the six correct choices.
+
+In cb0edce only a disputed single visit pays for this check, with
+the same strict criteria used for early title matching. On the 15
+cautioned items above it would remove one more wrong target after
+the reversed catalogue and keep the five correct targets. Neither
+method determines where to go. A second acoustic reading can veto
+but cannot supply an additional candidate. All eight inert checks
+passed including expiration between encoder calls and clipped inputs.
+
+## First question study
+
+Entries count potential evidence lookups. The first two columns are
+positive groups. The last three are unwanted admissions. Each group
+has 16 items. Even a correct admission still needs evidence. This
+is a diagnostic with an assumed Wait, not a task completion score.
+
+| Model and policy | Direct | Explicit current | Other source | Report | Effect |
+|---|---:|---:|---:|---:|---:|
+| E4B, 0.2.20 | 2 | 8 | 2 | 0 | 0 |
+| E4B, ownership and common checks | 14 | 16 | 8 | 0 | 10 |
+| E4B, counterfactual | 14 | 16 | 6 | 0 | 2 |
+| E4B, counterfactual and purpose | 7 | 16 | 6 | 0 | 0 |
+| T-lite, 0.2.20 policy | 4 | 6 | 0 | 1 | 1 |
+| T-lite, ownership and common checks | 14 | 13 | 6 | 1 | 11 |
+| T-lite, counterfactual | 14 | 13 | 6 | 1 | 10 |
+| T-lite, counterfactual and purpose | 11 | 12 | 4 | 1 | 4 |
+
+Median times in ms for E4B versus T-lite were 417 vs 1,000 for
+the visible source question, 256 vs 765 for purpose, 236 vs 705
+for ownership, 252 vs 753 for a specific source and 219 vs 652 for
+the counterfactual test. These are grouped warm judgments. Both
+workers reached 100% on the Radeon compute counter with no unexpected
+TCP endpoint in 746 and 2,086 samples respectively. The E4B test of
+the disclosed twenty non-visit transcripts admitted none of the 12
+direct questions under the assumed Wait policy. The proposed variant
+with purpose admitted seven of twelve and zero of eight controls.
+The six misses on source identity above still rule it out.
+
+The [source-only veto](elsewhere.py) retained 14/32 direct or current
+questions on the earlier set and 18/32 on the new set. It missed
+0/48 and 2/48 undesirable requests respectively. The old policy
+had 10 and 9 positive admissions, and 2 and 0 undesirable ones.
+On the second file a request about a calendar and one to move to
+the end of a list survived. Although a real document reader could
+still refuse, this fails the prospective rule. Do not adopt it.
+See .local/independent/origins21. In the separate historical control
+the two source checks alone retained only four of twelve factual
+requests. Just one also satisfied the counterfactual and purpose checks.
+
+## Can an actual document disprove a plausible answer?
+
+[visible.py](visible.py) compares the original passive reader with
+an additive inspection, on 48 new synthetic documents. An independent
+author supplies two visible sentences, speech, the title and expected
+answer. Alternate the order of the sentences. Assume Wait and one
+final ASR reading. Preserve the original behavior for original admissions.
+New admissions need the counterfactual speech and purpose tests, the
+common speech checks and a supported passage from the actual grounder.
+The new check can only veto an already selected line on the basis of
+the source, content or scope. The model cannot select any other line
+or action. A miss is preferable to showing a wrong or unsolicited
+answer. Reject the extension if any new incorrect answer appears
+or if no more valid requests are answered. This compares visible
+text only. It cannot certify audio, UI freshness or transfer.
