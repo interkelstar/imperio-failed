@@ -38,6 +38,36 @@ one-way narrowing check. A known multiple-scroll draft cannot take
 the early path. An earlier single-step speech revision may already
 have resulted in an effect. No rollback is implied.
 
+### Real document replay
+
+The [motion observer](../bench/edits/listen.py) used every third
+utterance of the 48 above at four synthesis rates, plus the exact
+PCM of b277 on a different document. It checks every external
+position, every issued step, the observed result and the absence
+of movement on other tabs. Chrome changed its viewport height
+without a scroll in the first two runs. Both stopped during
+the fourth request with an inconsistent title. In 598b036 the
+fixture updates its external reading on resize and visibility
+changes too. The strict geometry check stayed in place.
+
+Two complete runs used identical PCM hashes. The installed 0.2.15
+modules and development controller ced5c56 each passed 9/17,
+including all four negative cases. No early movements. Peak packet
+age 148.4 and 47.0 ms respectively. On the second replacement
+with a changed direction (index 2), 0.2.15 went from 2,400 to
+2,651 and back to 2,400 instead of going up one page. On b277
+it went from 2,400 to 2,651 to 6,030 when only the last position
+was requested. Both plans now end in a clarification with no
+movement. Both remain failures. In both runs the agent missed
+one of two small steps at index 5 and confused a small step
+with a page at indices 7 and 15. This safety change addresses
+unissued conflicting proposals. It does not solve general repairs.
+
+Local journals under .local/independent, SHA-256
+
+* motion-15b.jsonl — 4f165205007183b353f1abb2b558a402c5e12ae294953daef11478bd021fa97d
+* motion-16b.jsonl — 765602c6839f38c42cf856a909efb71520207377c4145869893d586c0a170c5e
+
 ## Early positional visits on changing pages
 
 The [controlled trace](../bench/revision/position_trace.py) with
