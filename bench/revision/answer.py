@@ -28,7 +28,8 @@ def subject(root, folder, pid, hwnd, switches):
     from desk_keys import F8
     for module in (desktop, desk_access, desk_session, desk_ui):
         assert Path(module.__file__).resolve() == root/'src'/Path(module.__file__).name
-    assert Path(sys.executable).resolve() == root/'bin/Imperio.exe'
+    assert Path(sys.executable).resolve() == (
+        root/'.local/py/python.exe' if '--source' in switches else root/'bin/Imperio.exe')
     assert sys.flags.isolated and sys.dont_write_bytecode
     target = desk_access.Window.active()
     assert target.browser and (target.pid, target.hwnd) == (pid, hwnd)
@@ -171,7 +172,8 @@ def run():
         folder = Path(name)
         (folder/'input.raw').write_bytes(pcm)
         assert b.window.valid() and b.title().startswith(LABELS[0])
-        proc = subprocess.Popen([INSTALL/'bin/Imperio.exe','-I','-B','-X','utf8',HERE,
+        exe = Path(sys.executable) if '--source' in sys.argv else INSTALL/'bin/Imperio.exe'
+        proc = subprocess.Popen([exe,'-I','-B','-X','utf8',HERE,
                                  '--subject',folder,str(b.pid),str(b.hwnd),*sys.argv[1:]],cwd=folder)
         start = clock()
         last = ''
@@ -197,7 +199,8 @@ def run():
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--subject']:
         try:
-            subject(INSTALL,Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5:])
+            root = HERE.parents[2] if '--source' in sys.argv else INSTALL
+            subject(root,Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5:])
         except Exception as exc:
             import traceback
             lines = [frame.lineno for frame in traceback.extract_tb(exc.__traceback__)
