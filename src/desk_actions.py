@@ -237,6 +237,18 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             raise Changed()
         after = access.snapshot(win)
         if observed(after):
+            if op in ('down', 'up', 'pageup', 'pagedown', 'bottom', 'top') and win.browser:
+                # The accessibility provider may move before the browser
+                # paints and updates the document's caption. Verify the
+                # viewport again after a presentation boundary. Never send
+                # the operation twice if that view is missing.
+                c.windll.dwmapi.DwmFlush()
+                guard(active, win)
+                painted = access.snapshot(win)
+                if (not observed(painted) or (after.selected and
+                        (not painted.selected or after.selected.uid != painted.selected.uid))):
+                    raise Changed()
+                after = painted
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)

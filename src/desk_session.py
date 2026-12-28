@@ -422,6 +422,7 @@ class Session:
                 # The speech projection always describes the entire turn, from
                 # its original scope. Ground each step on the post-action scene.
                 context = context_for(self.scene)
+                location = 'tab' if self.memory.tabs else 'window' if self.memory.previous else 'none'
                 segment = speech.turn
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 previous = None
@@ -453,7 +454,7 @@ class Session:
 
             try:
                 engine, _ = self.intelligence()
-                commands = plan(engine, speech.words, history, useful, publish, context=context)
+                commands = plan(engine, speech.words, history, useful, publish, context=context, location=location)
             except InterruptedError:
                 if streamed and useful():
                     previous = Proposal(speech, streamed.orders, complete=False)

@@ -30,9 +30,24 @@ def choices(strings):
     return ' | '.join(json.dumps(s, ensure_ascii=False) for s in strings)
 
 
-PRIME = SPEC
 GRAMMAR = r'''root ::= op "\"" ("," " "? "\"" op "\""){0,7} "]"
 op ::= '''+choices(TOOLS)
+
+# A browser has both spatial order and a temporal back stack. Use distinct
+# effect names and declare the available history without quoting a title.
+BROWSER = 'Current interface: web browser with tabs and document.'
+BROWSER_NAMES = dict(previous='OneTabLeft', next='OneTabRight', first='LeftmostTab',
+                     last='RightmostTab', back='HistoryReturn')
+BROWSER_TOOLS = {BROWSER_NAMES.get(op, name): op for name, op in TOOLS.items()}
+BROWSER_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(BROWSER_TOOLS)
+BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
+                'Wait, Stop, Repeat, HistoryReturn (revisit the previous place by time, regardless of position)\n'
+                'NewTab (create a blank tab), OneTabRight and OneTabLeft (exactly one step from active), '
+                'LeftmostTab and RightmostTab (absolute ends of the strip), '
+                'SelectTab (existing tab by number, subject or original identity)\n' +
+                SPEC[SPEC.index('ScrollDown, ScrollUp'):])
+PRIME = BROWSER_SPEC+BROWSER+'\n'
+
 
 CONTROL_SPEC = """Classify all requested effects in the given Russian speech. Output the shortest JSON array, one label for each intended effect in order. Never include a step the user rejected. The speech is automatically transcribed with possible errors.
 Labels:
@@ -52,17 +67,17 @@ EFFECTS = dict(wait='wait', check='check', uncheck='uncheck', choose='select', p
                find='find', window=None, settings='settings', scroll=None, back='back', stop='stop')
 
 
-def parse(text):
+def parse(text, tools=TOOLS):
     parts = json.loads(text)
     if type(parts) is not list or not 1 <= len(parts) <= 8 or any(
-            type(name) is not str or name not in TOOLS for name in parts):
+            type(name) is not str or name not in tools for name in parts):
         raise ValueError('Invalid tool proposal')
     # No generated free text. Read operands from the actual utterance when a
     # specific step is grounded against the newly observed interface.
-    return tuple(Order(TOOLS[name]) for name in parts)
+    return tuple(Order(tools[name]) for name in parts)
 
 
-def plan(engine, words, history=(), current=None, progress=None, *, context=''):
+def plan(engine, words, history=(), current=None, progress=None, *, context='', location=None):
     if context == 'controls':
         # A form with no tab strip has different affordances. Describe
         # desired states explicitly, including the direction of a toggle.
@@ -72,11 +87,18 @@ def plan(engine, words, history=(), current=None, progress=None, *, context=''):
         if all(EFFECTS[part] is not None for part in parts):
             return tuple(Order(EFFECTS[part]) for part in parts)
         context = ''
-    prompt = SPEC
-    if context:
-        prompt += context+'\n'
-    if history:
-        prompt += 'Previously completed, only for references: '+', '.join(NAMES[o.op] for o in history[-3:])+'\n'
+    if context == BROWSER and location in ('window', 'tab', 'none'):
+        grammar, tools = BROWSER_RULE, BROWSER_TOOLS
+        last = history[-1].op if history else ''
+        label = BROWSER_NAMES.get(last, NAMES.get(last, 'none'))
+        prompt = PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
+    else:
+        grammar, tools = GRAMMAR, TOOLS
+        prompt = SPEC
+        if context:
+            prompt += context+'\n'
+        if history:
+            prompt += 'Previously completed, only for references: '+', '.join(NAMES[o.op] for o in history[-3:])+'\n'
     prompt += 'Speech: '+json.dumps(words, ensure_ascii=False)
     partial = ''
     announced = 0
@@ -89,15 +111,15 @@ def plan(engine, words, history=(), current=None, progress=None, *, context=''):
             count = partial.count('"') // 2
             if count > announced:
                 announced = count
-                progress(parse('"'.join(partial.split('"')[:2*count])+'"]'))
-    text = engine.ask(prompt, 84, grammar=GRAMMAR, current=current, on_token=show, prefix='["')
-    return parse(text)
+                progress(parse('"'.join(partial.split('"')[:2*count])+'"]', tools))
+    text = engine.ask(prompt, 84, grammar=grammar, current=current, on_token=show, prefix='["')
+    return parse(text, tools)
 
 
 def context_for(scene):
     # No labels, titles or provider strings in the instruction channel.
     if scene.window.browser:
-        return 'Current interface: web browser with tabs and document.'
+        return BROWSER
     if not scene.tabs and any(i.visible and i.enabled and (
             i.ops & {'Toggle', 'SelectionItem'} or i.role in ('Button', 'Hyperlink'))
             for i in scene.items):
