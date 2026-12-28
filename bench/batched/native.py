@@ -78,7 +78,7 @@ class Native:
         buf = C.create_string_buffer(1024)
         n = self.api.token_to_piece(self.vocab, token, buf, len(buf), 0, False)
         require(0 < n <= len(buf), 'Invalid token piece')
-        return buf.raw[:n].decode('ascii')  # Both grammars use ASCII only.
+        return buf.raw[:n]
 
     @contextmanager
     def sampler(self, grammar):

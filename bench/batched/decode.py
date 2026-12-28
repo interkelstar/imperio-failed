@@ -1,4 +1,5 @@
 """Causal verification of previous token IDs, independent of any speech or UI semantics."""
+import codecs
 from contextlib import ExitStack
 from dataclasses import dataclass
 from time import perf_counter_ns
@@ -68,6 +69,7 @@ class Decoder:
 
         with ExitStack() as stack:
             lanes = {}
+            decoders = {}
             check()
             for q in requests:
                 slot = q.slot
@@ -77,6 +79,7 @@ class Decoder:
                 draft = self.drafts.get(slot, [])[:min(6, q.limit-1)] if use_draft else []
                 sampler = stack.enter_context(backend.sampler(q.grammar))
                 lanes[slot] = Lane(q, prompt, prompt[keep:], keep, sampler, draft, [])
+                decoders[slot] = codecs.getincrementaldecoder('utf-8')()
                 stats['cached'] += keep
                 stats['prefill'] += len(prompt)-keep
             check()
@@ -123,12 +126,16 @@ class Decoder:
                             stats['sample_us'] += (perf_counter_ns()-started)//1000
                             check()
                             if piece is not None:
+                                if isinstance(piece, bytes):
+                                    piece = decoders[slot].decode(piece)
                                 if not lane.sampled:
                                     piece = lane.request.prefix + piece
                                 lane.sampled.append(token)
                                 lane.text += piece
-                                on_token(slot, piece)
+                                if piece:
+                                    on_token(slot, piece)
                             if piece is None or len(lane.sampled) == lane.request.limit:
+                                decoders[slot].decode(b'', final=True)
                                 lane.finished = True
                                 on_done(slot, lane.text)
                                 break

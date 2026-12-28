@@ -166,3 +166,52 @@ No missing event is imputed as success or a fast response.
   establish a visible-latency improvement. Judge the full live distributions,
   exact judgments, corrected and withdrawn cases and cancellation overshoot
   before considering any product integration. All app vetoes would still apply.
+
+## Separate source trial with simultaneous ASR and UI
+
+The following opt-in experiment needs exclusive access to the test desktop,
+the original development interpreter, prepared models and isolated browser
+fixtures. Only --live starts programs. Keep the desktop app closed.
+
+~~~powershell
+.local\py\python.exe -I -B -X utf8 bench\batched\source.py short --check
+.local\py\python.exe -I -B -X utf8 bench\batched\source.py long --check
+.local\py\python.exe -I -B -X utf8 bench\batched\source.py short --live
+.local\py\python.exe -I -B -X utf8 bench\batched\source.py long --live
+~~~
+
+The default test transport is the serial DLL with singleton optimization and
+full grammar fallback. Add --http for the regular Vulkan Engine as a control.
+Add --fresh to either mode to require an exact current speech key even for
+partial planning, using [fresh.py](../latency/fresh.py). This can only withdraw
+work. The unflagged run preserves the source Session scheduler. Neither flag
+changes ground truth, stimulus, ASR, observation, scoring, authorization,
+corroboration, dispatch or verification. The short set uses the ten
+[continuous trials](../continuous/check.py) and seed 260158. The long
+set needs the four locally pinned .local/dev-flow harness files, including its
+independently checked browser versions, itinerary and synthetic recordings.
+
+The test uses the same private server to establish its public chat template
+and tokenizer before loading any native DLL in the worker. The server exits
+before the native stage. The child is bound to a kill-on-close job. It accepts
+only framed requests over anonymous pipes. A single lease spans the current
+prompt and response, with validity acknowledgments on intermediate work and
+streamed pieces. If the callback withdraws its proposal, the worker trims
+and acknowledges cancellation before reuse. No GPU operation can be
+preempted inside the synchronous call. The adapter handles catalog preparation,
+long prompts, incremental UTF-8 output and reset between independent trials.
+It rejects unbounded requests. It has no route to a desktop action.
+
+--check tests framing, stale callbacks, cancellation and reset, including
+non-ASCII pieces and a synthetic prompt longer than two batches. It reads no
+GGUF weights and starts no child, GUI or accelerator. --live verifies all
+engine and model bytes and the browser build, and rechecks source identities
+on completion. The original scorer writes its ordinary synthetic journal.
+An additional .local/batched/<suite>-<stamp>.json points at its path and SHA
+and records transport, placement, attempted reviews and direct inference
+timings relative to each PCM origin. A complete trial can return exit code
+one for failed cases. Treat an incomplete record or exception as a harness
+failure. Separate successful positives, early successful positives, correct
+refusals, unintended operations, cancellation latency and peak packet age.
+This tests development sources with synthesized PCM and isolated real browser
+windows. It does not exercise the installed EXE or an owner's voice.
