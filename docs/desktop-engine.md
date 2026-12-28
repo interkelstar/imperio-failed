@@ -1,5 +1,15 @@
 # Desktop inference on the HP laptop
 
+## Shorter tool names · 04:24 local
+
+The [compact serialization trial](../bench/engine/compact.py) retained Gemma E4B
+on Vulkan and the same three groups of utterances. Each action used a short
+English name in a space-separated sequence. Median model time fell from 663
+to 531.5 ms, though these were separate runs under different load. Median
+time to first token was 415 ms. Exact matches fell to 11/20 and 7/15,
+with 18/25 correct refusals. An early answer to speech containing an
+embedded action could still be wrong. Keep the descriptive ordered tools.
+
 ## Larger text models · 04:09 local
 
 The [expanded study](../bench/engine/expanded.py) used the same pinned runtime,
