@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from desk_audio import record
 from desk_resident import Resident
 from desk_session import Session, Window, Refused
-from desk_ui import Panel, icon
+from desk_ui import AnswerScope, Panel, icon
 
 MUTEX = r'Local\ImperioVoice_1'
 SHOW = r'Local\ImperioDesktop_ShowSettings'
@@ -30,6 +30,7 @@ class Host:
         self.app, self.event, self.source, self.report = app, event, source, report
         self.closing = False
         self.session = self.capture = self.prompt = self.memory = None
+        self.armed = None
         self.draining = []
         self.panel = Panel(self.start, self.release, self.cancel, app.quit, self.focused,
                            models=self.models, preferences=self.changed, **options)
@@ -75,6 +76,8 @@ class Host:
             self.models(True)
         s = Session(window, self.pool.worker, lambda: self.pool.need(s.done.is_set),
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
+        if self.panel.native:
+            s.before_answer = self._before_answer
         self.memory = None
         self.session = s
         self.capture = Thread(target=self.source, args=(s,), name='Imperio capture')
@@ -94,12 +97,46 @@ class Host:
 
     def _retire(self):
         self.last = monotonic()
+        if self.armed:
+            self.armed[1].close()
+            self.armed = None
         self.draining.append((self.session, self.capture))
         self.session = self.capture = self.prompt = None
         # All inference requests check the finished session. Erase their
         # contexts without waiting on a foreign accessibility provider.
         self.pool.erase()
         self.panel.dismiss()
+
+    @staticmethod
+    def _before_answer(s):
+        # Called by the decision worker. Only the GUI thread installs and
+        # retires WinEvent subscriptions, including on cancellation.
+        s.arm_answer.set()
+        deadline = monotonic()+.75
+        while not s.answer_armed.wait(.015):
+            if s.done.is_set():
+                raise InterruptedError
+            if monotonic() >= deadline:
+                raise Refused('Не удалось проверить источник ответа')
+
+    def _finish(self, s):
+        scope = s.window.valid
+        watch = None
+        phase, text = s.outcome, s.message
+        if phase == 'done' and s.answer and self.panel.native:
+            if (not self.armed or self.armed[0] is not s.answer
+                    or not self.panel.in_scope(self.armed[1])):
+                phase, text = 'error', 'Источник ответа изменился'
+            else:
+                scope = watch = self.armed[1]
+                self.armed = None
+        self.memory = s.memory if phase == 'done' else None
+        try:
+            self._retire()
+            self.panel.update_status(phase, text, scope=scope, feedback=s.feedback if phase == 'done' else '')
+        finally:
+            if watch is not None and self.panel.scope is not watch:
+                watch.close()
 
     def _drain(self):
         if self.draining:
@@ -155,13 +192,20 @@ class Host:
                 self.panel.model_state('error', 'Модель остановлена. Нажмите «Повторить».')
             return
         if s.done.is_set():
-            if s.outcome == 'done':
-                self.memory = s.memory
-            self._retire()
-            source = s.answer[0][:2] if s.outcome == 'done' and s.answer else None
-            self.panel.update_status(s.outcome, s.message, scope=s.window.valid, source=source,
-                                     feedback=s.feedback)
+            self._finish(s)
             return
+        if s.arm_answer.is_set() and not s.answer_armed.is_set():
+            answer = s.answer
+            if answer is None:
+                s.cancel('Источник ответа изменился')
+                return
+            watch = AnswerScope(*answer[0][:2])
+            if s is not self.session or s.done.is_set() or not self.panel.in_scope(watch):
+                watch.close()
+                s.cancel('Не удалось проверить источник ответа')
+                return
+            self.armed = answer, watch
+            s.answer_armed.set()
         if self.prompt != s.prompt:
             self.panel.dismiss()
             self.prompt = s.prompt

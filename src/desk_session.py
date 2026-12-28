@@ -194,6 +194,8 @@ class Session:
         self.checked_visit = None
         self.anchor = None
         self.answer = None
+        self.before_answer = None
+        self.arm_answer, self.answer_armed = Event(), Event()
         self.turn = 0
         self.seen_scene = Event()
         self.threads = []
@@ -242,6 +244,7 @@ class Session:
         self.checked_visit = None
         self.anchor = None
         self.answer = None
+        self.before_answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
         self.speech = Speech()
         self.message = self.detail = self.feedback = ''
@@ -770,6 +773,8 @@ class Session:
             access.require_document(scene, item)
             guard(current, scene.window)
             return Result(scene, changed=False)
+        if self.before_answer:
+            self.before_answer(self)
         self._submit(check, current)
         if not current():
             raise InterruptedError

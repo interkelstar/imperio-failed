@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from queue import Queue
 import sys
+from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -28,7 +29,7 @@ class Status(unittest.TestCase):
 
     def setUp(self):
         host = self.host = self.Host.__new__(self.Host)
-        host.event = host.session = host.memory = None
+        host.event = host.session = host.memory = host.armed = None
         host.draining = []
         host.pool = Mock(status=Queue())
         host.pool.worker.proc.poll.return_value = None
@@ -41,6 +42,58 @@ class Status(unittest.TestCase):
         for state in states:
             self.host.pool.status.put((state, ''))
         self.host.refresh()
+
+    def answer(self):
+        s = self.host.session = Mock(outcome='done', message='evidence', feedback='',
+                                    arm_answer=Event(), answer_armed=Event(), done=Event())
+        self.host.capture = Mock()
+        self.host.prompt = s.prompt = None
+        s.answer = ((s.window, 'synthetic'),)
+        s.arm_answer.set()
+        return s
+
+    def test_no_late_registration_on_retired_session(self):
+        s = self.answer()
+        s.done.set()
+        self.deliver()
+        self.assertFalse(s.answer_armed.is_set())
+        self.assertIsNone(self.host.memory)
+        args = self.panel.update_status.call_args.args
+        self.assertEqual(args[0], 'error')
+        self.assertNotIn(s.message, args)
+
+    def test_answer_watch_is_not_recreated_at_presentation(self):
+        s = self.answer()
+        watch = Mock()
+        with patch.dict(self.Host.refresh.__globals__, AnswerScope=Mock(return_value=watch)) as ns:
+            self.deliver()
+            self.assertTrue(s.answer_armed.is_set())
+            s.done.set()
+            self.panel.scope = watch
+            self.deliver()
+            ns['AnswerScope'].assert_called_once()
+        self.assertIs(self.panel.update_status.call_args.kwargs['scope'], watch)
+        self.assertIsNone(self.host.armed)
+        watch.close.assert_not_called()
+
+    def test_revoked_answer_has_no_text_or_lingering_scope(self):
+        for cancel in (False, True):
+            s = self.answer()
+            watch = Mock()
+            self.panel.in_scope.return_value = True
+            with patch.dict(self.Host.refresh.__globals__, AnswerScope=Mock(return_value=watch)):
+                self.deliver()
+            self.panel.in_scope.return_value = False
+            if cancel:
+                self.host.cancel()
+            else:
+                s.done.set()
+                self.deliver()
+                self.assertEqual(self.panel.update_status.call_args.args[0], 'error')
+                self.assertNotIn(s.message, self.panel.update_status.call_args.args)
+            watch.close.assert_called_once()
+            self.assertIsNone(self.host.memory)
+            self.assertIsNone(self.host.armed)
 
     def test_device_drain_cannot_delay_request_to_retire_children(self):
         events = []
