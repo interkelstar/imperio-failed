@@ -1,4 +1,4 @@
-"""Installed 0.2.2 Explorer selection trial. Synthetic PCM and scripted consent only."""
+"""Explorer selection trial. Synthetic PCM and scripted consent only."""
 import argparse
 from contextlib import contextmanager, ExitStack
 import ctypes
@@ -15,14 +15,19 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 
-ROOT = Path(os.environ['LOCALAPPDATA']) / 'Programs/Imperio'
+PROJECT = Path(__file__).resolve().parents[2]
+ROOT = PROJECT if '--source' in sys.argv else Path(os.environ['LOCALAPPDATA']) / 'Programs/Imperio'
 PYTHON = ROOT / '.local/py/python.exe'
 REQUEST = 'Выдели в этой папке файл с расписанием речных рейсов'
 NAMES = ('Расписание теплоходов', 'Расписание электричек', 'Тарифы речного вокзала')
 FAILURES = frozenset('''scope view-count view-owner explorer-identity new-window close lost-window-ownership
     view-changed view-private list-count list-identity list-membership unexpected-selection preselected
     foreign-scene incomplete-scene wrong-pattern revoked lost-scope scope-or-timeout approval-denied
-    unverified interpreter source busy version installed-source stimulus invalid-report native'''.split())
+    list-owner list-private list-pattern
+    unverified interpreter source busy version installed-source stimulus invalid-report native
+    no-speech no-selection-plan unsupported-state ambiguous changed no-consent no-call
+    no-selection verification-failed session-error plan-wait plan-press plan-find plan-check plan-uncheck
+    wrong-target-1 wrong-target-2 wrong-verb wrong-app repeated-prompt'''.split())
 
 
 class Rejected(RuntimeError):
@@ -163,8 +168,14 @@ class Files:
         lists = root.FindAll(u.TreeScope_Subtree, self.list_type)
         require(lists.Length == 1, 'list-count')
         view = lists.GetElement(0)
-        require(view.CurrentProcessId == win.pid and not view.CurrentIsPassword
-                and view.CurrentAutomationId == 'ItemsView', 'list-identity')
+        require(view.CurrentProcessId == win.pid, 'list-owner')
+        require(not view.CurrentIsPassword, 'list-private')
+        # Builds differ in AutomationId. Bind to the actual shell list under
+        # the owned DefView and verify the full membership, including count.
+        require(view.CurrentAutomationId == 'ItemsView' or
+                view.CurrentClassName == 'UIItemsView', 'list-identity')
+        require(view.GetCurrentPropertyValue(u.UIA_IsSelectionPatternAvailablePropertyId),
+                'list-pattern')
         require(view.FindAll(u.TreeScope_Descendants, self.roles).Length == self.count
                 and view.FindAll(u.TreeScope_Descendants, self.allowed).Length == self.count,
                 'list-membership')
@@ -206,7 +217,8 @@ def trial(stack, scope, files, pcm, worker, intelligence):
             super().__init__()
             self.files = Files(self.api, scope, files)
             self.filter = self.api.CreateAndCondition(self.filter, self.files.allowed)
-            self.api = SimpleNamespace(ElementFromHandle=self.files.view)
+            self.api = SimpleNamespace(ElementFromHandle=self.files.view,
+                                       CompareElements=self.api.CompareElements)
 
         def snapshot(self, win):
             require(win == window and validate() == child, 'foreign-scene')
@@ -254,7 +266,13 @@ def trial(stack, scope, files, pcm, worker, intelligence):
     ScopedAccess().snapshot(window)
     if not pcm:
         return {'preflight': True, 'items': len(files), 'actions': 0}
-    session = desk_session.Session(window, worker, lambda: intelligence)
+    stats = {'select': False}
+    def report(key, data):
+        if key == 'plan':
+            stats['select'] = tuple(data) == ('select',)
+            stats['reason'] = ('plan-'+data[0] if len(data)==1 and 'plan-'+data[0] in FAILURES
+                               else 'no-selection-plan')
+    session = desk_session.Session(window, worker, lambda: intelligence, report=report)
     start = monotonic()
     session.begin()
     try:
@@ -270,6 +288,12 @@ def trial(stack, scope, files, pcm, worker, intelligence):
             prompt = session.prompt
             if prompt and prompt is not answered:
                 app, label, reply = prompt
+                require(not approvals, 'repeated-prompt')
+                require(app == 'explorer.exe', 'wrong-app')
+                require(label.startswith('Выбрать «'), 'wrong-verb')
+                for name, n in observer.names.items():
+                    if n and label == f'Выбрать «{name}»':
+                        raise Rejected('wrong-target-'+str(n))
                 permitted = [name for name, n in observer.names.items()
                              if n == 0 and label == f'Выбрать «{name}»']
                 require(not approvals and app == 'explorer.exe' and len(permitted) == 1
@@ -281,6 +305,17 @@ def trial(stack, scope, files, pcm, worker, intelligence):
                 visible = monotonic()
         selected = observer.observed()
         end = monotonic()
+        require(bool(session.speech.words), 'no-speech')
+        require(stats['select'], stats.get('reason', 'no-selection-plan'))
+        if not approvals:
+            require(session.message != 'Уточни, включить или выключить', 'unsupported-state')
+            require(session.message != 'Не нашёл однозначного совпадения', 'ambiguous')
+            require(session.message != 'Окно изменилось', 'changed')
+            raise Rejected('no-consent')
+        require(calls, 'no-call')
+        require(selected, 'no-selection')
+        require(session.count == 1, 'verification-failed')
+        require(session.outcome == 'done', 'session-error')
         require(selected and len(calls) == len(approvals) == session.sent == session.count == 1
                 and session.outcome == 'done', 'unverified')
         return {'selected': True, 'scripted_approvals': len(approvals), 'actions': len(calls),
@@ -318,23 +353,30 @@ def subject(pcm):
 
 
 def run(release, preflight):
+    if release is None and ROOT == PROJECT:
+        return start(preflight)
     inventory = json.loads((release/'installed.json').read_text('utf-8'))
     version = ctypes.create_unicode_buffer(64)
     size = ctypes.c_uint(len(version))
     require(not ctypes.windll.msi.MsiGetProductInfoExW(
         inventory['product'], None, 2, 'VersionString', version, ctypes.byref(size))
-        and version.value == inventory['version'] == '0.2.2', 'version')
+        and version.value == inventory['version'], 'version')
     for name, expected in inventory['files'].items():
         if name.startswith('src/') or name in ('.local/py/python.exe', '.local/py/python312._pth'):
             file = ROOT/name
             require(file.resolve().is_relative_to(ROOT) and
                     hashlib.sha256(file.read_bytes()).hexdigest() == expected, 'installed-source')
+    return start(preflight)
+
+
+def start(preflight):
     pcm = b''
     if not preflight:
         from check_desktop_flow import sound
         pcm = sound(REQUEST)
         require(16000 < len(pcm) < 400000, 'stimulus')
-    result = subprocess.run([PYTHON, '-I', '-B', '-X', 'utf8', Path(__file__).resolve(), '--subject'],
+    source = ['--source'] if ROOT == PROJECT else []
+    result = subprocess.run([PYTHON, '-I', '-B', '-X', 'utf8', Path(__file__).resolve(), '--subject', *source],
                             input=pcm, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             timeout=150, cwd=ROOT)
     # No provider errors, window titles, transcripts or arbitrary child output.
@@ -348,7 +390,7 @@ def run(release, preflight):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['--subject']:
+    if sys.argv[1:] in (['--subject'], ['--subject', '--source']):
         try:
             print(json.dumps(subject(sys.stdin.buffer.read())), flush=True)
         except Exception as error:
@@ -357,7 +399,9 @@ if __name__ == '__main__':
             sys.exit(1)
     else:
         parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument('--installed', type=Path, required=True, help='0.2.2 release inventory folder')
+        mode = parser.add_mutually_exclusive_group(required=True)
+        mode.add_argument('--installed', type=Path, help='registered release inventory folder')
+        mode.add_argument('--source', action='store_true', help='development code only')
         parser.add_argument('--preflight', action='store_true', help='check the folder and UIA only')
         args = parser.parse_args()
         try:
