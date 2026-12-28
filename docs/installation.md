@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.12. Its local medium is
-`.local/delivery/release-htcwrq7r/setup/Imperio.msi`. Independent
+The installed build is 0.2.13. Its local medium is
+`.local/delivery/release-j77ipu19/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -315,6 +315,31 @@ present and the preferences digest was unchanged. The inventory
 SHA-256 is `A168DCE49F3E3F8E3220C5CDCBD602FC9DD6AF6A409CF403FC62DB22C9B44259`.
 The earlier complete removal and clean installation are separate
 tests. This installation was an upgrade.
+
+## Installed upgrade to 0.2.13
+
+The application freeze is 29e2a5b. Every one of the 25 staged Python
+modules matched that commit after line-ending normalization. The
+offline build started on 28 December 2026 at 11:51:59, staging took
+41.2 s, generation 314.8 s, verification 144.0 s and total 501.6 s.
+The build checked 9,427 entries across six cabinets, including a
+separate assembly and removal of the largest model shard. All seven
+distribution files passed a second digest check. The setup directory
+is 6,995,891,703 bytes including checksums. MSI SHA-256
+`095D1A849CB723B7419CFE993163D9AFE9D5C75367B9011E8F57CD42DFBCABE6`.
+
+The preceding installation passed its own audit. Windows Installer
+then upgraded it between 12:01:05 and 12:04:15 local, exit 0.
+The installed product is `{1E32EB70-D0F4-432E-9A96-7A197CCCA41F}`.
+The post-install check matched 9,426 files totaling 6,992,435,997
+bytes, including the model receipt, plus registration, icon and
+Start link. Inventory SHA-256
+`B4AA4B583A62D0916206CEC8FB678E68690B27C42A6FF6696ECDAF455D0409CE`.
+The prior product's registration now returns 1605, the new one
+returns 0 with version 0.2.13. Get-StartApps found Imperio and
+the preferences digest was unchanged. Keep this release's full
+setup directory for repair. Removal and fresh installation were
+tested on earlier builds.
 
 ## Build evidence and limits
 
