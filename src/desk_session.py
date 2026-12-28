@@ -1201,7 +1201,9 @@ class Session:
                             break
                         self._scope(self.scene)
                         if not visit_question(engine, bound.words, current):
-                            raise Refused('Уточни вопрос')
+                            # There was no lookup in the actual plan. Leave
+                            # only the observed navigation as feedback.
+                            break
                         commands += (Order('find'),)
                         question = True
                     order = commands[i]

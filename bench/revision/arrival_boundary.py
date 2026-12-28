@@ -73,7 +73,7 @@ class Arrival(unittest.TestCase):
     def test_bare_visit_cannot_infer_a_gesture(self):
         for answer in ('Остаться', 'Сдвинуть', 'Край', 'Перелистнуть'):
             self.assertEqual(self.run_turn([answer]), (['tab'], 'done'))
-        self.assertEqual(self.run_turn(['Искать','Нет']), (['tab'], 'error'))
+        self.assertEqual(self.run_turn(['Искать','Нет']), (['tab'], 'done'))
 
     def test_only_text_on_verified_page(self):
         self.assertEqual(self.run_turn(['Искать','Да']), (['tab','inspect'], 'done'))
