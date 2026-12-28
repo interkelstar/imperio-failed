@@ -1,0 +1,110 @@
+"""Inert protocol checks using only stand-ins. No installed imports or synthesis."""
+from collections import deque
+from contextlib import ExitStack
+from pathlib import Path
+import sys
+from time import perf_counter, perf_counter_ns
+from types import SimpleNamespace
+from unittest.mock import patch
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from replay import schedule
+    from timeline import Timeline, histogram, overlap
+finally:
+    sys.path.pop(0)
+
+
+def verify():
+    assert schedule(['b858']*3)[1] == [['b858']]*3
+    assert schedule(['b842', 'b843'])[1] == [['b842', 'b843']]
+    try:
+        schedule(['b843'])
+    except RuntimeError as error:
+        assert 'predecessor' in str(error)
+    else:
+        raise AssertionError('Orphan return accepted')
+    assert histogram([40, 40.1, 850, 850.1])['bins'][4:6] == [1, 1]
+    assert overlap(dict(start_ms=5, end_ms=35), [
+        dict(start_ms=0, end_ms=20), dict(start_ms=10, end_ms=25),
+        dict(start_ms=31, end_ms=40)]) == 24
+    received = []
+    record = SimpleNamespace(report=lambda *args: received.append(args))
+
+    class Ingress:
+        def __init__(self):
+            self._queue = deque([(0, perf_counter()-1, b'')])
+
+        def get(self):
+            record.report('audio', dict(age_ms=14, depth=2))
+
+        def fail(self, why):
+            record.report('audio_fault', why)
+
+    class Session:
+        def feed(self, pcm):
+            if pcm:
+                Ingress().fail('stale')
+
+        def _publish(self):
+            pass
+
+    class Worker:
+        def exchange(self, size):
+            record.report('decoder', dict(giga_ms=7, ipc_ms=1, lock_ms=.3))
+            return size
+
+    class Stream:
+        def feed(self, data):
+            return Worker().exchange(len(data))
+
+        def finish_window(self):
+            self.feed(b'padding')
+            return Worker().exchange(-2)
+
+    class Engine:
+        def ask(self, prompt):
+            self._receive(dict(id_slot=3, n_predict=1))
+            raise InterruptedError
+
+        def prepare(self):
+            pass
+
+        def _receive(self, body):
+            pass
+
+    standins = dict(desk_session=SimpleNamespace(Session=Session),
+                    desk_engine=SimpleNamespace(Engine=Engine),
+                    next_audio=SimpleNamespace(Ingress=Ingress, MAX_AGE=.85),
+                    next_giga=SimpleNamespace(Worker=Worker, Stream=Stream))
+    with patch.dict(sys.modules, standins), ExitStack() as stack:
+        trace = Timeline()
+        trace.attach(stack, record)
+        t0 = perf_counter_ns()
+        Session().feed(b'')
+        Ingress().get()
+        assert Stream().feed(b'pcm') == 3
+        Ingress().get()
+        assert Stream().finish_window() == -2
+        Session().feed(b'stale')
+        try:
+            Engine().ask('never retained')
+        except InterruptedError:
+            pass
+        else:
+            raise AssertionError('Call outcome changed')
+        snapshot = trace.export(t0)
+    events = snapshot['events']
+    assert len(received) == 6 and 'never retained' not in str(snapshot)
+    assert [r['phase'] for r in events if r['op'] == 'exchange'] == ['pcm', 'pad', 'rescore']
+    values = {r['op']: r for r in events}
+    assert values['ingress_failure']['side'] == 'put' and values['ingress_failure']['oldest_ms'] >= 850
+    assert values['ask']['exception'] == 'InterruptedError' and values['receive']['slot'] == 3
+    assert values['feed']['before_feed_ms'] >= 0 and values['feed']['after_feed_ms'] >= 0
+    assert snapshot['histograms']['exchange.pcm.giga_ms']['maximum'] == 7
+    print('Passed inert replay checks')
+
+
+if __name__ == '__main__':
+    verify()

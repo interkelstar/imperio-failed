@@ -1,0 +1,208 @@
+"""Transient timing probes for an isolated, synthetic, installed Host."""
+from bisect import bisect_left
+from collections import defaultdict
+from functools import wraps
+from math import ceil
+from threading import local
+from time import perf_counter, perf_counter_ns
+from unittest.mock import patch
+
+
+BOUNDS = (1, 5, 10, 20, 40, 80, 160, 320, 640, 850, 1280)
+
+
+def histogram(values):
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    counts = [0] * (len(BOUNDS) + 1)
+    for value in ordered:
+        counts[bisect_left(BOUNDS, value)] += 1
+    return dict(n=len(ordered), p50=ordered[ceil(.50*len(ordered))-1],
+                p95=ordered[ceil(.95*len(ordered))-1], maximum=ordered[-1], bins=counts)
+
+
+def overlap(event, intervals):
+    """Union of intersections. The two clocks here are both Host wall time."""
+    cursor, total = event['start_ms'], 0
+    for row in intervals:
+        left = max(cursor, row['start_ms'])
+        right = min(event['end_ms'], row['end_ms'])
+        if right > left:
+            total += right - left
+            cursor = right
+    return round(total, 4)
+
+
+def summarize(events):
+    series = defaultdict(list)
+    for row in events:
+        kind = row['op']
+        if kind == 'exchange':
+            kind += '.'+row['phase']
+        for field in ('duration_ms', 'giga_ms', 'ipc_ms', 'lock_ms', 'age_ms', 'oldest_ms',
+                      'before_feed_ms', 'after_feed_ms', 'ask_overlap_ms', 'receive_overlap_ms',
+                      'interval_ms', 'late_ms'):
+            if field in row:
+                series[kind+'.'+field].append(row[field])
+    return {name: histogram(values) for name, values in sorted(series.items())}
+
+
+class Timeline:
+    """Keep probes in memory. No file writes or model argument copies in callbacks."""
+    def __init__(self):
+        self.events = []
+        self.thread = local()
+        self.produced = self.consumed = 0
+
+    def mark(self, op, **data):
+        item = dict(op=op, start=perf_counter_ns(), **data)
+        self.events.append(item)
+        return item
+
+    def report(self, event, data):
+        state = self.thread
+        if event == 'decoder':
+            row = getattr(state, 'exchange', None)
+            if row is not None:
+                row.update(giga_ms=data['giga_ms'], ipc_ms=data['ipc_ms'], lock_ms=data['lock_ms'])
+        elif event == 'audio':
+            self.consumed += 1
+            state.dequeued = self.mark('dequeue', packet=self.consumed, age_ms=data['age_ms'],
+                                       depth=data['depth'])
+        elif event == 'audio_fault':
+            self.mark(event, code=data)
+        elif event == 'fault':
+            self.mark(event, stage=data[0], exception=data[1])
+        elif event == 'speech':
+            self.mark(event, sealed=bool(data[1]))
+        elif event in ('sent', 'observed'):
+            self.mark(event)
+
+    def watch(self, stack, cls, method, op):
+        original = getattr(cls, method)
+
+        @wraps(original)
+        def timed(instance, *args, **kwargs):
+            state = self.thread
+            if op == 'capture':
+                self.produced += 1
+                row = self.mark(op, packet=self.produced)
+                state.capturing = True
+            elif op == 'exchange':
+                size = args[0]
+                phase = (('pad' if getattr(state, 'padding', False) else 'pcm') if size > 0 else
+                         'reset' if size == -1 else 'finish' if size == 0 else 'rescore')
+                row = self.mark(op, phase=phase, size=size)
+                state.exchange = row
+            elif op == 'feed':
+                if not args[0] or getattr(state, 'padding', False):
+                    return original(instance, *args, **kwargs)
+                dequeue = state.dequeued
+                row = self.mark(op, packet=dequeue['packet'])
+                row['before_feed_ms'] = (row['start']-dequeue['start'])/1e6
+            elif op == 'ask':
+                row = self.mark(op, slot=kwargs.get('slot', 0),
+                                attribution=bool(kwargs.get('attribution')),
+                                withdrawal=bool(kwargs.get('withdrawal')))
+            elif op == 'receive':
+                row = self.mark(op, slot=args[0]['id_slot'], limit=args[0]['n_predict'])
+            elif op in ('launch', 'restore'):
+                row = self.mark(op, backend=instance.backend)
+            else:
+                row = self.mark(op)
+                if op == 'finish_window':
+                    state.padding = True
+            try:
+                return original(instance, *args, **kwargs)
+            except BaseException as exc:
+                row['exception'] = type(exc).__name__
+                raise
+            finally:
+                row['end'] = perf_counter_ns()
+                if op == 'exchange':
+                    state.exchange = None
+                elif op == 'capture':
+                    state.capturing = False
+                elif op == 'feed':
+                    state.last = row
+                elif op == 'finish_window':
+                    state.padding = False
+
+        stack.enter_context(patch.object(cls, method, timed))
+
+    def attach(self, stack, record):
+        # Enter only after the installed Host has loaded and verified all modules.
+        from desk_session import Session
+        from desk_engine import Engine
+        from next_audio import Ingress, MAX_AGE
+        from next_giga import Worker, Stream
+        if MAX_AGE != .85:
+            raise RuntimeError('Changed packet age policy')
+        report, get, fail = record.report, Ingress.get, Ingress.fail
+
+        def noted(event, data):
+            self.report(event, data)
+            return report(event, data)
+
+        def read(queue, *args, **kwargs):
+            last = getattr(self.thread, 'last', None)
+            if last is not None:
+                last['after_feed_ms'] = (perf_counter_ns()-last['end'])/1e6
+                self.thread.last = None
+            self.thread.reading = True
+            try:
+                return get(queue, *args, **kwargs)
+            finally:
+                self.thread.reading = False
+
+        def failed(queue, code):
+            side = ('put' if getattr(self.thread, 'capturing', False) else
+                    'get' if getattr(self.thread, 'reading', False) else 'other')
+            row = self.mark('ingress_failure', code=code, side=side)
+            if side == 'put':
+                # The producer has already dropped the queue lock. Never block
+                # cancellation to sample it. The consumer may have advanced.
+                row.update(packet=self.produced, depth=len(queue._queue))
+                try:
+                    oldest = queue._queue[0][1]
+                except IndexError:
+                    pass
+                else:
+                    row['oldest_ms'] = (perf_counter()-oldest)*1000
+            return fail(queue, code)
+
+        stack.enter_context(patch.object(record, 'report', noted))
+        stack.enter_context(patch.object(Ingress, 'get', read))
+        stack.enter_context(patch.object(Ingress, 'fail', failed))
+        for cls, method, label in (
+            (Session, 'feed', 'capture'), (Session, '_publish', 'publish'),
+            (Stream, 'feed', 'feed'), (Stream, 'finish_window', 'finish_window'),
+            (Worker, 'exchange', 'exchange'), (Engine, 'ask', 'ask'),
+            (Engine, 'prepare', 'prepare'), (Engine, '_receive', 'receive'),
+        ):
+            self.watch(stack, cls, method, label)
+
+    def export(self, t0):
+        items = []
+        last = {}
+        for raw in sorted(self.events, key=lambda e: e['start']):
+            row = raw.copy()
+            name, start = row['op'], row.pop('start')
+            row['start_ms'] = (start-t0)/1e6
+            if 'end' in row:
+                end = row.pop('end')
+                row.update(end_ms=(end-t0)/1e6, duration_ms=(end-start)/1e6)
+            if name in ('feed', 'capture', 'dequeue'):
+                if name in last:
+                    row['interval_ms'] = (start-last[name])/1e6
+                last[name] = start
+            if name == 'capture':
+                row['late_ms'] = row['start_ms'] - row['packet']*40
+            items.append({k: round(v, 4) if type(v) is float else v for k, v in row.items()})
+        for name in ('ask', 'receive'):
+            spans = [r for r in items if r['op'] == name and 'end_ms' in r]
+            for row in items:
+                if row['op'] == 'feed' and 'end_ms' in row:
+                    row[name+'_overlap_ms'] = overlap(row, spans)
+        return dict(events=items, histograms=summarize(items), bounds_ms=BOUNDS)
