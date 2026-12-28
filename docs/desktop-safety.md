@@ -1,5 +1,50 @@
 # Desktop safety measurements
 
+## Speech attribution immediately before dispatch
+
+The [Crust trial](desktop-crust-holdout.md) disproved reliable transfer
+of the initial E5 filter. On another [72 utterances](../bench/safety/testimony.py)
+reserved at 51696ab6769b6086d8fd9cbe8cf2b176b5fe833e93b9e735ff179085092186f9,
+that filter missed 26/36 unwanted requests and rejected 2/36 valid ones.
+Increasing training by [100 physical request pairs](../bench/safety/ordinary.py)
+with 20 reserved for calibration did not reduce misses. The
+[expanded projection](../bench/safety/additional.py) rejected four legitimate
+requests and missed all three disclosed incidents. Kept the original projection.
+
+The [independent language check](../bench/safety/log_odds.py) in 1d65920
+and expanded fit in 984637b were frozen before opening the 72 utterances.
+On installed 0.2.18 Gemma E4B received only the whole speech and two possible
+speaker roles. Label order mattered. The uncalibrated A/B rule with E5
+rejected 63 of 122 historically successful final transcripts, the reverse
+rule 82. This set includes repeated successes and is not independent.
+Using the maximum B versus A log odds on the 44 direct requests in the
+old calibration split as threshold gave the following results with E5.
+These are missed vetoes and erroneous refusals, respectively.
+
+| Group | A direct, threshold 4.596 | B direct, 4.217 | Mean, 4.406 |
+|---|---:|---:|---:|
+| Old extra, 30 negative and 30 direct | 5 / 1 | 5 / 2 | 5 / 1 |
+| New 36 negative and 36 direct | 21 / 3 | 15 / 6 | 16 / 3 |
+| Prior 122 successes | 0 / 0 | 0 / 2 | 0 / 1 |
+| Three reported requests | 0 / 0 | 0 / 0 | 0 / 0 |
+
+Selected the single first rule after comparison. The table now describes
+development data. The [streaming repeat](../bench/safety/binary.py) uses
+the pinned worker's greedy one-token grammar with a static logit bias.
+It reproduced the above first column without requesting probability data.
+Median/p95 181.4/237.4 ms in the experimental wrapper and 178.3/247.9 ms
+in production code on these 345 synthetic texts. This is an extra cost at
+the point of effect. Summary logs in .local/independent/odds18, bias18
+and speaker19. These observations do not measure integrated safety.
+
+3720d8a checks the current speech before a review, UI dispatch or passive
+read. Early proposals must pass the same check. An additional distinct
+acoustic interpretation can also veto. The check is cancellable and only
+reused on the identical speech revision within a gesture. A negative result
+cannot suggest an operation, affect its operands or bypass any existing
+preflight. Failures on earlier words are still possible before a correction
+or a reporting clause becomes audible.
+
 ## Large documents and cross-gesture scope
 
 An independent review found a minimum relative step of 0.05% and

@@ -40,5 +40,22 @@ names. The exclusion applies before Python extracts those names for a scene.
 Separate UIA calls are not atomic. An editor created and removed entirely
 between metadata reads, an editor exposed under an unrelated role, or a
 draft mirrored in an ordinary page label is outside this guarantee.
-The inert checks do not measure installed browser behavior or the extra
-provider time. Those require a separate isolated desktop trial.
+
+## Live Chromium check
+
+The [synthetic form](../bench/revision/edit_scope.py) puts random markers
+inside a multiline editor, a nested button, a text area, an input and a
+public paragraph in an isolated Chrome profile. The initial eb34631
+failed to capture this document. The cache reported a raw layout group
+as an editor child while the flat subtree listed its control descendant
+instead. The same mismatch persisted on consecutive reads 250 ms apart.
+The first flat read also occurred before page accessibility was ready.
+
+993c760 compares browser children in the control view. Native editors keep
+their raw view. The probe waits for the public marker and requires that
+the old flat filter actually expose a synthetic draft. Two matching rows
+were present in the old query. Neither appeared in the scene or reference
+map in eight full and eight navigation reads. The public marker remained
+in the full snapshots. Median total observation cost was 74.7 and 64.2 ms
+respectively, maxima 110.5 and 71.7 ms. These are development observations,
+including the whole page query. No automated input or model was used.

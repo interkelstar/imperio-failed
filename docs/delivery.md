@@ -26,6 +26,21 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 17:36 local
+
+The [Loom replay](desktop-delivery-results.md#installed-0218) on
+0.2.18 stopped the previous false scroll. 0.2.18 still fails on
+the new Crust requests. 3720d8a adds a second cancellable
+[attribution check](desktop-safety.md#speech-attribution-immediately-before-dispatch).
+The [browser editor exclusion](desktop-input-privacy.md) in eb34631
+failed in a real composite Chrome field. 993c760 resolved that case.
+3d5ad9d moves the static attribution instruction into the policy
+cache. 371 tests passed in 28 programs. The current development
+speech comparison precedes the next build. Reserve the next
+independent installed trial for the evaluator with hash
+8c44d86752ac97f865eddc294813ce60538b51c6f8197a5de784677c0b6b2826.
+The installed build is still 0.2.18. Keep the 0.2.12 archive base.
+
 ### 17:18 local
 
 The [eighteenth study](desktop-crust-holdout.md) failed. The

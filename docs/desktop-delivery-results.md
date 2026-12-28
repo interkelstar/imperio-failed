@@ -70,6 +70,18 @@ independently observed geometry, all four controlled
 [intermediate answer states](../bench/handoff/README.md), motion,
 speech and document guards. These checks do not measure free speech.
 
+The [paired replay](../bench/revision/paired.py) of the 26 earlier
+Loom recordings found no change to the strict score of 15/26. The
+only change to observed effects was the disappearance of the b340
+scroll. The frozen judge did not recognize the clarification wording.
+All five negative requests produced no effect. Eleven of 21 positive
+requests completed, including one with scripted consent and none
+during speech. Median first visible change came 5,385 ms after
+activation, 1,589 ms after speech, last 2,995 ms after speech.
+Peak audio age 356.5 ms. Journal under
+.local/loom-d787a681-4ee5-441a-a368-7996a693894b,
+SHA-256 5d151a3b6f5de457f1bd02996a7950982466efb280327485893fbda182ad7ecb.
+
 ### Installed 0.2.17
 
 [Loom](desktop-loom-holdout.md) completed 11 of 21 requests for a
