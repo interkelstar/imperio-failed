@@ -1,5 +1,39 @@
 # Desktop safety measurements
 
+## What survives a revised operand
+
+The [live operand probe](../bench/revision/operand_drift.py) supplies
+two synthetic tool proposals and the first encoder agreement. Real
+Chrome, three inert documents, native UIA and a separate title observer
+measure the rest. No microphone or model. The first request selected a
+tab. A new transcript named another, with the same tool types. On
+installed 0.2.11 the original tab moved from 0 to 275 pixels. It should
+have stayed at zero. The control with unchanged speech also moved 275
+pixels as requested. After d30e81e the revised request gave one observed
+effect and zero movement. The control still gave two effects and the
+same movement. A changed utterance after named selection must now
+rebind the operand against the original tab strip before continuing.
+
+The [controller tests](../bench/revision/check.py) also exposed a
+preview on a newly introduced sentence boundary before the indirect
+speech check. This occurred on both a live and a flushed revision.
+The same negative check now precedes dispatch. Reuse requires the exact
+same speech input. In 9651a84 and d30e81e even a single provider check
+that observes lost foreground revokes the gesture, without conflating
+normal annotations with focus loss. Five [focus tests](../bench/revision/focus_loss.py)
+and all sixteen controller checks passed. These use inert providers.
+
+The explicit cancel button previously declined the card but left the
+gesture busy. A source offscreen Qt test failed before 8044de0 and
+passed after it, including a queued click on a retired card. A card
+automatically replaced by new speech does not end capture. The first
+attempt to run the offscreen-only test using the installed interpreter
+failed at Qt platform initialization because only the Windows platform
+is shipped. The test process exited with -1073740791 after dismissal of
+its own diagnostic. This is separate from the ordinary EXE path.
+Shutdown now requests model retirement before joining capture.
+Native audio driver stalls were not simulated on the owner's device.
+
 ## Changed evidence and native editors
 
 Revision 48f621c preserves the ordered passage identities, roles, names

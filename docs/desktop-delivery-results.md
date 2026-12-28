@@ -33,6 +33,27 @@ total. Successful changes sometimes required scripted consent.
 | [Native host and final state](desktop-terminal-holdout.md) | Installed 0.2.8 | 9/16 | 0 | Two failed corrections and a lost tab change after a verified scroll |
 | [Native host with tap and hold](desktop-session-holdout.md) | Installed 0.2.9 | 10/20 | 0 | One wrong source scroll, one tab change on reported speech |
 | [Native follow-ups and evidence](desktop-link-holdout.md) | Installed 0.2.10 | 14/20 | 0 | No successful corrections and two missing continuations |
+| [Uncut short requests and scroll distance](desktop-orbit-holdout.md) | Installed 0.2.11 | 9/20 | 0 | Wrong document, retracted movement executed, missing answer after a switch |
+
+### Installed 0.2.11
+
+The [eleventh independent study](desktop-orbit-holdout.md) measured
+5/15 positive outcomes, including two scripted approvals. Four of
+five abstentions passed the original rule. All five left the screen
+unchanged. One follow-up succeeded out of three. No multiple-step
+request or correction succeeded. The five successful changes took a
+median 3,371 ms from activation or 1,548 ms after speech. One answer
+out of three was verified in the correct document and on the overlay.
+No early effect on any of the 19 played clips. The longest natural
+internal quiet in a single clip varied from zero to 110 ms. All 1,045
+packets arrived with peak age 384 ms.
+
+The native regressions with the installed interpreter and its own
+sources passed the changed document and history test, the Win32
+editor test, all four paragraph mutation controls, four caption
+updates, four delayed selections after scroll and two nested document
+rejections with a positive outer document. The separate controlled
+preview experiment [found a stale effect](desktop-safety.md).
 
 ### Installed 0.2.10
 
