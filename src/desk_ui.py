@@ -31,7 +31,7 @@ class Panel(Overlay):
         self.start, self.release, self.cancel = start, release, cancel
         self.quit_app, self.focused = quit_app, focused
         self.models, self.inputs, self.preferences = models, inputs or microphones, preferences
-        self.enabled = self.busy = self.closing_app = False
+        self.enabled = self.busy = self.closing_app = self.context = False
         self.settings = self.prompt = self.raw = None
         self.keys = Gestures()
         self.state, self.detail = 'loading', ''
@@ -136,7 +136,11 @@ class Panel(Overlay):
         active = self.busy or self.keys.listening or self.prompt is not None
         self.keys.finish()
         self.busy = False
-        if active:
+        # A completed session can leave short-lived context in the host.
+        # Esc, device and power changes and intervening physical input
+        # discard it even after the completion surface has faded.
+        if active or self.context:
+            self.context = False
             self.cancel()
             self.dismiss()
             self.previous = None
@@ -164,6 +168,12 @@ class Panel(Overlay):
             return
         settings_active = self.settings and self.settings.isActiveWindow()
         enabled = self.enabled and not settings_active and not self.menu.isVisible()
+        if (down and not self.enabled and not settings_active and not self.menu.isVisible()
+                and code not in self.keys.held and (code, self.keys.mask()) in self.prefs.shortcuts):
+            if self.state == 'error':
+                self.present('error', 'Откройте настройки и повторите загрузку моделей', timeout=3200)
+            else:
+                self.present('work', 'Загружаю распознавание речи…', timeout=2000)
         timestamp = (user.GetMessageTime() if self.native else int(time.monotonic()*1000)) if ms is None else ms
         event = self.keys.feed(self.prefs, code, down, timestamp, enabled)
         if event == 'cancel':
@@ -181,6 +191,7 @@ class Panel(Overlay):
                 self.busy = False
             self.clear()
             if self.focused() and self.start():
+                self.context = False
                 self.busy = True
                 self.present('listen', '')
             else:
@@ -240,6 +251,7 @@ class Panel(Overlay):
         self.previous = state
         was_busy, self.busy = self.busy, not terminal
         if terminal:
+            self.context = phase == 'done'
             self.keys.finish()
         if self.busy != was_busy:
             self.refresh()

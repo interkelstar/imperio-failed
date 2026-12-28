@@ -201,6 +201,27 @@ class SurfaceTests(unittest.TestCase):
         self.assertFalse(p.isVisible())
         self.assertEqual(self.events[-2:], ['start', 'cancel'])
 
+    def test_idle_esc_and_power_discard_completed_context(self):
+        p = self.panel
+        for action in (lambda: p.key(ESC, True), p.reset, p.configure):
+            p.update_status('done', 'Готово')
+            p.clear()
+            action()
+            self.assertFalse(p.context)
+        self.assertEqual(self.events, ['cancel'] * 3)
+
+    def test_startup_hint_does_not_open_capture(self):
+        p = self.panel
+        p.enabled = False
+        p.model_state('loading')
+        p.key(F8, True)
+        self.assertTrue(p.words)
+        self.assertFalse(self.events)
+        p.ready()
+        p.key(F8, True)
+        self.assertFalse(self.events)
+        p.key(F8, False)
+
     def test_overlay_motion_interruption_and_clear(self):
         p = self.panel
         for placement in ('capsule', 'top'):
