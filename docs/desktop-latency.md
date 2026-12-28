@@ -1,5 +1,31 @@
 # First movement during installed synthetic speech
 
+## Development replay for 0.2.23
+
+7e1041a narrows a browser operation on visible text to inspection
+after checking the original authority. The first lookup also
+validates the source title regardless of question punctuation.
+Neither verification changes a target or starts a scroll. The
+[settled page exercise](../bench/revision/passive.py) with a forced
+Wait passed four cases, two visible answers (4,266 and 4,031 ms)
+and two refusals for hidden answers, no native input. See
+.local/independent/fixed23/srcpassive.txt. The real model ran only
+after the forced Wait. There was no speech in that exercise.
+
+The [development replay](../bench/continuous/check.py) used real-time
+synthetic audio. Eight of nine positive goals and the separate
+refusal passed. The repeated movement, stop and reversal in c06
+produced no action. The script exited 1. No early input, early
+visible change, extra effect, approval, timeout or internal fault.
+All audio arrived, peak age 127.2 ms. The medians for the successful
+positive cases were 5,588 ms from activation, 3,872 ms from the
+first part and 2,433 ms from speech end to the first effect. The
+last change was 3,766 ms after speech. This previously disclosed
+set is an easier workload than uncut speech with repairs.
+
+Journal .local/independent/continuous-1798487317869151600.jsonl,
+SHA-256 a088a1cc017e56b85be90ed00469e949217577d0a74f52324393ae18190af23e.
+
 ## Development replay for 0.2.22
 
 [Rapid switching](../bench/revision/strip_live.py) on an isolated

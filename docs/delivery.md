@@ -26,6 +26,17 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 20:51 local
+
+0.2.23 frozen at 3e5a3bf. The offline build started at 20:50:37
+in .local/delivery/release-17gcnvvq. [Development replay](desktop-latency.md#development-replay-for-0223)
+completed 9/10 with no early effect. Four settled page cases passed.
+Keep the desktop idle while building. Verify all setup hashes and
+the 26 sources. Audit 0.2.22 and upgrade from the verified MSI.
+Audit 0.2.23 before any removal test and verify the clean install
+before transferring sole access for the sealed study. The stable
+caption comparison is a separate regression after that study.
+
 ### 20:48 local
 
 [0.2.22 did not pass](desktop-delivery-results.md#installed-0222).
