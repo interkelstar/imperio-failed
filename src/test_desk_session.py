@@ -214,6 +214,8 @@ class Guards(unittest.TestCase):
                 yield lambda: self
             def feed(self, pcm):
                 return 'Go there'
+            def finish_window(self):
+                raise AssertionError('Acoustic padding crossed an interrupted request')
         s = Session(WINDOW, Worker(), None)
         s.feed(FRAME)
         for _ in range(10):

@@ -376,6 +376,21 @@ class Stream:
     def feed(self, pcm):
         return self.request(len(pcm), pcm) if pcm else self.request(0)
 
+    def finish_window(self):
+        """Complete the final acoustic window after release, never as live speech."""
+        if not self.worker.desktop or not self._samples:
+            return self.feed(None)
+        end = self._samples
+        # Feed the recognizer in the same packet size as the real capture.
+        # No sleeping, reporting as incoming PCM, or publishing intermediate
+        # hypotheses. Every exchange still checks ownership and cancellation.
+        for _ in range(4):
+            self.feed(bytes(1280))
+        final = self.feed(None)
+        self._samples = end
+        self.lexical_samples = min(end, self.lexical_samples)
+        return final
+
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--desktop']:

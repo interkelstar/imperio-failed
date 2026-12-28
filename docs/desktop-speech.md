@@ -2,6 +2,36 @@
 
 The [comparison](../bench/speech/compare.py) evaluates GigaAM v4 recognition separately from the desktop controller. It does not import the actuator, open a window, activate a microphone or change the runtime. Only fixed synthetic speech is accepted.
 
+## Release boundary · 05:56 local
+
+The [tail comparison](../bench/speech/tails.py) used 29 distinct synthetic
+waveforms for 32 requests from the earlier Brave and Qt trials plus new
+corrections and mixed-language endings. The same INT8 CPU worker decoded
+each waveform in three fresh streams. It used the real 40 ms packet size
+without sleeping, followed by either a normal flush or zero-filled model
+context immediately before the flush. There was no microphone or action.
+All paired streams agreed prior to finalization.
+
+| Final context | Word errors | Exact | Last-word errors | Negation errors | Median ending ms |
+|---|---:|---:|---:|---:|---:|
+| Original | 25 / 222 | 13 / 29 | 9 | 1 | 39.2 |
+| 160 ms | 21 / 222 | 16 / 29 | 7 | 0 | 78.5 |
+| 320 ms | 21 / 222 | 16 / 29 | 7 | 0 | 116.6 |
+
+One 160 ms window restored three endings including a missing target and
+repaired a lost negation. One ending changed from plural to singular in
+an already incorrect utterance. Mixed-language names still failed. Two
+windows were no better. The median paired cost of one was 38.8 ms.
+In 20 clips a lexical timestamp would have exceeded real captured audio
+if this were treated as input. The Desktop release path therefore caps
+the final position at the actual sample count. It never publishes an
+intermediate revision during this extra decode or counts the window as
+captured audio. It skips padding on acoustic handoff, a prior segment,
+missing real lexical progress, already sufficient trailing silence or a
+live stream. Every exchange is cancellable. The synthetic timing log is
+.local/engine-lab/speech-ending.jsonl. Historical Next uses its original
+flush. A real-time integration run is needed to evaluate task success.
+
 ## Reproduction
 
 Run on native Windows with the local development dependencies, Piper voice and GigaAM v4 assets. Keep other model workers closed for timing comparisons.

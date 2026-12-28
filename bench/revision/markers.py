@@ -95,6 +95,29 @@ class Progress(unittest.TestCase):
         self.assertIsNone(stream.lexical_samples)
         self.assertIsNone(stream.complete_chars)
 
+    def test_right_context_cannot_advance_the_actual_audio_clock(self):
+        channel_ = channel(('reset', 0, 0), ('part', 640, 0),
+                           *[('partial', 1280, 0)]*4, ('partial.', 1920, 8))
+        token = object()
+        decoder = Stream(channel_, token, Event())
+        decoder.request(-1)
+        decoder.feed(PACKET)
+        self.assertEqual('partial.', decoder.finish_window())
+        self.assertEqual(decoder.lexical_samples, 640)
+        self.assertEqual(decoder.complete_chars, 8)
+        self.assertIsNone(channel_.owner)
+
+    def test_cancellation_inside_right_context_discards_flush(self):
+        stop = Event()
+        replies = channel(('reset', 0, 0), ('a', 640, 0), ('ab', 1280, 0))
+        decoder = Stream(replies, object(), stop)
+        decoder.request(-1)
+        decoder.feed(PACKET)
+        decoder.report = lambda *_: stop.set()
+        with self.assertRaises(InterruptedError):
+            decoder.finish_window()
+        self.assertEqual(decoder.lexical_samples, 640)
+
 
 def live():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'speech'))

@@ -272,7 +272,16 @@ class Session:
                         recognized(text, False)
                     if quiet < 540*32 and samples < 32000*30:
                         continue
-                final = decoder.feed(None)
+                # Only a final release can request the extra right context.
+                # An intra-stream change of acoustic authority must first be
+                # attributable to a real lexical frame beyond the new onset.
+                finish = getattr(decoder, 'finish_window', None)
+                if (pcm is None and active and quiet < 160*32 and not edge and not prefix
+                        and getattr(decoder, 'lexical_samples', None)
+                        and self.epoch == stamp and finish is not None):
+                    final = finish()
+                else:
+                    final = decoder.feed(None)
                 if active and final:
                     recognized(final, True)
                     prefix = (prefix+' '+final).strip()
