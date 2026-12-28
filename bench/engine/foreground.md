@@ -217,3 +217,23 @@ or action. A miss is preferable to showing a wrong or unsolicited
 answer. Reject the extension if any new incorrect answer appears
 or if no more valid requests are answered. This compares visible
 text only. It cannot certify audio, UI freshness or transfer.
+
+The comparison was frozen at da2bec0. The independent [documents](proof_cases.py)
+were opened at cd55f2d, SHA-256
+9da8c97a8a7adac187ec27ab19731ee2b3d0448fd193a93eb9ad58407aeb0a1f.
+
+| E4B policy | Direct | Explicit here | Wrong source shown | Missing fact refused | Operation refused | Report refused |
+|---|---:|---:|---:|---:|---:|---:|
+| Current | 2/8 | 3/8 | 1/8 | 8/8 | 8/8 | 8/8 |
+| Additional lookup | 5/8 | 7/8 | 3/8 | 8/8 | 8/8 | 8/8 |
+
+Both showed a line from reviews when the speaker required a warranty
+certificate (16). The additional lookup accepted customer reviews in
+place of a product passport (19) and a magazine in place of a park's
+own website (21). Despite seven additional correct answers, reject
+the extension. The existing reader also has a known source error.
+Median lookup time for eligible trials was 1,435 ms, excluding admission.
+The engine reached 7,105 MiB RSS and 100% on the Radeon compute counter.
+No unexpected TCP endpoint was seen in 654 samples. See the local
+logs in .local/independent/grounded21/visibleproof.txt and
+.local/engine-lab/proof-786623602.json.
