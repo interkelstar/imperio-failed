@@ -26,6 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:42 local
+
+The [installed checks](desktop-delivery-results.md#installed-0220)
+finished including Explorer, four cross-application effects and forced
+startup recovery. The Counter failure still blocks release. Active
+development comparison in .local/independent/admissions21, six
+diagnostics with one engine at a time. The frozen data are f1dd39b,
+the historical sensitivity trial is 289579c. Run the independent
+[joint planner study](../bench/batched/coissue.md) separately.
+The next installed reservation is
+7ef00eb01a07df19a834c00b4ce2a768bdbadd549175cebf97948f8aac4cc87d.
+Retain paired PCM regressions of b420, b362, q371, b340 and b277
+and the broad launch and shutdown tests for the revised build.
+
 ### 18:35 local
 
 The [twentieth installed evaluation](desktop-counter-holdout.md)

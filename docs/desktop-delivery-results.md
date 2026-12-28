@@ -74,6 +74,37 @@ visible answers took 3,375 and 3,328 ms, and neither hidden fact caused
 movement. This is a downstream test without speech capture or initial
 planning. It could not predict success on the new recordings.
 
+The 40 installed checks in that folder exited zero. During part of
+the first half a separate capped development download ran. This was
+outside the application and ended before offline measurements. The
+live Chrome edit filter excluded both marked descendants. Full and
+navigation reads took 75.3 and 72.9 ms median. A separate verified
+tab visit and reveal on 3,840 ms of speech had a result ready for
+display at 10,766 ms and cleared in 32 ms. Neither a changed caption
+nor a revoked screen was allowed to retain the reading in the scope
+probes. The new UIA provider timeout occurred at 1,206 ms in the
+stall test, with cancellation taking 0.03 ms, drain taking 1,006 ms
+and a subsequent successful read in 63 ms. At both the pre-dispatch
+and post-dispatch boundaries Esc returned inside the timer tick.
+The switch occurred only in the latter and no pending scroll followed.
+
+Explorer selected the generated file with one scripted acceptance
+at 6,281 ms from activation including 3,660 ms of speech. Initial
+Explorer setup in the separate cross-window trial requested focus
+from the controlled browser. Three audio requests gave four verified
+effects. Chrome minimized, Calculator appeared in the foreground,
+Chrome regained focus and maximized. No physical input was exercised.
+
+The windowed host was ready in 21,469 ms and passed 17 repeat turns
+with peak packet age 56 ms. The device, overflow and process fault
+injections recovered. Shutdown during work took 3,109 ms with zero
+children remaining. The [offline exercise](installation.md#installed-offline-trial)
+had 292 samples including 267 sightings of a loopback listener,
+no detected external endpoint, a verified visit, bottom, return and
+clean termination. This is a process-level restriction and sampled
+observation. Windows networking was unchanged. Killing the graphics
+worker during prefill recovered on CPU in 12.84 s.
+
 ### Installed 0.2.19
 
 [Slopes](desktop-slopes-holdout.md) completed 13 of 20 requests for
