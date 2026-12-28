@@ -989,7 +989,8 @@ class Session:
         if not body or not all(i.uid and i.complete_name for i in body):
             raise Changed()
         identities = {i.uid for i in (*scene.tabs, doc, *body)}
-        if (len(identities) != len(scene.tabs)+1+len(body)
+        if (scene.duplicates.intersection(identities) or scene.items[0].uid in scene.duplicates
+                or len(identities) != len(scene.tabs)+1+len(body)
                 or sum(i.uid in identities for i in scene.items) != len(identities)):
             raise Changed()
         # A navigation can reuse document IDs and identical page text.
@@ -998,6 +999,25 @@ class Session:
         rows = tuple(replace(i, name='') if i is selected or i is doc else i
                      for i in scene.items)
         return doc.name, (scene.title.partition(doc.name)[::2], frame, rows)
+
+    @staticmethod
+    def _mirrored_frame(first, latest, scene):
+        """A top-level browser pane can echo the entire native title."""
+        old, (shell, label, rows) = first
+        new, (native, current, fresh) = latest
+        if (not rows or not fresh or old == new or shell != native or rows[1:] != fresh[1:]
+                or not scene.selected or len(scene.documents) != 1):
+            return False
+        pane = rows[0]
+        if (pane.role != 'Pane' or not pane.visible or not pane.complete_name
+                or not scene.unique(pane.uid) or pane.name != old.join(shell)
+                or fresh[0] != replace(pane, name=new.join(shell))
+                or not pane.contains(scene.documents[0].center)
+                or not pane.contains(scene.selected.center)):
+            return False
+        # A plain tab may acquire a quoted annotation as the active
+        # provider settles. Never drop or replace an earlier annotation.
+        return label == current or (label == ('', '') and bool(current[0] and current[1]))
 
     def _pin_visit(self, settled, latest, current):
         if not current():
@@ -1038,7 +1058,8 @@ class Session:
                 raise Changed()
             old_name, original = receipt[1]
             new_name, fresh = self._named_source(scene)
-            if (old_name == new_name or original != fresh
+            if (old_name == new_name
+                    or original != fresh and not self._mirrored_frame(receipt[1], (new_name, fresh), scene)
                     or previous is not None and self._named_source(previous) != receipt[1]):
                 raise Changed()
             # Recreate the first decision with every current title, but

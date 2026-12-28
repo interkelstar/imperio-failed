@@ -37,6 +37,33 @@ ORDERS = Order('tab'), Order('find')
 
 
 class Retitle(unittest.TestCase):
+    def test_browser_pane_mirrors_window_and_selected_annotation_appears(self):
+        def shell(scene):
+            root = Item((70,), 'Pane', scene.title, (0,0,800,720), True, True, frozenset())
+            return replace(scene, items=(root,*scene.items))
+        origin = shell(ARRIVAL)
+        changed = shell(UPDATED)
+        tagged = change(changed,2,name='Current «'+UPDATED.selected.name+'» in a group')
+        for latest in (changed,tagged):
+            with self.subTest(label=latest.selected.name):
+                result, _ = self.turn(op='down',arrival=origin,updated=latest,replies=('2','2','2'))
+                self.assertEqual(result,'done')
+        for invalid in (
+                change(tagged,0,name=ARRIVAL.title), change(tagged,0,uid=(71,)),
+                change(tagged,0,role='Button'), change(tagged,0,visible=False),
+                change(tagged,0,box=(0,35,800,720)), change(tagged,0,complete_name=False),
+                change(tagged,0,name=tagged.title+' — different'),
+                change(tagged,2,name=UPDATED.selected.name+' other'),
+                change(tagged,-1,visible=True), change(tagged,3,name='New tab')):
+            with self.subTest(pane=invalid.items[0].name):
+                self.assertEqual(self.turn(op='down',arrival=origin,updated=invalid,
+                                           replies=('2',))[0],'error')
+        # A wrapper that was already present cannot disappear or change.
+        original_tag = change(origin,2,name='Earlier «'+ARRIVAL.selected.name+'»')
+        for other in (changed,tagged):
+            s = Session(WIN, None, None)
+            self.assertFalse(s._mirrored_frame(s._named_source(original_tag),s._named_source(other),other))
+
     def test_only_the_document_caption_can_change_inside_a_frame(self):
         def annotate(scene, tail=' stable'):
             return replace(scene, items=tuple(
