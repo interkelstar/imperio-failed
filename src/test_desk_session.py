@@ -63,6 +63,26 @@ class Guards(unittest.TestCase):
                 session._approve(Action('toggle', obj, '0'), lambda: True)
             self.assertIsNone(session.prompt)
 
+    def test_streamed_tool_requires_a_unique_grammar_completion(self):
+        from desk_intent import plan, BROWSER
+        markers = []
+        engine = Mock()
+        def ask(prompt, *args, on_token, **kw):
+            on_token('["OneTab')
+            self.assertFalse(markers)
+            on_token('R')
+            self.assertEqual(markers, [(Order('next'),)])
+            on_token('ight","Scroll')
+            self.assertEqual(len(markers), 1)
+            on_token('To')
+            self.assertEqual(len(markers), 1)
+            on_token('Bottom"]')
+            return '["OneTabRight","ScrollToBottom"]'
+        engine.ask = ask
+        result = plan(engine, 'Speech', context=BROWSER, location='none', progress=markers.append)
+        self.assertEqual(result, (Order('next'), Order('bottom')))
+        self.assertEqual(markers, [result[:1], result])
+
     def test_strict_result(self):
         for invalid in ('[]', '["Press something"]', '[null]', '["OpenApp","Unknown"]',
                         '["Find","Read"', '["NewTab", "NewTab"] extra', '["<|"]'):

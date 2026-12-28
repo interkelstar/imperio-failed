@@ -445,7 +445,7 @@ class Session:
                 if useful():
                     streamed = self.draft = Proposal(speech, orders, previous, complete)
                     self.wake.set()
-                    # The grammar has already closed a whole tool name.
+                    # The grammar already determines an entire tool name.
                     # If the user has said more, spend the next token budget
                     # on the new speech instead of decoding this old tail.
                     if (not complete and self.speech.key != key

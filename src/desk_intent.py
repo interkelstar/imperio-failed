@@ -105,13 +105,20 @@ def plan(engine, words, history=(), current=None, progress=None, *, context='', 
     def show(chunk):
         nonlocal partial, announced
         partial += chunk
-        if progress and '"' in chunk:
-            # The grammar permits only unescaped tool names. Publish the
-            # completed prefix as soon as the closing quote is decoded.
-            count = partial.count('"') // 2
+        if progress:
+            # This grammar has only unescaped identifiers. Once a generated
+            # prefix has exactly one legal completion, no later token can
+            # change that tool. Never use a partial stream as the final plan.
+            pieces = partial.split('"')
+            count = (len(pieces)-1)//2
             if count > announced:
                 announced = count
-                progress(parse('"'.join(partial.split('"')[:2*count])+'"]', tools))
+                progress(parse('"'.join(pieces[:2*count])+'"]', tools))
+            if len(pieces)%2 == 0 and pieces[-1] and count == announced:
+                options = [name for name in tools if name.startswith(pieces[-1])]
+                if len(options) == 1:
+                    announced = count+1
+                    progress(parse('"'.join([*pieces[:-1], options[0]])+'"]', tools))
     text = engine.ask(prompt, 84, grammar=grammar, current=current, on_token=show, prefix='["')
     return parse(text, tools)
 
