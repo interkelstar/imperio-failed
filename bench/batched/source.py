@@ -16,7 +16,7 @@ ROOT = HERE.parents[1]
 LONG = ROOT/'.local/dev-flow'
 SHORT = ROOT/'.local/independent'
 SUITE = HERE.parent/'acceptance'
-sys.path[:0] = [str(HERE), str(ROOT/'src'), str(SUITE)]
+sys.path[:0] = [str(HERE), str(SUITE), str(ROOT/'src')]
 from abi import verify, require
 from bridge import Serial
 from monitor import observe
@@ -74,6 +74,7 @@ def trial(args, details):
     import desk_engine
     import desk_session
 
+    require(Path(controller.__file__).resolve() == SUITE/'controller.py', 'Unexpected trial coordinator')
     controller.app = ROOT
     controller.initial = controller.source_files(ROOT)
     require(controller.verify_imports(), 'Expected desktop recognizer')
