@@ -5,7 +5,7 @@ from time import monotonic
 
 from desk_actions import Action, Order, passages, pickable, require_evidence, scroll_catalog, unique_control
 from desk_access import Changed, Refused
-from desk_intent import choices, NAMES
+from desk_intent import choices, NAMES, MOVEMENT
 from desk_windows import APPS, ADDRESS, inventory
 
 
@@ -62,6 +62,10 @@ class Memory:
         self.window, self.when = after.window, monotonic()
         if result.verified and order.op not in ('stop', 'wait', 'repeat'):
             self.last = order.op
+        if not result.verified or (self.last in MOVEMENT and not result.changed):
+            # A request already at its boundary verified a no-op, not
+            # another completed movement. It cannot be repeated by reference.
+            self.last = ''
 
 
 def comparable(s):

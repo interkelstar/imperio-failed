@@ -48,6 +48,18 @@ BROWSER_SPEC = (SPEC[:SPEC.index('Wait, Stop, Repeat, Back')] +
                 SPEC[SPEC.index('ScrollDown, ScrollUp'):])
 PRIME = BROWSER_SPEC+BROWSER+'\n'
 
+# Descriptions of postconditions, independent of any user phrasing. Use
+# only an observed prior gesture in this same browser scope. The model
+# still gets the full tool set and the entire current utterance.
+MOVEMENT = {
+    'down': 'moved the document a little down',
+    'up': 'moved the document a little up',
+    'pagedown': 'moved the document down by one viewport',
+    'pageup': 'moved the document up by one viewport',
+    'next': 'selected the tab immediately to the right',
+    'previous': 'selected the tab immediately to the left',
+}
+
 
 # A separate projection only when the proposed plan would leave the page scope.
 SCOPE_NAMES = dict(previous='LeftOneTab', next='RightOneTab', first='AbsoluteLeftmostTab',
@@ -126,6 +138,11 @@ def plan(engine, words, history=(), current=None, progress=None, *, context='', 
         last = history[-1].op if history else ''
         label = BROWSER_NAMES.get(last, NAMES.get(last, 'none'))
         prompt = PRIME+f'Previous location type: {location}. Last completed operation: {label}.\n'
+        if last in MOVEMENT:
+            prompt += (f'Verified prior result: the computer {MOVEMENT[last]}. '
+                       'The speaker is continuing this task. Repeat means to perform that same '
+                       'operation once more if requested. Never infer permission from the past. '
+                       'Only the new speech can request action.\n')
     else:
         grammar, tools = GRAMMAR, TOOLS
         prompt = SPEC
