@@ -33,7 +33,7 @@ class Host:
         self.draining = []
         self.panel = Panel(self.start, self.release, self.cancel, app.quit, self.focused,
                            models=self.models, preferences=self.changed, **options)
-        self.backend = getattr(self.panel.prefs, 'backend', 'auto')
+        self.backend = self.panel.prefs.backend
         self.pool = Resident()
         self.timer = QTimer(interval=25)
         self.timer.timeout.connect(self.refresh)
@@ -96,8 +96,13 @@ class Host:
 
     def _drain(self):
         if self.draining:
-            self.draining = [(s, c) for s, c in self.draining if c.is_alive() or
-                             any(t.is_alive() for t in s.threads)]
+            pending = []
+            for s, capture in self.draining:
+                if capture.is_alive() or any(t.is_alive() for t in s.threads):
+                    pending.append((s, capture))
+                else:
+                    s.discard()
+            self.draining = pending
             if not self.draining and not self.session:
                 self.pool.erase()
 
@@ -162,6 +167,7 @@ class Host:
         for s, capture in self.draining:
             capture.join()
             s.join()
+            s.discard()
         self.draining.clear()
         self.pool.close()
 

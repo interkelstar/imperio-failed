@@ -94,6 +94,16 @@ class Session:
         for t in self.threads:
             t.join()
 
+    def discard(self):
+        """Only after all owners retire. Break callbacks and drop transient data."""
+        self.scene = self.tabs = self.intelligence = self.prompt = None
+        self.speech = Speech()
+        self.message = self.detail = ''
+        self.frames.discard()
+        self.report = lambda *a: None
+        while not self.jobs.empty():
+            self.jobs.get_nowait()
+
     def feed(self, pcm):
         if self.done.is_set() or self.released.is_set():
             return
@@ -191,7 +201,13 @@ class Session:
     def _observe(self):
         comtypes.CoInitializeEx(0)
         try:
-            self._apartment(Access())
+            try:
+                self._apartment(Access())
+            except Refused as exc:
+                self.cancel(str(exc))
+            except Exception as exc:
+                self.report('fault', ('observation', type(exc).__name__))
+                self.cancel('Окно не отвечает')
         finally:
             comtypes.CoUninitialize()
 

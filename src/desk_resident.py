@@ -5,7 +5,7 @@ from threading import Event, Lock, Thread
 from desk_engine import Engine
 from desk_intent import PRIME
 from next_giga import Worker
-from next_relevance import Retrieval
+from next_relevance import Encoder, Retrieval
 
 
 class Resident:
@@ -31,8 +31,9 @@ class Resident:
         self.queue.put(None)
 
     def available(self):
-        return (self.engine is not None and self.engine.proc is not None
-                and self.engine.proc.poll() is None and self.retrieval is not None)
+        engine = self.engine
+        return (engine is not None and engine.proc is not None
+                and engine.proc.poll() is None and self.retrieval is not None)
 
     def need(self, cancelled):
         while not self.ready.wait(.04):
@@ -80,7 +81,12 @@ class Resident:
                             self._off()
                             self.engine = Engine(backend=backend, cancelled=self.quit.is_set)
                             self.engine.prime(PRIME)
-                            self.retrieval = Retrieval()
+                            # Do not initialize a large native ORT session on
+                            # an audio turn, especially during rapid replacement.
+                            retrieval = Retrieval()
+                            retrieval.comparison = Encoder()
+                            self.retrieval = retrieval
+                            del retrieval
                             self.backend = backend
                         state = ('ready', self.engine.backend.upper())
                 except Exception:

@@ -6,7 +6,7 @@ The full owner brief is in the local attachment 9beb6399-8d4d-49a6-83db-b22a3055
 
 ## Current state · 28 December 2026
 
-Delivery is in progress. No desktop release has been verified yet. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
+Delivery is in progress. The second MSI is installed and under test. It has not passed independent acceptance. Keep the Alpha and Next trial entry points intact. The old trial achieved roughly three seconds to a first visible change, variable early selection, reliable recovery in the last stress run and incomplete semantic transfer. It required a temporary browser and rigid clause detection. Those are unsuitable for this product.
 
 The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc0xxx, Ryzen AI 7 445, six cores and twelve threads, Radeon 840M, NPU Compute Accelerator Device in OK state, and 24,439,604 KiB visible physical memory. Recheck current capacity before large installs. The embedded Python environment is .local/py/python.exe. Never run two input owners or two NPU model servers.
 
@@ -17,7 +17,13 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Current baseline and gates · 03:20 local
+### Installed candidate · 03:36 local
+
+The second MSI installed in 87 s with exit code 0. Keep .local/delivery/release-s_k4taml/setup intact. SHA-256 for Imperio.msi is E1B3CE28574DA0ACFF5BA762AEC907E5F305230C58EFC4511E5EC51D1061273D. Product {0C97985E-E23E-4F43-AA8F-1B9EA15BDE6F} passed the installed registration, shortcut and 9,426-file audit (6,992,288,495 bytes plus receipt). The ordinary Start launch reached ready in 35.41 s cold, with 0.069% CPU over 30 s idle and 8,522 MiB peak aggregate working set including shared mappings. Only loopback endpoints in 251 samples. Second activation opened settings. The first UIA exit probe missed a checkable navigation button. The corrected probe exited the same host and all children cleanly.
+
+The installed-host synthetic test showed recovery from interrupted captures and reloading after standby. Peak age on a rapid replacement reached 828 ms. Repeat the long test with MiniLM initialized during startup and verify all descendants on exit. The first staged independent installed regression uses seed 76540 and .local/independent/trial-1798425356177021800.jsonl. Complete that run, inspect wrong targets, and rerun after implementation changes. The installed bytes stay frozen during each measurement. Changes in source require a new verified MSI and clean uninstall/reinstall. Check acceptance against unseen tasks after freezing. Do not equate any milestone with release approval.
+
+### Historical baseline and gates · 03:20 local
 
 The MSI build at .local/delivery/release-a959jm0k is the first desktop candidate, based on the code through 8a1add3 including the acceleration selector. Do not treat it as a tested release. The target is %LOCALAPPDATA%/Programs/Imperio/bin/Imperio.exe. Prior checks found no existing install, settings or shortcut. The six external cabinets must stay beside the MSI. The packer and verifier are documented in [installation](installation.md). No signing policy changes. Confirm setup, activation through Start and direct launch, installation content and clean removal before any handoff. Startup tests can call src/check_desktop_install.py. Supply the installation root to src/check_desktop_host.py and the --app argument of bench/acceptance/controller.py to use package-private runtime files. Use exactly one owner at a time.
 

@@ -48,7 +48,7 @@ def panel(access, hwnd, pid, label=None):
             continue
         if el.CachedControlType == U.UIA_TextControlTypeId:
             return True
-        if el.CachedControlType == U.UIA_ButtonControlTypeId and el.CachedIsEnabled:
+        if el.CachedControlType in (U.UIA_ButtonControlTypeId, U.UIA_CheckBoxControlTypeId) and el.CachedIsEnabled:
             match.append(el)
     if len(match) == 1 and owner(hwnd) == pid:
         el = match[0]
