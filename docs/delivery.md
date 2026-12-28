@@ -17,7 +17,39 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 08:24 local
+### Known state · 08:48 local
+
+The [seventh independent run](desktop-native-holdout.md) on installed
+0.2.7 passed 9/15 including 6/11 positive tasks, three of four fact
+searches, one of two corrections and no successful early motion.
+One incorrect scroll targeted the original page. One lookup stopped
+after a tab change. The [regression record](desktop-delivery-results.md)
+includes 18/20 familiar requests and 9/10 short requests with four
+early successes. The native probes, host recovery and offline test
+passed. This installation is exited.
+
+The [coverage and scope studies](desktop-safety.md) informed 6bb010c.
+The short status states the observed effect. First scroll proposals
+in a multi-tab browser that omit their source can be vetoed. Speech
+still needs to contain the missing intention for it to be recoverable.
+Twenty isolated test programs passed. Release 0.2.8 is frozen at
+08af539, staging .local/delivery/release-_9hzwxwb. Check the finished
+verification, compare all application sources to the frozen commit,
+audit the registered 0.2.7 before updating and audit 0.2.8 afterwards.
+Use only its exact media. The next independent evaluator has reserved
+e0d5a86b03595fc62045a63f1675262c05113be0e7e1ef9b270c18336d1a781e.
+Give it first use after audit and exclusive access until the desktop
+and models are released. No further source changes during testing.
+
+Run the installed checks on 0.2.8. Include the seventh set as a regression,
+the four earlier frozen suites, the original and short sets, controlled
+host, source verification, form and interruption probes, prepared
+Explorer and Calculator, offline guard and the ordinary installed EXE
+and Start menu shortcut with 325 seconds of standby. Verify teardown
+and re-audit the installed files. Record limitations and measured
+alternatives. A successful package still does not establish acceptance.
+
+### Previous work · 08:24 local
 
 The [installation audit](installation.md) passed after the upgrade
 from 0.2.6 to 0.2.7 at 08:23:35. The installer returned 0, the
