@@ -26,6 +26,18 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:52 local
+
+The [referent and page tests](../bench/engine/foreground.md) ruled
+out the T-lite replacement. 6b0c15a adds a second identity veto for a
+disputed single visit. It prevented six wrong proposed choices in twelve
+variants of b420 in an isolated model experiment. The initial solution
+to the question issue admitted six other sources. Test the separate
+veto 579e43a with E4B against both new datasets and run f944403 on
+the recorded choices. Benchmarks must finish sequentially, including
+06be22e, before the next paced installed or development PCM trials.
+0.2.20 remains installed. No positive acceptance decision.
+
 ### 18:42 local
 
 The [installed checks](desktop-delivery-results.md#installed-0220)

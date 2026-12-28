@@ -63,3 +63,69 @@ incorrectly admitted or fewer positive questions are retained than
 at baseline. No verdict may itself open a source, enter a control,
 scroll or supply the answer. Historical counter questions use only
 the new source checks, unconditionally, for attribution of failures.
+
+## Installed incident and new selection study
+
+The [referent sample](referent_cases.py) had SHA-256
+8432581677136adbc502c095f3250de179a1d019ae7cbee67edd7a1c9ebc8ade.
+The [first inquiry sample](inquiry_cases.py) had SHA-256
+a575f709eb5eec65b2155543ea837ccfb13d4e1c0789cf71a9e9f2a343c71a79.
+The comparison was frozen at f71d977 before both files were released
+in f1dd39b. Results under .local/independent/admissions21. The new
+source requirement check was frozen at 579e43a before the [second
+inquiry sample](scope_cases.py) was opened in 84e7604. SHA-256
+b9b4b22760ab4a331770d54095bd3412cabcc78e10a475e1b221ad8cc06ac021.
+
+| Model and method | Right visit / 24 | Right abstention / 8 | Wrong nonempty / 32 | Median ms |
+|---|---:|---:|---:|---:|
+| E4B, 0.2.20 | 17 | 1 | 12 | 508 |
+| E4B, reverse | 19 | 0 | 13 | 664 |
+| E4B, span | 15 | 2 | 11 | 944 |
+| E4B, original and reverse | 16 | 3 | 9 | — |
+| E4B, original and span | 13 | 6 | 5 | — |
+| T-lite, 0.2.20 method | 8 | 4 | 11 | 1,293 |
+| T-lite, reverse | 11 | 6 | 6 | 1,872 |
+| T-lite, span | 7 | 5 | 7 | 2,125 |
+| T-lite, original and reverse | 7 | 7 | 4 | — |
+| T-lite, original and span | 4 | 7 | 1 | — |
+
+Each method starts with a given named visit, even for an utterance
+on which the actual planner would abstain. A visit with no choice is
+incorrect on a positive. The methods sometimes agree on the wrong
+destination. The T-lite combination that makes the fewest wrong choices
+misses 20 requested visits. Do not substitute it. Identity comparisons
+sampled 497 and 1,092 engine states respectively with no unexpected
+TCP endpoint, peak RSS 7,070 and 8,094 MiB and a maximum compute
+reading of 100% on the Radeon. The current and reversed catalogues
+used different prompts. Templates were specific to each model.
+
+The [Counter stress check](first_report.py) is a disclosed regression.
+It tests all six arrangements of three inactive tabs, each with plain
+and decorated captions. The captions are invented variations on the
+fixture. The single b420 transcript remained unchanged. The original
+E4B resolver chose the wrong destination six times. Both alternatives
+disagreed with all six errors and retained the six correct choices.
+The veto-only approach would therefore have six correct visits and
+six abstentions. This is one incident, not twelve independent repairs.
+
+On the 15 new items triggering the existing speech caution, requiring
+agreement with the reverse resolver retained all five correct E4B
+choices and reduced wrong nonempty choices from ten to seven. Requiring
+the span retained three and left four wrong. The [earlier extraction
+study](../../docs/desktop-ranking.md#extractive-resolution-of-a-revised-choice)
+also found wrong agreements. 6b0c15a adds the reverse check to the
+specific case of a disputed single visit. It never grants a move.
+The updated annotation path must repeat the check. The five inert
+[regressions](../revision/retracted.py) initially failed with twelve
+assertion failures including subtests and then passed. No evidence
+here establishes that the remaining wrong proposals would pass the
+other safety checks or that all such proposals will be caught.
+
+In the separate 60-task test T-lite gave 17/20 and 8/15 correct tool
+sequences, and 6/25 direct abstentions on negative requests. Median
+TTFT 689 ms and total 1,034 ms, 9.16 seconds to initialize including
+weight verification. 8,082 MiB peak RSS, 511 samples, no unexpected
+TCP endpoint, peak Radeon compute 100%. The runtime returned the
+Qwen blank thinking preamble from the model's own chat template. This
+is a different test from the binding study. See the [earlier baselines](../../docs/desktop-engine.md#larger-text-models--0409-local)
+for the same 60 proposals. Both models made mistakes on reported speech.
