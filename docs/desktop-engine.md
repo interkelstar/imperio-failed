@@ -1,5 +1,55 @@
 # Desktop inference on the HP laptop
 
+## Scheduling on growing speech · 06:20 local
+
+The [spatial identifier study](../bench/revision/edges.py) used the same
+E4B, the same history and the same open target set in all three modes.
+The first-token alternatives change English internal tool descriptions
+only. In the first column the observer compares the complete simulated tab
+identity trace. The remaining columns are raw speech proposals.
+
+| Identifiers | Navigation / 24 | More / 18 | Ordered / 20 | New / 15 | Withhold / 25 |
+|---|---:|---:|---:|---:|---:|
+| OneTabRight, RightmostTab | 15 | 11 | 18 | 11 | 13 |
+| RightOneTab, AbsoluteRightmostTab | 16 | 11 | 17 | 11 | 13 |
+| RightNeighbor, FinalRightmostTab | 15 | 11 | 17 | 11 | 13 |
+
+Two [live overrides](../bench/revision/profile.py) of 7b4599d used
+`--first-token absolute` and `--first-token direction` with `--quiet --seed 260158`.
+The source digest does not include the overrides. Both scored 9/10 with two
+early successes, compared with zero early in a prior 9/10 run. Across
+eight successes with visible effects, first effect after the first part
+was a median 2,077 and 1,758 ms respectively, after all audio 683 and
+730 ms, and last effect after all audio 1,309 and 1,227 ms. Absolute
+identifiers preserved the overall text score and improved the ordered
+identity comparison. Neither method solved the stop and reversal case.
+Evidence in .local/independent/continuous-1798434840549580000.jsonl and
+continuous-1798434931067793400.jsonl.
+
+In the timed baseline an unchanged first operation was being inferred
+for an obsolete intermediate revision for up to 313 ms of a 672 ms
+interval. With one compatible, reversible witness already available,
+the inference loop can now abandon this request before even its first
+token and prioritize the live transcript. A witness alone never grants
+permission. A conflicting change invalidates it. The pre-dispatch UIA
+read still fetches a fresh cache of the whole scene. The navigation-only
+projection checks password flags and identity collisions across that
+cache and materializes all tabs, documents and possible scroll regions.
+The full result observation is unchanged.
+
+With these changes, absolute identifiers and `--seed 260158` at 80e99c3
+the application completed 9/10 with four successful early changes.
+The first visible change came a median 1,351 ms after the first part
+and 524 ms after all speech. The final change was 1,316 ms after speech.
+These are different clocks. Peak frame age 226 ms, producer lag 13 ms.
+One unspliced utterance switched tabs 1,560 ms before speech ended.
+The failed four-part request moved down once during speech. The final
+plan proposed two downward moves, stop and up. The veto declined the
+resumption and no second move occurred. Replaying a stopped action would
+be incorrect. Evidence in continuous-1798435083198830000.jsonl and
+.local/engine-lab/graph-sched.txt. These are development regressions.
+As these timing changes were combined, the individual gains are unknown.
+
 ## Early tool prediction · 06:15 local
 
 The [single-letter trial](../bench/revision/letter.py) used the full sliding

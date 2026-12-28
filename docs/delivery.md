@@ -17,7 +17,27 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 06:06 local
+### Known state · 06:20 local
+
+MSI 0.2.4 from 78cf349 is building under .local/delivery/release-szl4qvhk.
+The previous installation remains 0.2.3. Recheck the staged payload
+against the frozen tree, check the installed inventory before the upgrade
+and again afterwards. The evaluator is holding a fifth blind reservation.
+Wait for its independent report before collecting installed regressions.
+Keep only one real window test and model host active at a time.
+
+Independent [inert reproductions](../bench/revision/threats.py) caught
+an operand lost on resumption, a change of active tab in the same frame,
+loss of focus during shortcut preparation and a change of switch
+destination between checks. cdb9a3b and 9174cae fix these interleavings.
+Focus checks and the system call cannot be atomic. The revised 15 suites
+passed including pending child I/O, correction, destination, credentials,
+navigation projection and installer shard checks. The [live scheduling
+study](desktop-engine.md) recovered four early successes among ten known
+requests, but not repeated movement before a stop. See the [limitations of
+replacement detection](desktop-safety.md).
+
+### Previous work · 06:06 local
 
 The 0.2.3 [signed host exercise](../src/check_desktop_host.py) completed all 17 synthetic effects. First ready 24.297 s, peak packet age 137 ms, cancellation measured in the same clock tick. Device and queue errors, abrupt child loss, standby, replacement and recovery passed. Closing during work took 1.344 s. The independent app-level [offline test](../bench/offline/check.py) counted 307 sampling rounds with 161 loopback listener observations. The switch, bottom and return all completed and children exited. No physical input or real network setting was changed. The 325 s ordinary idle test is outstanding on the next release.
 
