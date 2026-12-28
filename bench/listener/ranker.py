@@ -168,7 +168,9 @@ def data():
         assert (kind in ('visit','stay') and type(target)==int and target!=0 and -1<=target<len(titles)
                 and (kind=='visit')==(target>0) and raw.count('|')<=1
                 and 3<=len(titles)<=6 and len(titles)==len(set(titles)))
-        text=' '.join(raw.replace('|',' ').split())
+        # The marker is inserted at an existing character boundary.
+        # Do not introduce a positive-only space before punctuation.
+        text=' '.join(raw.replace('|','').split())
         assert (text,titles) not in seen
         seen.add((text,titles))
         g=groups.setdefault(titles,[])

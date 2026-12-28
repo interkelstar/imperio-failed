@@ -124,7 +124,8 @@ def report(group,mode,records,times):
         raw=r['unfiltered'].get(mode)
         counts['raw_correct']+=int(raw==want and raw is not None)
         counts['raw_false']+=int(raw!=want and raw is not None)
-        counts['raw_repair_correct']+=int(r['kind']=='repair' and want is not None and want==raw)
+        counts['raw_repair_correct']+=int(r['kind'] in ('repair','new_target')
+                                          and want is not None and want==raw)
         if any(v!=want for v,*_ in votes):
             counts['risk_'+r['kind']]+=1
             risks.append(r['key'])
