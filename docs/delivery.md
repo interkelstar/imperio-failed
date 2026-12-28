@@ -17,7 +17,31 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 08:59 local
+### Known state · 09:18 local
+
+The [eighth assessment](desktop-terminal-holdout.md) on installed
+0.2.8 scored 9/16, including 6/13 positive requests, no early effects,
+and two failed corrections. The operator has released the desktop.
+The [seventh regression](desktop-delivery-results.md) remained 9/15
+with the wrong scroll withheld. A separate transition probe failed
+0/4 on that installation. After reconciling the frame title and
+requiring agreement on a revised tab label it passed 4/4 in source,
+including the stronger independent positive movement check. The
+[scope study](desktop-ranking.md) and [handoff study](desktop-latency.md)
+did not justify expanding early authority or unconditional preemption.
+
+Release 0.2.9 is frozen at 4b853d8, all 25 staged application files
+match, directory .local/delivery/release-t2eoid7m. Build in progress.
+Audit 0.2.8 before upgrading. Verify the setup hash, per-user upgrade,
+old and new registration, installed inventory and unchanged preferences.
+The next independent evaluator reserved
+d6ec40f6620f57490fd6bbb7621ab86dbca7c5583b183ca7d5818922ea5eebea.
+Hand over the desktop exclusively only after audit. Use the evaluated
+installation again after its release for direct and shortcut launch
+including 325 seconds of idle time, synthetic host, application,
+recovery and offline checks and prior regression sets.
+
+### Previous work · 08:59 local
 
 The [installed 0.2.8 package](installation.md) passed inventory and
 upgrade at 08:57:44. The eighth independent evaluator has exclusive
