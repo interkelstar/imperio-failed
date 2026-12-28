@@ -647,6 +647,7 @@ class Session:
                     or item.role != role or item.name != self.detail):
                 raise Changed()
             require_evidence(scene, item)
+            access.require_document(scene, item)
             guard(current, scene.window)
             return Result(scene, changed=False)
         self._submit(check, current)

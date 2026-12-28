@@ -345,6 +345,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     elif op in ('inspect', 'reveal'):
         require_evidence(now, item)
         if item.visible:
+            access.require_document(now, item)
+            guard(valid, win)
             return Result(now, item.name, False)
         send = access.pattern(item, 'ScrollItem').ScrollIntoView
         def observed(s):
@@ -410,6 +412,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         guard(valid, win)
         if op == 'invoke':
             access.require_invoke(win, item)
+        if op in ('reveal', 'inspect'):
+            access.require_document(now, item)
         access.revalidate(item, original)
     guard(valid, win)
     # Local keyboard and Qt helpers perform further checks before their
@@ -427,6 +431,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if observed(after):
             if op in ('reveal', 'inspect') and win.browser:
                 after = painted_answer(access, now, active, observed)
+                access.require_document(after, after.by_id(item.uid))
             if op in SCROLLS and win.browser:
                 # The accessibility provider may move before the browser
                 # paints and updates the document's caption. Verify the
