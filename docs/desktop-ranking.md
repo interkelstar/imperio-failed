@@ -1,5 +1,40 @@
 # Grounding an evolving instruction
 
+## Detecting the need for evidence
+
+The [historical comparison](../bench/postconditions/lookup.py)
+in f32929d used the installed 0.2.14 interpreter and model.
+One final synthetic transcript per unique request, from the
+seventh through fourteenth trials. No screen data or actuator.
+The first summary of 109 rows used a flawed binary label. It
+filtered out successful current-page lookups, leaving their seven
+missing-answer counterparts among 94 supposed negatives. For instance
+b224 asked the very same question as b218. The original filter also
+excluded four unique current-page questions and one additional case
+had no final transcript. Do not extrapolate to these examples.
+
+An independent reviewer classified the spoken requests without
+access to model scores. The [rescoring](../bench/postconditions/criteria.py)
+separates the seven current-page questions from the actual 87
+non-questions. Reproduce using the original .local/d1-audio/lookup.txt.
+The 15 questions concerning another page include b242 and b248
+only once because the spoken requests are identical. These are
+request labels, not findings about the existence of evidence.
+
+| Speech-only projection | After visit / 15 | Here / 7 | Wrong positive / 87 |
+|---|---:|---:|---:|
+| Current check of both goal and question | 6 | 5 | 1 |
+| English question about content | 14 | 7 | 1 |
+| English plus separate evidence requirement | 13 | 6 | 0 |
+
+The third variant is a post-hoc intersection. Median time for the
+four separate calls in order was 836, 516, 510 and 266 ms. The two
+first projections interpreted b242 as a viewport displacement and
+no question, despite a correct transcript. The last two recognized
+the request for information. The actual installation only switched
+tabs. These comparisons assume a visit, not permission to change
+tabs. No claim of success on factual questions follows.
+
 ## Result in an isolated browser
 
 The third [post-visit run](../bench/revision/after_visit.py), source
