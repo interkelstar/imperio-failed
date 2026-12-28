@@ -1,8 +1,14 @@
 # Windows desktop delivery record
 
-28 December 2026 · prototype/next · HP OmniBook X Flip 14
+29 December 2026 · prototype/next · HP OmniBook X Flip 14
 
 ## Decision
+
+**Installed 0.2.25 is under evaluation.** Use only the corrected
+[package](installation.md#corrected-0225-package) from c124413.
+[Startup](desktop-engine.md) now reaches the GPU. The limited
+[controls below](#installed-0225-controls) are separate from new
+speech and independent task success.
 
 **0.2.24 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0224) completed only
@@ -70,6 +76,45 @@ that decision. The [startup investigation](next-startup.md) isolated
 an earlier native failure. The deployed entry path omits that import.
 The [technology review](desktop-alternatives.md) distinguishes local
 measurements, published demonstrations and unverified alternatives.
+
+## Installed 0.2.25 controls
+
+These are disclosed regressions on 29 December 2026. All 17 inert
+programs in .local/independent/inert28 and all 29 programs in
+.local/independent/installed28 exited zero. The controls differ in
+their entry points, inputs and model coverage.
+
+* The private installed interpreter passed the [rapid selection check](../bench/revision/strip_live.py)
+  on 32/32 external captions. The [ready circuit](../bench/revision/arrival_live.py)
+  confirmed independent positions after 15 selections and ten
+  scrolls over five disposable pages. No speech in these two tests.
+  The tall-page endpoints, nested document, changing competitor,
+  launch of an inert Qt fixture and form checks passed. In one
+  unresponsive provider trial the cancellation request took 0.04 ms
+  while the native call took another 1,013 ms to drain. The UIA
+  client read the scope again in 56 ms after recovery.
+* The installed [answer handoff](../bench/handoff/probe.py) used
+  synthetic decisions and the real GUI. The normal path presented
+  the answer and hid it before the next selection. Escape, external
+  tab change or changed evidence prevented the next action. The
+  [dispatch interruption](../bench/revision/interrupt.py) used PCM
+  and real UIA. Two pre-send cancellations produced zero selections.
+  After a delivered selection one effect remained, with no replay.
+* The [tap and answer](../bench/revision/answer.py) used the installed
+  EXE and paced 3,840 ms synthetic speech. It switched, revealed a
+  hidden line and displayed the requested fact. The session ended
+  10,093 ms after activation. The external source change cleared the
+  answer in 16 ms. Maximum reported audio age 46 ms. Two visible
+  answers and two refusals in the separate passive reading control
+  used actual local inference after a forced Wait without speech.
+* [Explorer](../bench/explorer/check.py) selected one of three empty
+  temporary files after a **scripted confirmation**. Independent
+  observation at 6,203 ms on 3,660 ms PCM. In a separate
+  [cross-application exercise](../src/check_desktop_cross.py), the
+  private interpreter and synthetic PCM minimized owned Chrome,
+  launched Calculator, returned to Chrome and maximized it. External
+  foreground and window placement checks passed. No personal window
+  was offered as a candidate. Physical input remains untested.
 
 ## Installed speech controls on 0.2.23
 
