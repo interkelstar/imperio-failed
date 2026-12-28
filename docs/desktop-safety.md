@@ -1,5 +1,48 @@
 # Desktop safety measurements
 
+## Evidence handoff and revised visits · 0.2.14 source
+
+Review found a gap between the last COM verification and the GUI
+timer registering the source watch. A tab with an identical caption
+could replace the verified page in the interval. The decision thread
+now requests the watch before submitting the final evidence check,
+with a bounded wait and immediate cancellation. Only the GUI installs
+the hook. It requires the very same answer and a valid watch on
+handoff. Retirement, rejection and failed presentation release any
+unused subscription. No observation of page text after the gesture
+is added. Asynchronous Windows events can be delayed or absent. A
+silent content change with no relevant notification is still possible.
+
+[Two Chrome tabs](../bench/revision/answer_handoff.py) shared one
+caption and carried different visible facts. The fixture substituted
+the model and a single synthetic ingress packet. It paused the
+decision thread immediately after the final UIA check. The ordinary
+GUI kept processing native events. With no change the original hook
+reached the overlay once. After a selection event (0x8006), zero calls
+to present carried the former fact. The first run failed its cleanup
+assertion after both presentation checks. A second run distinguished
+the remaining Qt object reference from actual registrations. Windows
+reported zero remaining registrations in this process. In 17a4053
+the retired filter reference is also dropped. The same test passed
+with no input owner or child left behind. A separate [paced PCM
+control](../bench/revision/answer.py) reached the chosen document,
+revealed its answer, displayed the fact and cleared it within 31 ms of
+a tab switch. It took 9,062 ms from ready to display on 3,840 ms audio.
+
+The [binding checks](../bench/revision/threats.py) failed before
+e55bbb6 on disagreement between the original and updated catalog and
+on a renamed competitor. Two further checks reproduced a release
+between bindings and an unchecked positional scroll. For the latter
+the fixture must exchange actual screen rectangles as well as array
+order. UIA tabs are sorted by position. In 3117196 an observed prefix
+is replaced only after the new selection is verified. Interrupting
+the deciding lookup withdraws the correction. Positional continuation
+uses the original strip and final preflight. In [live Chrome](../bench/revision/retarget_live.py)
+with fixture model votes, agreement sent three operations including
+the earlier visit and ended 275 pixels down the revised page.
+Disagreement left the initial page at zero with no additional send.
+This tests the lifecycle of the choice, not language understanding.
+
 ## Scope and magnitude after resumption
 
 Independent code review exposed six hazards. The [inert reproductions](../bench/revision/check.py)

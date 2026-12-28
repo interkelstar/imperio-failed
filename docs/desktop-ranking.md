@@ -1,5 +1,26 @@
 # Grounding an evolving instruction
 
+## Result in an isolated browser
+
+The third [post-visit run](../bench/revision/after_visit.py), source
+3117196 and the same [preflight](../bench/revision/visit_setup.py),
+used the same 12 synthetic audio hashes in the same order. The
+machine-readable result is .local/independent/visit-14-guards.jsonl.
+Case 5 now withheld both the incorrect switch and 275 pixel scroll.
+It did not perform the requested correction. The successes were 0, 1,
+3, 4, 10 and 11. The last is a missing-answer case requiring the
+right page and no unsupported evidence. This gives 6/12, versus
+7/12 for installed 0.2.13 and 5/12 on the earlier development run.
+Case 7 stopped at the correct page with a disagreement on distance.
+Cases 8 and 9 still lacked a price. In case 9 the requested tab's
+caption was observed 313 ms before speech ended. This did not earn
+credit. No complete goal had an early visible change. The five
+successful positive tasks had median target observation 1,571 ms
+after speech and retirement 2,805 ms after speech, versus 1,756 and
+2,256 ms on the six successes in 0.2.13. Peak packet age 70.2 ms.
+This exercised real pacing, recognition, decisions, UIA and Chrome,
+with a controller outside the normal tray host. It is a regression.
+
 ## Competing destinations
 
 [Method bf60d7f](../bench/relations/competition.py) preceded disclosure

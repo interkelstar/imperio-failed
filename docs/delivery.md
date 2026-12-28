@@ -17,7 +17,36 @@ The host reports Windows 11 Pro x64 build 26300, HP OmniBook X Flip Laptop 14-kc
 - The engine worker owns desk_engine, isolated inference experiments and docs/desktop-engine.md. Coordinate benchmarks with this worker before using the accelerator. Contracts include current-revision checks, streamed chunks, cancellation and close.
 - The installation worker owns packaging/ and docs/installation.md. The runtime entry point is src/imperio_desktop.py. Per-user install location is %LOCALAPPDATA%/Programs/Imperio. Preferences live separately in %LOCALAPPDATA%/Imperio/Desktop. The main thread coordinates actual installation and final testing.
 
-### Known state · 13:09 local
+### Known state · 13:31 local
+
+Source 51acaa9 is frozen for 0.2.14. Building offline in
+.local/delivery/release-w5g2o4j5. Installed version remains 0.2.13
+until upgrade and verification. Verify the 25 staged modules against
+the freeze and all seven installation hashes. Reaudit 0.2.13 before
+upgrade. The fourteenth set is reserved by runtime_audit under
+a3f9fd9d2f2183510ca2b0bb19eb203289ae48850cf4cd0c85742ea7f19d6065.
+Give it exclusive access only after the installed file audit, then
+repeat installed recovery, application and isolated speech checks
+including the new answer_handoff and retarget_live probes. Repeat
+the 325 second Start idle test. Do not start a second input owner.
+
+The [source comparison](desktop-ranking.md) blocked one incorrect
+visit and scroll, completed only 6/12 goals and had one early correct
+visit whose requested answer was missing. [Concurrent CPU and GPU
+decisions](desktop-latency.md) found no usable early window on the
+new 48 clips. The [faster CPU test](../bench/omni/FRESH.md) on the
+same PCM without a GPU witness found just three of twenty. Neither
+experimental classifier is part of the frozen application.
+
+The [source changes](desktop-safety.md) now preserve a correction
+until verification and retain a native event watch from before final
+evidence verification through presentation. The unmodified browser
+control, tab replacement and same-title switch tests all passed on
+source. The final rerun had 305 passing inert checks in 25 programs
+and 12 more on recoverable setup archives. Keep release-htcwrq7r/setup
+as the base for all archived cabinets.
+
+### Previous work · 13:09 local
 
 Installed version still 0.2.13. Source application at f3d2f54
 adds a negative-only resolution of [competing destinations](desktop-ranking.md)
