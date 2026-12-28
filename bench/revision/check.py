@@ -408,7 +408,7 @@ class Lifetime(unittest.TestCase):
         # Replace audio and panel imports before loading the host. No Qt
         # application, sound library, window lookup or native timer is needed.
         with patch.dict(sys.modules, desk_audio=SimpleNamespace(record=None),
-                        desk_ui=SimpleNamespace(Panel=None, icon=None)):
+                        desk_ui=SimpleNamespace(Panel=None, icon=None, AnswerScope=None)):
             import imperio_desktop as desktop
         closing, resume, captured = Event(), Event(), Event()
 
