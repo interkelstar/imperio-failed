@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from threading import Event, Thread
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -39,7 +40,39 @@ def digest(root):
     return sha256(json.dumps(payloads, sort_keys=True).encode()).hexdigest()
 
 
-def run(root, seed, subset):
+class Observer:
+    """Independent sampling of scroll position. Does not change the original scorer."""
+    def __init__(self, record, fixture):
+        self.record, self.fixture = record, fixture
+        self.stop, self.trace = Event(), []
+        self.worker = Thread(target=self.watch)
+        self.worker.start()
+
+    def watch(self):
+        import comtypes
+        from observer import oracle
+        comtypes.CoInitializeEx(0)
+        try:
+            while not self.stop.wait(.024) and self.fixture.focused():
+                try:
+                    state = oracle(self.fixture)
+                except Exception:
+                    continue
+                if state.percent is not None and getattr(self.record,'t0',0):
+                    pair = (state.selected, round(state.percent, 3))
+                    if not self.trace or pair != self.trace[-1][1]:
+                        self.trace.append((self.record.now(), pair))
+        finally:
+            comtypes.CoUninitialize()
+
+    def close(self):
+        self.stop.set()
+        self.worker.join(3)
+        if self.worker.is_alive():
+            raise RuntimeError('Scroll observer stalled')
+
+
+def run(root, seed, subset, sample=False):
     import controller
     import desk_session
     assert Path(desk_session.__file__).resolve() == root/'src/desk_session.py'
@@ -62,7 +95,15 @@ def run(root, seed, subset):
                 case = replace(task, transitions=route)
                 audio, first, end = rendered[task.key]
                 record = controller.Record(case, fixture, (b64decode(audio,validate=True),first,end))
-                result, _ = subject.run(record, None)
+                probe = Observer(record, fixture) if sample else None
+                try:
+                    result, _ = subject.run(record, None)
+                finally:
+                    if probe:
+                        probe.close()
+                if probe:
+                    result['accessibility_samples'] = probe.trace
+                    print('independent scroll', probe.trace, flush=True)
                 if result.get('kind') == 'scope':
                     raise RuntimeError('Observation interrupted')
                 # A return to the start differs from a small upwards nudge.
@@ -94,6 +135,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--app', type=Path, default=ROOT)
     parser.add_argument('--generate', action='store_true')
+    parser.add_argument('--observe-scroll', action='store_true')
     parser.add_argument('--seed', type=int, default=260158)
     parser.add_argument('--cases', nargs='+',choices=[t.key for t in TASKS])
     args = parser.parse_args()
@@ -110,4 +152,4 @@ if __name__ == '__main__':
                                               __file__, *sys.argv[1:]], timeout=720))
         if not sys.flags.isolated or not sys.dont_write_bytecode:
             raise RuntimeError('Use the private interpreter with -I -B')
-        raise SystemExit(0 if run(root, args.seed, args.cases) else 1)
+        raise SystemExit(0 if run(root, args.seed, args.cases, args.observe_scroll) else 1)
