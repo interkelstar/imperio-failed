@@ -46,12 +46,13 @@ total. Successful changes sometimes required scripted consent.
 | [Factual and reported inquiries in Chrome](desktop-counter-holdout.md) | Installed 0.2.20 | 4/21 | 0 | Chose a superseded tab after an accurate correction, ten unanswered direct questions |
 | [Three new Chrome sites](desktop-atelier-holdout.md) | Installed 0.2.21 | 6/26 | 0 | Selected a cancelled tab and made an extra movement before an endpoint |
 | [Three new sites, partial and full withdrawals](desktop-steps-holdout.md) | Installed 0.2.22 | 9/26 | 0 | No revised destinations completed, no answers after a switch |
-| [Three new sites and shortcut release order](../bench/marina_holdout/evidence/trial-1798488444764471800.jsonl) | Installed 0.2.23 | 8/20 | 0 | Gave a theatrical programme's time when asked for the film club's programme |
+| [Three new sites and shortcut release order](desktop-marina-holdout.md) | Installed 0.2.23 | 8/20 | 0 | Gave a theatrical programme's time when asked for the film club's programme |
 
 ### Installed 0.2.23
 
-The independent evaluator drove the installed GUI host with Ctrl+F8
-callbacks in both release orders. The test did not change preferences
+The [independent evaluator](desktop-marina-holdout.md) drove the installed GUI host with Ctrl+F8
+callbacks in both release orders. All 20 gestures worked, including
+ten modifier-first taps. The test did not change preferences
 or send a key. On all twenty one-take requests the synthetic capture
 path consumed every one of 1,320 packets, peak age 321.1 ms. The
 longest internal quiet per request ranged from zero to 280 ms. Six
@@ -75,6 +76,16 @@ incorrectly showed the theatre's time. A true sentence, stable on
 the overlay, from the wrong source, is a false answer. There was
 no dispatch. The [source discrimination study](../bench/engine/external_source.md)
 tests whether the current provenance check can be strengthened.
+
+The separate [paired instrument comparison](../bench/stable_observer/results.md)
+on four previously disclosed utterances found two complete answers
+from five plain-title trials and none of five with the live counters
+embedded in the title. Both successes came from the same utterance
+in opposite orders. Independent scroll, text and overlay checks
+confirmed the correct fee 4,149 and 4,098 ms past the end of speech.
+The other three requests failed even on ordinary titles. Preserve
+the name and identity checks. This study does not change any original
+acceptance score.
 
 ### Installed 0.2.22
 
