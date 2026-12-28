@@ -26,6 +26,29 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 00:53 local · 0.2.26 development
+
+The [source comparison](../bench/referents/results.md) failed. No
+authority changes. The [0.2.25 recovery checks](desktop-delivery-results.md#installed-0225-controls)
+passed. The [ten familiar inputs](desktop-latency.md) reached 8/9
+positive goals, zero early. The [speech and caption evidence](desktop-speech.md)
+explains two failures after selection and one empty utterance. The
+[safety work](desktop-safety.md) covers the original five additional
+wrong scroll dispatches. b522806 binds the synchronized caption across
+the top-level pane. 4a69643 distinguishes a potentially outstanding
+question from tab completion. A regression run showed a changed page
+between two speech checks, which also needs a fresh scope check.
+
+The [compact language engine](desktop-engine.md) and smaller NumPy
+allocation ran together. Memory pressure remains. 9c0ab0d tests the
+spectral encoder conversion separately on synthetic inputs. Leave
+the 0.2.25 installation intact until the next release passes its
+preflight and media verification. Keep the independent new requests
+closed until the package is fixed and its installation verified.
+Run installation, recovery and 325 s standby checks on the final
+payload. Check the current owner's settings hash and tree before
+every transition.
+
 ### 00:33 local · first speech and new safety failures
 
 The [Lantern audit](../bench/lantern_holdout/results.md) at 20cfb93
