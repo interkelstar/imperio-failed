@@ -81,12 +81,18 @@ class Decisions:
         self.stages = []
 
     def ask(self, prompt, limit, *, grammar, current, slot, attribution=False):
-        from desk_intent import ANSWER_RULE, ANSWER_TARGETS, ATTRIBUTION, INQUIRY
+        from desk_intent import ANSWER_RULE, ANSWER_TARGETS, ATTRIBUTION, INQUIRY, BYLINE, LINE_PROOF
         require(current() and self.question in prompt, 'Stale or unrelated question')
         if prompt.startswith(INQUIRY):
             require(not attribution and limit == 1 and grammar == 'root ::= "A" | "B"',
                     'Invalid inquiry request')
             stage, expected = 'inquiry', 'A'
+        elif prompt.startswith((BYLINE,LINE_PROOF)):
+            require(not attribution and limit == 1 and grammar == 'root ::= "A" | "B"',
+                    'Invalid evidence check')
+            byline = prompt.startswith(BYLINE)
+            require((self.fact in prompt) != byline, 'Unexpected passage disclosure')
+            stage, expected = ('byline' if byline else 'line'), 'A'
         elif attribution:
             require(prompt.startswith(ATTRIBUTION) and grammar == 'root ::= "A" | "B"'
                     and limit == 1, 'Invalid attribution request')
@@ -184,8 +190,9 @@ def run_case(host, first, index, engine):
                   [(name,selected) for _,name,selected in final[0][2]],flush=True)
             raise RuntimeError('Changed source or viewport')
         observed = [data for name, data in events if name == 'observed']
-        expected = [(stage, True) for stage in ('here', 'question', 'source', 'choice', 'proof')]
+        expected = [(stage, True) for stage in ('here', 'question', 'source', 'byline', 'choice', 'proof')]
         if visible:
+            expected.append(('line', True))
             expected.append(('inquiry', True))
         ok = decisions.stages == expected
         if visible:
@@ -222,7 +229,8 @@ def main():
     import win32event
     for name in ('desk_session', 'desk_ground', 'desk_intent', 'desk_actions', 'desk_access'):
         require(Path(sys.modules[name].__file__).resolve() == ROOT/'src'/(name+'.py'), 'Foreign module')
-    require(hasattr(desk_session, 'visible_question'), 'The installed reader lacks passive evidence')
+    require(all(hasattr(desk_session, name) for name in ('passive_request','source_permits','line_permits')),
+            'The reader lacks passive evidence or source verification')
     # Import just the disposable browser driver. Never add checkout modules to the path.
     helper = Path(__file__).resolve().parents[2]/'src/check_desktop_browser.py'
     spec = spec_from_file_location('fixture', helper)

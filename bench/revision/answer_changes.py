@@ -32,7 +32,8 @@ class Answers(unittest.TestCase):
                 require_evidence(replace(start,incomplete=True), self.answer)
 
     def passive(self, text='How high is it?', *, accept=True, here=True, named=False,
-                command='inspect', start=None, ops=('wait',), attribution='A'):
+                command='inspect', start=None, ops=('wait',), attribution='A',
+                source=True, proof=True, alternative=None):
         access = Mock()
         start = start or self.base
         access.snapshot.return_value = start
@@ -40,13 +41,17 @@ class Answers(unittest.TestCase):
         engine.ask.return_value = attribution
         s = Session(start.window, None, lambda: (engine, None))
         s.scene = start
-        s._publish(text,True,0)
+        s._publish(text,True,0,refinement=alternative)
         s.release()
         s.flushed.set()
         s.draft = Proposal(s.speech,tuple(map(Order, ops)))
         with patch.object(s,'_submit',side_effect=lambda f,*args:f(access)), \
                 patch.object(Window,'valid',return_value=True), \
-                patch('desk_session.visible_question',return_value=here), \
+                patch('desk_session.passive_request',return_value=here), \
+                patch('desk_session.source_permits', side_effect=source if isinstance(source,list) else None,
+                      return_value=source), \
+                patch('desk_session.line_permits', side_effect=proof if isinstance(proof,list) else None,
+                      return_value=proof), \
                 patch('desk_session.research_scope',return_value=named), \
                 patch('desk_session.requests_evidence',return_value=accept), \
                 patch('desk_session.ground',return_value=Action(command,start.items[4])):
@@ -60,6 +65,31 @@ class Answers(unittest.TestCase):
         self.assertEqual((s.outcome,s.detail),('done',self.answer.name))
         self.assertEqual(s.count,1)
         self.assertTrue(s.answer)
+
+    def test_passive_request_can_be_a_statement_but_still_needs_both_evidence_checks(self):
+        s = self.passive(text='I need the exact height')
+        self.assertEqual((s.outcome,s.detail),('done',self.answer.name))
+        for kwargs in (dict(source=False),dict(proof=False),dict(source=[True,False]),
+                       dict(proof=[True,False])):
+            s = self.passive(text='I need the height', alternative='I need the price', **kwargs)
+            self.assertEqual((s.outcome,s.detail,s.count),('error','',0))
+            self.assertFalse(s.answer)
+
+    def test_title_verdict_is_blind_to_the_apparent_answer(self):
+        from desk_intent import source_permits, line_permits, passive_request
+        engine = Mock()
+        engine.ask.return_value = 'A'
+        self.assertTrue(passive_request(engine,'Show the cost',lambda:True))
+        self.assertNotIn('Source',engine.ask.call_args.args[0])
+        self.assertTrue(source_permits(engine,'Show the cost','Source',lambda:True))
+        self.assertNotIn('Amount',engine.ask.call_args.args[0])
+        self.assertTrue(line_permits(engine,'Show the cost','Source','Amount',lambda:True))
+        self.assertIn('Amount',engine.ask.call_args.args[0])
+        for reply in ('B','','AB','a','A '):
+            engine.ask.return_value = reply
+            self.assertFalse(passive_request(engine,'Show the cost',lambda:True))
+            self.assertFalse(source_permits(engine,'Show the cost','Source',lambda:True))
+            self.assertFalse(line_permits(engine,'Show the cost','Source','Amount',lambda:True))
 
     def test_passive_read_needs_the_speakers_own_request(self):
         for reply in ('B', '', 'AB'):
@@ -157,7 +187,7 @@ class Answers(unittest.TestCase):
         for kwargs in (dict(accept=False), dict(here=False), dict(named=True),
                        dict(command='tab'), dict(command='reveal'), dict(start=self.native),
                        dict(start=change(self.base,4,visible=False)), dict(start=replace(self.base,private=True)),
-                       dict(start=change(self.base,4,role='Button')), dict(text='A question'),
+                       dict(start=change(self.base,4,role='Button')), dict(text='A question',here=False),
                        dict(text='«Question?»'), dict(text='Не надо?'), dict(ops=('stop','wait'))):
             with self.subTest(kwargs=kwargs):
                 s = self.passive(**kwargs)

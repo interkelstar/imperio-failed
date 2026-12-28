@@ -15,7 +15,8 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope, different_distances, resolve_distances,
                          withdrawal_conflict,
-                         research_scope, scroll_here, sequence, narrow_motion, visible_question,
+                         research_scope, scroll_here, sequence, narrow_motion, passive_request,
+                         source_permits, line_permits,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
@@ -1336,10 +1337,16 @@ class Session:
                 # a separate reader to show evidence without any native input.
                 passive = (commands == draft.orders == (Order('wait'),)
                            and origin.browser and not completed and not interrupted
-                           and not disputed and not bound.quoted and '?' in bound.words
+                           and not disputed and not bound.quoted
                            and not freeze(bound.words) and not presentation(bound.words)
-                           and visible_question(engine, bound.words, current))
+                           and passive_request(engine, bound.words, current))
                 if passive:
+                    other = bound.alternate
+                    if other and (freeze(other) or presentation(other)
+                                  or not passive_request(engine, other, current)
+                                  or not requests_evidence(engine, other, current)
+                                  or research_scope(engine, other, current)):
+                        raise Refused('Уточни вопрос')
                     commands = (Order('read'),)
                 if any(c.op == 'wait' for c in commands):
                     raise Refused('Уточни просьбу')
@@ -1361,7 +1368,7 @@ class Session:
                         raise Refused('Уточни, как прокрутить')
                     commands = (movement,)
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
-                            and '?' in bound.words and self.scene.window.browser)
+                            and (passive or '?' in bound.words) and self.scene.window.browser)
                 if question:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
@@ -1536,6 +1543,18 @@ class Session:
                         raise Changed()
                     if not i and movement:
                         self._check_source(before, bound, current, single=len(commands) == 1)
+                    if passive:
+                        documents = before.documents
+                        if (before.window != origin or not before.selected or before.private
+                                or before.incomplete or len(documents) != 1
+                                or not documents[0].name or not documents[0].complete_name):
+                            raise Refused('Не вижу ответа на экране')
+                        title = documents[0].name
+                        for reading in (bound.words, bound.alternate):
+                            if reading and not source_permits(engine, reading, title, current):
+                                raise Refused('Уточни источник')
+                        if not current():
+                            raise InterruptedError
                     if proposed is not None and order.op == 'tab':
                         target = proposed.target(before, i)
                         # Reapply duplicate and competitor checks using the current
@@ -1594,10 +1613,12 @@ class Session:
                             elif not requests_evidence(engine, bound.words, current):
                                 raise Refused('Уточни вопрос')
                         if passive:
-                            if (action.op != 'inspect' or not target.visible or target.role != 'Text'
-                                    or before.window != origin or not before.selected or before.private
-                                    or before.incomplete or target not in before.body):
+                            if (action.op != 'inspect' or not target.visible or not target.complete_name
+                                    or target.role != 'Text' or target not in before.body):
                                 raise Refused('Не вижу ответа на экране')
+                            for reading in (bound.words, bound.alternate):
+                                if reading and not line_permits(engine, reading, title, target.name, current):
+                                    raise Refused('Не вижу подтверждения в тексте')
                             action = replace(action, value='visible-only')
                         elif (not i and target.visible and target.role == 'Text'
                               and target in before.body and before.selected and not before.incomplete):

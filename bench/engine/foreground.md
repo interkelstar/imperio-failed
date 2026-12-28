@@ -259,3 +259,39 @@ correct positive answers. If more than one alternative qualifies,
 prefer more correct answers and then fewer calls. Retain all groups
 and original rules even if none qualify. A positive diagnostic would
 still require fresh speech and separate verification in real windows.
+
+The new [documents](reading_cases.py) had SHA-256
+dbc72cd68b34eba51f6dd06bdd94bb0a0b3fe14ccd06eacaca1266e0003e646d.
+The method was frozen at 86ef06b and the cases released at 28c35c3.
+
+| Rule | Prior correct /16 | Prior wrong source /8 | New correct /20 | New wrong source /10 |
+|---|---:|---:|---:|---:|
+| Original | 5 | 1 | 2 | 0 |
+| Line | 9 | 2 | 6 | 1 |
+| Title | 8 | 0 | 6 | 0 |
+| Copy | 9 | 2 | 6 | 0 |
+| Both | 8 | 0 | 6 | 0 |
+
+All rules refused all 24 prior and 30 new missing facts, requests for
+operations and reports. The title method kept every prior success and
+every new baseline success, with fewer calls than combining both vetoes.
+On the new documents it answered two of ten direct requests and four
+of ten that specified the current page. That leaves fourteen unanswered.
+Median additional title cost was 516 and 556 ms respectively. Some
+inert controller tests ran during the measurement. Radeon compute
+peaked at 100%, memory at 7,102 MiB. No unexpected TCP endpoints
+over 738 and 796 rounds. See .local/independent/last22/provold.txt,
+provnew.txt and the raw records in .local/engine-lab/byline-790719779.json
+and byline-790849595.json.
+
+In the application only an unchanged Wait on a browser can be
+reconsidered this way. Preserve the existing speech vetoes. A
+statement need not have question punctuation to request information.
+Another acoustic reading can veto the inquiry, source or line. The
+document must be unique and completely named. The result is a
+single already visible Text item, subject to repeated provenance,
+visibility and focus checks. No reveal or control invocation can
+result from this extension. The initial forced Wait harness refused
+the renamed entry point before launch. The instrumentation now
+requires all three new entry points and verifies that the passage
+does not reach the title-only check.
