@@ -475,6 +475,35 @@ and packaged sources matched before both installations.
 All three operations used Windows Installer in quiet mode. The normal
 interactive setup and maintenance dialogs were not exercised here.
 
+### Launch and standby on the clean installation
+
+[check_desktop_install.py](../src/check_desktop_install.py) launched
+the application through the ordinary Windows shell. In each run a
+second direct open exposed settings in the same instance and UIA
+read the ready state. No activation or microphone trial. Exit from
+settings returned zero. All four observed descendants exited each time.
+The installed program used only its own application tree and Windows
+console hosts, with only loopback endpoints observed.
+
+| Entry | Ready, s | Idle, s | Average CPU, % of host | Peak summed RSS, MiB | Last summed RSS, MiB |
+|---|---:|---:|---:|---:|---:|
+| Direct EXE | 19.86 | 15 | 0.094 | 9,971 | 9,776 |
+| Start shortcut | 19.84 | 325 | 0.108 | 9,847 | 2,695 |
+
+The language worker exited 300.58 seconds after readiness in the
+longer run. The RSS sum can count shared pages more than once.
+The remaining memory, including the speech worker, is substantial.
+No power or battery-life estimate follows from these CPU readings.
+
+The separate [synthetic recovery exercise](../src/check_desktop_host.py)
+repeated the installed capture path and terminated its own language
+worker four more times. Readiness took 24,094 ms. All 25 expected
+effects appeared and the peak queued age for successful requests was
+76 ms. All four restarts recovered. Shutdown took 1,250 ms with no
+child left. Logs in .local/independent/installed23-restart under
+quick.txt, long.txt and restart19.txt. The last name identifies
+the original test recipe. The installed subject was 0.2.23.
+
 ## Installed upgrade to 0.2.22
 
 The local release in .local/delivery/release-wnncg1z1 matches fa00cdc

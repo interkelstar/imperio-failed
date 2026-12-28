@@ -26,6 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 21:43 local
+
+The 0.2.23 [launch and recovery checks](installation.md#launch-and-standby-on-the-clean-installation)
+passed. The [control group](desktop-delivery-results.md#installed-0223)
+includes the three initial failures and corrected test apparatus.
+The new source veto failed the 64 synthetic cases reserved for
+transfer and is excluded. No installed file has changed.
+
+Exclusive desktop replays started at 21:42 with Steps, Atelier,
+Counter, Slopes, Crust, Loom and Ring in sequence. Check paired.txt
+in the corresponding new .local directories. Repeat Windows and
+browser speech controls separately from the fresh Marina study.
+Do not interfere with the test windows or other input owners.
+
 ### 21:19 local
 
 The [independent report](desktop-marina-holdout.md) and its original
