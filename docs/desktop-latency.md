@@ -1,5 +1,18 @@
 # First movement during installed synthetic speech
 
+## Installed 0.2.23 and the remaining time for a revision
+
+The [fresh trial](desktop-marina-holdout.md) yielded zero early
+effects. The [paired regressions](desktop-safety.md#installed-0223--identical-speech-replays)
+also had zero. The [retention analysis](../bench/batched/retention.md)
+considers a perfect validator on two earlier native schedules. It
+allows even a late first tool to suggest the right element for free
+and charges for the two recorded accessibility reads. There is room
+on zero and one of four matched continuations respectively. Starting
+instead with an ideal target on every revision leaves room on all
+four in both schedules. These are historical projections. Selecting
+and preserving a correct target remain separate problems.
+
 ## Development replay for 0.2.23
 
 7e1041a narrows a browser operation on visible text to inspection
