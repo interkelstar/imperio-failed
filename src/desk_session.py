@@ -7,7 +7,7 @@ from time import monotonic as clock
 
 import comtypes
 
-from desk_access import Access, Window, Changed, Refused
+from desk_access import Access, Window, Changed, FocusLost, Refused
 from desk_actions import execute, Order, Action, guard, relevant, require_evidence, Result
 from desk_actions import TabAnnotationChanged, annotation_changed, evidence_set
 from desk_ground import Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, TAB_KIND
@@ -153,6 +153,7 @@ class Session:
         self.checkpoint = None
         self.checked_source = None
         self.checked_strip = None
+        self.checked_report = None
         self.anchor = None
         self.answer = None
         self.turn = 0
@@ -199,6 +200,7 @@ class Session:
         self.evidence = None
         self.checked_source = None
         self.checked_strip = None
+        self.checked_report = None
         self.anchor = None
         self.answer = None
         self.scene = self.tabs = self.intelligence = self.prompt = self.draft = self.checkpoint = None
@@ -485,6 +487,12 @@ class Session:
                 reply.put(None)
             except TabAnnotationChanged:
                 reply.put(TabAnnotationChanged())
+            except FocusLost as exc:
+                # Foreground loss is terminal even when it lasts less than
+                # one watchdog tick. A preview must not retry on refocus.
+                self.cancel(str(exc))
+                reply.put(None)
+                return
             except Refused as e:
                 reply.put(Refused(str(e)))
             except Exception as e:
@@ -770,7 +778,16 @@ class Session:
             raise Refused('Уточни, на какой странице прокрутить')
         self.checked_strip = key
 
-    def _preview(self, draft, bound, completed):
+    def _reported(self, engine, bound, current):
+        check = self.checked_report
+        if not check or not check[0].same_input(bound):
+            check = bound, reported(engine, bound.words, current)
+            if not current():
+                raise InterruptedError
+            self.checked_report = check
+        return check[1]
+
+    def _preview(self, draft, bound, completed, first_tab=None):
         """Perform at most one corroborated reversible operation, outside inference."""
         source, prior, ops = draft.source, draft.prior, draft.orders
         k = len(completed)
@@ -788,6 +805,11 @@ class Session:
         # This cannot start an additional step or a new operation on release.
         if bound.sealed and (k or draft.complete or not prior or prior.source.sealed):
             return
+        # A named tab is an operand, not just a tool type. A later plan may
+        # still say "select, scroll" but now refer to a different document.
+        # Rebind against the original strip in the full decision below.
+        if k and completed[0].op == 'tab' and (not first_tab or first_tab[2] != bound.words):
+            return
         before = self.scene
         self._scope(before)
         def valid():
@@ -804,6 +826,10 @@ class Session:
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
         order = ops[k]
+        if stable and presentation(bound.words):
+            engine, _ = self.intelligence()
+            if self._reported(engine, bound, valid):
+                return
         if order.op == 'tab' and not k and stable and not bound.sealed:
             target = self.tabs.match(before, prior.source.words, bound.words)
             if not target:
@@ -878,7 +904,10 @@ class Session:
                 first_tab = None
             if not bound.sealed or not draft.complete:
                 try:
-                    first_tab = self._preview(draft, bound, completed) or first_tab
+                    first_tab = self._preview(draft, bound, completed, first_tab) or first_tab
+                except FocusLost as exc:
+                    self.cancel(str(exc))
+                    return
                 except (Refused, InterruptedError):
                     pass
                 continue
@@ -942,7 +971,7 @@ class Session:
                     raise Refused('Уточни, на какой странице искать')
                 effects = [o for o in commands if o.op not in ('wait', 'stop')]
                 if (effects and (disputed or bound.quoted or caution(bound.words) or presentation(bound.words))
-                        and reported(engine, bound.words, current)):
+                        and self._reported(engine, bound, current)):
                     raise Refused('Не выполняю действия из цитат')
                 question = (len(commands) == 1 and commands[0].op in ('read', 'find')
                             and '?' in bound.words and self.scene.window.browser
@@ -1124,6 +1153,9 @@ class Session:
                 if self.released.is_set() and self.speech.sealed and not self.done.is_set():
                     seen = None
                 continue
+            except FocusLost as exc:
+                self.cancel(str(exc))
+                return
             except Refused as e:
                 if self.speech == bound:
                     final_error = str(e)

@@ -33,6 +33,18 @@ def seal(session, words, proposal):
 
 
 class Effects(unittest.TestCase):
+    def test_preview_cannot_retry_after_a_one_poll_focus_loss(self):
+        from desk_access import FocusLost
+        s = Session(WINDOW, None, lambda: (None, None))
+        job, reply = Mock(side_effect=FocusLost()), Mock()
+        s.jobs.put((job,reply))
+        with patch.object(s.jobs,'get', side_effect=[(job,reply), AssertionError('Retry')]):
+            s._apartment(Mock())
+        self.assertTrue(s.done.is_set() and s.released.is_set())
+        self.assertEqual(s.outcome,'error')
+        self.assertEqual(s.sent,0)
+        reply.put.assert_called_once_with(None)
+
     def test_new_boundary_cannot_bypass_reported_speech_check(self):
         for sealed in (False, True):
             with self.subTest(sealed=sealed):
