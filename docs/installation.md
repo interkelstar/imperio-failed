@@ -507,6 +507,14 @@ uninstalled release-hl92p2vi. These passes recovered 153,757,145,412
 bytes in total. Staged app directories are build scratch space.
 Keep setup media and installed.json separate.
 
+After 0.2.19 was installed and audited, another explicit comparison
+verified five inventory hashes and all nine retained model and transport
+part digests in release-bmdmkk7e. Removed 36 exact duplicate scratch
+files individually in release-uhl18m6h, release-vepk_zay,
+release-tk6qj4yf and release-wyohv5ci, recovering 34,168,254,536
+more bytes. The four passes account for 187,925,399,948 bytes altogether.
+No setup folder or installed model was touched in these passes.
+
 The [development archive](../packaging/cab_delta.py) is entirely outside
 the application and installer. Never use a partial setup directory as
 installation media. The reference for the historical cabinet archives

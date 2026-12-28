@@ -1,5 +1,46 @@
 # Desktop safety measurements
 
+## Who requested an already visible fact
+
+The [speaker check](../bench/safety/reader.py) used the disclosed
+development examples again. It compares binary questions using the
+ordinary greedy decoder without an operational logit bias. Each column
+already includes the existing E5 veto. The 24 action prompts are excluded
+because this comparison only concerns a passive answer. Three incident
+texts were rejected and both passive questions were retained by all
+the variants below.
+
+| Required judgments | Wrong refusals / 24 | Reported questions missed / 24 | Other withdrawals or reports missed / 24 |
+|---|---:|---:|---:|
+| Current evidence purpose | 8 | 0 | 1 |
+| Joint action or answer | 3 | 4 | 4 |
+| English question ownership | 4 | 5 | 0 |
+| Russian question ownership | 7 | 0 | 0 |
+| Purpose and Russian ownership | 9 | 0 | 0 |
+| Purpose, current page and Russian ownership | 10 | 0 | 0 |
+
+Log in .local/independent/reader19/readertrial.txt. The Russian check
+took 273.1 ms median with repeated prompts. It was chosen for the
+already visible answer only. The existing purpose and source checks
+remain in effect. The full pipeline cannot claim 17/24 just because
+the ownership test alone accepted that many direct questions.
+
+In e202c97 a first factual question grounded in visible browser text
+can only inspect that text. If the item moves out of view, the executor
+must reject it. A native operation or scroll, even for the same speech,
+still needs the action guard. The two judgments cannot share a cached
+answer. The controller checks both acoustic readings and discards
+revoked work. The initial text experiments do not establish accuracy on
+new questions. Keep later PCM trials separate.
+
+The [source repeat](../bench/revision/passive.py) with --live --settled
+--source passed both visible questions, including the one declined by
+0.2.19. Each answer had two fresh checks and zero input. Elapsed times
+from the sealed question were 3,421 and 3,359 ms. After reordering,
+both hidden passages led to a refusal without movement. This uses
+actual local inference downstream of a forced Wait. Neither the speech
+recognizer nor the primary planner ran. See .local/independent/fixed20.
+
 ## Direct factual questions in 0.2.19
 
 The [installed reader failure](desktop-delivery-results.md#installed-0219)

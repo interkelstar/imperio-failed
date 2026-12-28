@@ -26,6 +26,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 18:15 local
+
+The CPU adaptation and a broad question-aware veto both failed
+[calibration transfer](desktop-safety.md#direct-factual-questions-in-0219).
+The [one-token lookahead](../bench/batched/one-results.md) saved
+4.2 ms median to completion. Only one live pair survived attribution
+and it had 15 ms left without UI checks. Leave it out of the product.
+The [passive answer change](desktop-safety.md#who-requested-an-already-visible-fact)
+in e202c97 is under source verification. The evaluator's next
+reservation is 8a5cb137cb62cd5f4c311692367a994f39744060081d8f42d7b769cb93cc4e97.
+0.2.19 remains installed. The cross-application exercise ultimately
+passed. The two initial setup failures and old test folders remain
+documented. See [installation](installation.md) for scratch storage.
+
 ### 18:02 local
 
 The [nineteenth trial](desktop-slopes-holdout.md) scored 17/28 with
