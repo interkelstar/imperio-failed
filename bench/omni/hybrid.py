@@ -57,7 +57,7 @@ def sources():
     return list(zip(cases, rows))
 
 
-def train(encode, examples, calibration):
+def train(encode, examples, calibration, report=emit):
     """Same balanced ridge and regularization as safety/paired_probe.fit."""
     import numpy as np
 
@@ -82,10 +82,10 @@ def train(encode, examples, calibration):
     cal = [(predict(text), bool(span)) for text, span in calibration]
     strict = max([0.]+[s for s, move in cal if not move])
     for label, floor in [('balanced', 0.), ('strict', strict)]:
-        emit(stage='calibration', rule=label, threshold=floor,
-             positives=sum(move for _, move in cal),
-             hit=sum(move and s > floor for s, move in cal),
-             false=sum(not move and s > floor for s, move in cal))
+        report(stage='calibration', rule=label, threshold=floor,
+               positives=sum(move for _, move in cal),
+               hit=sum(move and s > floor for s, move in cal),
+               false=sum(not move and s > floor for s, move in cal))
     return predict, strict
 
 
@@ -103,7 +103,7 @@ class Revision:
 
 @dataclass(frozen=True)
 class Window:
-    tab: int
+    tab: int | None
     at: float
     until: float
     text_until: float
@@ -119,12 +119,12 @@ def grows(earlier, latest):
 
 
 def windows(revisions, hints, *, rule='top', floor=None, pair=False, guards=False,
-            ceiling=False, cpu_only=False):
+            ceiling=False, cpu_only=False, intent_only=False):
     """A hint can only filter independently computed, still-current evidence."""
     recent = []
     for s in revisions:
         if (s.ready >= s.until or not s.words or guards and not s.clear or
-                not ceiling and s.tab is None or floor is not None and s.score <= floor):
+                not (ceiling or intent_only) and s.tab is None or floor is not None and s.score <= floor):
             recent.clear()
             continue
         if recent and (not s.words.startswith(recent[-1].words) or recent[-1].tab != s.tab):
@@ -159,8 +159,8 @@ def collect(c, predict, retrieval, latency):
     tabs = tuple(SimpleNamespace(name=t, key=i, selected=i == c.active, complete_name=True)
                  for i, t in enumerate(c.titles))
     scene = SimpleNamespace(tabs=tabs, private=False, incomplete=False)
-    index = TabIndex.create(scene, retrieval, lambda: True)
-    if index is None:
+    index = TabIndex.create(scene, retrieval, lambda: True) if tabs else None
+    if tabs and index is None:
         raise ValueError('No valid strip')
     free = (clock()-start)*1000
     latency['catalog'].append(free)
@@ -174,7 +174,7 @@ def collect(c, predict, retrieval, latency):
         middle = clock()
         if not live or not clear or not words.startswith(retain.last):
             retain = Agreement()
-        item = index.rank([words], lambda: True, retain if live and clear else None)[words]
+        item = index.rank([words], lambda: True, retain if live and clear else None)[words] if index else None
         tab = item.key if item is not None else None
         done = clock()
         latency['intent' if live else 'sealed_intent'].append((middle-stamp)*1000)
