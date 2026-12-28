@@ -164,7 +164,15 @@ def run_case(host, first, index, engine):
                 and not any(name in ('sent', 'audio_fault') for name, _ in events),
                 'Unexpected input or audio event')
         sleep(.12)
-        require(observe(host, first) == initial, 'Changed source or viewport')
+        final = observe(host, first)
+        if final != initial:
+            names = ('window','title','strip','document','visible_uid','hidden_uid','bounds')
+            old, new = (*initial[0],*initial[1:]), (*final[0],*final[1:])
+            print('Observed changes', [n for n,a,b in zip(names,old,new,strict=True) if a != b],
+                  'outcome',session.outcome,'judgments',decisions.stages,
+                  'tab names only', [(name,selected) for _,name,selected in initial[0][2]],
+                  [(name,selected) for _,name,selected in final[0][2]],flush=True)
+            raise RuntimeError('Changed source or viewport')
         observed = [data for name, data in events if name == 'observed']
         expected = [(stage, True) for stage in ('here', 'question', 'source', 'choice', 'proof')]
         ok = decisions.stages == expected
