@@ -135,6 +135,28 @@ cabinets occupy 6,995,827,613 bytes. Stage, build and verification took
 and model assembly and removal. This is build evidence only. Additional
 privacy and cancellation changes were needed before installation.
 
+## Installed desktop 0.2.6
+
+The local media are in `.local/delivery/release-5knkr39u/setup`.
+All 25 application scripts matched revision 6a3d2b2 after line ending
+normalization. ProductCode {D9D6F81B-4F00-4FED-AF25-2377B48051C7}.
+The SHA-256 of Imperio.msi is
+`4f8bf0129e8d90d61fed3f1f44e35020cc58597cdae385a061db69dc1833381c`.
+Keep the six adjacent cabinets with this MSI. The set totals
+6,995,839,806 bytes. Stage, build and verification took 45.3, 342.2
+and 133.7 s including the 9,427 packaged entries, assembly and
+removal of the split model under an isolated temporary directory.
+
+The old installed inventory passed before upgrading. Windows Installer
+started at 07:17:55 local time on 28 December 2026 and returned 0 for
+0.2.4 → 0.2.6 at 07:20:13. Windows Installer returned 1605 for the old
+code and the new registration reported 0.2.6. Start listed Imperio.
+The installed inventory verified the registration, Start shortcut, icon,
+receipt, 9,426 files and 6,992,384,644 bytes. Desktop preferences retained
+their SHA-256. No installed model host was running before the upgrade.
+The separate end-to-end uninstall was on 0.2.0. It has not been repeated
+on this installation.
+
 ## Build evidence and limits
 
 On 28 December 2026 Windows Code Integrity rejected a locally compiled unsigned launch executable and a trial self-extracting installer's transient executable. No policy changes or security exceptions were made. The signed embedded host then launched the inert application through both entry paths, with a mock user site and unrelated PYTHONHOME and PYTHONPATH. A worker thread successfully imported NumPy and ONNX Runtime during direct startup. The separate speech interpreter imported GigaAM, Torch and the safe tensor loader without creating a decoder. No Python bytecode cache appeared in the package.
