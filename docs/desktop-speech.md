@@ -51,3 +51,39 @@ The first part appeared verbatim with a boundary during the second part on 11 of
 All four corrections preserved the revised ending in streaming recognition. All paths kept GitHub, USB, Wi-Fi and Bluetooth. All missed PowerPoint. In one navigation example, both streaming heads introduced a negation into the first word. Only full raw recovered the intended positive request. Full decoding repaired a preposition on a travel topic and dropped another before GitHub. Each gap group uses different words, so differences between groups cannot isolate the effect of silence.
 
 **Recommendation.** Keep e2e for immediate revisions. The second streaming head was relatively cheap, but its errors were strongly correlated with e2e. Agreement cannot independently establish intent or override a veto. The small exact-match gain on full raw came at a substantial delay. A future study could use a bounded, revocable full pass as an additional reason to abstain on uncertain short requests. It must not grant an effect or delay a new capture. No product behavior changed in this trial.
+
+## Dynamic INT8 on the CPU
+
+The [paired benchmark](../bench/speech/quantized.py) runs the ordinary `next_giga.Decoder` with punctuation enabled and a fresh stream per clip. The four combinations of FP32 or dynamic INT8 and 160 or 320 ms future context run in balanced order across clips. The model loads once. The INT8 variant is a separate copy of the encoder and e2e head with only standard `torch.nn.Linear` modules converted. The recurrent layer, convolution, custom projections and remaining operations retain their original types. The raw head is inactive. Forward hooks verify the use of packed layers during warm-up and are removed before the timed trials. No converted weights are saved.
+
+```powershell
+.local\py\python.exe -B -X utf8 -u bench\speech\quantized.py --full
+```
+
+The full comparison uses the same fixed inputs and digest as the earlier 16-clip test. Omitting `--full` selects eight inputs, with two per topic group and two per gap. The benchmark runs in a Windows job with a 190 s timeout for the full comparison and 105 s for the short comparison. Adding `--paced` schedules packets at real 40 ms intervals with 280 s and 155 s limits respectively. The Python socket audit hook from the original experiment applies in both modes.
+
+The default clock projects a serial decoder onto a 40 ms packet schedule. Queue age measures the wait from packet arrival until service starts. A feed duration includes any computation performed on that packet, including stream initialization on the first packet. Final delay runs from the last unpadded sample to the projected completion of the flush. CPU seconds per second of audio use Windows process time across all threads. The unpaced test measures CPU work during decoding and excludes idle spin between deadlines. The compute ratio divides wall time inside all feeds plus flushes by unpadded audio time. Both measures exclude model setup, capture, IPC and other applications. The 850 ms budget is checked against queue age alone. An exact first clause must be followed by a word boundary before the entire clip ends.
+
+### Results on 28 December 2026
+
+The full unpaced run took 90.07 s on the same laptop with no simultaneous desktop models. PyTorch 2.16.0+cpu used four threads and the x86 quantization backend. The model loaded in 8.45 s. Conversion including the copy took 1.41 s. The warm-up reached all 123 converted layers covering 227,381,568 weights out of 236,648,604 encoder and e2e parameters. Peak process working set with both variants resident was 2,402 MiB. The local PyTorch package warned that both the eager dynamic quantization API and quantized tensor creation were deprecated. Revalidate conversion and actual execution before any dependency upgrade.
+
+| Precision and context | Word edits / 157 | WER | Exact phrases | Exact joins | Exact tails | Early first clause | Median delay for early first clauses |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FP32 160 ms | 11 | 7.01% | 8/16 | 11/16 | 16/16 | 9/16 | 679.7 ms |
+| INT8 160 ms | 8 | 5.10% | 10/16 | 13/16 | 15/16 | 12/16 | 574.2 ms |
+| FP32 320 ms | 8 | 5.10% | 10/16 | 12/16 | 16/16 | 11/16 | 846.8 ms |
+| INT8 320 ms | 9 | 5.73% | 11/16 | 13/16 | 15/16 | 12/16 | 830.2 ms |
+
+| Precision and context | CPU s / audio s | Compute ratio | Feed p95 / max, ms | Queue p95 / max, ms | Flush median, ms | Final median / max, ms |
+|---|---:|---:|---:|---:|---:|---:|
+| FP32 160 ms | 1.972 | 0.502 | 84.63 / 122.39 | 44.63 / 82.39 | 78.2 | 116.9 / 172.2 |
+| INT8 160 ms | 1.023 | 0.261 | 42.43 / 131.19 | 2.66 / 91.19 | 39.9 | 60.2 / 95.0 |
+| FP32 320 ms | 1.197 | 0.306 | 91.07 / 180.56 | 51.43 / 140.56 | 98.5 | 120.5 / 236.0 |
+| INT8 320 ms | 0.623 | 0.162 | 43.53 / 169.00 | 4.96 / 129.00 | 45.8 | 54.3 / 140.6 |
+
+Each variant saw 1,548 packets. Zero projected waits exceeded 850 ms. At 160 ms, INT8 reduced CPU work by 48% and the median projected final delay by 49% relative to FP32 at 160 ms. Its worst single packet and queue wait were slightly longer. Relative to FP32 at 320 ms it used 15% less CPU time, with the same aggregate WER. The first-clause medians are conditional on success and cover different subsets of clips.
+
+INT8 at 160 ms changed six normalized transcripts compared with FP32 at 160 ms. It repaired two mistaken Latin spellings of a Russian preposition, recovered the travel preposition and removed a spurious negation in one malformed utterance. It dropped the last word of the ordinal correction, while keeping the corrected ordinal. All variants missed PowerPoint. INT8 at 320 ms changed three transcripts and worsened aggregate WER despite one more exact utterance.
+
+**Recommendation.** INT8 at 160 ms merits a separate end-to-end trial with new speech, interruption and concurrent inference. This single unpaced run cannot establish accuracy equivalence, real-time resource savings, or safe early execution. The benchmark leaves the product unchanged.
