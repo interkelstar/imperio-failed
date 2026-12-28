@@ -3,11 +3,11 @@ import ctypes as c
 from ctypes import wintypes as w
 from dataclasses import dataclass
 from time import monotonic, sleep
+from unicodedata import normalize
 
-import pywin32_bootstrap
-import win32gui
+from comtypes import COMError
 
-from desk_access import Changed, Refused, Scene, Item, Window, user, U, owner
+from desk_access import Changed, Refused, Scene, Item, Window, user
 from desk_keys import INPUT_TAG
 
 
@@ -111,32 +111,75 @@ def scroll_at(item, op):
     return max(0., min(100., item.scroll + (1 if op.endswith('down') else -1) * max(.05, step)))
 
 
-def qt_list_choice(access, win, item, valid):
-    """Qt's Select can update the selected set but leave currentIndex untouched.
+def unique_control(scene, target):
+    """The prompt carries the control's label, never model-side position hints."""
+    def printed(name):
+        return ' '.join(normalize('NFKC', name).casefold().split())
+    name = printed(target.name)
+    if not name or sum(1 for row in scene.items if row.visible and row.enabled
+                       and row.ops & {'Invoke', 'Toggle', 'SelectionItem'}
+                       and printed(row.name) == name) != 1:
+        raise Refused('Несколько элементов с одинаковой подписью')
 
-    Only a reviewed ListItem may receive this message pair. Require the exact
-    accessible object and the original top-level client under its centre.
-    No global pointer movement, coordinate from inference, or fallback click.
-    """
-    x, y = item.center
-    point = access.api.ElementFromPoint(U.tagPOINT(x, y))
-    if (not access.api.CompareElements(point, access.refs[item.uid])
-            or point.CurrentIsPassword or not point.CurrentIsEnabled or point.CurrentIsOffscreen
-            or not point.CurrentIsKeyboardFocusable):
+
+def same_content(before, after):
+    """Keep the original document and tab, including across provider refreshes."""
+    def identity(scene):
+        selected, docs = scene.selected, scene.documents
+        if (scene.private or (scene.window.browser and not docs) or (docs and not docs[0].uid)):
+            raise Changed()
+        return (scene.window, selected.uid if selected else None, docs[0].uid if docs else None,
+                None if scene.window.browser else scene.title)
+    if identity(after) != identity(before):
         raise Changed()
-    u, v = win32gui.ScreenToClient(win.hwnd, (x, y))
-    if not (0 <= u < 32768 and 0 <= v < 32768):
-        raise Changed()
+
+
+def qt_focused(access, element):
+    # A provider may expose a current row even when another widget owns focus.
+    if not element.CurrentHasKeyboardFocus:
+        return False
+    focused = access.api.GetFocusedElement()
+    return bool(focused and access.api.CompareElements(element, focused))
+
+
+def qt_list_choice(access, before, item, selection, valid):
+    """Select and focus the same reviewed row using UIA only. A click can open it."""
+    original = access.refs[item.uid]
+    win = before.window
     def send():
         guard(valid, win)
-        if (win32gui.WindowFromPoint((x, y)) != win.hwnd or owner(win.hwnd) != win.pid
-                or win32gui.ScreenToClient(win.hwnd, (x, y)) != (u, v)
-                or any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18, 91, 92))):
+        if not item.selected:
+            selection.Select()
+        guard(valid, win)
+        # Selection may change the document, destroy the list or already focus it.
+        refreshed = access.snapshot(win)
+        same_content(before, refreshed)
+        row, el = refreshed.by_id(item.uid), access.refs.get(item.uid)
+        if (refreshed.incomplete or not row or not el or row.name != item.name
+                or not row.complete_name or row.role != item.role or not row.enabled or not row.visible
+                or not access.api.CompareElements(original, el)):
+            raise Changed()
+        unique_control(refreshed, row)
+        if not row.selected or qt_focused(access, el) or not el.CurrentIsKeyboardFocusable:
+            return
+        selected = access.pattern(row, 'SelectionItem')
+        if not selected.CurrentIsSelected:
             raise Changed()
         guard(valid, win)
-        win32gui.PostMessage(win.hwnd, 0x201, 1, (v << 16) | u)
-        win32gui.PostMessage(win.hwnd, 0x202, 0, (v << 16) | u)
+        try:
+            el.SetFocus()
+        except COMError:
+            # Selection and focus are verified independently below.
+            pass
     return send
+
+
+def require_evidence(scene, item):
+    if (not item.name or not item.complete_name or item not in scene.body
+            or item.role in ('Edit', 'Document') or scene.private):
+        raise Refused('Не могу проверить текст целиком')
+    if not item.uid or sum(row.uid == item.uid for row in scene.items) != 1:
+        raise Changed()
 
 
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None):
@@ -151,6 +194,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     now = access.snapshot(win)
     if relevant(before, action) != relevant(now, action) or now.private != before.private:
         raise Changed()
+    if op not in ('new', 'tab'):
+        same_content(before, now)
     if action.item:
         item = now.by_id(action.item.uid)
         if not item or not item.enabled:
@@ -189,21 +234,23 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         send = lambda: obj.SetScrollPercent(-1., target)
         def observed(s):
             row = s.by_id(item.uid)
-            if not row or row.scroll < 0:
+            if (not row or row.scroll < 0 or row.role != item.role or not row.visible
+                    or not row.enabled or row != s.scrollable):
                 return False
             if op in ('bottom', 'top'):
                 return abs(row.scroll-target) < .1
             return (row.scroll-item.scroll)*(target-item.scroll) > 0
     elif op in ('inspect', 'reveal'):
-        if not item.name or now.private or item.role in ('Edit', 'Document'):
-            raise Refused('Не могу показать этот элемент')
+        require_evidence(now, item)
         if item.visible:
             return Result(now, item.name, False)
         send = access.pattern(item, 'ScrollItem').ScrollIntoView
         def observed(s):
             row = s.by_id(item.uid)
-            return (row and row.visible and row.name == item.name and row.role == item.role
-                    and row in s.body and (not win.browser or s.documents))
+            if not row or not row.visible:
+                return False
+            require_evidence(s, row)
+            return row.name == item.name and row.role == item.role
     elif op == 'check':
         if item.visible and item.toggle in (0, 1) and str(item.toggle) == action.value:
             return Result(now, 'Уже включено' if item.toggle else 'Уже выключено', False)
@@ -211,35 +258,40 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     elif op in ('choose', 'toggle', 'invoke'):
         if not item.visible or not item.name or now.private or now.incomplete:
             raise Changed()
+        unique_control(now, item)
         if op == 'choose':
             select = access.pattern(item, 'SelectionItem')
             el = access.refs[item.uid]
             local_list = (item.role == 'ListItem' and el.CurrentFrameworkId == 'Qt'
                           and not win.browser)
-            if item.selected and (not local_list or el.CurrentHasKeyboardFocus):
+            if item.selected and (not local_list or qt_focused(access, el)):
                 return Result(now, changed=False)
-            send = qt_list_choice(access, win, item, valid) if local_list else select.Select
+            send = qt_list_choice(access, now, item, select, valid) if local_list else select.Select
         elif op == 'toggle':
             toggle = access.pattern(item, 'Toggle')
             if (item.toggle not in (0, 1) or toggle.CurrentToggleState != item.toggle
                     or action.value != str(1 - item.toggle)):
                 raise Changed()
+            el = access.refs[item.uid]
             send = toggle.Toggle
         else:
             send = access.pattern(item, 'Invoke').Invoke
         def observed(s):
             row = s.by_id(item.uid)
+            if op == 'invoke':
+                # A changed invocation target is useful evidence of delivery only.
+                return row is None or row.name != item.name or not row.enabled or not row.visible
+            if (s.incomplete or not row or not row.visible or not row.enabled or not row.complete_name
+                    or row.role != item.role or row.uid not in access.refs
+                    or not access.api.CompareElements(el, access.refs[row.uid])):
+                raise Changed()
             if op == 'toggle':
-                return (row and row.role == item.role and str(row.toggle) == action.value
-                        and 'Toggle' in row.ops and (row.name == item.name or
-                            item.role in ('Button', 'CheckBox') and row.box == item.box
-                            and row.visible and row.uid in access.refs))
-            if op == 'choose':
-                return (row and row.name == item.name and row.selected
-                        and (not local_list or row.uid in access.refs
-                             and access.refs[row.uid].CurrentHasKeyboardFocus))
-            # A changed invocation target is useful evidence of delivery only.
-            return row is None or row.name != item.name or not row.enabled or not row.visible
+                # A stateful button can legitimately rename itself (e.g. Show → Hide).
+                return ('Toggle' in row.ops and str(row.toggle) == action.value
+                        and (row.name == item.name or item.role in ('Button', 'CheckBox')
+                             and row.box == item.box and toggle.CurrentToggleState == row.toggle))
+            return (row.name == item.name and 'SelectionItem' in row.ops and row.selected
+                    and (not local_list or access.pattern(row, 'SelectionItem').CurrentIsSelected))
     else:
         raise Refused('Действие недоступно')
     guard(valid, win)
@@ -253,6 +305,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if not win.valid():
             raise Changed()
         after = access.snapshot(win)
+        if op not in ('tab', 'new'):
+            same_content(now, after)
         if observed(after):
             if op in SCROLLS and win.browser:
                 # The accessibility provider may move before the browser
@@ -262,13 +316,19 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 c.windll.dwmapi.DwmFlush()
                 guard(active, win)
                 painted = access.snapshot(win)
-                if (not observed(painted) or (after.selected and
-                        (not painted.selected or after.selected.uid != painted.selected.uid))):
+                same_content(now, painted)
+                if not observed(painted):
                     raise Changed()
                 after = painted
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)
+            if op == 'choose' and local_list and not qt_focused(access, access.refs[item.uid]):
+                if monotonic() < deadline:
+                    sleep(.025)
+                    continue
+                return Result(after, 'Элемент выделен · фокус не подтверждён', verified=False)
+            guard(active, win)
             return Result(after, item.name if op in ('inspect', 'reveal') else '')
         if monotonic() >= deadline:
             raise Refused('Не удалось проверить результат')

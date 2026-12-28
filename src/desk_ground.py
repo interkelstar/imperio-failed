@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import json
 from time import monotonic
 
-from desk_actions import Action, Order
+from desk_actions import Action, Order, require_evidence, unique_control
 from desk_access import Refused
 from desk_intent import choices, NAMES
 from desk_windows import APPS, ADDRESS, inventory
@@ -228,6 +228,7 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
                 and (i.visible or 'ScrollItem' in i.ops)]
         item = choose('passage or object answering the request. A heading without a requested fact '
                       'does not answer a question. 0 if no evidence', rows, False)
+        require_evidence(s, item)
         if op == 'read' or item.role == 'Text':
             prompt = ('Does the quoted screen text itself supply the requested information or contain '
                       'the explicitly requested item? A heading without the answer is insufficient. '
@@ -259,6 +260,9 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
         if previous in rows:
             kind += '. Resolve pronouns to the marked previous target'
         item = choose(kind, positions(rows, previous), False)
+        unique_control(s, item)
+        if op == 'select' and 'SelectionItem' in item.ops:
+            return Action('choose', item)
         if 'Toggle' in item.ops:
             state = {'check': 'on', 'uncheck': 'off', 'press': 'invert'}.get(op)
             if not state:
