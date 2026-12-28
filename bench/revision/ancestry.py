@@ -148,10 +148,11 @@ class Ancestry(unittest.TestCase):
                 self.verify()
         self.walk.assert_not_called()
 
-    def test_native_scope_unchanged(self):
+    def test_native_scope_cannot_reuse_a_browser_snapshot(self):
         self.snapshot()
         scene = replace(self.scene, window=replace(self.window, app='unfamiliar.exe'))
-        self.access.require_document(scene, self.item)
+        with self.assertRaises(Changed):
+            self.access.require_document(scene, self.item)
         self.walk.assert_not_called()
 
 

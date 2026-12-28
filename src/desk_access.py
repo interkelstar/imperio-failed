@@ -311,16 +311,80 @@ class Access:
             self.cache.AddProperty(key)
         condition = self.api.CreatePropertyCondition
         self.password = condition(U.UIA_IsPasswordPropertyId, True)
+        self.edit = condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId)
         self.filter = self.api.CreateAndCondition(
             self.api.CreateNotCondition(self.password),
-            self.api.CreateNotCondition(condition(U.UIA_ControlTypePropertyId, U.UIA_EditControlTypeId)))
+            self.api.CreateNotCondition(self.edit))
+        self.structure = self.api.CreateCacheRequest()
+        for key in ('ControlType', 'IsPassword', 'RuntimeId'):
+            self.structure.AddProperty(PROPS[key])
+        self.edit_structure = self.structure.Clone()
+        self.edit_structure.TreeFilter = self.api.RawViewCondition
+        self.edit_structure.TreeScope = U.TreeScope_Element | U.TreeScope_Children
 
     def _active(self):
         if self.cancelled and self.cancelled():
             raise InterruptedError
 
+    def _native_edits(self, root):
+        """Find editor subtrees using identities only, never their names or values."""
+        self._active()
+        fields = root.FindAllBuildCache(U.TreeScope_Descendants, self.edit, self.edit_structure)
+        self._active()
+        if fields.Length > 1800:
+            raise Refused('Слишком много полей для проверки')
+        # FindAll returns tree order. A nested Edit was already covered by
+        # its outer edit. Never walk every candidate's ancestor chain.
+        hidden, edits = set(), set()
+        for i in range(fields.Length):
+            self._active()
+            field = fields.GetElement(i)
+            if field.CachedIsPassword:
+                raise Refused('Защищённое окно')
+            key = tuple(field.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+            if not key or key in edits:
+                raise Changed()
+            edits.add(key)
+            if key in hidden:
+                continue
+            hidden.add(key)
+            # Plain edit boxes are leaves. Inspect the cached child list
+            # locally and only issue a subtree query for a composite field.
+            children = field.GetCachedChildren()
+            if not children or not children.Length:
+                continue
+            rows = field.FindAllBuildCache(U.TreeScope_Descendants, self.api.RawViewCondition,
+                                           self.structure)
+            self._active()
+            if len(hidden)+rows.Length > 1800 or children.Length > rows.Length:
+                raise Refused('Не удалось проверить поля ввода')
+            # A child disappearing between the metadata cache and the
+            # subtree read must not escape into a previously captured row.
+            direct = set()
+            for n in range(children.Length):
+                self._active()
+                child = children.GetElement(n)
+                if child.CachedIsPassword:
+                    raise Refused('Защищённое окно')
+                direct.add(tuple(child.GetCachedPropertyValue(PROPS['RuntimeId']) or ()))
+            if len(direct) != children.Length or not direct.isdisjoint(hidden):
+                raise Changed()
+            for n in range(rows.Length):
+                self._active()
+                row = rows.GetElement(n)
+                if row.CachedIsPassword:
+                    raise Refused('Защищённое окно')
+                uid = tuple(row.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                if not uid or uid in hidden:
+                    raise Changed()
+                hidden.add(uid)
+            if not direct <= hidden:
+                raise Changed()
+        return hidden
+
     def snapshot(self, window, *, navigation=False):
         self._latest = None
+        self._native_root = None
         self._active()
         if not window.valid():
             raise Changed()
@@ -338,11 +402,28 @@ class Access:
             raise Changed()
         rows = root.FindAllBuildCache(U.TreeScope_Descendants, self.filter, self.cache)
         self._active()
+        hidden = set()
+        if not window.browser:
+            try:
+                if root.CurrentControlType == U.UIA_EditControlTypeId:
+                    raise Refused('Защищённое окно')
+                boundary = tuple(root.GetRuntimeId() or ())
+                hidden = self._native_edits(root)
+            except InterruptedError:
+                raise
+            except (COMError, OSError, AttributeError, TypeError, ValueError):
+                raise Refused('Не удалось проверить поля ввода') from None
         items, duplicate, seen = [], set(), set()
         length = rows.Length
         for n in range(min(length, 1800)):
             self._active()
             el = rows.GetElement(n)
+            if hidden:
+                # Do not materialize descendant CachedName, publish a row or
+                # retain a reference, even if a descendant is itself actionable.
+                key = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                if not key or key in hidden:
+                    continue
             # A pre-dispatch navigation check needs the whole tab strip,
             # every document and every potential scroll container. Avoid
             # materializing unrelated text and control patterns in Python.
@@ -380,6 +461,10 @@ class Access:
         scene = Scene(window, title, tuple(items), monotonic(), private, length > 1800)
         if not navigation:
             self._latest = scene
+            if not window.browser:
+                self._native_root = root
+                self._native_key = None if boundary in seen or boundary in hidden else boundary
+                self._unsafe_ancestors = duplicate | hidden
         return scene
 
     def revalidate(self, item, original):
@@ -391,10 +476,69 @@ class Access:
                 or cached_item(fresh) != item):
             raise Changed()
 
+    def _require_native(self, scene, item):
+        """Verify the actual raw parent chain up to the original foreground HWND."""
+        window = scene.window
+        self._active()
+        if (self._latest is not scene or scene.private or scene.incomplete
+                or not window.valid() or not item or not item.uid
+                or not item.name or not item.complete_name or item not in scene.body
+                or item.role in ('Edit', 'Document', 'TabItem', 'Window')
+                or sum(row.uid == item.uid for row in scene.items) != 1):
+            raise Changed()
+        target = self.refs.get(item.uid)
+        root = self._native_root
+        if root is None or target is None:
+            raise Changed()
+        try:
+            boundary = self._native_key
+            if (not boundary or root.CurrentIsPassword or tuple(root.GetRuntimeId() or ()) != boundary
+                    or not self.api.CompareElements(root, self.api.ElementFromHandle(window.hwnd))):
+                raise Changed()
+            walker = self.api.RawViewWalker
+            node = target
+            seen = {item.uid}
+            for _ in range(48):
+                self._active()
+                node = walker.GetParentElementBuildCache(node, self.structure)
+                if not node:
+                    raise Changed()
+                if node.CachedIsPassword:
+                    raise Refused('Защищённое окно')
+                uid = tuple(node.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+                if not uid or uid in seen or uid in self._unsafe_ancestors:
+                    raise Changed()
+                seen.add(uid)
+                role = node.CachedControlType
+                if role == U.UIA_EditControlTypeId:
+                    raise Changed()
+                if uid == boundary:
+                    if not self.api.CompareElements(node, root):
+                        raise Changed()
+                    break
+                if role == U.UIA_WindowControlTypeId:
+                    raise Changed()
+            else:
+                raise Changed()
+            self._active()
+            self.revalidate(item, target)
+            self._active()
+            latest = self.api.ElementFromHandle(window.hwnd)
+            if (latest.CurrentIsPassword or tuple(latest.GetRuntimeId() or ()) != boundary
+                    or not self.api.CompareElements(root, latest)):
+                raise Changed()
+        except InterruptedError:
+            raise
+        except (COMError, OSError, AttributeError, TypeError, ValueError):
+            raise Refused('Не удалось проверить источник в окне') from None
+        self._active()
+        if not window.valid():
+            raise Changed()
+
     def require_document(self, scene, item):
-        """Only the nearest parent document can establish browser evidence."""
+        """Require the nearest browser document or the original native window."""
         if not scene.window.browser:
-            return
+            return self._require_native(scene, item)
         self._active()
         documents = scene.documents
         if (self._latest is not scene or scene.private or scene.incomplete
