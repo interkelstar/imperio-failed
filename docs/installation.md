@@ -504,6 +504,15 @@ child left. Logs in .local/independent/installed23-restart under
 quick.txt, long.txt and restart19.txt. The last name identifies
 the original test recipe. The installed subject was 0.2.23.
 
+At 22:26 after the last desktop trial, an exclusive file-tree check
+found exactly the expected 9,427 files and the ownership receipt.
+The inventory audit repeated all hashes, Start, icon and registration
+checks. All six cabinets and the MSI matched SHA256SUMS.txt. The 26
+packaged source files matched 3e5a3bf. The previous registration
+returned 1605, the current one returned 0.2.23. The settings digest
+remained unchanged, with the optional sign-in link absent. No running
+Imperio host or inference server remained.
+
 ## Installed upgrade to 0.2.22
 
 The local release in .local/delivery/release-wnncg1z1 matches fa00cdc
