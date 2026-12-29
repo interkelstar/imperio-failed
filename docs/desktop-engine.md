@@ -1,5 +1,27 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.30 · cold launch and shutdown
+
+The [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/smoke33 and models33 reached ready in 27.86
+and 19.14 seconds. After a second launch the host was still unique.
+Short idle CPU usage normalized to the laptop was 0.128% and 0.155%.
+Peak working sets summed across processes were 8,822 and 8,804 MiB,
+ending at 8,421 and 8,414 MiB. Only loopback endpoints were sampled.
+The settings window was accessible via UIA and all four children
+closed in both runs. No physical input or microphone trial.
+
+The [controlled interruption](../bench/revision/shutdown.py) in
+.local/shutdown-1798522956374987400.jsonl recorded 136 samples, one
+speech launch, no external endpoint and no surviving child or late
+notification. Exit took 1,190 ms. Two [isolated resident starts](../bench/revision/startup_trace.py)
+in .local/startup-trace-1798522977794419400.jsonl and
+.local/startup-trace-1798522997424661700.jsonl used Vulkan, taking
+17.60 and 17.61 seconds. Peak summed private memory 8,945 and 8,943 MiB.
+Minimum available RAM 2,664 and 2,820 MiB. Remaining commit capacity
+fell to 1,075 and 952 MiB. No sampled external endpoint or surviving
+descendant. These values leave little room for concurrent workloads.
+
 ## Installed 0.2.29 · cold launch and shutdown
 
 The new [Start and EXE checks](../src/check_desktop_install.py) in
