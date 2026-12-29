@@ -1469,6 +1469,14 @@ class Session:
                     raise InterruptedError
                 self.checked_position = check
             agree = check[1] == movement
+        # Two complete decodes can agree on the source but request
+        # different travel on it. Magnitude alone cannot prove direction.
+        if agree and bound.alternate:
+            if not current():
+                raise InterruptedError
+            agree = visit_position(engine, bound.alternate, current) == movement
+            if not current():
+                raise InterruptedError
         if not agree:
             raise Refused('Уточни, как прокрутить')
 
@@ -2058,6 +2066,17 @@ class Session:
                             before = latest
                         if retitled:
                             self._pin_visit(settled, self.scene, current)
+                    if (i and bound.alternate and before.window.browser
+                            and order.op in ('read', 'find') and action.op in ('inspect', 'reveal')):
+                        # Agreement about a visit says nothing about which
+                        # fact was requested. Ask again from the entire
+                        # candidate set without providing the first answer.
+                        self._pin_visit(before, self.scene, current)
+                        other = ground(engine, retrieval, current, bound.alternate, order,
+                                       before, self.memory, commands=commands, index=i)
+                        self._pin_visit(before, self.scene, current)
+                        if other != action:
+                            raise Refused('Уточни вопрос')
                     if initial_strip and i == 1 and action.op in SCROLL:
                         if retitled and (not before.documents or before.documents[0] != action.item
                                          or before.surface != settled.surface
