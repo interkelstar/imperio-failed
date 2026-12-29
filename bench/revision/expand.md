@@ -75,9 +75,25 @@ activation keys or pointer input are involved. `--diagnose` records only
 dispatcher source line numbers and exception classes in the observer.
 Do not use the diagnostic mode for latency claims.
 
-The live command is separate from the inert result above. At preparation
-time only the fixture syntax, ctypes layouts and availability of the UIA
-properties were checked. No live result is claimed here.
+## Fixture diagnostics
+
+The first live attempt after 71da268 stopped during the first private child
+sample, before the observation worker, approval or executor. The branch33b
+log recorded only "Fixture changed". It cannot distinguish a foreground
+transition, window mismatch, unexpected native selection, row order or
+ancestry. This was an invalid fixture trial with no product result.
+
+The fixture now sets up the selection and top visible row once after showing
+the native control, before handing it to the observer. It uses the Win32
+constants in the private pywin32 package and explicitly masks the expanded
+bit. It compares two native state reads, both root and child sibling links,
+row count, caret, parent links and the full visible sequence. On failure it
+emits the failing checks and synthetic row positions without handles or
+labels. No repair or retry is permitted after the initial handshake. Two
+additional in-memory oracle tests passed, including selected but closed,
+previously expanded and partial states, a scrolled viewport, disagreements
+between state reads and a foreign parent. All 13 inert tests passed. A live
+rerun is needed to determine which failure, if any, remains.
 
 ## Limits
 

@@ -1,5 +1,6 @@
 """Opt-in Win32 disclosure trial. Development interpreter and synthetic child only."""
 import argparse
+import commctrl as tv
 from contextlib import contextmanager
 import ctypes as c
 from ctypes import wintypes as w
@@ -29,6 +30,36 @@ def require(ok, message):
 
 def emit(**row):
     print(json.dumps(row), flush=True)
+
+
+def native_report(sibling, node, children, relation, states, count):
+    """Keep the fixture oracle independent of Action, UIA and expected outcomes."""
+    names = {sibling: 'other', node: 'target', children[0]: 'first', children[1]: 'second', 0: 'none'}
+    mask = tv.TVIS_EXPANDED | tv.TVIS_EXPANDPARTIAL | tv.TVIS_SELECTED
+    flags, direct = states
+    # Selection and EXPANDEDONCE may remain set on a closed parent.
+    opened = bool(flags & tv.TVIS_EXPANDED)
+    visible = []
+    current = relation(tv.TVGN_FIRSTVISIBLE, 0)
+    while current and len(visible) <= 4:
+        visible.append(current)
+        current = relation(tv.TVGN_NEXTVISIBLE, current)
+    caret = relation(tv.TVGN_CARET, 0)
+    checks = dict(
+        count=count == 4 and len(names) == 5,
+        state=bool(flags & tv.TVIS_SELECTED) and not flags & tv.TVIS_EXPANDPARTIAL
+              and (flags & mask) == (direct & mask),
+        roots=(relation(tv.TVGN_ROOT, 0) == sibling and relation(tv.TVGN_NEXT, sibling) == node
+               and not relation(tv.TVGN_NEXT, node)),
+        children=(relation(tv.TVGN_CHILD, node) == children[0]
+                  and relation(tv.TVGN_NEXT, children[0]) == children[1]
+                  and not relation(tv.TVGN_NEXT, children[1])
+                  and all(relation(tv.TVGN_PARENT, row) == node for row in children)),
+        selected=caret == node,
+        viewport=visible == [sibling, node] + (children if opened else []))
+    return dict(stable=all(checks.values()), opened=opened, checks=checks,
+                visible=[names.get(v, 'unknown') for v in visible], caret=names.get(caret, 'unknown'),
+                state_bits=[flags & mask, direct & mask])
 
 
 def fixture(token):
@@ -72,24 +103,29 @@ def fixture(token):
     gui.RegisterClass(cls)
     win = gui.CreateWindowEx(0, cls.lpszClassName, TITLE+token, wc.WS_OVERLAPPEDWINDOW,
                              70, 70, 560, 345, 0, 0, instance, None)
-    tree = gui.CreateWindowEx(0, 'SysTreeView32', '', wc.WS_CHILD | wc.WS_VISIBLE | wc.WS_BORDER
-                              | 0x37, 16, 16, 465, 225, win, 21, instance, None)
+    style = (wc.WS_CHILD | wc.WS_VISIBLE | wc.WS_BORDER | tv.TVS_HASBUTTONS | tv.TVS_HASLINES
+             | tv.TVS_LINESATROOT | tv.TVS_SHOWSELALWAYS | tv.TVS_DISABLEDRAGDROP | tv.TVS_NOTOOLTIPS)
+    tree = gui.CreateWindowEx(0, 'SysTreeView32', '', style, 16, 16, 465, 225, win, 21, instance, None)
     send = c.windll.user32.SendMessageW
     send.argtypes = w.HWND, w.UINT, w.WPARAM, w.LPARAM
     send.restype = c.c_ssize_t
 
     def insert(parent, label, children):
-        data = Insert(parent, -65534, TVItem(mask=0x41, text=label, children=children))
-        value = send(tree, 0x1132, 0, c.addressof(data))  # TVM_INSERTITEMW
+        data = Insert(parent, tv.TVI_LAST, TVItem(mask=tv.TVIF_TEXT | tv.TVIF_CHILDREN,
+                                                 text=label, children=children))
+        value = send(tree, tv.TVM_INSERTITEMW, 0, c.addressof(data))
         require(value, 'Initialization failed')
         return value
 
-    sibling = insert(-65536, 'Other '+token, 0)
-    node = insert(-65536, LABEL+token, 1)
+    sibling = insert(tv.TVI_ROOT, 'Other '+token, 0)
+    node = insert(tv.TVI_ROOT, LABEL+token, 1)
     children = [insert(node, name+token, 0) for name in ('North ', 'South ')]
-    require(send(tree, 0x110b, 9, node), 'Missing initial native selection')
     gui.ShowWindow(win, wc.SW_SHOWNORMAL)
     gui.UpdateWindow(win)
+    # Do this once, after the control has a visible viewport. No selection,
+    # positioning or other repair is allowed after the handshake.
+    require(send(tree, tv.TVM_SELECTITEM, tv.TVGN_CARET, node), 'Missing initial native selection')
+    send(tree, tv.TVM_SELECTITEM, tv.TVGN_FIRSTVISIBLE, sibling)
     commands = Queue()
 
     def listen():
@@ -99,17 +135,14 @@ def fixture(token):
 
     def observe():
         def relation(code, item):
-            return send(tree, 0x110a, code, item)  # TVM_GETNEXTITEM
-        opened = bool(send(tree, 0x1127, node, 0x20))  # TVM_GETITEMSTATE
-        rows = [sibling, node] + (children if opened else [])
-        visible = []
-        current = relation(5, 0)
-        while current and len(visible) <= 4:
-            visible.append(current)
-            current = relation(6, current)
-        emit(token=token, pid=os.getpid(), hwnd=win, opened=opened, events=events,
-             stable=bool(visible == rows and relation(9, 0) == node
-                         and all(relation(3, child) == node for child in children)))
+            return send(tree, tv.TVM_GETNEXTITEM, code, item)
+        mask = tv.TVIS_EXPANDED | tv.TVIS_EXPANDPARTIAL | tv.TVIS_SELECTED
+        item = TVItem(mask=tv.TVIF_STATE | tv.TVIF_HANDLE, handle=node, stateMask=mask)
+        require(send(tree, tv.TVM_GETITEMW, 0, c.addressof(item)), 'Cannot read native row')
+        direct = send(tree, tv.TV_FIRST + 39, node, mask)  # TVM_GETITEMSTATE
+        facts = native_report(sibling, node, children, relation, (item.state, direct),
+                              send(tree, tv.TVM_GETCOUNT, 0, 0))
+        emit(token=token, pid=os.getpid(), hwnd=win, events=events, **facts)
 
     Thread(target=listen, daemon=True).start()
     start, ready = monotonic(), False
@@ -166,7 +199,18 @@ def owned():
         job = keep_child_local(child)
         reader = Thread(target=listen, daemon=True)
         reader.start()
-        hwnd = ask(token)['hwnd']
+        initial = ask(token)
+        hwnd = initial['hwnd']
+
+        def verify(row, stage, foreground):
+            ok = (stage == 'initialization' or foreground) and row['hwnd'] == hwnd and row['stable']
+            if not ok:
+                emit(stage=stage, foreground=foreground, same_hwnd=row['hwnd'] == hwnd,
+                     **{k: row[k] for k in ('checks', 'state_bits', 'caret', 'visible', 'opened', 'events')})
+            require(ok, 'Fixture changed')
+
+        verify(initial, 'initialization', None)
+        require(not initial['opened'] and not initial['events'], 'Unexpected initial branch state')
 
         def ours():
             return (child.poll() is None and owner(hwnd) == child.pid
@@ -188,7 +232,7 @@ def owned():
         def observe():
             require(focused(), 'Lost foreground')
             row = ask('observe')
-            require(focused() and row['hwnd'] == hwnd and row['stable'], 'Fixture changed')
+            verify(row, 'sample', focused())
             return row['opened'], row['events']
 
         require(focused(), 'No fixture foreground')

@@ -1,5 +1,7 @@
 """In-memory checks for the reviewed inline disclosure dispatcher. No live UIA."""
 from dataclasses import replace
+import importlib.util
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 import unittest
@@ -286,6 +288,50 @@ class Disclosure(unittest.TestCase):
                 self.access.branch.nested = [self.access.entry]
         self.access.on_read = change
         self.failed_proof()
+
+
+class NativeOracle(unittest.TestCase):
+    """Exercise the child-side state oracle with inert handles and bit fields."""
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).with_name('expand_window.py')
+        spec = importlib.util.spec_from_file_location('expand_window', path)
+        cls.fixture = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.fixture)
+
+    def sample(self, flags, visible, *, direct=None, caret=2, parent=2):
+        tv = self.fixture.tv
+        relations = {
+            (tv.TVGN_ROOT, 0): 1, (tv.TVGN_NEXT, 1): 2, (tv.TVGN_CHILD, 2): 3,
+            (tv.TVGN_NEXT, 3): 4, (tv.TVGN_PARENT, 3): 2, (tv.TVGN_PARENT, 4): parent,
+            (tv.TVGN_CARET, 0): caret, (tv.TVGN_FIRSTVISIBLE, 0): visible[0],
+        }
+        relations.update({(tv.TVGN_NEXTVISIBLE, a): b for a, b in zip(visible, visible[1:])})
+        return self.fixture.native_report(1, 2, [3, 4], lambda k, i: relations.get((k, i), 0),
+                                          (flags, flags if direct is None else direct), 4)
+
+    def test_selected_or_previously_expanded_is_not_open(self):
+        tv = self.fixture.tv
+        for state in (tv.TVIS_SELECTED, tv.TVIS_SELECTED | tv.TVIS_EXPANDEDONCE):
+            report = self.sample(state, [1, 2])
+            self.assertTrue(report['stable'])
+            self.assertFalse(report['opened'])
+        report = self.sample(tv.TVIS_SELECTED | tv.TVIS_EXPANDED, [1, 2, 3, 4])
+        self.assertTrue(report['stable'] and report['opened'])
+
+    def test_mismatch_reasons_and_no_relaxed_viewport(self):
+        selected = self.fixture.tv.TVIS_SELECTED
+        bad = [
+            ('viewport', self.sample(selected, [2])),
+            ('viewport', self.sample(selected, [1, 2, 3, 4])),
+            ('selected', self.sample(selected, [1, 2], caret=1)),
+            ('children', self.sample(selected, [1, 2], parent=1)),
+            ('state', self.sample(selected, [1, 2], direct=0)),
+            ('state', self.sample(selected | self.fixture.tv.TVIS_EXPANDPARTIAL, [1, 2])),
+        ]
+        for reason, report in bad:
+            self.assertFalse(report['stable'])
+            self.assertEqual([k for k, v in report['checks'].items() if not v], [reason])
 
 
 if __name__ == '__main__':
