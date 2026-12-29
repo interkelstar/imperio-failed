@@ -79,12 +79,18 @@ class FocusChecks(unittest.TestCase):
         access = Mock()
         access.snapshot.return_value = Scene(dest, 'Target', (), 1.)
         with (patch.object(desk_windows, 'user') as user,
+              patch.object(desk_windows, 'win32api') as api,
               patch.object(desk_windows, 'win32gui') as gui,
               patch.object(desk_windows, 'sleep'),
               patch.object(desk_windows, 'inventory', return_value=[(dest, 'Target')]),
               patch.object(Window, 'identify', return_value=dest),
               patch.object(Window, 'valid', lambda win: win == (dest if user.SetForegroundWindow.called else SOURCE))):
             user.GetForegroundWindow.return_value = dest.hwnd
+            api.MonitorFromWindow.return_value = 7
+            api.GetMonitorInfo.return_value = {'Device':'fixture', 'Monitor':(0,0,500,500), 'Work':(0,0,500,450)}
+            gui.GetWindowPlacement.return_value = 0,1,(0,0),(0,0),(10,10,150,350)
+            user.GetDpiForWindow.return_value = 96
+            user.IsZoomed.return_value = False
             gui.IsIconic.return_value = False
             gui.GetWindowText.side_effect = {SOURCE.hwnd: VIEW.title, dest.hwnd: 'Target'}.__getitem__
             result = execute(access, VIEW, Action('switch', window=dest, value='Target'),

@@ -20,6 +20,10 @@ class ContextReset(unittest.TestCase):
         engine._head = 'Template'
         engine._public, engine._screen, engine._policy = PRIME, True, True
         engine._checks, engine._used = {}, set()
+        engine.backend = 'vulkan'
+        engine.proc = Mock()
+        engine.proc.poll.return_value = None
+        engine._baseline, engine._changed, engine._uncertain = None, set(), False
         engine._retry_prime = False
         engine._post = Mock(return_value={'stop': True})
         engine.close = Mock()
