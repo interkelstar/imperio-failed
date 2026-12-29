@@ -27,6 +27,35 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 05:57 local · development, installed 0.2.29 unchanged
+
+The [source reserve](../bench/fact_owner/results.md) failed on 60
+new texts. The [full controls screen](../bench/window_scope/results.md)
+allowed two wrong operations, both stopped by the fixture. The second
+Chrome development replay, .local/drift-dev-02zymqo4, still had no
+answer on either of the isolated current-page questions. It delivered
+211/211 packets, peak 143.47 ms. One failed at purpose, one at the
+operational veto. Never count either request as solved.
+
+The [NPU measurement](../bench/rai_motion/results.md) completed with
+945 VAIML nodes and one CPU operation, including independent process
+activity. Keep the unaccepted gate out of production. Check the
+[prefix study](../bench/residency/protocol.md) at
+.local/engine-lab/residency-xy7xroaz against the original workload SHA.
+Run [cleanup](../bench/retire_slots/protocol.md) and
+[catalog prefill](../bench/prewarm_only/protocol.md) before changing
+desk_engine.py. Only one live experiment at a time.
+
+The first real Win32 tree probe had a private dependency import
+failure. After 71da268 the fixture refused its own initial state,
+before any control request. Rerun 3d9eb48 with --live --diagnose.
+Static review found offscreen selection loss when collapsing,
+unbound tails after a disclosed leaf, missing window recipient
+checks and no proof of change when restoring a normal window.
+See c55b97e and 5270db0. Check the revised native and factual
+contracts and the independent window recipient bank after freezing.
+Preserve the Fen reservation for independent installed evaluation.
+
 ### 05:40 local · working 7a17341, installed 0.2.29 unchanged
 
 The [question comparison](../bench/fact_owner/results.md) rejected
