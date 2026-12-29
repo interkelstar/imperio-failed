@@ -11,7 +11,7 @@ from time import perf_counter as clock, time_ns
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(HERE.parent/'revision')]
+sys.path.insert(0,str(HERE))
 from reranker_data import data
 
 
@@ -172,7 +172,12 @@ def evaluate(rows, logs):
 
 def replay(rows, mode, digest):
     import psutil
-    from startup_trace import memory, exclusive, check_idle
+    # Keep revision/profile.py out of the model's stdlib import path.
+    sys.path.insert(0,str(HERE.parent/'revision'))
+    try:
+        from startup_trace import memory, exclusive, check_idle
+    finally:
+        sys.path.pop(0)
     def check(margin):
         info = memory()
         assert min(info['available'], info['headroom']) > margin, info
