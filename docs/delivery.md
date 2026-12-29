@@ -27,6 +27,35 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 05:40 local · working 7a17341, installed 0.2.29 unchanged
+
+The [question comparison](../bench/fact_owner/results.md) rejected
+the first combined classifier. The separate speaker-then-source
+experiment c54e0e0 gave 17/24 with zero wrong answers on the 72
+other disclosed texts. Run the independent reserve disclosed at
+8602d04 once via installed split.py --held with the reservation SHA.
+54dae2a closes the punctuation and second-reading omissions. f7c2a18
+narrowly separates a current visible answer from ability to move the
+page when speech contains a caution. Repeat the two known home
+questions using questions.py. Keep first-run outcomes.
+
+[Window scope](../bench/window_scope/results.md) stopped the old
+ambiguous expansion but missed eight refusals on independent text.
+Run combine.py against the whole first-action path before any new
+release. [Inline disclosure](../bench/revision/expand.md) and its
+integration c01808b, 7a17341 add reviewed native branches with a
+bound descendant check. The next steps are the revision suite and
+the exclusive real SysTreeView32 test. Native passive answers can no
+longer scroll a hidden control into view. Check this empirically.
+
+[XDNA](../bench/rai_motion/results.md) failed the one-process job.
+The map variant is running under .local/rai-motion-j26vjjfo since
+05:35:55. Never run other models or live applications concurrently.
+The [residency comparison](../bench/residency/protocol.md) remains
+pending on the original engine. The GPU and CPU experiments are
+independent. Record failed trials even if a subsequent one succeeds.
+Keep Fen sealed until the next installed candidate is frozen.
+
 ### 05:23 local · 0.2.29 still installed, development after 449115f
 
 The [development Chrome replay](desktop-safety.md) recovered the
