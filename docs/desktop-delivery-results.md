@@ -4,10 +4,27 @@
 
 ## Decision
 
-**0.2.27 has not passed independent acceptance.** The installed
+**0.2.27 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0227) passed its
 inventory and synthetic activation checks. See the [event
 replay](interface.md#rejected-presses-and-shortcut-editing).
+
+[Ripple](../bench/ripple_holdout/results.md), 4818601, scored
+4/20. The initial controller attempt failed before audio. A corrected
+synthetic Ctrl state allowed 17 one-time PCM presentations. Only
+2/14 positive requests completed, both in Chrome. Three further
+tasks required failed prerequisites. Two withdrawals passed, while
+one reported request led to an unnecessary clarification. Two
+attempts reached the Qt fixture's unapproved-effect boundary and
+were blocked. No early visible action, 0/4 questions and 0/4
+corrections excluding withdrawals. Both positive successes needed
+7,127 or 9,986 ms from activation (median 4,302 ms after speech).
+All 1,715 packets arrived, maximum age 290 ms. A compound request
+did reach the end of the right page even after a title change.
+The [two successful Gale replays](desktop-safety.md#rechecking-a-narrowed-scope--after-0226)
+also verified that behavior on a disclosed recording. Keep the
+installed build closed. The new keyboard correction is insufficient
+for daily use.
 
 **0.2.26 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0226)
 and ordinary launches succeeded. [Gale](../bench/gale_holdout/results.md)

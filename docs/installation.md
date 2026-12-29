@@ -761,6 +761,17 @@ four stages accounted for 34,168,254,536 bytes, bringing the total
 across the five passes to 222,093,654,484 bytes. Current and
 historical installation media were not involved in this comparison.
 
+After 0.2.27, two complete comparisons checked six pinned inventories,
+nine reference files in release-7puah8ia and all 45 duplicate files
+in release-17gcnvvq, release-svjotd46, release-o0269mn7, release-c7fvjb1u
+and release-39knrjud. These are byte-identical copies of the four GGUF
+files, two transport parts, two encoders and a speech checkpoint under
+app/.local. Each retired file was checked individually for its complete
+path, link state, timestamp and size after the second hash check.
+Recovered 42,710,318,170 bytes on 29 December 2026 at 02:06:57,
+bringing total historical scratch recovery to 264,803,972,654 bytes.
+No setup, installed application or retained model was removed.
+
 The [development archive](../packaging/cab_delta.py) is entirely outside
 the application and installer. Never use a partial setup directory as
 installation media. The reference for the historical cabinet archives

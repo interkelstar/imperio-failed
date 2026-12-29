@@ -1,5 +1,16 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.27 · 29 December 2026
+
+The [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/smoke30 observed readiness in 25.30 and 21.45 s.
+During 15 s idle, normalized CPU use was 0.144% and 0.156%.
+Peak summed resident memory including shared pages was 8,803
+and 8,786 MiB, ending at 8,422 and 8,419 MiB respectively.
+Only listening and established loopback connections were reported.
+The single-instance check passed and each exit closed four children.
+These are short observations before the idle unloading deadline.
+
 ## Transport study stopped before its first measurement
 
 The first [worker instrumentation](../bench/engine/transport.py)

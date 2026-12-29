@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.27 is installed. It has not passed independent acceptance.**
+**0.2.27 is installed and failed independent acceptance.**
 The prior build failed acceptance and had a keyboard activation defect.
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
@@ -27,6 +27,18 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 02:06 local · installed trial and retitled visits
+
+The [independent record](../bench/ripple_holdout/results.md) at
+4818601 scored 4/20, including two withdrawals, zero early actions
+and no answers. The [Gale replay](desktop-safety.md) on 0.2.27
+completed the two previously failing visits through the bottom of
+the new page. Check the [separate CPU study](../bench/arcs/protocol.md)
+at 71ae653 against the [reserved data](../bench/arcs/reservation.md).
+Inspect release-time speech conflicts on Ripple. Run the remaining
+controls, measure warm/cold recovery and verify removal and fresh
+installation. Use only a single active model or desktop test.
 
 ### 01:54 local · installed 0.2.27
 

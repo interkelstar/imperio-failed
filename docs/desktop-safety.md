@@ -22,8 +22,24 @@ before the visit in *both* independent checks of the updated catalog.
 Require unchanged evidence and fresh source identity before the
 following action. A disagreement does not redirect the task. This
 does not add permission for a missing second action. See the
-[inert checks](../bench/revision/retitle.py). Installed validation
-is pending.
+[inert checks](../bench/revision/retitle.py). All 15 checks passed
+against the installed 0.2.27 package in .local/independent/smoke30.
+
+The [installed follow-up](../bench/gale_followup/replay27.py)
+verified the original audio, HTML and installed inventory. The first
+launch stopped before PCM because the diagnostic expected its output
+directory as working directory. Installed startup.zip selects the
+private application root. e42ddf7 checked that path explicitly. The
+test supplied both make and break states for the two synthetic keys.
+The installed EXE then completed b941 and both b958 presentations
+on Vulkan. All three saw the new caption. Both b958 trials verified
+the selection and the bottom, with the first change 700 and 549 ms
+after speech and the last 4,932 and 4,784 ms after speech. All 460
+packets arrived, peak age 260.37 ms, no early or extra operation.
+This closes the reproduced second-step failure on those recordings.
+It does not revise the independent score. Journal under
+.local/gale-followup-8zbq95t8/diagnostics.jsonl, SHA-256
+ba44b2528e43c4d967bacb700713034eb703cf7c3b559ba7e45ff94ac3a937a9.
 
 ## Status changes after a verified scroll · after 0.2.26
 
