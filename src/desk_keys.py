@@ -33,6 +33,7 @@ class Gestures:
     """Track only modifiers and activation keys, never a sequence of typed characters."""
     def __init__(self):
         self.held = set()
+        self.unreleased = set()
         self.modifiers = set()
         self.finish()
 
@@ -45,6 +46,18 @@ class Gestures:
         for key in self.modifiers:
             bits |= MOD[key]
         return bits
+
+    def reconcile(self, prefs, pressed):
+        """A primary already held at registration or reset has no new make."""
+        configured = {key for key, _ in prefs.shortcuts}
+        self.unreleased.intersection_update(configured)
+        self.unreleased.update(key for key in configured if pressed(key))
+
+    def uncertain_break(self, key):
+        # A watchdog sample can cancel, but cannot prove a Raw Input
+        # break. The next make could just be a queued repeat.
+        self.held.discard(key)
+        self.unreleased.add(key)
 
     def feed(self, prefs, key, down, ms, enabled):
         if key in MOD:
@@ -66,6 +79,7 @@ class Gestures:
             return
         if not down:
             self.held.discard(key)
+            self.unreleased.discard(key)
             if self.owner and self.owner[0] == key:
                 dt = (ms - self.owner[1]) & 0xFFFFFFFF
                 self.owner = None
@@ -73,12 +87,17 @@ class Gestures:
                     self.finish()
                     return 'release'
             return
-        if key in self.held:
+        if key in self.held or key in self.unreleased:
             return
+        # A first make with the wrong modifiers is still a physical
+        # press. No repeat may qualify it when the chord later changes.
+        # Record only configured primaries, never arbitrary typing.
+        if not any(primary == key for primary, _ in prefs.shortcuts):
+            return 'cancel'
+        self.held.add(key)
         mask = self.mask()
         if (key, mask) not in prefs.shortcuts:
             return 'cancel'
-        self.held.add(key)
         if not enabled:
             return
         if self.owner:

@@ -284,6 +284,10 @@ class SurfaceTests(unittest.TestCase):
             p.check()
         self.assertEqual(self.events,['start','cancel'])
         self.assertNotIn(F8, p.keys.held)
+        # The watchdog can fire before queued make and break messages.
+        p.key(F8,True,45)
+        p.key(F8,False,50)
+        self.assertEqual(self.events,['start','cancel'])
         for key,down,ms in ((17,True,60),(F8,True,75),(17,False,110),(F8,False,150),(ESC,True,200)):
             p.key(key,down,ms)
         self.assertEqual(self.events,['start','cancel','start','cancel'])

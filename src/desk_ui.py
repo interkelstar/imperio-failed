@@ -15,6 +15,15 @@ from desk_surface import Confirmation, Overlay, plain
 from desk_surface_settings import Settings
 
 
+def _pressed(key):
+    return bool(user.GetAsyncKeyState(key) & 0x8000)
+
+
+def _current_modifiers():
+    return (int(_pressed(18)) | int(_pressed(17)) << 1 | int(_pressed(16)) << 2
+            | int(_pressed(91) or _pressed(92)) << 3)
+
+
 # A short-lived, application-specific accessibility notification. No input
 # hooks. Do not query another UIA tree or poll page text after the gesture.
 _events = ctypes.WinDLL('user32')
@@ -122,6 +131,7 @@ class Panel(Overlay):
         if self.native:
             hwnd = int(self.winId())
             self.raw = Input(hwnd, self.key, self.mouse, self.reset)
+            self.keys.reconcile(self.prefs, _pressed)
             app.installNativeEventFilter(self.raw)
             if ctypes.windll.wtsapi32.WTSRegisterSessionNotification(wintypes.HWND(hwnd), 0):
                 self.lock_sink = hwnd
@@ -189,6 +199,8 @@ class Panel(Overlay):
             except Exception:
                 return False
         changed = self.prefs != prefs
+        if self.native and self.prefs.shortcuts != prefs.shortcuts:
+            self.keys.reconcile(prefs, _pressed)
         self.prefs = prefs
         self.refresh()
         if changed and self.preferences:
@@ -226,6 +238,8 @@ class Panel(Overlay):
     def reset(self):
         self.interrupt()
         self.keys.modifiers.clear()
+        if self.native:
+            self.keys.reconcile(self.prefs, _pressed)
         if self.settings and self.settings.editor:
             self.settings.editor.reject()
 
@@ -239,13 +253,25 @@ class Panel(Overlay):
             return
         editor = self.settings.editor if self.settings else None
         if editor is not None:
+            # Keep physical breaks and repeat suppression across the
+            # modal boundary without granting capture to the editor.
+            self.keys.feed(self.prefs, code, down, 0, False)
+            if self.keys.held and not self.watch.isActive():
+                self.watch.start()
             if editor.isActiveWindow():
                 editor.key(code, down)
             return
         settings_active = self.settings and self.settings.isActiveWindow()
         enabled = self.enabled and not settings_active and not self.menu.isVisible()
-        if (down and not self.enabled and not settings_active and not self.menu.isVisible()
-                and code not in self.keys.held and (code, self.keys.mask()) in self.prefs.shortcuts):
+        candidate = (down and code not in self.keys.held and code not in self.keys.unreleased
+                     and (code, self.keys.mask()) in self.prefs.shortcuts)
+        if (candidate and self.native and enabled and not self.keys.listening
+                and _current_modifiers() != self.keys.mask()):
+            # A missed or late modifier event may veto a new activation.
+            # A sampled bit may never authorize an unobserved shortcut.
+            enabled = False
+            self.interrupt()
+        if candidate and not self.enabled and not settings_active and not self.menu.isVisible():
             if self.state == 'error':
                 self.present('error', 'Откройте настройки и повторите загрузку моделей', timeout=3200)
             else:
@@ -285,7 +311,7 @@ class Panel(Overlay):
                 if not user.GetAsyncKeyState(key) & 0x8000:
                     if self.keys.owner and self.keys.owner[0] == key:
                         self.interrupt()
-                    self.keys.held.discard(key)
+                    self.keys.uncertain_break(key)
             for key in tuple(self.keys.modifiers):
                 if not user.GetAsyncKeyState(key) & 0x8000:
                     if self.keys.owner:

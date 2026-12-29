@@ -2,6 +2,31 @@
 
 The installed app lives in the Windows notification area. Click the orange waveform to open settings. The context menu also offers model management and exit. Closing the window keeps the app in the tray. On the first successful speech startup a short, non-activating hint introduces the shortcut and Esc. If speech fails to start on this first run, a brief notice directs the user to settings. The app does not open a dashboard automatically.
 
+## Rejected presses and shortcut editing
+
+The [synthetic event check](../bench/revision/key_edges.py) used the
+0.2.26 interpreter and installed imports, a mock activation callback
+and no physical input. Eighteen variants triggered unintended start.
+For example, pressing Shift and then F8, releasing Shift and holding
+F8 for a repeat could start capture. The default mixed gesture could
+latch after a quick release of the original key. Modifier releases or
+active presses during shortcut editing also crossed the dialog boundary.
+See .local/independent/originalkeys29.txt. Leave 0.2.26 closed.
+
+The pending correction binds even a rejected configured key to its
+original make until a break. The editor follows physical state with
+activation disabled. A key held during registration, a reset or a
+change in shortcuts needs a break. A watchdog cancellation cannot
+release a repeat into the next gesture. If the system loses a
+release, the first subsequent deliberate press may also be ignored
+until its release. The current [modifier state](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate)
+can veto activation when it disagrees with raw events. Neither a
+sample nor an editor event can activate capture. The check uses only
+the high bit. No arbitrary typed character sequence is tracked.
+The original six synthetic tests and four additional tests passed
+in development, including positive matching modifiers, the Copilot
+chord and a watchdog interruption. Physical behavior is untested.
+
 ## Input
 
 - The default is F8 with both gestures enabled. A press starts capture on key-down. A tap shorter than 350 ms latches listening until the next assigned press. A longer hold stops capture at key-up. Tap-only and hold-only are separate options. In tap-only mode a regular shortcut works in either release order.
