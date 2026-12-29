@@ -30,6 +30,14 @@ JOB_GIB = 6
 RESERVE_GIB = 2
 LENGTH = 32
 HEADS = {'p': (1, LENGTH, 5), 'a': (1, 3), 't': (1, 5)}
+COMPILED = {
+    'context.json':'b88a7c88549a10d364ba2a76926e3ce52db4068a8245647405de33d4f77af57d',
+    'motion32.rai':'d02a8563ecacf8159d6614522faaba32efd1138039954d13a827cf73b46af823',
+    'scenario_paths.json':'f5991bf47719b976bdf39c596e25048e5e83d5df7c8377f3f6137803effd684c',
+    REPORT:'3e29888495a1eb3d19677d865fdb7f5087c1ccc05a84595fc44c403d8aad5d5d',
+}
+COMPILED_INPUT = ('rai-mask-1igh3drv','5fdfe64773d76ce8b09cb7fae1bc6fb5d095c9bb24a94002808acaf22592357a',
+                  '13bd73d37eec177c1d9278c8372040e3353407ec4177fc8af04c4595621c69f8')
 PINS = {
     PY: '4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a',
     PY.with_name('python312._pth'): '1e17a04ad115d18c2b22d01c1918188ea8ef59b93c21c757c539f7e4bce8277d',
@@ -119,8 +127,24 @@ def session(ort, ep, work, masked=False):
 def placement(work):
     paths = list((work / 'cache').rglob(REPORT))
     check(len(paths) == 1 and paths[0].resolve() == paths[0], 'No unique EP assignment report')
-    stats = json.loads(paths[0].read_bytes())['deviceStat']
+    report = json.loads(paths[0].read_bytes())
+    stats = report['deviceStat']
     counts = {row['name']: row['nodeNum'] for row in stats}
+    if 'VAIML' in counts:
+        # Preserve AMD's exact backend name. Require node-by-node agreement
+        # with the report, compiled graph and specific profiled partition.
+        check(counts == {'all':946, 'CPU':1, 'VAIML':945} and len(stats)==3
+              and Counter(n['device'] for n in report['nodeStat'])=={'CPU':1,'VAIML':945}
+              and [n['opType'] for n in report['nodeStat'] if n['device']=='CPU']==['Gather']
+              and report['subgraphStat']==[{'device':'VAIML','count':1}],
+              'Unexpected VAIML report')
+        context = json.loads(paths[0].with_name('context.json').read_bytes())
+        definition, = context['metaDef']
+        check(len(definition['nodes'])==945 and definition['outputs']==list(HEADS)
+              and definition['inputs']==['attention_mask','n7_0']
+              and any(p.get('vaimlConfig',{}).get('device')=='stx' for p in context['config']['passes']),
+              'Unexpected compiled graph')
+        return counts
     check(len(counts) == len(stats) and {'all', 'NPU'} <= counts.keys() <= {'all', 'CPU', 'NPU'}
           and all(type(n) is int and n >= 0 for n in counts.values())
           and counts['all'] == counts.get('CPU', 0) + counts['NPU'], 'Inconsistent assignment')
@@ -228,7 +252,10 @@ def measure(work, masked=False):
             print(json.dumps({'assigned_nodes': row['assigned_nodes']}), flush=True)
         check(nodes[ep] > 0 and set(nodes) <= {ep, CPU}, 'No provider execution evidence')
         if ep == VAI:
-            check(row['assigned_nodes']['NPU'] > 0, 'No NPU nodes assigned')
+            if 'VAIML' in row['assigned_nodes']:
+                check(nodes=={CPU:1,VAI:1}, 'Unexpected profiled events for compiled graph')
+            else:
+                check(row['assigned_nodes']['NPU'] > 0, 'No NPU nodes assigned')
         results[ep] = row
     results['first_diff'] = compare(np, first[CPU], first[VAI])
     samples = {ep: [] for ep in sessions}
@@ -251,6 +278,14 @@ def measure(work, masked=False):
     if masked:
         results['variable'] = masked_comparison(np, rows, sessions)
     (work / 'result.json').write_text(json.dumps(results, indent=2, allow_nan=False) + '\n', 'utf8')
+    if masked:
+        # Separate from all latency, output and profiling measurements.
+        (work/'active.pid').write_text(str(os.getpid()),'ascii')
+        stop, count = perf_counter()+7, 0
+        while perf_counter()<stop:
+            sessions[VAI].run(None,feed)
+            count += 1
+        print('compute-only repetitions',count,flush=True)
     for handle in handles:
         handle.close()
 
@@ -346,7 +381,7 @@ def check_helper(win):
     return str(cmd)
 
 
-def run(masked=None, extended=False, map_helper=False):
+def run(masked=None, extended=False, map_helper=False, cached=False):
     resources(JOB_GIB + RESERVE_GIB)
     win = Path(os.environ['SystemRoot'])
     pci = subprocess.check_output([str(win / 'System32/pnputil.exe'), '/enum-devices', '/bus',
@@ -357,6 +392,15 @@ def run(masked=None, extended=False, map_helper=False):
     print(work, flush=True)
     (work / 'cache').mkdir()
     stage(work)
+    if cached:
+        check(tuple(masked)==COMPILED_INPUT,'Unexpected cached graph')
+        compiled = LAB/'rai-motion-j26vjjfo/cache/motion32'
+        output = work/'cache/motion32'
+        output.mkdir()
+        for name,expected in COMPILED.items():
+            check(sha(compiled/name).hex()==expected, 'Changed compilation')
+            shutil.copyfile(compiled/name,output/name)
+            check(sha(output/name).hex()==expected, 'Changed cache copy')
     if masked:
         name, graph_sha, cases_sha = masked
         home = LAB/name
@@ -383,7 +427,7 @@ def run(masked=None, extended=False, map_helper=False):
                                 cwd=work, env=env, stdin=subprocess.PIPE, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            supervise(proc, 1200 if masked or extended else 300, map_helper=map_helper)
+            supervise(proc, 75 if cached else 1200 if masked or extended else 300, map_helper=map_helper)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -395,13 +439,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--live', action='store_true', help='Compile and measure in a private child')
+    mode.add_argument('--cached', action='store_true')
     mode.add_argument('--extended', action='store_true', help='Same graph with longer compilation time')
     mode.add_argument('--masked', nargs=3, metavar=('DIRECTORY','ONNX_SHA256','NPZ_SHA256'))
     mode.add_argument('--with-link-map', nargs=3, metavar=('DIRECTORY','ONNX_SHA256','NPZ_SHA256'))
     mode.add_argument('--mask-worker', action='store_true', help=argparse.SUPPRESS)
     mode.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.live or args.masked or args.extended or args.with_link_map:
+    if args.cached:
+        validate()
+        run(COMPILED_INPUT,cached=True)
+    elif args.live or args.masked or args.extended or args.with_link_map:
         validate()
         run(args.masked or args.with_link_map, args.extended, bool(args.with_link_map))
     else:
