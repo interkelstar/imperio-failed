@@ -1,5 +1,37 @@
 # First movement during installed synthetic speech
 
+## Installed 0.2.28 · familiar and unfamiliar requests
+
+Installed interpreter replay of the [same ten](../bench/revision/tab_pcm.py)
+in .local/independent/base31. Timing journal overlap-1798512697629560400
+SHA-256 b8cdd74ac161daa2a7ae19e06bca33a105538181fd26004a78a397c82fa34691.
+Continuous journal 1798512697638074600 SHA-256
+9d881518eecd4d16e0c86590fe0e2dddce016f723b87d0dbaad1f973ae537ecb.
+This additional run checks the private module origin. It has no separate
+inventory attestation. The [blind trial](../bench/cirrus_holdout/results.md)
+did include it.
+
+Again 9/10 including one negative, zero early dispatches or effects,
+no extra input, maximum packet age 140.67 ms. The same positive c06
+asked for clarification. Median first movement was 3,817 ms after
+the first part, 2,435 after the whole request. Last movement 4,892
+and 3,395 ms respectively. 21 of 100 planning calls completed,
+median 576 ms among completions. Completed attribution and withdrawal
+checks took median 372 and 167 ms. The unfamiliar set reached just
+5/19 played positives, median first effect on successes 2,439 ms
+after speech. These workloads are not exchangeable.
+
+The separate installed host lifecycle completed 17 turns, three
+injected capture faults and recovery after stopping each worker.
+The host reported shutdown in 3,156 ms. The guarded offline replay
+completed visit, bottom and return in the test browser and children
+exited. 301 process samples, 258 with the local listener. A separate
+CPU recovery reached ready in 12.26 s. Both positional replays
+passed both steps. Two answer handoff commands first lacked the
+--installed flag and exited before running. Corrected in rescue31,
+normal presentation, Esc, source switch, edit, identical caption and
+cleanup passed. These checks do not replace the failed blind trial.
+
 ## Can an incremental decoder choose the first destination?
 
 The [causal study](../bench/onset/results.md) at 60d37da found fast
