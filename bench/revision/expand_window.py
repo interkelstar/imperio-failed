@@ -250,14 +250,14 @@ def fixture(token):
 
 
 def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=monotonic, pause=sleep,
-                     separate=False):
+                     separate=False, focus_child=False):
     """Only during setup. Never chase a different foreground or recover a lost one."""
     start = clock()
     samples = dict(previous=0, missing=0, changed=0, fixture=0)
     attempts = []
     first = None
     reason = 'timeout'
-    methods = ('native',) if separate else ('uia', 'native')
+    methods = ('native',) if separate else ('tree',) if focus_child else ('uia', 'native')
     while clock()-start < 4:
         if not ours():
             reason = 'identity'
@@ -294,7 +294,7 @@ def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=
 
 
 @contextmanager
-def owned():
+def owned(*, focus_child=False):
     installed = Path(sys.executable).resolve(strict=True).parents[2] != BASE
     runtime_root(installed)
     import win32gui
@@ -381,6 +381,28 @@ def owned():
                 # Standard activation only, subject to the normal Windows veto.
                 return 'accepted' if user.SetForegroundWindow(w.HWND(hwnd)) else 'denied'
             try:
+                if method == 'tree':
+                    from next_uia import U
+                    tree = win32gui.GetDlgItem(hwnd, 21)
+                    def verified():
+                        return (ours() and tree and owner(tree) == child.pid and
+                                win32gui.GetParent(tree) == hwnd and user.GetAncestor(tree, 2) == hwnd
+                                and win32gui.GetDlgItem(hwnd, 21) == tree
+                                and win32gui.IsWindowVisible(tree) and win32gui.IsWindowEnabled(tree))
+                    if not verified():
+                        return 'unsafe'
+                    target = View(hwnd).api.ElementFromHandle(tree)
+                    if (not target or target.CurrentProcessId != child.pid
+                            or (int(target.CurrentNativeWindowHandle) & 0xffffffff) != tree
+                            or target.CurrentControlType != U.UIA_TreeControlTypeId
+                            or target.CurrentIsPassword or not target.CurrentIsKeyboardFocusable
+                            or target.CurrentIsOffscreen or not target.CurrentIsEnabled or not verified()):
+                        return 'unsafe'
+                    status = eligible()
+                    if status:
+                        return status
+                    target.SetFocus()
+                    return 'requested'
                 root = View(hwnd).api.ElementFromHandle(hwnd)
                 if (not root or root.CurrentProcessId != child.pid
                         or (int(root.CurrentNativeWindowHandle) & 0xffffffff) != hwnd
@@ -395,7 +417,7 @@ def owned():
                 return 'unavailable'
 
         report = ready_foreground(previous, hwnd, user.GetForegroundWindow, ours,
-                                  window.valid, request, separate=bool(trial))
+                                  window.valid, request, separate=bool(trial), focus_child=focus_child)
         accepted = report['reason'] == 'ready' and focused()
         latest = None
         if accepted:
@@ -658,6 +680,7 @@ def main():
     parser.add_argument('--live', required=True, action='store_true')
     parser.add_argument('--installed', action='store_true')
     parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--focus-child', action='store_true')
     parser.add_argument('--fixture', help=argparse.SUPPRESS)
     args = parser.parse_args()
     trial = os.environ.get('IMPERIO_FIXTURE_DESKTOP')
@@ -676,7 +699,7 @@ def main():
     try:
         require(win32api.GetLastError() != 183, 'Another input owner is running')
         emit(source=not args.installed, installed=args.installed, scripted=True, hashes=hashes)
-        with owned() as context:
+        with owned(focus_child=args.focus_child) as context:
             exercise(*context, args.diagnose)
         require(hashes == module_hashes(root), 'Runtime changed during trial')
     finally:

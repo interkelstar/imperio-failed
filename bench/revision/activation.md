@@ -20,6 +20,12 @@ twice in tree33j and k. No clicks, key presses or captures of
 other apps. The session later reported connected and unlocked.
 The cause of the Windows refusal is unknown.
 
+The separate foreground attempt in tree33m acquired the child control
+via process, HWND ancestry and UIA identity. The only request was
+SetFocus on the focusable Tree itself. It also returned normally
+and zero of 39 samples identified the trial as foreground. No root
+request or native fallback ran in this arm. The product guard stood.
+
 [separate.py](separate.py) runs the private test Python via a fixed
 STARTUPINFO desktop, non-inheritable handles and a lifetime job.
 A random [desktop object](https://learn.microsoft.com/en-us/windows/win32/winstation/desktops)
