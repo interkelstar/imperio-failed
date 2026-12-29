@@ -1,7 +1,7 @@
 """Real Win32 frame, scripted decisions and independent before/after geometry."""
+import argparse
 from ctypes import windll, c_void_p
 from ctypes import wintypes as w
-from hashlib import sha256
 from pathlib import Path
 from queue import Queue
 import sys
@@ -9,7 +9,10 @@ from threading import Thread
 from time import monotonic, sleep
 
 sys.path.insert(0,str(Path(__file__).parent))
-from expand_window import BASE, TITLE, owned, require, emit
+try:
+    from expand_window import TITLE, owned, require, emit, module_hashes, runtime_root
+finally:
+    sys.path.pop(0)
 
 
 def exercise(token, window, focused, observe):
@@ -18,7 +21,7 @@ def exercise(token, window, focused, observe):
     from desk_access import Refused
     import win32gui
 
-    faults, notices, samples = [], [], []
+    faults, notices = [], []
 
     def report(event, value):
         if event == 'sent':
@@ -37,21 +40,7 @@ def exercise(token, window, focused, observe):
 
     session = Session(window,None,None,report=report)
     request = None
-    def trace(frame, event, args):
-        file = Path(frame.f_code.co_filename).name
-        if file in ('desk_review.py','desk_windows.py','desk_expand.py','desk_actions.py'):
-            if event == 'exception' and len(samples)<15:
-                samples.append((file,frame.f_lineno,args[0].__name__))
-            return trace
-
-    def observe_frame():
-        sys.settrace(trace)
-        try:
-            session._observe()
-        finally:
-            sys.settrace(None)
-
-    observer = Thread(target=observe_frame,daemon=True)
+    observer = Thread(target=session._observe,daemon=True)
     try:
         require(observe()==(False,[]),'Unexpected state')
         original = geometry()
@@ -78,7 +67,6 @@ def exercise(token, window, focused, observe):
             bound=session.speech=Speech(n+1,'Размер окна',True)
             attempts=session.sent
             notices.clear()
-            samples.clear()
             outcomes=Queue()
 
             def current():
@@ -101,7 +89,7 @@ def exercise(token, window, focused, observe):
                 sleep(.01)
             prompt=session.prompt
             if not prompt:
-                emit(case=case, stage='review', diagnostics=samples, faults=faults)
+                emit(case=case, stage='review', faults=faults)
                 raise RuntimeError('No approval offered')
             label='Вернуть обычный размер этого окна' if restoring else 'Развернуть только это окно'
             require(prompt[:2]==(window.app,label) and current(),'Wrong review')
@@ -127,7 +115,7 @@ def exercise(token, window, focused, observe):
                 and after[1]==expected and (after[0]!=prior[0])==success
                 and (expected or after==original) and observe()==(False,[]))
             emit(case=case, ok=ok, outcome=reason, changed=prior!=after, verified=verified,
-                 attempts=session.sent-attempts, diagnostics=samples, notices=notices)
+                 attempts=session.sent-attempts, notices=notices)
             require(ok,'Frame verdict disagrees')
     finally:
         session.cancel()
@@ -139,19 +127,18 @@ def exercise(token, window, focused, observe):
 
 
 def main():
-    require(sys.argv[1:]==['--live'] and sys.flags.isolated and sys.dont_write_bytecode
-            and Path(sys.executable).resolve()==BASE/'.local/py/python.exe'
-            and all(Path(d).resolve().is_relative_to(BASE) for d in sys.path),'Wrong interpreter')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--live', action='store_true', required=True)
+    parser.add_argument('--installed', action='store_true')
+    args = parser.parse_args()
+    root = runtime_root(args.installed)
     windll.user32.SetProcessDpiAwarenessContext(c_void_p(-4))
-    import desk_access, desk_actions, desk_session, desk_review, desk_expand, desk_windows
+    hashes = module_hashes(root)
     import win32api, win32event
-    modules = (desk_access,desk_actions,desk_session,desk_review,desk_expand,desk_windows)
-    paths = [Path(m.__file__).resolve() for m in modules]
-    require(all(p==BASE/'src'/(m.__name__+'.py') for m,p in zip(modules,paths)),'Wrong module')
     owner=win32event.CreateMutex(None,False,r'Local\ImperioVoice_1')
     try:
         require(win32api.GetLastError()!=183,'Another owner')
-        emit(scripted=True, hashes={p.stem:sha256(p.read_bytes()).hexdigest() for p in paths})
+        emit(installed=args.installed, scripted=True, hashes=hashes)
         with owned() as frame:
             exercise(*frame)
     finally:

@@ -286,8 +286,14 @@ class Boundaries(unittest.TestCase):
         action = Action('switch', value='Expected document', window=dest)
         with patch.object(Window, 'valid', return_value=True), patch.object(Window, 'identify', return_value=dest), \
                 patch('desk_windows.inventory', return_value=[(dest, action.value)]), \
+                patch('desk_windows.win32api') as api, \
                 patch('desk_windows.win32gui') as gui, patch('desk_windows.user') as user, \
                 patch('desk_windows.sleep'):
+            api.MonitorFromWindow.return_value = 7
+            api.GetMonitorInfo.return_value = {'Device':'fixture', 'Monitor':(0,0,500,500), 'Work':(0,0,500,450)}
+            gui.GetWindowPlacement.return_value = 0,1,(0,0),(0,0),(10,10,150,350)
+            user.GetDpiForWindow.return_value = 96
+            user.IsZoomed.return_value = False
             gui.IsIconic.return_value = False
             user.GetForegroundWindow.return_value = dest.hwnd
             for stage in ('before', 'after'):
