@@ -43,3 +43,21 @@ No private text tokenization, lowered reserves, higher limit, change
 in sequence or change to the workload. Keep the original agreement
 and timing criteria on this now disclosed development set. Require
 another comparison on different inputs before any release decision.
+
+The follow-up completed at 06:11. **Rejected for cycle cost.**
+All signatures matched across AEEA. On b2717 the three intermediate
+checks reused the paid scope reservation successfully, but the speaker
+check still raised its own reservation. The visit goal still spilled
+into scratch and this time matched A. Thus the placement change alone
+does not predict the output.
+
+* Forward A and E took 33,841 and 35,328 ms for the six cycles.
+  The median primary gate saved 435 ms, reset cost 834 ms more,
+  the cycle cost 375 ms more.
+* Reverse E and A took 35,392 and 34,671 ms. The gate saved 1348 ms,
+  reset cost 1008 ms more and the cycle saved 178 ms. The b2717
+  control was slower by 335 and 339 ms across the two comparisons.
+* Do not displace scope for ordinary checks in the product. Keep the
+  [separate comparison](transfer.md) available for future candidates.
+  Local .local/engine-lab/residency-btzwtbf1/summary.json SHA-256
+  363842435741c2d2bd45f99f946fffba4b412ad87db0f0daf947eb28eeab1440.
