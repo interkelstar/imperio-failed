@@ -89,7 +89,7 @@ def alternate(runtime, checks):
         budget.phase = 'closed'
 
 
-def main(args):
+def run(args):
     assert args in (['--check'],['--aya'],['--e4'])
     assert Path(sys.executable).resolve()==ROOT/'.local/py/python.exe'
     sys.path[:0] = [str(HERE),str(HERE.parent/'effects'),str(HERE.parent/'revision')]
@@ -142,6 +142,18 @@ def main(args):
           wrong=sum(r['admitted'] and not r['exact'] for r in results),
           false_admission=sum(r['admitted'] and not r['wanted'] for r in results),
           latency={k:median(r[k] for r in results) for k in ('first','plan_ms','check_ms')})))
+
+
+def main(args):
+    import desk_engine
+    import desk_intent as api
+    contexts = desk_engine.Engine._check_prefixes()
+    common = {k:contexts[k] for k in (3,4,5)}
+    assert common[5] == api.WITHDRAWAL
+    # Keep the original three shared checks and their physical indices.
+    # None of the omitted public checks can be requested by this workload.
+    with patch.object(desk_engine.Engine, '_check_prefixes', staticmethod(lambda: common.copy())):
+        run(args)
 
 
 if __name__ == '__main__':

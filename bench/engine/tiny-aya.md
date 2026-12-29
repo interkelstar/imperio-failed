@@ -36,3 +36,18 @@ to the installed worker, planner or permissions.
 Run separately with -I -B -X utf8 and the development interpreter.
 Use --check for the input sets only, --aya for the pinned alternative
 and --e4 for the existing model.
+
+## Context fit before the comparison
+
+The original 15-slot setup at d2ea9ef failed in _reserve_public on
+Tiny Aya. The model-specific public instructions exceeded the per-slot
+or aggregate budget before the first prompt. The monitor also observed
+NoSuchProcess during teardown. No orphan afterward. See the startup
+failure in .local/independent/ayalab34/waya.txt.
+
+Use the first six physical slots for both models, including all three
+that receive these queries (0, 2 and 5). Only unused instructions are
+omitted. Keep the 14,336-token allocation, 4,096 per-slot limit and
+6,144 check reservation, all actual query strings, bias and refusal
+criteria unchanged. Both engines use this smaller study configuration.
+Startup and answers need separate validation in the full app.
