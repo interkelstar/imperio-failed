@@ -1,0 +1,4 @@
+*.py text eol=lf
+protocol.md text eol=lf
+*.json -text
+evidence/** -text
