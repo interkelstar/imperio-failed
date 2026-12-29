@@ -7,6 +7,11 @@ and lantern-trial-g9hwl_02. The latter has a zero-byte receipt ledger.
 Keep the independent Fen protocol closed. No grant can be assumed
 from the ability to launch and observe the app's own settings panel.
 
+At 07:36:31 the fresh Chrome setup on released material failed again
+at the same line, after the device job exited. The .local/lantern-trial-900tadvo
+ledger is empty. The .local/independent/follow34/fenready.txt log
+records the controller failure before the first presentation.
+
 At 06:17 the Win32 harness could open the frame. At 06:23 two
 new pairs of test windows under .local/independent/tree33g and
 tree33h failed before a review. There were no attempted effects.

@@ -27,6 +27,24 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 07:43 local · device result and open desktop preflight
+
+The [fixed graph](../bench/giga_device/results.md) ran on XDNA. All
+946 operators were assigned to one VAIML partition. The numerical
+gate failed on every state despite a faster kernel. A separate
+paired transcript diagnostic at 500358f awaits the CPU comparison
+in .local/giga-load-9niyi9yn. Do not edit src/next_giga.py before
+those runs finish. A proposed desktop-only CPU adapter is staged in
+the working tree, still disconnected. The first CPU study failed
+on a duplicate run.py import before loading models, fixed at 45669d8.
+
+The fresh [Chrome precheck](../bench/revision/activation.md) for
+installed 0.2.30 failed before speech. The independent [span
+reader](../bench/span_qa/results.md) also failed, with 8/20, 0/10
+and three false selections on missing information. Do not deploy.
+Pending [WPF preflight](../bench/list_provider/README.md) and
+[speech-only comparison](../bench/answer_act/protocol.md).
+
 ### 07:31 local · 0.2.30 still installed, source c2e6823
 
 The [22-session evidence replay](../bench/fact_dispatch/results.md)
