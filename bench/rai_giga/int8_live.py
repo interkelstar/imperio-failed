@@ -4,6 +4,7 @@ from collections import Counter
 from contextlib import ExitStack
 import ctypes as ct
 from hashlib import sha256
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -17,8 +18,11 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import int8_cache
-import run
-from run import LOCAL, ROOT, digest, profile_cpu
+# Estuary's original acoustic renderer imports its own run.py by name.
+spec = importlib.util.spec_from_file_location('cpu_study', HERE/'run.py')
+run = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run)
+LOCAL, ROOT, digest, profile_cpu = run.LOCAL, run.ROOT, run.digest, run.profile_cpu
 
 
 PINS = {
@@ -241,6 +245,7 @@ def main(args):
         study.verify([base])
         sys.path.insert(0, str(study.ACOUSTIC))
         import recover
+        assert Path(recover.controller.__file__).resolve() == study.ACOUSTIC.parent/'run.py'
         assert Path(recover.__file__).resolve() == study.ACOUSTIC/'recover.py'
         assert list(recover.verify_selection()[0]) == list(ref)
         out = Path(tempfile.mkdtemp(dir=LOCAL, prefix='giga-load-'))
