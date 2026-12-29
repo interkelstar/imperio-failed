@@ -3,6 +3,7 @@ import ctypes
 import math
 import re
 import time
+from typing import NamedTuple
 
 import pywin32_bootstrap
 import win32api
@@ -267,6 +268,90 @@ class Overlay(QWidget):
             self.fully_painted = False
 
 
+class _Display(NamedTuple):
+    source: int
+    monitor: int
+    device: str
+    bounds: tuple
+    work: tuple
+    area: QRect
+    scale: float
+
+
+def _prompt_display():
+    """A confirmation may never fall back to another window or a primary display."""
+    try:
+        hwnd = user.GetForegroundWindow()
+        monitor = win32api.MonitorFromWindow(hwnd, 0) if hwnd else None
+        if not monitor:
+            return None
+        info = win32api.GetMonitorInfo(monitor)
+        name = info['Device']
+        screens = [s for s in QApplication.instance().screens() if s.name() == name]
+        if not name or len(screens) != 1:
+            return None
+        screen = screens[0]
+        return _Display(hwnd, int(monitor), name, info['Monitor'], info['Work'],
+                        screen.availableGeometry(), screen.devicePixelRatio())
+    except (win32api.error, RuntimeError, TypeError, KeyError, ValueError):
+        return None
+
+
+def _whole(widget, region):
+    return QRegion(widget.rect()).subtracted(region).isEmpty()
+
+
+class _PromptText(QLabel):
+    """Record the exact label layout only after Qt paints all of it."""
+    painted = None
+
+    def frame(self):
+        return self.text(), self.geometry(), self.window().geometry(), self.devicePixelRatioF()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if _whole(self, event.region()):
+            self.painted = self.frame()
+
+
+def _exposed(card):
+    """Check Qt exposure and native placement in their respective coordinate systems."""
+    try:
+        display, handle = card.display, card.windowHandle()
+        if (not display or not card.isVisible() or not handle or not handle.isExposed()
+                or not handle.screen() or handle.screen().name() != display.device
+                or card.devicePixelRatioF() != display.scale or card.visibleRegion().isEmpty()
+                or not card.fits()):
+            return False
+        hwnd = int(card.winId())
+        monitor = win32api.MonitorFromWindow(hwnd, 0)
+        if (not monitor or int(monitor) != display.monitor or not win32gui.IsWindowVisible(hwnd)
+                or win32gui.IsIconic(hwnd)):
+            return False
+        left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+        x, y, r, b = display.work
+        if not (x <= left < right <= r and y <= top < bottom <= b):
+            return False
+        for label, required in card.labels:
+            if (not label.isVisible() or label.text() != required or label.painted != label.frame()
+                    or not _whole(label, label.visibleRegion())):
+                return False
+            # A different topmost window can cover the description and
+            # leave the accept button exposed. Check each wrapped line.
+            box = label.geometry()
+            lines = required.count('\n') + 1
+            for line in range(lines):
+                cy = box.top() + box.height() * (line + .5) / lines
+                for cx in (box.left()+3, box.center().x(), box.right()-3):
+                    point = win32gui.ClientToScreen(hwnd, (round(cx*display.scale), round(cy*display.scale)))
+                    target = win32gui.WindowFromPoint(point)
+                    if not target or target != hwnd and not win32gui.IsChild(hwnd, target):
+                        return False
+        return True
+    except (win32api.error, win32gui.error, RuntimeError, TypeError, ValueError):
+        return False
+
+
 class Confirmation(QWidget):
     """A one-use, non-activating prompt. The host must validate again after approval."""
     def __init__(self, app_name, action, callback, timeout, native, listening, *, interrupt=None):
@@ -275,7 +360,8 @@ class Confirmation(QWidget):
         self.native = native
         self.callback = callback
         self.until = time.monotonic() + timeout / 1000
-        area = active_area(native)
+        self.display = _prompt_display() if native else None
+        area = (self.display.area if self.display else QRect()) if native else active_area(False)
         self.setFixedWidth(max(320, min(432, area.width()-8)))
         self.setWindowTitle('Imperio')
         self.setStyleSheet("""
@@ -291,10 +377,11 @@ class Confirmation(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(37, 32, 37, 34)
         outer.setSpacing(12)
-        origin = QLabel('Imperio   /   ' + plain(app_name), objectName='origin')
+        text = _PromptText if native else QLabel
+        origin = text('Imperio   /   ' + plain(app_name), objectName='origin')
         origin.setTextFormat(Qt.PlainText)
         outer.addWidget(origin)
-        description = QLabel(plain(action))
+        description = text(plain(action))
         description.setTextFormat(Qt.PlainText)
         outer.addWidget(description)
         indicators = QHBoxLayout()
@@ -325,17 +412,34 @@ class Confirmation(QWidget):
         for label in (origin, description):
             label.setAccessibleName(label.text())
             label.setText(wrap(label.text(), label.font(), self.width()-80))
+        self.labels = tuple((w, w.text()) for w in (origin, description))
         self.setFixedHeight(outer.sizeHint().height())
         outer.activate()
         self.move(area.left() + (area.width()-self.width())//2, area.bottom() - self.height() - 8)
         self.timer = QTimer(self, singleShot=True)
         self.timer.timeout.connect(lambda: self.resolve(False))
         self.timer.start(timeout)
-        self.gate = ClickGate(self.ticks())
+        self.gate = None if native else ClickGate(self.ticks())
+        if native:
+            self.watch = QTimer(self, interval=45)
+            self.watch.timeout.connect(self.check_frame)
+            self.watch.start()
+
+    def check_frame(self):
+        if self.callback is None:
+            return
+        if _exposed(self):
+            if self.gate is None:
+                self.gate = ClickGate(self.ticks())
+        elif self.gate is not None:
+            self.resolve(False)
 
     def fits(self):
         self.layout().activate()
-        return (active_area(self.native).contains(self.geometry()) and
+        if self.native and (self.display is None or self.display != _prompt_display()):
+            return False
+        area = self.display.area if self.native else active_area(False)
+        return (area.contains(self.geometry()) and
                 all((not self.isVisible() or w.isVisible()) and self.rect().contains(w.geometry()) and
                     w.width() >= w.sizeHint().width() and w.height() >= w.sizeHint().height()
                     for w in self.findChildren(QWidget) if isinstance(w, (QLabel, QPushButton))))
@@ -372,7 +476,7 @@ class Confirmation(QWidget):
         if flags not in (LEFT_DOWN, LEFT_UP):
             return False
         hit = self.hit()
-        if hit is self.no and not self.gate.down:
+        if hit is self.no and (self.gate is None or not self.gate.down):
             return True  # Let the normal cancel button finish its click.
         if hit is not self.yes:
             return False
@@ -380,6 +484,10 @@ class Confirmation(QWidget):
         return True
 
     def event_part(self, event, **info):
+        if self.native and (self.gate is None or not _exposed(self)
+                            or event == LEFT_DOWN and info.get('stamp') == self.gate.shown):
+            self.resolve(False)
+            return
         accepted = self.gate.event(event, self.ticks(), **info)
         if accepted is not None:
             self.resolve(accepted)
@@ -388,6 +496,10 @@ class Confirmation(QWidget):
         if self.callback is None:
             return
         self.timer.stop()
+        if self.native:
+            self.watch.stop()
+            accepted = (accepted and self.gate is not None and self.gate.finished
+                        and self.gate.clicked is not None and self.gate.up is not None and _exposed(self))
         callback, self.callback = self.callback, None
         accepted = accepted and time.monotonic() < self.until and self.isVisible() and self.fits()
         self.hide()
