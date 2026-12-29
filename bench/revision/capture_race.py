@@ -43,7 +43,7 @@ class Device:
 
 def subjects(device):
     dependencies = ('comtypes', 'desk_access', 'desk_actions', 'desk_ground',
-                    'desk_intent', 'desk_match', 'desk_speaker')
+                    'desk_intent', 'desk_match', 'desk_speaker', 'desk_view')
     stubs = {name: Mock() for name in dependencies}
     stubs['desk_ground'].SCROLL = ()
     with patch.dict(sys.modules, stubs, sounddevice=device):

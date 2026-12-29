@@ -1,4 +1,5 @@
 """Prove a visible passage on the initial page when tab captions coincide."""
+import pywin32_bootstrap
 import win32gui
 from comtypes import COMError
 
