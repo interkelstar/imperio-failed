@@ -35,8 +35,23 @@ The quiet per-user upgrade with no restart ran 09:07:46–09:10:28,
 exit 0. At 09:10:42 all 9,410 files (6,990,258,745 bytes), the extra
 ownership record, Start link, icon and registration passed. The old
 product returned 1605, the new one 0.2.32. Settings digest unchanged,
-startup still off. Last full removal and reinstall was on 0.2.30.
+startup still off.
 This upgrade does not establish functional acceptance.
+
+### Removal and clean install of 0.2.32
+
+The MSI and six CAB hashes were checked again at 09:19:24.
+The inventory, installation tree, settings hash, ownership record,
+registration and absence of an active app were checked before calling
+Windows Installer. Removal at 09:19:40–09:20:47 returned 0. The whole
+install directory and both links were absent. Windows reported 1605
+for this ProductCode at 09:20:54. The Start entry disappeared.
+The same package installed cleanly at 09:21:00–09:22:38 with exit 0.
+At 09:22:57 the inventory and the 9,411-file tree including the extra
+record passed. The ProductCode again resolved to 0.2.32. The Start
+entry and shortcut target were present. Preferences stayed byte-identical
+and sign-in startup stayed off. Both calls used quiet mode and suppressed
+restart. No interaction with the graphical MSI wizard.
 
 ## Installed upgrade to 0.2.31
 
