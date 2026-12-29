@@ -50,7 +50,10 @@ class Resident:
         with self.lock:
             self.ready.clear()
             self.desired = object()
-            self.queue.put((self.desired, active, backend, waking))
+            # A decoder replaced while a wake was in the queue is a recovery.
+            # Only the speech-ready pair at request time can take the shortcut.
+            warm = (self.worker, self.retrieval) if active and waking else None
+            self.queue.put((self.desired, active, backend, warm))
 
     def erase(self):
         # A new capture may start before the old gesture drains. Keep its
@@ -180,7 +183,7 @@ class Resident:
                             if not self.pending_erase:
                                 self.clean.set()
                     continue
-                token, load, backend, waking = request
+                token, load, backend, warm = request
                 if token is not self.desired:
                     continue
                 try:
@@ -201,8 +204,9 @@ class Resident:
                         state = ('off', '')
                     else:
                         if not self.available() or self.backend != backend:
-                            resume = (waking and self.engine is None and self.worker is not None
-                                      and self.retrieval is not None and self.backend in (None, backend))
+                            resume = (warm is not None and self.engine is None and self.worker is not None
+                                      and self.worker is warm[0] and self.retrieval is warm[1]
+                                      and self.backend in (None, backend))
                             self._off()
                             self.engine = self._language(backend, self.quit.is_set, waking=resume)
                             self.backend = backend

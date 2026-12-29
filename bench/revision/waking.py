@@ -111,6 +111,18 @@ class Wake(unittest.TestCase):
         self.wait(True)
         self.engine.return_value.prime.assert_called_once_with(PRIME)
 
+    def test_worker_recovery_during_wake_takes_the_full_path(self):
+        self.wait(False)
+        old = self.resident.worker
+        old.proc.poll.return_value = 1
+        replacement = Mock()
+        replacement.proc.poll.return_value = None
+        self.voice.return_value = replacement
+        self.wait(True,waking=True)
+        self.assertIs(self.resident.worker,replacement)
+        old.close.assert_called_once()
+        self.engine.return_value.prime.assert_called_once_with(PRIME)
+
     def test_standby_does_not_change_subsequent_backend_switch(self):
         self.wait(True)
         self.wait(False)
