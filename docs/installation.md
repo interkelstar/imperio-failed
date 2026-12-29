@@ -900,6 +900,19 @@ Together the two archives represent 167,862,448,164 bytes with
 the complete 0.2.22 and 0.2.23 setup media or the installed tree.
 This accounting excludes filesystem overhead and receipts.
 
+On 29 December at 07:16, a third archive covered 0.2.22, 0.2.23,
+0.2.24 and the unused first build of 0.2.25. Setup folder parents
+are release-wnncg1z1, release-17gcnvvq, release-svjotd46 and
+release-o0269mn7. Each original was checked against the verified
+replay, as were the sidecars, before retiring individual redundant
+files. All 24 archives replayed again from the 0.2.12 reference
+with identical receipts in .local/independent/media34-verify.jsonl
+and media34-audit.jsonl, SHA-256
+c85776c34e748874489721424358b051f34a7bd1385638bb8c3ef26dcac0dac0.
+The 27,975,064,074 cabinet bytes now require 31,600,647 bytes beyond
+the existing base. The second 0.2.25 kit and all subsequent installation
+media through 0.2.30 are intact. Keep the 0.2.12 reference unchanged.
+
 Automatic approval review also rejected recursive cleanup of an old
 synthetic Brave cache and a disposable Explorer fixture as blocked
 by policy. The cache under .local/portability/trial-o0tqtd6y and
