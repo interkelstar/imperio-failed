@@ -13,12 +13,12 @@ from desk_session import Proposal, Session, Speech
 
 class Residual(unittest.TestCase):
     def turn(self, op, *, other=NOTICE, destination=ARRIVAL, alternate='', motion=None,
-             during=None, scope=False, verify=True, suffix=()):
+             during=None, scope=False, verify=True, suffix=(), unified=True, here=False):
         s = Session(WIN, None, lambda: (None, None))
-        s.scene = ORIGIN
+        s.scene = ARRIVAL if here else ORIGIN
         s.speech = Speech(1, WORDS, True, revised=bool(alternate), alternate=alternate)
-        proposed = (Order('open' if scope else 'tab'), Order(op), *suffix)
-        scoped = (ORDERS[0], *proposed[1:])
+        proposed = (Order(op), *suffix) if here else (Order('open' if scope else 'tab'), Order(op), *suffix)
+        scoped = proposed if here else (ORDERS[0], *proposed[1:])
         s.draft = Proposal(s.speech, proposed)
         s.release()
         s.flushed.set()
@@ -56,6 +56,9 @@ class Residual(unittest.TestCase):
                 patch.object(s, '_visit_probe', return_value=None), \
                 patch('desk_session.resolve_scope', return_value=scoped), \
                 patch('desk_session.corroborate', return_value=verify), \
+                patch('desk_session.single_evidence', return_value=unified), \
+                patch('desk_session.research_scope', return_value=False), \
+                patch('desk_session.source_permits', return_value=True), \
                 patch('desk_session.ground', side_effect=ground), \
                 patch('desk_session.visit_goal', return_value='partial'), \
                 patch('desk_session.visit_position', side_effect=position):
@@ -89,6 +92,38 @@ class Residual(unittest.TestCase):
                     result, effects, _ = self.turn(op, alternate='Other motion', motion=other)
                     self.assertEqual(effects, ['tab',op] if op==other else ['tab'])
                     self.assertEqual(result, 'done' if op==other else 'error')
+
+    def test_find_and_read_must_share_a_single_proven_answer(self):
+        for frame in (ARRIVAL, UPDATED):
+            for scope in (False, True):
+                for unified in (True, False):
+                    with self.subTest(frame=frame.title, scope=scope, unified=unified):
+                        result, effects, _ = self.turn('find', destination=frame, scope=scope,
+                                                       suffix=(Order('read'),), unified=unified)
+                        self.assertEqual(effects, ['tab','reveal'] if unified else ['tab'])
+                        self.assertEqual(result, 'done' if unified else 'error')
+
+    def test_refined_speech_must_reprove_new_caption_before_continuation(self):
+        for op in ('bottom', 'read'):
+            for scope in (False, True):
+                result, effects, _ = self.turn(op, alternate='Alternative', destination=UPDATED,
+                                               scope=scope, motion=op)
+                self.assertEqual((result, effects), ('done', ['tab', 'inspect' if op=='read' else op]))
+            for alternate, verify in (('Alternative', False), ('не надо', True)):
+                outcome, effects, _ = self.turn(op, alternate=alternate, destination=UPDATED,
+                                               verify=verify, motion=op)
+                self.assertEqual((outcome, effects), ('error', ['tab']))
+            for frame in (change(UPDATED, -2, name='Changed'), change(UPDATED, -1, visible=True)):
+                result, effects, _ = self.turn(op, alternate='Alternative', destination=frame, motion=op)
+                self.assertEqual((result, effects), ('error', ['tab']))
+
+    def test_local_retrieval_and_display_have_the_same_contract(self):
+        for unified, other in ((True, NOTICE), (True, OTHER), (False, NOTICE)):
+            result, effects, _ = self.turn('find', alternate='Second request', other=other,
+                                           suffix=(Order('read'),), unified=unified, here=True)
+            expected = unified and other == NOTICE
+            self.assertEqual(result, 'done' if expected else 'error')
+            self.assertEqual(effects, ['reveal'] if expected else [])
 
 
 if __name__ == '__main__':

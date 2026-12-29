@@ -16,7 +16,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
                          requests_evidence, resolve_scope, different_distances, resolve_distances,
                          withdrawal_conflict,
                          research_scope, scroll_here, sequence, narrow_motion, passive_request,
-                         source_permits, line_permits,
+                         source_permits, line_permits, single_evidence,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
@@ -1153,6 +1153,25 @@ class Session:
                 or latest.title != settled.title or latest.items != settled.items):
             raise Changed()
 
+    def _confirm_remaining(self, scene, bound, commands, current):
+        """A speech refinement can only retain an already authorized suffix.
+
+        A new caption needs fresh speech checks on both complete readings,
+        as well as the two catalog checks and the exact operand comparison.
+        No use of title or document data when validating the plan.
+        """
+        if (not bound.alternate or not bound.sealed or bound.lost_guard or bound.quoted
+                or freeze(bound.words) or freeze(bound.alternate)):
+            raise Changed()
+        self._pin_visit(scene, self.scene, current)
+        engine, _ = self.intelligence()
+        for text in (bound.words, bound.alternate):
+            if presentation(text) and reported(engine, text, current):
+                raise Changed()
+            if not corroborate(engine, text, commands, current):
+                raise Changed()
+            self._pin_visit(scene, self.scene, current)
+
     def _refresh_ordered_tabs(self, engine, proposed, catalog, arrival, scene, commands,
                               index, bound, memory, current):
         """A verified selection can expose a newly settled page name.
@@ -1808,6 +1827,16 @@ class Session:
                     commands = expanded
                 settled = self.scene
                 self._scope(settled)
+                # Retrieval itself returns the verified passage. Never
+                # reveal it again merely to display the same answer. The
+                # full plan has already passed the speech checks. Require
+                # proof of one complete answer before its first display.
+                joint_evidence = (origin.browser and settled.window == origin and not completed and bound.sealed
+                                  and commands == scoped and not interrupted and not reduced
+                                  and not replaced and commands[-2:] == (Order('find'), Order('read'))
+                                  and all(c.op in POSITION or c.op in SCROLL for c in commands[:-2]))
+                if joint_evidence:
+                    commands = commands[:-1]
                 # Count destinations rather than tools. Appending a read or
                 # movement must never waive a dispute about its source.
                 changed_request = (interrupted or replaced or reduced or bound.quoted
@@ -1820,16 +1849,21 @@ class Session:
                 # and both bindings before the first dispatch. If the sole
                 # change was scope, the same sealed request may re-prove the
                 # same destination from scratch after a verified retitle.
-                scope_only = (disputed and not changed_request and bound.sealed
-                              and draft.complete and draft.source.same_input(bound)
-                              and commands == scoped and len(commands) == len(draft.orders) == 2
-                              and commands[0] == Order('tab')
-                              and commands[1:] == draft.orders[1:])
+                original_visit = (bound.sealed and draft.complete and draft.source.same_input(bound)
+                                  and not (interrupted or replaced or reduced)
+                                  and len(commands) == 2 and commands[0] == Order('tab')
+                                  and commands == (scoped[:-1] if joint_evidence else scoped)
+                                  and scoped[1:] == draft.orders[1:])
+                scope_only = disputed and not changed_request and original_visit
                 shared = 0
                 initial_strip = None
                 retitled = False
                 def check_visit(frame, previous=None):
                     context = original_memory if not disputed_name or scope_only else None
+                    if (context is None and original_visit and first_tab
+                            and strip_signature(first_tab[0]) != strip_signature(frame)):
+                        self._confirm_remaining(frame, bound, scoped, current)
+                        context = original_memory
                     return self._visit_strip(first_tab, frame, commands, completed, bound,
                                              interrupted, current, context, previous)
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
@@ -2066,7 +2100,7 @@ class Session:
                             before = latest
                         if retitled:
                             self._pin_visit(settled, self.scene, current)
-                    if (i and bound.alternate and before.window.browser
+                    if ((i or joint_evidence) and bound.alternate and before.window.browser
                             and order.op in ('read', 'find') and action.op in ('inspect', 'reveal')):
                         # Agreement about a visit says nothing about which
                         # fact was requested. Ask again from the entire
@@ -2077,6 +2111,18 @@ class Session:
                         self._pin_visit(before, self.scene, current)
                         if other != action:
                             raise Refused('Уточни вопрос')
+                    if joint_evidence and i == len(commands)-1:
+                        target = action.item
+                        if (action.op != 'reveal' or not target or target.role != 'Text'
+                                or not target.complete_name or target not in before.body
+                                or len(before.documents) != 1 or not before.documents[0].name
+                                or not before.documents[0].complete_name):
+                            raise Refused('Не вижу подтверждения в тексте')
+                        for reading in (bound.words, bound.alternate):
+                            if reading and not single_evidence(engine, reading, before.documents[0].name,
+                                                               target.name, current):
+                                raise Refused('Не вижу подтверждения в тексте')
+                        self._pin_visit(before, self.scene, current)
                     if initial_strip and i == 1 and action.op in SCROLL:
                         if retitled and (not before.documents or before.documents[0] != action.item
                                          or before.surface != settled.surface
