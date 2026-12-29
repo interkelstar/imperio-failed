@@ -6,7 +6,7 @@
 
 **0.2.33 is installed but unaccepted. Keep it closed outside isolated trials.**
 
-The [upgrade](installation.md#installed-upgrade-to-0233), [Start
+The [upgrade, removal and clean installation](installation.md#installed-upgrade-to-0233), [Start
 and EXE launches](desktop-engine.md), interrupted initialization
 and 413 inert checks in 32 suites using the installed interpreter
 passed. The [public preflight](../bench/revision/activation.md)

@@ -66,3 +66,13 @@ interpreters, minimum remaining commit 1,136 MiB, 178 samples with
 zero external observations. Both workers closed. Local folder
 isolated-offline-hhi6hcz3, trace SHA-256
 1404674adfa70deecddb366238b58ae5b7e843589169534c7ec768177f8ab35f.
+
+
+After removal and clean installation, .local/independent/clean36
+again failed with exit 2. Same two terminal outcomes after 735 ms
+and 386 ms respectively. The producer's incomplete OpenApp proposal
+on the third reading was again blocked. All 165 frames arrived,
+maximum age 23.81 ms. Both guards passed and both workers exited.
+No external endpoint sampled in 184 observations. Minimum remaining
+commit just 592 MiB. Local folder isolated-offline-df4xbh1s, trace
+SHA-256 e0f97d3f3b3117c7664e950234a372169f8c84ea2632ca04cdf4bfe1691decb0.

@@ -34,6 +34,25 @@ registration passed. Previous ProductCode returned 1605, the new one
 resolved to 0.2.33. Start listed Imperio. Preferences byte-identical.
 Sign-in startup stayed off.
 
+### Removal and clean install of 0.2.33
+
+The local MSI and all cabinets passed a second preflight at 09:58:35.
+After the paired installed test and termination of the workers, the
+unmodified installation, registration, links and absence of unexpected
+files were checked again at 09:59:47–09:59:57. Quiet Windows Installer
+removal by ProductCode finished at 10:00:55 with exit 0. Installation
+directory, Start entry and both links absent. Windows reported 1605 at
+10:01:01. No sign-in link existed before the run.
+
+A clean per-user installation of the same MSI from 10:01:06 to
+10:02:22 returned 0. The independent installation audit finished
+at 10:02:37. Same 9,410 files, the additional owner record and the
+correct Start target and icon. The installed ProductCode returned
+0.2.33 again. Start listed Imperio. The settings file matched its
+original SHA-256 after both operations. No restart and no exercise of
+the graphical setup wizard. Successful installation does not confer
+acceptance on the agent.
+
 ## Installed upgrade to 0.2.32
 
 Source dd25bf1 built in 414.4 s. The two vocabulary tensors now

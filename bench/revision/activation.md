@@ -1,5 +1,11 @@
 # Isolated test window activation on 29 December 2026
 
+The clean reinstall of 0.2.33 did not resolve the foreground issue.
+After a successful Start launch and shutdown the public setup again
+failed at controller.py line 163 at 10:03:48. No speech or action.
+See .local/independent/clean36/fenready36.txt and the empty receipt
+file in .local/lantern-trial-csdmjmgj. Keep the new Fen set sealed.
+
 At 09:52:32 on 0.2.33 the same public probe failed again at
 controller.py line 163 in .local/independent/smoke36/fenready36.txt.
 The .local/lantern-trial-fv5zlndy receipt file is empty. No gestures

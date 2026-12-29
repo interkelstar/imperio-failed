@@ -10,6 +10,17 @@ include earlier attempts with separate libraries.
 
 ## Installed 0.2.33 · launch and shutdown
 
+After removal and clean installation the Start and EXE checks in
+.local/independent/clean36 reached ready in 23.06 and 18.48 seconds.
+Idle CPU 0.129% and 0.138%. Peak summed working sets 8,102 and 8,126 MiB,
+last readings 7,727 MiB on both. 150 and 130 observations with only
+loopback endpoints sampled. Four children retired each time. The
+[encoder check](../bench/revision/mapping.md) returned the same digest
+511fd3e79a104276baf5000ab70dadc165eb1eeb8244f2d56a320871f4c5e5e0,
+with 427.71 MiB private after loading. The [offline diagnostic](../bench/offline/headless.md)
+again failed the semantic check. Its minimum system commit headroom
+of 592 MiB is a risk for heavier background use.
+
 In .local/independent/smoke36 Start reached ready after 23.52 s and
 the ordinary installed EXE after 18.02 s. Idle CPU 0.060% and 0.172%
 of total machine capacity. Peak summed working sets 8,080 and 8,116

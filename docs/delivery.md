@@ -27,6 +27,24 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 10:04 local · 0.2.33 removed and cleanly reinstalled
+
+The [clean installation](installation.md#removal-and-clean-install-of-0233)
+passed. The subsequent [foreground setup](../bench/revision/activation.md)
+stopped at the same guard before speech. No scored gestures and no
+authorized substitute for live postcondition checks. Keep Fen sealed.
+The [paired replay](../bench/folio/pair33.md) verified zero stale stores
+and 57 rejected proposals. Same four of eight hits, median 3,345 ms
+after speech to reach the correct candidate on those hits. No early
+current active proposal on either installation in this replay.
+
+The independent [speech contrast](../bench/standing/results.md) found
+31 confident mistakes out of 140 pairs even with exact annotated
+candidates, including 26 false rejections. Do not deploy it. See
+[delivery blockers](desktop-delivery-results.md#why-the-delivery-requirement-is-still-unmet)
+for the alternatives tried and the distinct failures. The product
+goal remains unmet. No authority change.
+
 ### 09:56 local · 0.2.33 installed
 
 The [upgrade](installation.md#installed-upgrade-to-0233), both
