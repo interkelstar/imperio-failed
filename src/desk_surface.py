@@ -9,7 +9,7 @@ import win32api
 import win32gui
 from PySide6.QtCore import QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import (QColor, QFont, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QTextLayout, QTextOption)
+                           QPainterPath, QPen, QRegion, QTextLayout, QTextOption)
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from desk_keys import ClickGate, LEFT_DOWN, LEFT_UP, user
@@ -201,7 +201,7 @@ class Overlay(QWidget):
             bounds = metrics.boundingRect(QRect(), Qt.AlignLeft, self.words)
             width = bounds.width()
             extra = max(0, bounds.height() - metrics.height())
-            if width > self.limit or 92 + extra > self.area.height():
+            if width > self.limit or width + 68 > self.area.width() or 92 + extra > self.area.height():
                 phase, self.words, scope, extra = 'error', 'Мало места', None, 0
                 width = metrics.horizontalAdvance(self.words)
         else:
@@ -246,6 +246,9 @@ class Overlay(QWidget):
 
     def paintEvent(self, event):
         with QPainter(self) as p:
+            if not p.isActive():
+                self.fully_painted = False
+                return
             p.setCompositionMode(QPainter.CompositionMode_Source)
             p.fillRect(self.rect(), Qt.transparent)
             p.setCompositionMode(QPainter.CompositionMode_SourceOver)
@@ -253,9 +256,15 @@ class Overlay(QWidget):
             p.setOpacity(self.alpha)
             p.translate(0., (1-self.alpha)**2 * (-12 if self.top else 8))
             bubble(p, self.body, self.top, self.phase, self.words, self.amplitude, time.monotonic())
-        self.fully_painted = (self.phase == 'done' and self.alpha == 1.
-                              and self.span == self.target_span and self.growth == self.extra
-                              and not self.closing)
+        if (self.phase == 'done' and self.alpha == 1. and not self.closing
+                and self.span == self.target_span and self.growth == self.extra):
+            # A partial invalidation after layout is not evidence that the
+            # complete text was painted. Keep a prior full paint of this frame.
+            area = self.body.toAlignedRect()
+            if self.rect().contains(area) and QRegion(area).subtracted(event.region()).isEmpty():
+                self.fully_painted = True
+        else:
+            self.fully_painted = False
 
 
 class Confirmation(QWidget):

@@ -26,6 +26,10 @@ SHOW = r'Local\ImperioDesktop_ShowSettings'
 
 
 class Host:
+    # Session verification establishes evidence. Only a scoped GUI frame
+    # can establish delivery. Neither status retains the answer text.
+    pending_display = delivery = None
+
     def __init__(self, app, event=None, *, source=record, report=None, **options):
         self.app, self.event, self.source, self.report = app, event, source, report
         self.closing = False
@@ -59,6 +63,7 @@ class Host:
     def start(self):
         if self.closing or self.session:
             return False
+        self._cancel_display()
         worker = self.pool.worker
         if not worker:
             return False
@@ -81,6 +86,7 @@ class Host:
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
         if self.panel.native:
             s.before_answer = self._before_answer
+        self.delivery = None
         self.memory = None
         self.session = s
         self.capture = Thread(target=self.source, args=(s,), name='Imperio capture')
@@ -94,6 +100,7 @@ class Host:
 
     def cancel(self):
         self.memory = None
+        self._cancel_display()
         if self.session:
             self.session.cancel()
             self._retire()
@@ -128,20 +135,60 @@ class Host:
         scope = s.window.valid
         watch = None
         phase, text = s.outcome, s.message
-        if phase == 'done' and s.answer and self.panel.native:
+        final_answer = phase == 'done' and s.answer is not None
+        if final_answer and self.panel.native:
             if (not self.armed or self.armed[0] is not s.answer
                     or not self.panel.in_scope(self.armed[1])):
                 phase, text = 'error', 'Источник ответа изменился'
             else:
                 scope = watch = self.armed[1]
                 self.armed = None
-        self.memory = s.memory if phase == 'done' else None
+        if final_answer and not text:
+            phase, text = 'error', 'Не удалось показать ответ'
+        self.memory = s.memory if phase == 'done' and not final_answer else None
         try:
             self._retire()
-            self.panel.update_status(phase, text, scope=scope, feedback=s.feedback if phase == 'done' else '')
+            token = self.panel.update_status(phase, text, scope=scope,
+                                             feedback=s.feedback if phase == 'done' else '')
+            if final_answer:
+                if phase == 'done' and token:
+                    self.pending_display = (scope, token, s.memory)
+                    self.delivery = 'pending'
+                else:
+                    self.delivery = 'failed'
         finally:
             if watch is not None and self.panel.scope is not watch:
                 watch.close()
+
+    def _cancel_display(self):
+        if self.pending_display:
+            scope, _, _ = self.pending_display
+            self.pending_display = self.memory = None
+            self.delivery = 'cancelled'
+            if self.panel.scope is scope:
+                self.panel.clear()
+
+    def _check_display(self):
+        # Never hold up activation, Esc, shutdown or retirement waiting for Qt.
+        # The existing expiry timer also bounds a frame that never paints.
+        if not self.pending_display:
+            return
+        pending = self.pending_display
+        scope, token, memory = pending
+        panel = self.panel
+        state = panel.answer_state(scope, token)
+        if self.pending_display is not pending or state == 'pending':
+            return
+        self.pending_display = None
+        if state == 'shown':
+            self.memory = memory
+            self.delivery = 'shown'
+            panel.expire.start()  # Give the complete text its full reading time.
+            return
+        self.delivery = 'failed'
+        if panel.scope is scope and not panel.closing_app:
+            panel.clear()
+            panel.update_status('error', 'Не удалось показать ответ')
 
     def _drain(self):
         if self.draining:
@@ -208,6 +255,7 @@ class Host:
     def refresh(self):
         if self.event and win32event.WaitForSingleObject(self.event, 0) == 0:
             self.panel.configure()
+        self._check_display()
         self._drain()
         while True:
             try:

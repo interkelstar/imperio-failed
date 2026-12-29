@@ -359,11 +359,13 @@ class Panel(Overlay):
             self.prompt.resolve(False)
 
     def clear(self):
+        self.presentation = None
         if isinstance(self.scope, AnswerScope):
             self.scope.close()
         super().clear()
 
     def present(self, *args, scope=None, **kwargs):
+        self.presentation = object()
         if isinstance(self.scope, AnswerScope) and scope is not self.scope:
             self.scope.close()
         super().present(*args, scope=scope, **kwargs)
@@ -395,7 +397,7 @@ class Panel(Overlay):
             if not self.in_scope(scope):
                 self.interrupt()
                 return
-            if self.native and not self.lock_sink:
+            if not plain(text) or self.native and not self.lock_sink:
                 self.interrupt()
                 self.present('error', 'Не удалось безопасно показать ответ', timeout=3400)
                 return
@@ -407,6 +409,9 @@ class Panel(Overlay):
                     return
             self.present(phase, text, timeout=self.reading_ms(text), scope=scope)
             self.watch.start()
+            if self.phase == 'done' and self.scope is scope and self.words:
+                return self.presentation
+            self.context = False
         elif terminal:
             # A local postcondition cannot establish completion of every
             # intent in free speech. Never claim more than we observed.
@@ -414,6 +419,21 @@ class Panel(Overlay):
                          timeout=1900 if phase == 'done' else 3400)
         else:
             self.present(phase, text, level)
+
+    def answer_state(self, scope, presentation):
+        """Check the very frame requested by the host, without reading the desktop."""
+        if (not presentation or self.presentation is not presentation or self.scope is not scope
+                or self.closing_app or self.busy or self.prompt or self.closing
+                or self.phase != 'done' or not self.words or not self.expire.isActive()
+                or self.native and not self.lock_sink or not self.isVisible()
+                or not self.in_scope(scope)):
+            return 'failed'
+        if not self.fully_painted:
+            return 'pending'
+        handle = self.windowHandle()
+        if not handle or not handle.isExposed() or self.visibleRegion().isEmpty():
+            return 'pending'
+        return 'shown'
 
     @staticmethod
     def reading_ms(text):
