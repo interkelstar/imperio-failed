@@ -1,0 +1,956 @@
+{
+  "seal": "138a1b32ac35c0d82abb7923de842aa10adedb847ec0ddbbc9abd3a3feb5778a",
+  "rejected": [],
+  "chosen": {
+    "b2101": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.9,
+          "internal_ms": 60,
+          "sha256": "fc8eff075a8e6ebc8887b651433fa35361c9bd5f927e52c749e5136a1d881585"
+        }
+      ],
+      "quiet": [
+        [
+          1100,
+          30
+        ],
+        [
+          1390,
+          20
+        ],
+        [
+          1540,
+          60
+        ]
+      ],
+      "duration_ms": 1980.0,
+      "sha256": "f3393dcab54043ced26aa06c42b30e16d25dc281b5d51f7f514739126aba50f5"
+    },
+    "b2102": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 1.01,
+          "internal_ms": 50,
+          "sha256": "2462af387b37b6d5ee61e4172347c02927f908912ed7700a0fe8bda6a5105533"
+        }
+      ],
+      "quiet": [
+        [
+          260,
+          30
+        ],
+        [
+          490,
+          50
+        ],
+        [
+          1460,
+          10
+        ],
+        [
+          1500,
+          40
+        ],
+        [
+          1560,
+          20
+        ],
+        [
+          1950,
+          10
+        ],
+        [
+          2140,
+          10
+        ],
+        [
+          2280,
+          50
+        ],
+        [
+          2420,
+          10
+        ]
+      ],
+      "duration_ms": 2880.0,
+      "sha256": "2462af387b37b6d5ee61e4172347c02927f908912ed7700a0fe8bda6a5105533"
+    },
+    "b2103": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.95,
+          "internal_ms": 60,
+          "sha256": "030c9a0a6571df9aae4cb9d50c26f82bd4feeefbb2df85585203c3c1694505f1"
+        }
+      ],
+      "quiet": [
+        [
+          250,
+          30
+        ],
+        [
+          1100,
+          60
+        ],
+        [
+          1750,
+          60
+        ]
+      ],
+      "duration_ms": 2190.0,
+      "sha256": "e11c9fc080b2695ed49a0f387e654266ff882cc58a324e650d546306d649078c"
+    },
+    "q2108": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.87,
+          "internal_ms": 190,
+          "sha256": "4cb9245340fcec5f72cff5eba4bd8ebe973ea1df85cdf0b89f5142610d719e43"
+        }
+      ],
+      "quiet": [
+        [
+          160,
+          40
+        ],
+        [
+          510,
+          190
+        ],
+        [
+          970,
+          20
+        ],
+        [
+          1110,
+          60
+        ],
+        [
+          1990,
+          10
+        ],
+        [
+          2170,
+          40
+        ]
+      ],
+      "duration_ms": 3370.0,
+      "sha256": "3a3f11135264d51069c508a7fd24aaeaf9c33abc52db36b3bbf56c989f161b2b"
+    },
+    "b2109": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.99,
+          "internal_ms": 210,
+          "sha256": "b8b130c7c0f4285a192650a73cde514300f3f80adfb2a9d9919c7ec549ef19c4"
+        }
+      ],
+      "quiet": [
+        [
+          490,
+          40
+        ],
+        [
+          990,
+          20
+        ],
+        [
+          1780,
+          20
+        ],
+        [
+          2350,
+          20
+        ],
+        [
+          2490,
+          210
+        ],
+        [
+          3550,
+          10
+        ],
+        [
+          3990,
+          30
+        ],
+        [
+          4500,
+          10
+        ],
+        [
+          4910,
+          30
+        ],
+        [
+          6260,
+          10
+        ]
+      ],
+      "duration_ms": 7310.0,
+      "sha256": "b3c1fd3e173f737fbe0387cb9e33260bab7b4cb91e1375d8c7c1638c33ab45f2"
+    },
+    "q2113": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.89,
+          "internal_ms": 160,
+          "sha256": "43f4ac02ecbf7ba6d0906334a13b150c7643cf5945321467067a0d929c1425a3"
+        }
+      ],
+      "quiet": [
+        [
+          530,
+          70
+        ],
+        [
+          1060,
+          50
+        ],
+        [
+          1210,
+          40
+        ],
+        [
+          1630,
+          160
+        ],
+        [
+          2840,
+          10
+        ],
+        [
+          2920,
+          110
+        ],
+        [
+          3070,
+          80
+        ],
+        [
+          3340,
+          60
+        ]
+      ],
+      "duration_ms": 3580.0,
+      "sha256": "3235377f2bc33a9c824f810bf29244266faf7e8e40af2860de86bacf04eb8e45"
+    },
+    "b2114": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.95,
+          "internal_ms": 190,
+          "sha256": "0b0e654ae6b90127a1bfba49792bac63a49568b8aed68705f5c3f0db9aa83a5d"
+        }
+      ],
+      "quiet": [
+        [
+          160,
+          20
+        ],
+        [
+          460,
+          30
+        ],
+        [
+          760,
+          20
+        ],
+        [
+          1370,
+          20
+        ],
+        [
+          1970,
+          30
+        ],
+        [
+          2140,
+          10
+        ],
+        [
+          2170,
+          190
+        ],
+        [
+          2700,
+          50
+        ],
+        [
+          3570,
+          40
+        ],
+        [
+          3790,
+          150
+        ],
+        [
+          4530,
+          10
+        ],
+        [
+          5040,
+          30
+        ],
+        [
+          5250,
+          130
+        ],
+        [
+          5660,
+          40
+        ],
+        [
+          6930,
+          10
+        ]
+      ],
+      "duration_ms": 7110.0,
+      "sha256": "e33af3bf0fb2988bab9362ec58463f5d024ab6c0022cf8be2f307335a611ba61"
+    },
+    "b2115": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.9,
+          "internal_ms": 500,
+          "sha256": "61162a011645f6be5731333818bfa8b8da71f79a43f450b3b4ba9e9e3cdea22d"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.88,
+          "internal_ms": 520,
+          "sha256": "82a7a11b2df6b2147d4fb65ed47d843a5634661e473b7e9daebeb81c6bba779f"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.86,
+          "internal_ms": 480,
+          "sha256": "86a9f481e78ebe0ae8ce2ff21a9b4ad69e94a75f6a90b556e0e0a226debc528b"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.84,
+          "internal_ms": 460,
+          "sha256": "5392fa12a75edebb108d247c5444307dbb64096bf0c72dab578b7654179f701e"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.82,
+          "internal_ms": 470,
+          "sha256": "c0083b6497d2fb50a8f1fe65ff6aa3cc423ce24c383b2722f2be3779b861a1af"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 460,
+          "sha256": "ddb4da9bd0f869fd84e32821899e8d93f95487996f53bab1b0e6e4fd73cadae2"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 440,
+          "sha256": "3c8b6987f244879c273ef89398261dfc180ebafc3825d43efee93fd0ae89a214"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 340,
+          "sha256": "24f3b9469494013e45de64ab4662758aff99f2d34dafb4700f4ea4fa7f49188c"
+        },
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.9,
+          "internal_ms": 110,
+          "sha256": "44dbfa5e3e14d99cfe7414d67dc1d02a139f70cb93db830f7a37658febf8d1eb"
+        }
+      ],
+      "quiet": [
+        [
+          1030,
+          30
+        ],
+        [
+          1720,
+          60
+        ],
+        [
+          2270,
+          20
+        ],
+        [
+          3370,
+          20
+        ],
+        [
+          3540,
+          110
+        ],
+        [
+          5280,
+          20
+        ],
+        [
+          6040,
+          60
+        ]
+      ],
+      "duration_ms": 6140.0,
+      "sha256": "00a571da4e1b07e8bfdaf7ef4ca61b919adbe1ed2b880be64251bb2cab8ebce4"
+    },
+    "b2116": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 1.04,
+          "internal_ms": 90,
+          "sha256": "73392b1cfb6fe4104c8350cd2055882505094db19b7488f830705a56ad459747"
+        }
+      ],
+      "quiet": [
+        [
+          540,
+          80
+        ],
+        [
+          780,
+          40
+        ],
+        [
+          1290,
+          20
+        ],
+        [
+          1500,
+          10
+        ],
+        [
+          1530,
+          90
+        ],
+        [
+          2550,
+          10
+        ],
+        [
+          3030,
+          50
+        ],
+        [
+          3360,
+          40
+        ],
+        [
+          3420,
+          40
+        ],
+        [
+          3480,
+          10
+        ]
+      ],
+      "duration_ms": 3630.0,
+      "sha256": "c562dd15c072b93a2feeb5c011efb34dbc910dbe238f058f30e1781bfab14c37"
+    },
+    "b2118": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 1.0,
+          "internal_ms": 40,
+          "sha256": "f74c365fed4f8553fd19f1e6c1f8c5b6148db10a4fc42ad1be73b030a3b566cd"
+        }
+      ],
+      "quiet": [
+        [
+          240,
+          40
+        ],
+        [
+          570,
+          40
+        ],
+        [
+          1300,
+          10
+        ],
+        [
+          2370,
+          10
+        ],
+        [
+          2510,
+          10
+        ],
+        [
+          2720,
+          30
+        ],
+        [
+          2980,
+          40
+        ],
+        [
+          3380,
+          10
+        ],
+        [
+          3820,
+          40
+        ],
+        [
+          4330,
+          30
+        ],
+        [
+          4920,
+          20
+        ]
+      ],
+      "duration_ms": 5940.0,
+      "sha256": "fa288cc945c75738a64eaf6fa8ed4b6780bebdb6687e68b56fe74da0be3974f9"
+    },
+    "b2119": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.84,
+          "internal_ms": 340,
+          "sha256": "a6d58acb4bfe0f4d02e09326a0c0c1e7ca62f449a0ff4f05f5479835f093acb7"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.82,
+          "internal_ms": 460,
+          "sha256": "25f5ff4a18e01d642176857dcf7e779f8be7f31e9f87e50c8cfac7bcd67df1e7"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 380,
+          "sha256": "6bccd8356e008cc427bb139e09df6620013c5c3b339b310d876eb1b33c65b04a"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 460,
+          "sha256": "a466af12b2190b5798bfdbd596bf9d9d9eedf4460253097d837eb85a4adc3fd9"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 470,
+          "sha256": "779a157dc1c79c01c4f360ed3b18a01cabfd4ff2c40b08f112b1a24544d317e3"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 480,
+          "sha256": "5fb0c4051126c615883fd54f8db9158ed6e5ec59f9fd5c4fb1a479b8581e5612"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 350,
+          "sha256": "f7136df42d96ea3f8e699ab26fd7afe82070c3e681e798a1eebbf2ea732b3ae3"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.8,
+          "internal_ms": 490,
+          "sha256": "366af350ab726a98e7f6dade2355ad5afedd4e3253c87f548ed4bffd43f4ffd9"
+        },
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.84,
+          "internal_ms": 190,
+          "sha256": "edd74e848e7f205c02dfed11b5993b42b2221b20ed64f423da13da3ec77976e9"
+        }
+      ],
+      "quiet": [
+        [
+          50,
+          30
+        ],
+        [
+          380,
+          10
+        ],
+        [
+          1190,
+          20
+        ],
+        [
+          1230,
+          10
+        ],
+        [
+          1270,
+          10
+        ],
+        [
+          1300,
+          10
+        ],
+        [
+          1320,
+          190
+        ],
+        [
+          3150,
+          40
+        ],
+        [
+          3360,
+          80
+        ],
+        [
+          3880,
+          10
+        ]
+      ],
+      "duration_ms": 4350.0,
+      "sha256": "37e804fe147f14e4d4136f297abc3c0979348694159d9815ea21b180a27bfa8b"
+    },
+    "q2124": {
+      "voice": "a",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.94,
+          "internal_ms": 390,
+          "sha256": "29e628616002dc1520f9fc8f495dce2c5236f8dfc0f741f33040e63011f11b66"
+        },
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.92,
+          "internal_ms": 300,
+          "sha256": "6d3a18da6d56a2590b3190f31783029bf034297e5f38496e6f5eaa5c2a337992"
+        }
+      ],
+      "quiet": [
+        [
+          210,
+          30
+        ],
+        [
+          1840,
+          10
+        ],
+        [
+          2870,
+          50
+        ],
+        [
+          2930,
+          300
+        ]
+      ],
+      "duration_ms": 4540.0,
+      "sha256": "e6d17adfe4bab2ee4789caf61caeb741176ff90398d4e507ca4805aac20e34f7"
+    },
+    "q2104": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.97,
+          "internal_ms": 10,
+          "sha256": "c45d1a6c66e60a99552920b3c13de31104a26fdf290838ae13f7c3b976d8e4d8"
+        }
+      ],
+      "quiet": [
+        [
+          1050,
+          10
+        ]
+      ],
+      "duration_ms": 2200.0,
+      "sha256": "c45d1a6c66e60a99552920b3c13de31104a26fdf290838ae13f7c3b976d8e4d8"
+    },
+    "b2105": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.86,
+          "internal_ms": 0,
+          "sha256": "c92689c2dfa50ef0ab09e6c93c5b0b2fb62c28c7eb52ef4d825d88f6be0562d5"
+        }
+      ],
+      "quiet": [],
+      "duration_ms": 5900.0,
+      "sha256": "7be830c334655211e40e67507cc4272083e93221ed48c52703e3dfd38aa1dff6"
+    },
+    "b2106": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 1.03,
+          "internal_ms": 80,
+          "sha256": "261e23543b057faa50745d44c817e79c2d6240514533105f99979010b79ff946"
+        }
+      ],
+      "quiet": [
+        [
+          2130,
+          80
+        ]
+      ],
+      "duration_ms": 2300.0,
+      "sha256": "c703746e21b82e2825dd6a15e24b1f43ba15e71a056dfb4ae6131048f45075f9"
+    },
+    "b2107": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.93,
+          "internal_ms": 20,
+          "sha256": "b9465119cc11979ce1d355770d94ce161156178c4822f666e7215c9fa2e03013"
+        }
+      ],
+      "quiet": [
+        [
+          1730,
+          20
+        ]
+      ],
+      "duration_ms": 1870.0,
+      "sha256": "0d1130114a16e00bbe8ce0f0336f0c3afd0ee1fd0c3bc2b065b8523598650c59"
+    },
+    "b2110": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.93,
+          "internal_ms": 50,
+          "sha256": "e3f79702319a9f5a34db021dca91dd489333bc586951c78421f25125d4e60f43"
+        }
+      ],
+      "quiet": [
+        [
+          1090,
+          10
+        ],
+        [
+          1140,
+          10
+        ],
+        [
+          1550,
+          20
+        ],
+        [
+          3390,
+          50
+        ]
+      ],
+      "duration_ms": 4760.0,
+      "sha256": "e3f79702319a9f5a34db021dca91dd489333bc586951c78421f25125d4e60f43"
+    },
+    "b2111": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.84,
+          "internal_ms": 0,
+          "sha256": "eb7e8a6a9b391b2ef34b8e490391696622c9dad1ecd54c944c7a154606732c5d"
+        }
+      ],
+      "quiet": [],
+      "duration_ms": 1400.0,
+      "sha256": "eb7e8a6a9b391b2ef34b8e490391696622c9dad1ecd54c944c7a154606732c5d"
+    },
+    "b2112": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 1.02,
+          "internal_ms": 10,
+          "sha256": "2689408fe3278f7a499392d5d0a8b25e3dd62c039cba615788d2d7e0096f1127"
+        }
+      ],
+      "quiet": [
+        [
+          1520,
+          10
+        ]
+      ],
+      "duration_ms": 4590.0,
+      "sha256": "2453b1162d53e0cfe2d070ec42335f28af0ca816c32f196c70a7b7f75fbf42b6"
+    },
+    "q2117": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.96,
+          "internal_ms": 0,
+          "sha256": "8e6e477330a3fac8bb1c3ccf4959ebbedffc5741cd774f318b58116976e646ae"
+        }
+      ],
+      "quiet": [],
+      "duration_ms": 4000.0,
+      "sha256": "8e6e477330a3fac8bb1c3ccf4959ebbedffc5741cd774f318b58116976e646ae"
+    },
+    "b2120": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.91,
+          "internal_ms": 0,
+          "sha256": "dcc72ca6e175f7a394e121103d2c2947cd689c06a53f9445b3627f6be407de0d"
+        }
+      ],
+      "quiet": [],
+      "duration_ms": 6180.0,
+      "sha256": "fd06a6b77163e1303c4b0ee064857b7bded80b4489f9882fbc94dcc9ec4173b0"
+    },
+    "q2121": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 1.03,
+          "internal_ms": 120,
+          "sha256": "f67b806da30a4baf9ee02289e56eae8da2d43a23c5ff95b7fbc3875ec918a0e0"
+        }
+      ],
+      "quiet": [
+        [
+          1380,
+          120
+        ]
+      ],
+      "duration_ms": 3490.0,
+      "sha256": "42d9fece7dc83d673c137f288f7aa2a1c1eaf77858620fc792fae08955d64bb6"
+    },
+    "b2122": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": false,
+          "scale": 0.91,
+          "internal_ms": 0,
+          "sha256": "43ee6ae71b539d0467d4f72b12c33dbd52074a888be85979bb721cc75623eba9"
+        }
+      ],
+      "quiet": [],
+      "duration_ms": 5190.0,
+      "sha256": "429774ebb1acea21f291289877072c07daf63d6e06fda4aa422c5d5fa9321932"
+    },
+    "b2123": {
+      "voice": "b",
+      "seed": 821704,
+      "attempts": [
+        {
+          "chunks": 1,
+          "commas": true,
+          "scale": 0.98,
+          "internal_ms": 260,
+          "sha256": "afd1d8b0eda6bffb9f748ee7d990a158b73f8d8b54fbd31b49159e9c86729a61"
+        }
+      ],
+      "quiet": [
+        [
+          2050,
+          10
+        ],
+        [
+          2070,
+          260
+        ]
+      ],
+      "duration_ms": 5860.0,
+      "sha256": "9d6e733edb53fe41e893cf56854047d2a714641d5f7a8619afe870ba66fb730d"
+    }
+  }
+}
