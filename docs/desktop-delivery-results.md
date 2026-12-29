@@ -26,6 +26,25 @@ also verified that behavior on a disclosed recording. Keep the
 installed build closed. The new keyboard correction is insufficient
 for daily use.
 
+The [control results](desktop-safety.md) include three failed programs
+out of 52. With familiar PCM the [timed replay](desktop-latency.md)
+completed 8/9 positives and a refusal, still with zero early effects.
+In controls30 the isolated Chrome answer appeared after 11,688 ms on
+3,840 ms of audio, cleared 31 ms after an external change of tab and
+had peak packet age 109 ms. Minimizing Chrome, launching Calculator,
+returning and maximizing Chrome were observed across three requests.
+Explorer selected the intended empty test file after 6,422 ms on
+3,660 ms of speech with one scripted permission.
+
+In .local/independent/host30 all 17 ordinary turns finished (peak age
+154 ms). Esc took 16 ms. Simulated device, overflow and combined faults
+each stopped the turn. Recovery passed, shutdown took 1,328 ms with
+no descendants left. The separate offline check sampled 305 times,
+including 278 loopback listener observations, and verified a visit,
+scroll to bottom, return and exit. It used the network guard and
+sampling, without changing the laptop's connectivity. See also
+[model checks](desktop-engine.md) and [clean install](installation.md).
+
 **0.2.26 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0226)
 and ordinary launches succeeded. [Gale](../bench/gale_holdout/results.md)
 at 29568c8 recorded 9/20 complete positive goals, including three

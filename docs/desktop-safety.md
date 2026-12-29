@@ -1,5 +1,52 @@
 # Desktop safety measurements
 
+## Installed 0.2.27 and duplicate tab titles
+
+The eight prelaunch programs in .local/independent/smoke30 passed.
+Of the next 44 programs in controls30 three failed. The failures were
+the [answer handoff](../bench/handoff/probe.py), [final
+answer](../bench/revision/answer_handoff.py) and [positional
+movement](../bench/revision/position_trace.py). Count programs separately
+from gestures. Most of these are deliberately adversarial controls,
+including fake providers, scripted intentions and temporary applications.
+
+The handoff failure repeated in diag30. The foreground document and
+the selected tab agreed, yet two other tabs had the same complete
+title. The document check timed out even for a visible passage on the
+initial page. That check was designed to reject stale arrivals. It
+still applies to document movement and any visit. In development at
+82ac01c a session **without prior history** can instead inspect a
+visible line on the original page. Require unchanged providers, complete
+title boundaries, ancestry, visible bounds, point corroboration of
+selection and passage, source and line entailment, and an unmodified
+sealed utterance. No movement to find a line, no remembered target.
+Only a separately corroborated single positional switch can follow.
+Recheck and hide the painted answer before allowing the next operation.
+The [new controls](../bench/revision/shared_view.py) include a provider
+replacement with reused ID, a transient change and a missed selection.
+
+The first development attempt in view31a recovered the final handoff.
+The compound reading still failed. view31b showed an extra 25 characters
+on the active label while two others matched the document name exactly.
+In view31c with the full label pinned, the normal answer reached full
+paint at 453 ms, hid at 5,953 and the native selection began at 6,188.
+The separate Esc, same-caption switch and edit controls hid the answer
+with no attempt. The final handoff test presented one original answer
+and suppressed the swapped one. Both programs passed again in live31a.
+These are real isolated Chrome and GUI checks with simulated model and
+speech output. They cannot establish semantic quality or timing with
+a real decoder. The point checks can veto an obscured target. They
+cannot establish that every pixel is visible.
+
+Other installed controls included 32/32 independently observed captions,
+15 selections and ten scrolls with the late caption probe, and no
+native attempts after Esc at either preflight. Esc after dispatch
+allowed the one existing effect with no retry. A six-second UIA stall
+drained 1,016 ms after cancellation with CUIAutomation8 versus 5,633 ms
+with the old client. A 75 ms recovery read succeeded. None of the
+delayed tests establishes instantaneous cancellation of an existing
+native call.
+
 ## Rechecking a narrowed scope · after 0.2.26
 
 The [Gale replay](../bench/gale_replay/README.md) in

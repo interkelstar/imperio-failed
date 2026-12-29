@@ -1,5 +1,28 @@
 # First movement during installed synthetic speech
 
+## Installed 0.2.27 · familiar requests
+
+The [timing replay](../bench/revision/tab_pcm.py) got 8/9 positives
+plus the single refusal, with no effects on the refusal. The repeat,
+stop and reverse sequence again ended in clarification. No early
+dispatch or visible action, extra input, approval, timeout, fault or
+missing audio. Peak packet age 207.74 ms. On complete positives the
+median first change arrived 3,793 ms after the first spoken part and
+2,468 ms after speech, the final change 3,413 ms after speech.
+Six of eight tab attempts used the overlapping read. Of 99 planner
+calls 18 completed. Completed plan, attribution and withdrawal calls
+took a median 620, 289 and 170 ms. In contrast the [independent
+run](../bench/ripple_holdout/results.md) completed only 2/14 positives.
+Moving the vetoes ahead of the same model request would still require
+more time than was available in the [earlier revision intervals](../bench/revision/lease_order.md).
+
+Local journals under .local/independent
+
+* continuous-1798507166272593300.jsonl ·
+  92b0a251f104b1c9ca3f10ad6f9bbd7fb4bef9b1dbcb468de901b9ea23d5f009
+* overlap-1798507166264587100.jsonl ·
+  ad5a492b8e34fafc74a47d2b284797d2e73a87b5d788334f25b409d7992d8644
+
 ## Installed 0.2.26 · familiar requests
 
 The [timed test](../bench/revision/tab_pcm.py) reproduced all ten

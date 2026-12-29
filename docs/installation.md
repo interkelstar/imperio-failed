@@ -33,6 +33,21 @@ receipt, registration, Start entry and icon passed inspection.
 The old ProductCode returned 1605, the new one returned 0.2.27.
 Startup remained off. The preferences digest was unchanged.
 
+### Removal and clean install of 0.2.27
+
+On 29 December 2026 the MSI and all six CABs were hashed again.
+Inspection before removal found exactly the 9,403 inventoried files
+and one model ownership record, no foreign directories, links or
+active Imperio process. Per-user MSI removal ran 02:28:18–02:29:16
+local, exit 0. The installed tree, Start shortcut and registration
+were absent. Both 0.2.26 and 0.2.27 returned MSI status 1605.
+No sign-in shortcut existed before or after.
+
+A clean per-user install from the same package ran 02:29:32–02:31:01,
+exit 0. Audit at 02:31:20 verified all file hashes, the assembled
+model, receipt, 0.2.27 registration, Start shortcut and icon. The
+settings digest was unchanged across removal and installation.
+
 ## Installed upgrade to 0.2.26
 
 The offline build at 7f56790 took 320.5 s, including cabinet

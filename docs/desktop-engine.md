@@ -11,6 +11,28 @@ Only listening and established loopback connections were reported.
 The single-instance check passed and each exit closed four children.
 These are short observations before the idle unloading deadline.
 
+The installed helper in .local/independent/models30 completed both
+[startup traces](../bench/revision/startup_trace.py) with Vulkan.
+Direct 27.81 s, resident 18.96 s. For the latter, peak summed private
+memory was 8,945 MiB, minimum available RAM 3,417 MiB and minimum
+remaining system commit 541 MiB. All descendants retired and no
+external connection was sampled. The separate [signed
+worker](../bench/engine/signed_worker.py) sampled 100% Compute 0,
+6,597 MiB maximum RSS and zero unexpected connections over 169 samples.
+There were no differences on its fixed checks. Forcing a failed
+prime in host30 produced a CPU answer and both children exited.
+
+The [speech comparison](../bench/engine/memory_giga_current.md)
+on the installed 0.2.27 inventory matched the stock reference for
+3,526 packets, forward and reverse, including final and second
+readings. Private peak 1,263 MiB, job peak 1,264 MiB, ready at
+11,355 ms. Median feed 0.532 ms, maximum 171.9 ms, median final
+144.36 ms. Local evidence .local/giga-load-k7zgv5ym/current.json,
+SHA-256 eea7aba32adc8ee7b11fb3f83a4f6a57354e86e04ac3a9ae8b57b3febb0a4335.
+The first [parallel load comparison](../bench/revision/cold_overlap.py)
+in view31c stopped before launch with 8,660 MiB commit headroom
+against its 8,704 MiB starting guard.
+
 ## Transport study stopped before its first measurement
 
 The first [worker instrumentation](../bench/engine/transport.py)
