@@ -27,6 +27,29 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 05:23 local · 0.2.29 still installed, development after 449115f
+
+The [development Chrome replay](desktop-safety.md) recovered the
+scroll at 14.24 s after speech. One stable answer passed. The other
+dynamic visit still stopped after selection. [Course preparation](../bench/admission/parallel-results.md)
+passed the first timing screen, then [independent Compass](../bench/compass/results.md)
+failed on shorter material with a false move during a correction.
+No new early execution path. Preserve the complete-speech vetoes.
+
+The [question replay](../bench/drift_replay/questions.py) on this same
+source failed all six requests. The two current-page questions failed
+different checks, requests_evidence and corroborate. The follow-up
+was played from home with no history, not as the third link. See
+.local/independent/quest33 and .local/drift-dev-cu_6wtx5. The new
+current_fact regression found seventeen failures involving absent
+punctuation and two recognition hypotheses. Check the repairs with
+the whole suite. [Passive admission](../bench/fact_owner/protocol.md)
+is a separate, speech-only development comparison. Do not disclose
+the reserve on failure. Run [masked XDNA](../bench/rai_motion/results.md)
+and [residency](../bench/residency/protocol.md) separately, with no
+other host. [Fen](../bench/fen_holdout/reservation.md) is held for
+the next installed freeze. Keep previous installers and media.
+
 ### 05:11 local · development only, installed package unchanged
 
 The [development replay](../bench/drift_replay/working.py) is distinct
