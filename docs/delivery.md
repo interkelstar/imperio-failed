@@ -27,6 +27,34 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 07:31 local · 0.2.30 still installed, source c2e6823
+
+The [22-session evidence replay](../bench/fact_dispatch/results.md)
+on installed code requested one exact answer on four original pages
+and the same on reversed enumeration. No execution. A [text
+alternative](../bench/page_reader/results.md) passed the public screen
+but [failed](../bench/page_reader_holdout/results.md) on the sealed
+set including two false answers. Do not ship. Separate question
+answering encoder under investigation. The old cabinet archives are
+verified, preserving the base and recent media.
+
+After 8c1080a the [linked list tests](../bench/revision/reveal.md)
+found a second receipt without a deadline and four state changes
+missed during validation. Fixed in c2e6823. Full rerun pending,
+including bench/revision/republish.py. The independent test author's
+turn ended during review. The parent completed those probes and
+corrected the fixture's synchronous handling of interrupted sends.
+There is still no real app validation of this feature. Retry the
+released application fixtures only after the hardware run. Do not
+consume the Fen reserve before the foreground precheck succeeds.
+
+The [CPU gate](../bench/rai_giga/results.md) passed through ONNX.
+Device probe 511ffef is running alone in .local/giga-device-v9b9y97a
+using .local/giga-load-39v3smw_ and a fresh cache. Check the process
+exit, profile, [receipt](../bench/giga_device/protocol.md), recurrent
+errors and adapter counter, including negative results. Keep model
+and UI owners exclusive. No change to Windows configuration.
+
 ### 07:10 local · 0.2.30 clean reinstallation, 8c1080a under review
 
 The [removal and reinstall](installation.md#removal-and-clean-install-on-the-same-laptop)
