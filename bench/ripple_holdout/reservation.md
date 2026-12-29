@@ -1,0 +1,5 @@
+# Ripple · 0.2.27 reservation
+
+SHA-256 of seal.json
+
+`df67cd9949306d9474175b831133155883ed0d10031cfa9921c630c6e14a4008`
