@@ -1,5 +1,29 @@
 # Desktop safety measurements
 
+## Working-tree replay of three browser visits · 29 December 2026
+
+Source 449115f, [development controller](../bench/drift_replay/working.py)
+at 66e2400. No new or installed acceptance here. Same three synthetic
+recordings and pages as the installed diagnostic below, in separate
+Chrome profiles with the signed Vulkan service. No transcript difference
+from the prior final readings. The 577 focused regressions including
+eight residual and ten ordered-visit tests passed before replay. Only two
+visits completed, with no early effect or extra input. All 439 frames
+arrived, peak age 165.03 ms. Times in this table start at speech end.
+
+| Key | First UI change ms | Last UI change ms | Result |
+|---|---:|---:|---|
+| b2710 | 8,635 | 8,635 | Tab only, no answer. Quotation veto at the changed strip, line 1241. |
+| b2714 | 8,188 | 14,243 | The document renamed, then reached 100% scroll. |
+| b2724 | 3,221 | 4,841 | The document reached 92.14%. The exact answer appeared at 5,152 ms. |
+
+For b2724 the independent observer saw the entire answer in scope at
+retirement +900.46 ms. The host had already received the paint receipt
+by +209.17 ms. For b2714 the strip recheck alone took 4,141 ms. The
+successful completion is far too slow for daily use. Working-tree
+transcripts are synthetic. Journal .local/drift-dev-gfk4wpp9/receipts.jsonl,
+SHA-256 125320e1e9fbe9a1db8b67363d4f6e9b328953c20ba832af0f9dc732e0a0408e.
+
 ## Post-visit evidence · after 0.2.29
 
 The installed [Drift replay](../bench/drift_replay/README.md)
