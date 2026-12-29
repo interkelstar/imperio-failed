@@ -16,8 +16,8 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.27 is installed and failed independent acceptance.**
-The prior build failed acceptance and had a keyboard activation defect.
+**0.2.28 is installed for isolated evaluation.**
+The prior build 0.2.27 failed independent acceptance.
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -27,6 +27,24 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 03:19 local · installed 0.2.28
+
+The [upgrade and checks](installation.md#installed-upgrade-to-0228)
+passed. The two ordinary launches in .local/independent/launch31
+reached ready in 21.16 s from Start and 18.38 s from the EXE.
+The [Cirrus reservation](../bench/cirrus_holdout/reservation.md)
+is bound to the installed inventory. Run nothing else while the
+independent examiner holds the exclusive desktop.
+
+The installed code predates 7d546c0. Four controlled [shutdown
+races](../bench/revision/cold.py) failed before the change and passed
+after it. Exercise [real child lifetimes](../bench/revision/shutdown.py)
+on both versions. Verify idle recovery, speech and UI controls and
+the post-activation handoff. No owner input. The [actor study](../bench/actors/protocol.md)
+measures responsibility on visits only. The control class includes
+requests for information on the current page. No study can relax the
+installed authority and intervention checks.
 
 ### 03:06 local · building 0.2.28
 
