@@ -154,7 +154,11 @@ def main(args):
     assert len(set(row.text for row in test))==100
     assert Counter(row.task for row in test)=={i:20 for i in range(5)}
     sys.path.insert(0,str(BENCH/'revision'))
-    import startup_trace as obs
+    try:
+        import startup_trace as obs
+    finally:
+        # Do not shadow the standard profile module used by PyTorch.
+        sys.path.pop(0)
     with obs.exclusive():
         assert min(obs.memory()[k] for k in ('available','headroom'))>7000
         out = Path(tempfile.mkdtemp(prefix='edit-roles-',dir=ROOT/'.local'))
