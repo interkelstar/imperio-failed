@@ -16,8 +16,9 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.26 is installed and failed independent acceptance.** Leave it
-closed because of a keyboard activation defect. Start with the
+**0.2.27 is installed. It has not passed independent acceptance.**
+The prior build failed acceptance and had a keyboard activation defect.
+Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -26,6 +27,15 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 01:54 local · installed 0.2.27
+
+The [upgrade](installation.md#installed-upgrade-to-0227) passed.
+All eight prelaunch suites passed in .local/independent/smoke30,
+including repeat rejection and valid activation on simulated events.
+The [keyboard correction](interface.md#rejected-presses-and-shortcut-editing)
+still needs an owner-only physical test. Keep startup off. Only
+one desktop or model test may run at a time.
 
 ### 01:40 local · packaging 0.2.27
 

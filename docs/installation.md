@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.26. Its local medium is
-`.local/delivery/release-39knrjud/setup/Imperio.msi`. Independent
+The installed build is 0.2.27. Its local medium is
+`.local/delivery/release-7puah8ia/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -14,6 +14,24 @@ Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install di
 Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
+
+## Installed upgrade to 0.2.27
+
+The local build from d231084 took 562.6 s. The assembly and removal
+check for the split model succeeded. All six cabinets and the MSI
+matched the checksum list and the 26 packaged scripts matched the
+source. Setup totals 6,993,567,841 bytes with the checksum list.
+
+* ProductCode `{CA80EBBF-C6E9-4971-BB2C-6BF84DA471BD}`.
+* MSI SHA-256 `6af79abb646245866ef6f80e3404689b98f46a0c214d1f3ef34c4f2504e3ae3b`.
+* installed.json SHA-256 `39f152253adc90e0aea0ade0ef00a53b2018327b22323f47a8e35f67e43d9e55`.
+
+The 0.2.26 tree and registration passed verification at 01:49:44–01:49:56
+local on 29 December 2026. Per-user upgrade 01:50:01–01:52:51 returned
+zero. At 01:53:13 all 9,403 files (6,990,132,116 bytes), ownership
+receipt, registration, Start entry and icon passed inspection.
+The old ProductCode returned 1605, the new one returned 0.2.27.
+Startup remained off. The preferences digest was unchanged.
 
 ## Installed upgrade to 0.2.26
 

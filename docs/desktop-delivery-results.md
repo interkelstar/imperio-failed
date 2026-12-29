@@ -4,6 +4,11 @@
 
 ## Decision
 
+**0.2.27 has not passed independent acceptance.** The installed
+[upgrade](installation.md#installed-upgrade-to-0227) passed its
+inventory and synthetic activation checks. See the [event
+replay](interface.md#rejected-presses-and-shortcut-editing).
+
 **0.2.26 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0226)
 and ordinary launches succeeded. [Gale](../bench/gale_holdout/results.md)
 at 29568c8 recorded 9/20 complete positive goals, including three

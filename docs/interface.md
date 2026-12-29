@@ -13,7 +13,7 @@ latch after a quick release of the original key. Modifier releases or
 active presses during shortcut editing also crossed the dialog boundary.
 See .local/independent/originalkeys29.txt. Leave 0.2.26 closed.
 
-The pending correction binds even a rejected configured key to its
+The correction in 0.2.27 binds even a rejected configured key to its
 original make until a break. The editor follows physical state with
 activation disabled. A key held during registration, a reset or a
 change in shortcuts needs a break. A watchdog cancellation cannot
@@ -34,6 +34,12 @@ another gesture. Missing Shift up must not permanently suppress
 subsequent F8 gestures. Rejected makes now continue to cancel and
 the watchdog stays active while a modifier remains down. The
 four independent audit tests passed with synthetic states.
+
+Before ordinary launch on 0.2.27, the installed interpreter and
+payload passed all ten synthetic edge tests, all four independent
+activation cases and twelve gesture and preference checks. See
+.local/independent/smoke30. No microphone, real shortcut or hardware
+was involved in these event traces.
 
 ## Input
 
