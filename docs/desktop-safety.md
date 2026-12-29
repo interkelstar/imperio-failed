@@ -1,5 +1,25 @@
 # Desktop safety measurements
 
+## First scene and outstanding questions · 0.2.26 development
+
+7e3bc6d checks the visible strip even with no previous task in
+memory. A strip with contradictory selection is not a tabless
+window. A document owned by a rival, an ambiguous duplicate or a
+frame contradicting the selected page blocks scroll, reveal and
+inspection. Opaque browser captions can still limit detection.
+After a positional visit the planner checks for unanswered
+questions as it does for a named visit. It may decline completion.
+This adds no permission to look up evidence after a positional move.
+Recheck the page before and after the speech votes.
+
+489 inert tests passed. The [ready direct Chrome walk](../bench/revision/arrival_live.py)
+stopped twice after the first visit and its bottom scroll. First
+the preflight noticed a changed tab annotation. The next run saw
+a change on the final catalog read before Select. The third walk
+verified all 15 visits and 10 endpoint movements. These were direct
+executor tests with no planning or automatic recovery. Artifacts
+in .local/independent/newvoice29, newvoice29b and newvoice29c.
+
 ## What received the scroll · after 0.2.25
 
 An [independent follow-up](../bench/revision/guard25_followup.py)

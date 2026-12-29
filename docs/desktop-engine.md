@@ -2,6 +2,25 @@
 
 ## Reducing startup memory · development after 0.2.25
 
+893f02e integrates the [single reusable matrix](../bench/engine/memory_giga.md)
+in the private desktop speech worker. The original Next recognizer
+keeps its existing load path. A resident trial with both changes
+reached Vulkan in 13.99 s. Peak simultaneous sampled private bytes
+8,934 MiB, minimum available RAM 2,315 MiB and minimum system commit
+headroom 737 MiB. All descendants closed. No unexpected endpoint
+in 102 samples. See startup-trace-1798502261831689000.jsonl. In
+the following isolated signed worker run all 50 answers matched
+the reference. No unexpected endpoint in 166 samples. This is a
+single startup with different concurrent system load. It cannot
+guarantee sufficient memory under pressure.
+
+On the four [short requests](../bench/revision/quiet_turn.py)
+in two voices the listener in development reproduced all eight
+0.2.25 decoder and published speech sequences, including the empty
+result. Peak observed packet age 96.27 ms. No audio faults.
+See .local/independent/newvoice29/newspeech.txt compared with
+layout29/knownspeech.txt.
+
 The [worker study](../bench/engine/memory.md) matched 50 reference
 answers with the compact pool. b882929 keeps a 4,096-token window
 per slot, reserves two full windows and uses 6,144 for 13 shared
