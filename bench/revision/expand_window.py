@@ -254,6 +254,55 @@ def owned():
         require(child.returncode == 0 and reader and not reader.is_alive(), 'Child cleanup failed')
 
 
+def owner_counts(window, gui, user, owner):
+    """After-request sample. Do not retain handles, dimensions or text."""
+    counts = dict(self_seen=0, unknown_root=0, owned=0, foreign=0, changed=0, direct=0,
+                  visible=0, enabled=0, no_activate=0, empty=0, hidden_disabled=0,
+                  hidden_disabled_empty=0, hidden_disabled_no_activate=0, hidden_enabled_empty=0)
+
+    def inspect(handle, _):
+        if handle == window.hwnd:
+            counts['self_seen'] += 1
+            return True
+        root = user.GetAncestor(handle, 3)
+        if not root:
+            counts['unknown_root'] += 1
+        if root != window.hwnd:
+            return True
+        counts['owned'] += 1
+        if owner(handle) != window.pid:
+            counts['foreign'] += 1
+            return True
+        try:
+            direct = gui.GetWindow(handle, 4) == window.hwnd
+            visible = bool(gui.IsWindowVisible(handle))
+            enabled = bool(gui.IsWindowEnabled(handle))
+            style = gui.GetWindowLong(handle, -16)
+            no_activate = bool(gui.GetWindowLong(handle, -20) & 0x08000000)
+            left, top, right, bottom = gui.GetWindowRect(handle)
+            empty = left == right or top == bottom
+            if (user.GetAncestor(handle, 3) != window.hwnd or owner(handle) != window.pid
+                    or enabled == bool(style & 0x08000000) or visible != bool(style & 0x10000000)):
+                counts['changed'] += 1
+                return True
+        except gui.error:
+            counts['changed'] += 1
+            return True
+        counts['direct'] += direct
+        counts['visible'] += visible
+        counts['enabled'] += enabled
+        counts['no_activate'] += no_activate
+        counts['empty'] += empty
+        counts['hidden_disabled'] += not visible and not enabled
+        counts['hidden_disabled_empty'] += not visible and not enabled and empty
+        counts['hidden_disabled_no_activate'] += not visible and not enabled and no_activate
+        counts['hidden_enabled_empty'] += not visible and enabled and empty
+        return True
+
+    gui.EnumWindows(inspect, None)
+    return counts
+
+
 def exercise(token, window, focused, observe, diagnose):
     import win32gui
     from desk_access import Refused, owner, user
@@ -261,7 +310,7 @@ def exercise(token, window, focused, observe, diagnose):
     from desk_session import Session, Speech
     from desk_expand import expandable
 
-    faults, notices, expected, codes = [], [], [], []
+    faults, notices, expected, codes, scans = [], [], [], [], []
 
     def ownership():
         # A diagnostic from after the request cannot authorize the earlier operation.
@@ -275,6 +324,8 @@ def exercise(token, window, focused, observe, diagnose):
             details.update(owned=user.GetAncestor(h, 3) == hwnd,
                            visible=bool(win32gui.IsWindowVisible(h)),
                            popup_enabled=bool(win32gui.IsWindowEnabled(h)))
+        details['counts'] = owner_counts(window, win32gui, user, owner)
+        require(focused(), 'Lost foreground during owner diagnostics')
         return details
 
     def report(event, value):
@@ -291,6 +342,18 @@ def exercise(token, window, focused, observe, diagnose):
         if frame.f_code.co_filename.endswith('desk_expand.py'):
             if event == 'exception' and len(codes) < 12:
                 codes.append([frame.f_lineno, args[0].__name__])
+            # Count only the original guard's own comparisons at dispatch.
+            # Do not perform additional native calls on the observing thread.
+            if event == 'call' and frame.f_code.co_name == '_no_popup':
+                scans.append(dict(self_seen=0, unknown_root=0, owned=0))
+            if event == 'return' and frame.f_code.co_name == 'inspect' and scans:
+                scope = frame.f_locals
+                if scope.get('handle') == window.hwnd:
+                    scans[-1]['self_seen'] += 1
+                elif not scope.get('root'):
+                    scans[-1]['unknown_root'] += 1
+                elif scope['root'] == window.hwnd:
+                    scans[-1]['owned'] += 1
             return trace
 
     def worker():
@@ -333,6 +396,7 @@ def exercise(token, window, focused, observe, diagnose):
             bound = session.speech = Speech(n+1, verb+' '+item.name, True)
             sent, notified = session.sent, len(notices)
             codes.clear()
+            scans.clear()
             outcomes = Queue()
 
             def current():
@@ -387,7 +451,7 @@ def exercise(token, window, focused, observe, diagnose):
             emit(case=case, ok=ok, outcome=reason, attempts=attempts, verified=verified,
                  observed=actual, native_events=events, diagnostics=codes,
                  owner_sample=ownership() if diagnose else None,
-                 notices=notices[notified:])
+                 dispatch_scans=scans, notices=notices[notified:])
             require(ok, 'Unexpected review result')
     finally:
         session.cancel()
