@@ -16,7 +16,8 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.26 is installed. Independent acceptance remains open.** Start with the
+**0.2.26 is installed and failed independent acceptance.** Leave it
+closed because of a keyboard activation defect. Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).

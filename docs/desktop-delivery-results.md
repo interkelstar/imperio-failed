@@ -4,10 +4,24 @@
 
 ## Decision
 
-**0.2.26 installed, awaiting independent acceptance.** The
-[upgrade](installation.md#installed-upgrade-to-0226) and ordinary
-launches succeeded. Do not treat packaging or known regressions
-as evidence of daily-use readiness.
+**0.2.26 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0226)
+and ordinary launches succeeded. [Gale](../bench/gale_holdout/results.md)
+at 29568c8 recorded 9/20 complete positive goals, including three
+scripted permissions, plus 3/4 strict negatives. No effect on any
+negative. The observer saw no action during speech. Median first
+visible result on the nine successes was 6,772 ms after activation
+and 3,915 ms after speech. One of eight compound requests passed.
+All four questions requiring a change of source failed with exact
+final speech. Both questions about the current page passed. One
+navigation changed the right tab, lost the second step after a
+retitle and counted as a failure. The pipeline consumed 2,475/2,475
+frames, maximum age 254.48 ms.
+
+**Do not use this version with a real microphone.** The independent
+input review found unintended activation from keyboard repeats.
+An [isolated event replay](../bench/revision/key_edges.py) against
+the installed code confirmed the issue. No hardware input or microphone
+was used. See [activation changes](interface.md#rejected-presses-and-shortcut-editing).
 
 **Installed 0.2.25 failed independent acceptance.** The corrected
 [package](installation.md#corrected-0225-package) from c124413

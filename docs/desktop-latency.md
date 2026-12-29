@@ -1,5 +1,25 @@
 # First movement during installed synthetic speech
 
+## Installed 0.2.26 · familiar requests
+
+The [timed test](../bench/revision/tab_pcm.py) reproduced all ten
+known recordings. Eight of nine positive goals passed, plus the
+negative control. The repeat, stop and reverse sequence again
+ended in clarification. No early operation, early visible effect,
+extra input, approval, lost audio, timeout or reported fault.
+Maximum packet age 346.63 ms. On complete positives the median
+first visible effect came 4,013 ms after the first spoken part
+and 2,698 ms after speech. The last came 3,487 ms after speech.
+Six of eight tab attempts overlapped the first check. The planner
+completed 16/100 calls. Medians were 679, 230 and 184 ms for
+completed plans, attribution and withdrawal. Synthetic journals
+under .local/independent are separate from [Gale](../bench/gale_holdout/results.md).
+
+* continuous-1798503867630028200.jsonl ·
+  0aa6486c5f22cb103271459ac8360535395eea1130cfc154ae456a70e2411770
+* overlap-1798503867625031200.jsonl ·
+  84af9bb00d07dd059a638e18ca096d01fa594e58ca18d6bb5840fcb52c923394
+
 ## Installed 0.2.25 · familiar requests
 
 The [timed test](../bench/revision/tab_pcm.py) ran under the installed

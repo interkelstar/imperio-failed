@@ -1,5 +1,34 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.26 · 29 December 2026
+
+The [source and installation](installation.md#installed-upgrade-to-0226)
+match 7f56790. Direct EXE and Start launches in smoke29 showed
+readiness in 26.16 s and 21.47 s. Each had one application after
+the second activation and no descendants after exit. During 15 s
+of idle observation normalized CPU use was 0.128% and 0.111%.
+Peak summed resident sets including shared pages were 8,779 and
+8,775 MiB respectively. These counters are distinct from private
+bytes and total system commit.
+
+Cold traces from the private installed interpreter used Vulkan.
+The [observer](../bench/revision/startup_trace.py) measured serial
+readiness in 25.57 s and ordinary concurrent readiness in 19.83 s.
+The simultaneous sampled private peaks were 8,527 and 8,943 MiB.
+Minimum available physical memory was 3,348 and 2,830 MiB. Minimum
+remaining system commit was **278 and 618 MiB** respectively.
+Memory pressure is still significant on this laptop. Compared with
+the prior installation the concurrent peak fell from 11,211 MiB.
+This is a before/after observation with variable system load.
+
+There were no unexpected endpoints in 194 and 141 samples. Both
+sets of children closed. See .local/startup-trace-1798503312349746600.jsonl
+and startup-trace-1798503340054299900.jsonl. In an independent worker
+check, the signed executable selected Radeon 840M and the sampled
+compute engine reached 100%. All 50 responses matched. No unexpected
+endpoint in 161 samples. Worker peak sampled RSS 6,583 MiB.
+See .local/engine-lab/signed-808787836.jsonl.
+
 ## Reducing startup memory · development after 0.2.25
 
 893f02e integrates the [single reusable matrix](../bench/engine/memory_giga.md)
