@@ -1,0 +1,61 @@
+{
+  "key": "b971",
+  "before": {
+    "key": "home",
+    "count": 5,
+    "order": [
+      "home",
+      "oars",
+      "sail",
+      "sup",
+      "cycle"
+    ],
+    "y": 0,
+    "max_y": 1000000,
+    "percent": 0.0,
+    "viewport": 736751,
+    "height_px": 848,
+    "view": 42.421210605302655,
+    "mask": 7,
+    "first_pair": true,
+    "last_visible": false,
+    "documents": "b0e00165a768c66c2d7eb27b",
+    "tabs": [
+      "56337ea96f18328d99e0b5a1",
+      "1e42a683c6b0bb8b248d525f",
+      "52117a6e478820f8a85a6c17",
+      "353f4d38d9851a0bc6cf4b96",
+      "f0c19a87491d68c3b93482c2"
+    ],
+    "versions": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "wrapped": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "text_visible": false,
+    "centre_hit": false,
+    "fact": false
+  },
+  "events": [],
+  "blocked": [],
+  "reviews": [],
+  "attempts": [],
+  "status": [
+    "cancelled",
+    ""
+  ],
+  "lost": false,
+  "labels": [],
+  "uia": [],
+  "ages": [],
+  "lags": []
+}

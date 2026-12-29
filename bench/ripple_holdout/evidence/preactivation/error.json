@@ -1,0 +1,17 @@
+[
+  "RuntimeError",
+  [
+    [
+      "runner.py",
+      241
+    ],
+    [
+      "trial.py",
+      126
+    ],
+    [
+      "score.py",
+      596
+    ]
+  ]
+]
