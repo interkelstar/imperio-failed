@@ -4,6 +4,11 @@
 
 ## Decision
 
+**0.2.26 installed, awaiting independent acceptance.** The
+[upgrade](installation.md#installed-upgrade-to-0226) and ordinary
+launches succeeded. Do not treat packaging or known regressions
+as evidence of daily-use readiness.
+
 **Installed 0.2.25 failed independent acceptance.** The corrected
 [package](installation.md#corrected-0225-package) from c124413
 used the GPU and received all 1,372 frames, maximum age 134 ms.

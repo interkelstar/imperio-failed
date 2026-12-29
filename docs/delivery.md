@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.25 is installed and failed independent acceptance.** Start with the
+**0.2.26 is installed. Independent acceptance remains open.** Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
 contains the chronological development evidence and [source review](delivery-history.md#reference-check).
@@ -25,6 +25,24 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 01:15 local · installed 0.2.26
+
+The [verified upgrade](installation.md#installed-upgrade-to-0226)
+from 0.2.25 to 7f56790 is in release-39knrjud. The EXE and Start
+checks in .local/independent/smoke29 both reached ready and closed
+all descendants. See [CPU loader comparison](../bench/engine/memory_giga_current.md)
+and [first scene and question checks](desktop-safety.md). The late
+tab name change in [the follow-up](../bench/revision/late_caption.py)
+can still refuse a legitimate next visit before the native attempt.
+Independent [Gale](../bench/gale_holdout/reservation.md) is reserved
+for this exact installation, with no preview of the requests.
+
+Run the installed control series and recovery, standby and removal
+cycle. Keep exactly one input owner. Preserve the signed worker and
+the untouched Windows protections. Work on the next source version
+only after checking the frozen payload. No source study may authorize
+a new destination from screen data.
 
 ### 00:53 local · 0.2.26 development
 
