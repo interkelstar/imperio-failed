@@ -76,6 +76,34 @@ class _Frame:
     listing: object
     rows: tuple
 
+    def recheck(self, access, button, valid):
+        """Close the gap left by a potentially slow mutable-field scan."""
+        win = self.scene.window
+        check = lambda: guard(valid, win)
+        check()
+        _require(access._latest is self.scene and _geometry(win, button) == self.scope[1])
+        _require(_selection(access, self.listing, self.rows, check) == self.required)
+        pinned = {uid: values for uid, *values in self.scope[2]}
+        for item in (button, self.listing, *self.rows):
+            check()
+            node = access.refs[item.uid]
+            _identical(access, self.refs[item.uid], node, item.uid)
+            parent = access.api.RawViewWalker.GetParentElementBuildCache(node, access.structure)
+            expected, handle, framework, kind, alias = pinned[item.uid]
+            _identical(access, self.refs[expected], parent, expected)
+            _require((int(node.CurrentNativeWindowHandle) & 0xffffffff) == handle
+                     and (node.CurrentFrameworkId or '') == framework
+                     and node.CurrentClassName == kind and node.CurrentAutomationId == alias
+                     and _flag(node.CurrentIsOffscreen) == (not item.visible)
+                     and _flag(node.CurrentIsEnabled) == item.enabled)
+            access.revalidate(item, node)
+        _relationship(access, button, self.listing)
+        focused = access.api.GetFocusedElement()
+        _identical(access, self.refs[self.focus], focused, self.focus)
+        _require(focused.CurrentProcessId == win.pid and _flag(focused.CurrentHasKeyboardFocus)
+                 and access._latest is self.scene)
+        check()
+
     def compare(self, access, prior, valid, *, opening=False, choice=None):
         _require(self.scope == prior.scope and self.required == prior.required
                  and self.refs.keys() == prior.refs.keys())
@@ -278,6 +306,8 @@ class RevealWatch:
         _require(scene is not self._opened and scene.captured > self._opened.captured
                  and scene is not self._prior.scene and scene.captured > self._prior.scene.captured)
         self._prior = self._sample(access, scene, valid)
+        self._prior.recheck(access, self._button, valid)
+        _require(not self._revoked.is_set())
         watch._used = True
 
     @_terminal
@@ -308,6 +338,7 @@ class RevealWatch:
             now.compare(access, self._prior, current, opening=now.listing.visible)
             if witness:
                 now.compare(access, witness, current)
+                now.recheck(access, self._button, current)
                 guard(current, self._win)
                 _require(monotonic() < deadline and now.listing.visible)
                 self._prior, self._review, self._phase = now, None, 'shown'
@@ -363,13 +394,7 @@ class RevealWatch:
         # A provider lookup can span another edit. Recheck the whole
         # selection and real focus after resolving the parent chain.
         guard(current, self._win)
-        _relationship(access, self._button, now.listing)
-        _require(_selection(access, now.listing, now.rows,
-                            lambda: guard(current, self._win)) == now.required)
-        focused = access.api.GetFocusedElement()
-        _identical(access, now.refs[now.focus], focused, now.focus)
-        _require(focused.CurrentProcessId == self._win.pid and _flag(focused.CurrentHasKeyboardFocus)
-                 and access._latest is scene)
+        now.recheck(access, self._button, current)
         guard(current, self._win)
         self._phase, self._review = 'finished', None
         return Result(scene)

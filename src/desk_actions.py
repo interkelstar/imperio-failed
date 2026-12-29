@@ -913,9 +913,20 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     if proof and op == 'invoke':
         return proof.confirm(access, valid, active)
     deadline = monotonic()+1.45
+
+    def choice_current():
+        # A provider call can outlive the receipt budget. Keep checking
+        # through the last focus/selection read, never resend on timeout.
+        return (monotonic() < deadline and active() and valid() and
+                access.list_ticket is ticket and ticket[1]() and monotonic() < deadline)
+
     while active():
         require_focus(win)
+        if proof and op == 'choose':
+            guard(choice_current, win)
         after = access.snapshot(win)
+        if proof and op == 'choose':
+            guard(choice_current, win)
         if op not in ('tab', 'new'):
             same_content(now, after)
         if observed(after):
@@ -940,7 +951,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)
             if proof and op == 'choose':
-                return proof.confirm_choice(access, after, lambda: active() and valid() and ticket[1]())
+                result = proof.confirm_choice(access, after, choice_current)
+                guard(choice_current, win)
+                return result
             if op in ('choose', 'pick') and local_list and not qt_focused(access, access.refs[item.uid]):
                 if monotonic() < deadline:
                     sleep(.025)

@@ -56,6 +56,22 @@ can also move focus. 8c1080a rejects a toggle or other substitute
 when speech requires a disclosure before selection. No installed
 or live proof of this contract. The five historical omissions remain.
 
+The [late-read tests](republish.py) found four cases where a form
+scan could outlive the final validation of the requested row. A
+changed AutomationId, hidden list, changed controller or focus inside
+the same window still led to a Select on the double. Recheck the
+live providers and their ancestry, state, selection, relationship,
+geometry and focus after that scan and on both receipts. This narrows
+the race. A provider can still change after the last read.
+
+Also keep the second receipt's deadline active around the snapshot
+and through the last focus call. The tests advance the monotonic
+clock by two seconds at three distinct points after Select. An
+already attempted operation must never be replayed. A synchronous
+fixture initially retried the planner on interruption. It now mirrors
+the production queue's cancellation after a send. All 40 checks in
+republish, reveal_checks and reveal_dispatch passed using doubles.
+
 Keep the observer with the original Access on the UIA apartment. Never
 transfer COM references through Result, the coordinator or across gestures.
 Keep the exact reviewed action identity, speech, scope, cancellation and
