@@ -1,0 +1,92 @@
+# Reviewed inline disclosure
+
+`src/desk_expand.py` handles one explicit `expand` or `collapse` operation on
+an inline native UIA TreeItem or Group. The planner and the speech checks are
+upstream. The dispatch surface accepts an immutable Action with an Item whose
+observed ExpandCollapse state is exactly 0 for expand or 1 for collapse.
+Partial states, leaves, toggle hybrids, combo boxes, menus and browsers are
+outside this surface. There is no invocation, pointer or keyboard fallback.
+
+## Integration boundary
+
+* Keep `Action.review` true. Pass the approved Action by identity, the original
+  Scene and the observing apartment's live ReviewWatch to `execute_expand`.
+  The watch must pin this same Action and Scene. An approval boolean, an
+  equivalent object or a consumed watch cannot authorize another request.
+* The observer must cache ExpandCollapse state in Item and compare it on
+  revalidation, including the review interval. Include the pattern in label
+  uniqueness and the state in the control fingerprint. Review the exact app,
+  operation and complete label. Use the existing revocation and focus guards.
+* The observer notification precedes a second full preflight. Compare native
+  root and provider identity, label, geometry, client ownership, current live
+  pattern state, all alternatives and the active HWND. A branch to collapse
+  must have visible verified descendants and no selected or focused visible
+  descendant. A branch to expand must have no visible descendants.
+* Call the UIA pattern once. After a send the result can be uncertain. Never
+  replay or infer a rollback. A successful result requires two consistent
+  full observations, the requested state on the same live provider and
+  evidence of children appearing or disappearing. A changed state bit alone
+  is insufficient. Verify raw membership, current raw ancestry back to the
+  parent, same native window and process, and intact providers between reads.
+  An enabled owned popup, different foreground, unexpected outside change,
+  child window boundary or conflicting label fails the check.
+* A successful expansion returns the sorted UID tuple of visible verified
+  descendants in `Result.disclosed`. Collapse returns the empty tuple. The
+  tuple is a scope constraint only. A later action requires its own speech
+  authorization, review and revalidation of the live parent relationship.
+  COM references stay on the observing apartment.
+
+## Inert checks
+
+Run from the repository root in native PowerShell with the development
+interpreter.
+
+```powershell
+& .\.local\py\python.exe -I -B -X utf8 bench\revision\expand_checks.py -v
+```
+
+All 11 tests passed through `desk_actions.execute` in the integrated working
+tree. They use in-memory providers, a real ReviewWatch and mocked window
+queries. Coverage includes copied consent, replay, revoked permission, loss
+of focus, stale states, conflicting labels, popup and provider changes,
+missing or foreign children, selection safety, nested reparenting, late
+replacement and the exact sorted visible descendant set. These checks do
+not validate a Windows provider, speech recognition or a desktop release.
+
+## Separate live fixture
+
+Only run in an exclusive desktop test window with the application and other
+input owners closed. The command opts in to displaying one generated native
+window in a private child. Its only controls are synthetic Win32 tree rows.
+
+```powershell
+& .\.local\py\python.exe -I -B -X utf8 bench\revision\expand_window.py --live --diagnose
+```
+
+The fixture locks the input-owner mutex, pins a local child to a job object,
+checks its PID, HWND, synthetic caption and foreground, and prints source
+hashes. The host starts only the Session observation worker. It submits
+synthetic pre-bound Actions through `Session._dispatch`, scripts only exact
+fixture review replies and tests a decline, withdrawal at dispatch notice,
+approval to expand, decline to collapse and approval to collapse. The child
+reports its native tree state, visible row sequence, hierarchy, selected
+handle and notifications independently of UIA. No microphone, models,
+activation keys or pointer input are involved. `--diagnose` records only
+dispatcher source line numbers and exception classes in the observer.
+Do not use the diagnostic mode for latency claims.
+
+The live command is separate from the inert result above. At preparation
+time only the fixture syntax, ctypes layouts and availability of the UIA
+properties were checked. No live result is claimed here.
+
+## Limits
+
+This is deliberately narrow. A changing layout outside the branch,
+virtualized providers that cannot prove ancestry, automatically moved
+selection, a disclosure represented solely by a button, and a collapsed
+provider that still reports visible children can prevent verification.
+Observations are capped at 96 scene rows, 128 raw descendants, 24 visible
+child rows and 32 raw parent hops. The postcondition sampling deadline is
+1.45 seconds. A blocking provider call can exceed that deadline. UIA
+snapshots cannot prove the absence of an unobserved transient change between
+reads or prevent application-specific effects of an approved expansion.

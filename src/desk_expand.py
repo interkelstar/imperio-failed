@@ -1,0 +1,241 @@
+"""One reviewed, inline UIA disclosure on the observing apartment."""
+from dataclasses import dataclass, replace
+from time import monotonic, sleep
+
+from comtypes import COMError
+import win32gui
+
+from desk_access import Changed, Item, PROPS, ROLES, Refused, Scene, U, owner, user
+from desk_actions import Result, guard, same_content, unique_control
+from desk_review import ReviewWatch
+
+
+_START = {'expand': 0, 'collapse': 1}
+_FORBIDDEN = {'Edit', 'Document', 'Window', 'Menu', 'MenuBar', 'MenuItem',
+              'ComboBox', 'TabItem', 'ToolTip'}
+
+
+def expandable(item, op):
+    """Eligibility only. Never infer a state or invert a partially expanded row."""
+    return bool(op in _START and item and item.role in ('TreeItem', 'Group')
+                and item.uid and item.name and item.complete_name and item.area > 0
+                and item.visible and item.enabled and 'ExpandCollapse' in item.ops
+                and 'Toggle' not in item.ops and item.expanded == _START[op])
+
+
+def _belongs(win, hwnd):
+    # A UIA NativeWindowHandle property is a signed 32-bit value.
+    hwnd = int(hwnd) & 0xffffffff
+    if not hwnd or owner(hwnd) != win.pid or user.GetAncestor(hwnd, 2) != win.hwnd:
+        raise Changed()
+
+
+def _inside(win, client, row):
+    left, top, right, bottom = row.box
+    if not (client[0] <= left < right <= client[2] and client[1] <= top < bottom <= client[3]):
+        raise Changed()
+    _belongs(win, win32gui.WindowFromPoint(row.center))
+
+
+def _geometry(win, row):
+    _belongs(win, win.hwnd)
+    if win32gui.GetWindow(win.hwnd, 6) != win.hwnd:  # GW_ENABLEDPOPUP
+        raise Changed()
+    rect = win32gui.GetClientRect(win.hwnd)
+    client = (win32gui.ClientToScreen(win.hwnd, rect[:2]) +
+              win32gui.ClientToScreen(win.hwnd, rect[2:]))
+    _inside(win, client, row)
+    return client
+
+
+def _below(access, node, parent, key):
+    """A stale subtree enumeration alone cannot prove current parentage."""
+    for _ in range(32):
+        node = access.api.RawViewWalker.GetParentElementBuildCache(node, access.structure)
+        if not node or node.CachedIsPassword or ROLES.get(node.CachedControlType) in _FORBIDDEN:
+            raise Changed()
+        if access.api.CompareElements(node, parent):
+            if tuple(node.GetCachedPropertyValue(PROPS['RuntimeId']) or ()) != key:
+                raise Changed()
+            return
+    raise Changed()
+
+
+def _children(access, scene, item, parent, client, valid):
+    """Bind visible evidence to this specific provider, including raw UIA parents."""
+    win = scene.window
+    meta = access.structure.Clone()
+    meta.TreeFilter = access.api.RawViewCondition
+    meta.AddProperty(U.UIA_ProcessIdPropertyId)
+    meta.AddProperty(U.UIA_NativeWindowHandlePropertyId)
+    rows = parent.FindAllBuildCache(U.TreeScope_Descendants, access.api.RawViewCondition, meta)
+    guard(valid, win)
+    if rows.Length > 128:
+        raise Changed()
+    nested = {}
+    for i in range(rows.Length):
+        el = rows.GetElement(i)
+        uid = tuple(el.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
+        if (not uid or uid in nested or uid in access._unsafe_ancestors or el.CachedIsPassword
+                or el.CachedProcessId != win.pid or ROLES.get(el.CachedControlType) in _FORBIDDEN):
+            raise Changed()
+        if el.CachedNativeWindowHandle:
+            _belongs(win, el.CachedNativeWindowHandle)
+        nested[uid] = el
+    shown = []
+    for row in scene.items:
+        if row.uid not in nested:
+            continue
+        el = access.refs.get(row.uid)
+        if (el is None or not access.api.CompareElements(el, nested[row.uid])
+                or access.api.CompareElements(el, parent)):
+            raise Changed()
+        if not row.visible:
+            continue
+        if len(shown) >= 24 or not row.name or not row.complete_name or row.role in _FORBIDDEN:
+            raise Changed()
+        guard(valid, win)
+        _inside(win, client, row)
+        access.require_document(scene, row)
+        _below(access, el, parent, item.uid)
+        shown.append(row)
+    return nested, tuple(shown)
+
+
+@dataclass
+class _Frame:
+    scene: Scene
+    item: Item
+    client: tuple
+    outside: tuple
+    shown: tuple
+    root: object
+    refs: dict
+    pattern: object
+
+    def compare(self, access, previous, *, transition=False):
+        if (self.client != previous.client or self.outside != previous.outside
+                or not access.api.CompareElements(self.root, previous.root)):
+            raise Changed()
+        if not transition and self.scene.items != previous.scene.items:
+            raise Changed()
+        for uid in self.refs.keys() & previous.refs.keys():
+            if not access.api.CompareElements(self.refs[uid], previous.refs[uid]):
+                raise Changed()
+
+
+def _read(access, watch, valid, *, before_send):
+    before, initial = watch.before, watch.action.item
+    win = before.window
+    guard(valid, win)
+    now = access.snapshot(win)
+    guard(valid, win)
+    same_content(before, now, dispatch=True)
+    item = now.by_id(initial.uid)
+    if (now.window != win or now.private or now.incomplete or now.duplicates
+            or len(now.items) > 96 or not item or not now.unique(initial.uid)
+            or item.expanded not in (0, 1) or replace(item, expanded=initial.expanded) != initial
+            or any(not row.uid or row.role == 'Window' or row.uid not in access.refs for row in now.items)):
+        raise Changed()
+    if before_send:
+        watch.verify(access, now)
+        if now.items != before.items:
+            raise Changed()
+    unique_control(now, item)
+    client = _geometry(win, item)
+    root, parent = access._native_root, access.refs[item.uid]
+    if (not root or root.CurrentProcessId != win.pid or parent.CurrentProcessId != win.pid
+            or (int(root.CurrentNativeWindowHandle) & 0xffffffff) != win.hwnd
+            or not access.api.CompareElements(parent, watch.providers[item.uid])):
+        raise Changed()
+    if parent.CurrentNativeWindowHandle:
+        _belongs(win, parent.CurrentNativeWindowHandle)
+    access.require_document(now, item)
+    outer = watch.action.parent
+    if outer is not None:
+        if (outer.expanded != 1 or now.by_id(outer.uid) != outer
+                or not access.api.CompareElements(access.refs[outer.uid], watch.providers[outer.uid])):
+            raise Changed()
+        access.revalidate(outer, access.refs[outer.uid])
+        _below(access, parent, access.refs[outer.uid], outer.uid)
+    nested, shown = _children(access, now, item, parent, client, valid)
+    if item.uid in nested or access._native_key in nested:
+        raise Changed()
+    if before_send and initial.expanded and any(
+            row.selected or access.refs[row.uid].CurrentHasKeyboardFocus for row in shown):
+        # Hiding a selected or focused row can implicitly select a different item.
+        raise Changed()
+    outside = tuple(row for row in now.items if row.uid != item.uid and row.uid not in nested)
+    access.revalidate(item, parent)
+    pattern = access.pattern(item, 'ExpandCollapse')
+    if pattern.CurrentExpandCollapseState != item.expanded:
+        raise Changed()
+    guard(valid, win)
+    return _Frame(now, item, client, outside, shown, root, dict(access.refs), pattern)
+
+
+def _issue(access, watch, valid, issued, attempting):
+    action, win = watch.action, watch.before.window
+    start = _START[action.op]
+    first = _read(access, watch, valid, before_send=True)
+    if bool(first.shown) != bool(start):
+        raise Changed()
+    if issued:
+        issued()
+    # The observer is allowed to cancel this exact review or change the scene.
+    last = _read(access, watch, valid, before_send=True)
+    last.compare(access, first)
+    if last.shown != first.shown:
+        raise Changed()
+    send = last.pattern.Expand if action.op == 'expand' else last.pattern.Collapse
+    guard(valid, win)
+    watch.verify(access, last.scene)
+    if (_geometry(win, last.item) != last.client
+            or last.pattern.CurrentExpandCollapseState != start):
+        raise Changed()
+    guard(valid, win)
+    attempting()
+    guard(valid, win)
+    send()
+
+    # No retry or rollback. Two fresh, stable observations must show both
+    # the expected state and the appearance/disappearance of nested rows.
+    deadline, witness = monotonic() + 1.45, None
+    while monotonic() < deadline:
+        current = _read(access, watch, valid, before_send=False)
+        current.compare(access, last, transition=True)
+        if witness:
+            current.compare(access, witness)
+            if (current.shown != witness.shown or monotonic() >= deadline
+                    or _geometry(win, current.item) != current.client
+                    or current.pattern.CurrentExpandCollapseState != 1 - start):
+                raise Changed()
+            guard(valid, win)
+            disclosed = tuple(sorted(row.uid for row in current.shown)) if not start else ()
+            return Result(current.scene, disclosed=disclosed)
+        if current.item.expanded == 1 - start and bool(current.shown) == bool(1 - start):
+            witness = current
+        sleep(.05)
+    raise Refused('Не удалось проверить результат')
+
+
+def execute_expand(access, before, action, valid, active, *, approved, issued, attempting, review_watch):
+    """Consume one exact reviewed request. No fallback to Invoke, keys or clicks."""
+    watch = review_watch
+    if (approved is not action or type(watch) is not ReviewWatch or watch.before is not before
+            or watch.action is not action or watch.revoked.is_set() or getattr(watch, '_used', False)
+            or not action.review or before.window.browser or before.incomplete or before.private
+            or before.duplicates or action.value or action.window or action.visible_source
+            or action.after_visit or not expandable(action.item, action.op)):
+        raise Changed()
+    watch._used = True
+
+    def current():
+        return valid() and active() and not watch.revoked.is_set()
+
+    try:
+        return _issue(access, watch, current, issued, attempting)
+    except InterruptedError:
+        raise
+    except (COMError, win32gui.error, OSError, AttributeError, KeyError, TypeError, ValueError):
+        raise Changed() from None

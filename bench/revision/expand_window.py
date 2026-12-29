@@ -1,0 +1,371 @@
+"""Opt-in Win32 disclosure trial. Development interpreter and synthetic child only."""
+import argparse
+from contextlib import contextmanager
+import ctypes as c
+from ctypes import wintypes as w
+from dataclasses import replace
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+from queue import Empty, Queue
+from secrets import token_hex
+import subprocess
+import sys
+from threading import Thread
+from time import monotonic, sleep
+
+
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[2]
+TITLE = 'Imperio isolated tree '
+LABEL = 'Section '
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def emit(**row):
+    print(json.dumps(row), flush=True)
+
+
+def fixture(token):
+    """A native common control reports its own state over private pipes."""
+    require(len(token) == 16 and sys.stdin.buffer.readline(40) == (token+'\n').encode('ascii'),
+            'Missing fixture handshake')
+    import win32api, win32con as wc, win32gui as gui
+
+    class TVItem(c.Structure):
+        _fields_ = [('mask', w.UINT), ('handle', w.HANDLE), ('state', w.UINT),
+                    ('stateMask', w.UINT), ('text', w.LPWSTR), ('length', c.c_int),
+                    ('icon', c.c_int), ('selectedIcon', c.c_int), ('children', c.c_int),
+                    ('param', w.LPARAM)]
+
+    class Insert(c.Structure):
+        _fields_ = [('parent', w.HANDLE), ('after', w.HANDLE), ('item', TVItem)]
+
+    class Header(c.Structure):
+        _fields_ = [('sender', w.HWND), ('identifier', c.c_size_t), ('code', c.c_int)]
+
+    flags = (w.DWORD * 2)(8, 2)  # ICC_TREEVIEW_CLASSES
+    require(c.windll.comctl32.InitCommonControlsEx(c.byref(flags)), 'Tree control unavailable')
+    instance = win32api.GetModuleHandle(None)
+    tree = None
+    events = []
+
+    def handle(hwnd, msg, wp, lp):
+        if msg == wc.WM_NOTIFY and tree and lp:
+            header = Header.from_address(lp)
+            if header.sender == tree:
+                if header.code in (-455, -406):  # TVN_ITEMEXPANDEDW/A
+                    events.append('branch')
+                if header.code in (-451, -402):  # TVN_SELCHANGEDW/A
+                    events.append('selection')
+        return gui.DefWindowProc(hwnd, msg, wp, lp)
+
+    cls = gui.WNDCLASS()
+    cls.hInstance, cls.lpszClassName, cls.lpfnWndProc = instance, 'TreeTrial'+token, handle
+    cls.hbrBackground = wc.COLOR_WINDOW + 1
+    gui.RegisterClass(cls)
+    win = gui.CreateWindowEx(0, cls.lpszClassName, TITLE+token, wc.WS_OVERLAPPEDWINDOW,
+                             70, 70, 560, 345, 0, 0, instance, None)
+    tree = gui.CreateWindowEx(0, 'SysTreeView32', '', wc.WS_CHILD | wc.WS_VISIBLE | wc.WS_BORDER
+                              | 0x37, 16, 16, 465, 225, win, 21, instance, None)
+    send = c.windll.user32.SendMessageW
+    send.argtypes = w.HWND, w.UINT, w.WPARAM, w.LPARAM
+    send.restype = c.c_ssize_t
+
+    def insert(parent, label, children):
+        data = Insert(parent, -65534, TVItem(mask=0x41, text=label, children=children))
+        value = send(tree, 0x1132, 0, c.addressof(data))  # TVM_INSERTITEMW
+        require(value, 'Initialization failed')
+        return value
+
+    sibling = insert(-65536, 'Other '+token, 0)
+    node = insert(-65536, LABEL+token, 1)
+    children = [insert(node, name+token, 0) for name in ('North ', 'South ')]
+    require(send(tree, 0x110b, 9, node), 'Missing initial native selection')
+    gui.ShowWindow(win, wc.SW_SHOWNORMAL)
+    gui.UpdateWindow(win)
+    commands = Queue()
+
+    def listen():
+        for line in iter(lambda: os.read(sys.stdin.fileno(), 64), b''):
+            commands.put(line.strip())
+        commands.put(b'exit')
+
+    def observe():
+        def relation(code, item):
+            return send(tree, 0x110a, code, item)  # TVM_GETNEXTITEM
+        opened = bool(send(tree, 0x1127, node, 0x20))  # TVM_GETITEMSTATE
+        rows = [sibling, node] + (children if opened else [])
+        visible = []
+        current = relation(5, 0)
+        while current and len(visible) <= 4:
+            visible.append(current)
+            current = relation(6, current)
+        emit(token=token, pid=os.getpid(), hwnd=win, opened=opened, events=events,
+             stable=bool(visible == rows and relation(9, 0) == node
+                         and all(relation(3, child) == node for child in children)))
+
+    Thread(target=listen, daemon=True).start()
+    start, ready = monotonic(), False
+    while monotonic()-start < 65 and gui.IsWindow(win):
+        if gui.PumpWaitingMessages():
+            return 1
+        if not ready and monotonic()-start >= .25:
+            events.clear()
+            observe()
+            ready = True
+        try:
+            command = commands.get_nowait()
+        except Empty:
+            sleep(.006)
+            continue
+        if command == b'exit':
+            gui.DestroyWindow(win)
+            return 0
+        require(command == b'observe', 'Unexpected fixture request')
+        observe()
+    return 1
+
+
+@contextmanager
+def owned():
+    import win32gui
+    from desk_access import Window, owner, user
+    from next_child import keep_child_local
+    from next_uia import View
+
+    previous = user.GetForegroundWindow()
+    token = token_hex(8)
+    child = subprocess.Popen([sys.executable, '-I', '-B', '-X', 'utf8', '-u', HERE,
+                              '--live', '--fixture', token], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+    job = reader = None
+    rows = Queue()
+
+    def listen():
+        try:
+            for line in child.stdout:
+                rows.put(json.loads(line))
+        finally:
+            rows.put(None)
+
+    def ask(value):
+        child.stdin.write((value+'\n').encode('ascii'))
+        child.stdin.flush()
+        row = rows.get(timeout=6)
+        require(row and row['pid'] == child.pid and row['token'] == token, 'Wrong child reply')
+        return row
+
+    try:
+        job = keep_child_local(child)
+        reader = Thread(target=listen, daemon=True)
+        reader.start()
+        hwnd = ask(token)['hwnd']
+
+        def ours():
+            return (child.poll() is None and owner(hwnd) == child.pid
+                    and win32gui.GetWindowText(hwnd) == TITLE+token)
+
+        require(ours(), 'Wrong fixture window')
+        window = Window.identify(hwnd)
+        require(window.pid == child.pid and not window.browser, 'Wrong fixture owner')
+
+        def focused():
+            return ours() and user.GetForegroundWindow() == hwnd and window.valid()
+
+        if not focused() and user.GetForegroundWindow() == previous:
+            root = View(hwnd).api.ElementFromHandle(hwnd)
+            if ours() and root.CurrentProcessId == child.pid and user.GetForegroundWindow() == previous:
+                root.SetFocus()
+                sleep(.25)
+
+        def observe():
+            require(focused(), 'Lost foreground')
+            row = ask('observe')
+            require(focused() and row['hwnd'] == hwnd and row['stable'], 'Fixture changed')
+            return row['opened'], row['events']
+
+        require(focused(), 'No fixture foreground')
+        yield token, window, focused, observe
+    finally:
+        try:
+            child.stdin.close()
+            try:
+                child.wait(3)
+            except subprocess.TimeoutExpired:
+                child.terminate()
+                child.wait(3)
+        finally:
+            if job:
+                job.Close()
+            if reader:
+                reader.join(2)
+            child.stdout.close()
+        require(child.returncode == 0 and reader and not reader.is_alive(), 'Child cleanup failed')
+
+
+def exercise(token, window, focused, observe, diagnose):
+    from desk_access import Refused
+    from desk_actions import Action
+    from desk_session import Session, Speech
+    from desk_expand import expandable
+
+    faults, notices, expected, codes = [], [], [], []
+
+    def report(event, value):
+        if event == 'fault':
+            faults.append(event)
+        if event == 'sent':
+            notices.append(value)
+            if case == 'withdraw':
+                session.speech = replace(session.speech, revision=99, words='Отмена')
+
+    session = Session(window, None, None, report=report)
+
+    def trace(frame, event, args):
+        if frame.f_code.co_filename.endswith('desk_expand.py'):
+            if event == 'exception' and len(codes) < 12:
+                codes.append([frame.f_lineno, args[0].__name__])
+            return trace
+
+    def worker():
+        if diagnose:
+            sys.settrace(trace)
+        try:
+            session._observe()
+        finally:
+            sys.settrace(None)
+
+    observer = Thread(target=worker, daemon=True)
+    initial = request = old_reply = None
+    opened = False
+    try:
+        require(observe() == (False, []), 'Wrong initial fixture state')
+        observer.start()
+        for n, case in enumerate(('decline', 'withdraw', 'expand', 'decline-collapse', 'collapse')):
+            op = 'collapse' if opened else 'expand'
+            verb = 'Свернуть раздел' if opened else 'Раскрыть'
+            start = monotonic()
+            while monotonic()-start < 3:
+                require(focused() and not session.done.is_set() and observer.is_alive(), 'Scope lost')
+                before = session.scene
+                if before and before.captured > start:
+                    break
+                sleep(.01)
+            else:
+                raise RuntimeError('No fresh observation')
+            require(before.window == window and before.title == TITLE+token and not before.private
+                    and not before.incomplete, 'Wrong observation')
+            rows = [i for i in before.items if i.name == LABEL+token and i.role == 'TreeItem']
+            if len(rows) != 1 or not expandable(rows[0], op):
+                emit(stage='eligibility', candidates=len(rows),
+                     flags=[[i.visible, i.enabled, sorted(i.ops), i.expanded] for i in rows])
+                raise RuntimeError('No eligible tree item')
+            item = rows[0]
+            require(initial in (None, item.uid) and before.unique(item.uid), 'Replaced branch')
+            initial = item.uid
+            action = Action(op, item)
+            bound = session.speech = Speech(n+1, verb+' '+item.name, True)
+            sent, notified = session.sent, len(notices)
+            codes.clear()
+            outcomes = Queue()
+
+            def current():
+                return focused() and not session.done.is_set() and bound.same_input(session.speech)
+
+            def dispatch():
+                try:
+                    result = session._dispatch(action, before, current)
+                    outcomes.put(('ok', result))
+                except InterruptedError:
+                    outcomes.put(('interrupted', None))
+                except Refused as exc:
+                    outcomes.put(('declined' if str(exc) == 'Действие отменено' else 'refused', None))
+                except Exception as exc:
+                    outcomes.put((type(exc).__name__, None))
+
+            request = Thread(target=dispatch, daemon=True)
+            request.start()
+            while request.is_alive() and not session.prompt and monotonic()-start < 5:
+                require(current(), 'Stale request')
+                sleep(.01)
+            prompt = session.prompt
+            require(prompt and prompt[:2] == (window.app, f'{verb} «{item.name}»')
+                    and current(), 'Review mismatch')
+            if old_reply:
+                old_reply(True)
+            sleep(.08)
+            require(observe() == (opened, expected) and session.prompt is prompt and current()
+                    and len(notices) == notified and session.sent == sent, 'Unexpected early effect')
+            old_reply = prompt[2]
+            old_reply(not case.startswith('decline'))
+            request.join(6)
+            require(not request.is_alive() and not outcomes.empty(), 'Request timeout')
+            reason, result = outcomes.get_nowait()
+            success = case in ('expand', 'collapse')
+            wanted = 'ok' if success else 'interrupted' if case == 'withdraw' else 'declined'
+            if success:
+                opened = not opened
+                expected.append('branch')
+            sleep(.12)
+            actual, events = observe()
+            wanted_ids = tuple(sorted(i.uid for i in result.scene.items if i.visible and
+                                      i.role == 'TreeItem' and i.name in ('North '+token, 'South '+token)
+                                      )) if result and opened else ()
+            verified = bool(result and result.verified and result.changed
+                            and len(wanted_ids) == 2*int(opened) and result.disclosed == wanted_ids
+                            and result.scene.by_id(initial).expanded == int(opened))
+            attempts = session.sent - sent
+            ok = (reason == wanted and verified == success and actual == opened and events == expected
+                  and attempts == int(success) and session.prompt is None and not session.done.is_set()
+                  and not faults and notices[notified:] == ([op] if success or case == 'withdraw' else []))
+            emit(case=case, ok=ok, outcome=reason, attempts=attempts, verified=verified,
+                 observed=actual, native_events=events, diagnostics=codes)
+            require(ok, 'Unexpected review result')
+    finally:
+        session.cancel()
+        if request and request.ident:
+            request.join(3)
+        if observer.ident:
+            observer.join(3)
+        require(not observer.is_alive() and not (request and request.is_alive()), 'Worker still active')
+        session.discard()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--live', required=True, action='store_true')
+    parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--fixture', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    require(sys.flags.isolated and sys.dont_write_bytecode
+            and Path(sys.executable).resolve() == BASE/'.local/py/python.exe'
+            and all(Path(d).resolve().is_relative_to(BASE) for d in sys.path), 'Foreign interpreter path')
+    c.windll.user32.SetProcessDpiAwarenessContext(c.c_void_p(-4))
+    if args.fixture:
+        return fixture(args.fixture)
+    import desk_access, desk_actions, desk_session, desk_review, desk_expand
+    import win32api, win32event
+    hashes = {}
+    for module in (desk_access, desk_actions, desk_session, desk_review, desk_expand):
+        path = Path(module.__file__).resolve()
+        require(path == BASE/'src'/(module.__name__+'.py'), 'Foreign module')
+        hashes[module.__name__] = sha256(path.read_bytes()).hexdigest()
+    lock = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
+    try:
+        require(win32api.GetLastError() != 183, 'Another input owner is running')
+        emit(source=True, scripted=True, hashes=hashes)
+        with owned() as context:
+            exercise(*context, args.diagnose)
+    finally:
+        lock.Close()
+    emit(completed=True)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
