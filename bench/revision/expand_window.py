@@ -35,6 +35,7 @@ def fixture(token):
     """A native common control reports its own state over private pipes."""
     require(len(token) == 16 and sys.stdin.buffer.readline(40) == (token+'\n').encode('ascii'),
             'Missing fixture handshake')
+    import pywintypes  # Load pywintypes312.dll from the private runtime.
     import win32api, win32con as wc, win32gui as gui
 
     class TVItem(c.Structure):
