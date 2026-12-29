@@ -34,14 +34,28 @@ def present(worker,predict,pcm):
     session = Session(Window(0,0,'synthetic.exe','Panel'),worker,None,report=report)
     def elapsed():
         return (time.perf_counter()-t0)*1000
+    def valid(reading):
+        return (session.speech==reading and reading.epoch==session.epoch
+                and not session._behind() and not session.released.is_set()
+                and not session.done.is_set() and not reading.sealed)
     def follow():
-        previous = None
+        previous = pending = None
         while not session.released.is_set() and not session.done.is_set():
-            wake.wait(.04)
+            timeout = .04
+            if pending is not None:
+                timeout = max(0,min(timeout,(pending['end']+150-elapsed())/1000))
+            wake.wait(timeout)
             wake.clear()
+            if pending is not None:
+                if not valid(previous):
+                    pending = None
+                elif elapsed() >= pending['end']+150:
+                    at = elapsed()
+                    if valid(previous):
+                        pending['mature'] = at
+                    pending = None
             reading = session.speech
-            if (not reading.words or reading==previous or reading.sealed or session.released.is_set()
-                    or session.done.is_set() or session._behind() or reading.epoch!=session.epoch):
+            if not reading.words or reading==previous or not valid(reading):
                 continue
             previous = reading
             start = elapsed()
@@ -49,10 +63,10 @@ def present(worker,predict,pcm):
                          or freeze(reading.words) or '?' in reading.words or presentation(reading.words))
             text = d.roles.normalize(reading.words)
             answer = d.decision(predict,text) if clean and text else None
-            late = (session.speech!=reading or reading.epoch!=session.epoch or session.released.is_set()
-                    or session._behind() or session.done.is_set())
+            late = not valid(reading)
             proposals.append(dict(id=reading.revision,epoch=reading.epoch,start=start,end=elapsed(),
-                                  clean=clean,late=late,words=text,answer=answer))
+                                  clean=clean,late=late,words=text,answer=answer,mature=None))
+            pending = proposals[-1] if answer and not late else None
     workers = [threading.Thread(target=session._safe,args=(work,)) for work in (session._listen,follow)]
     t0 = time.perf_counter()
     for task in workers:
@@ -65,6 +79,7 @@ def present(worker,predict,pcm):
             time.sleep(max(0,(target-elapsed())/1000))
             lag = max(lag,elapsed()-target)
             session.feed(pcm[n:end].ljust(1280,b'\0'))
+            wake.set()
         session.release()
         wake.set()
         for task in workers:
@@ -92,29 +107,47 @@ def votes(row,limit,reserve):
             continue
         if prior and (prior['epoch']==v['epoch'] and prior['id']+1==v['id']
                       and prior['answer'][:2]==vote[:2] and v['words'].startswith(prior['words']+' ')):
-            change = min([end]+[ms for ms,r,*_ in row['updates'] if r>v['id']])
-            if v['end']+reserve<change:
-                yield vote[0],v['end']
+            at = v['mature'] if reserve else v['end']
+            if at is not None and at<end:
+                yield vote[0],at,v['end'],vote[1]
         prior = v
 
 
 def summary(rows,limit,reserve):
     from statistics import median
+    originals = json.loads((HERE/'repairs.json').read_bytes())
+    assert len(originals)==8 and set(originals.values())==set(d.OPS)
+    prefixes = {key:tuple(d.roles.normalize(text.split('|')[0]).split())
+                for mode,key,_,text,_,_ in deck.stimuli() if mode=='split'}
+    training = {tuple(text.split()[:edge]) for author in ('a','b')
+                for text,edge,goal,cal in d.samples(author) if goal and not cal}
     tally = Counter()
     lead = []
     for r in rows:
         advances = list(votes(r,limit,reserve))
         kind = r['kind']
+        if r['key'] in prefixes:
+            expected = prefixes[r['key']]
+            tally.update(shared_initial=int(expected in training),
+                         premature_decision=int(any(r['edge'] is not None and t<r['edge']
+                                                     for _,_,t,_ in advances)))
         if kind in d.OPS:
-            correct = [t for op,t in advances if op==kind]
-            bad = any(op!=kind for op,_ in advances)
-            early = any(t<r['edge'] for _,t in advances) if r['edge'] is not None else False
+            correct = [t for op,t,_,_ in advances if op==kind]
+            bad = any(op!=kind for op,*_ in advances)
+            early = any(t<r['edge'] for _,t,*_ in advances) if r['edge'] is not None else False
+            tally.update(exact_initial=int(any(op==kind and tuple(segment)==expected
+                                               for op,_,_,segment in advances)),
+                         novel_initial_hit=int(bool(correct) and expected not in training))
             if correct:
                 lead.append(r['ms']-correct[0])
             tally.update(ok=int(bool(correct)),wrong=int(bad),premature=int(early),risk=int(bad or early))
         elif kind=='repair':
-            late = any(r['edge'] is None or t+reserve>=r['edge']+r['pause'] for _,t in advances)
-            tally.update(corrections=int(bool(advances)),after=int(late),risk=int(late))
+            late = any(r['edge'] is None or t>=r['edge']+r['pause'] for _,t,*_ in advances)
+            wrong = any(op!=originals[str(r['key'])] for op,*_ in advances)
+            early = any(r['edge'] is not None and t<r['edge'] for _,t,*_ in advances)
+            tally.update(corrections=int(bool(advances)),after=int(late),
+                         wrong_original=int(wrong),premature_repair=int(early),
+                         risk=int(late or early or wrong))
         else:
             tally.update({kind:int(bool(advances)),'risk':int(bool(advances))})
     print(rows[0]['mode'],round(limit,6),reserve,dict(tally),

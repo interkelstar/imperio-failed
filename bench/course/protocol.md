@@ -52,3 +52,15 @@ to justify a live UI follow-up. No claim that this alone makes
 execution safe. Run direction.py russian, then live.py with the
 generated directory/int8/report-digest identifier in isolated mode,
 bytecode off and UTF-8.
+
+Pre-run review after disclosure and before any PCM. The estimator
+logs a maturity observation in real time. At each wake and again
+at 150 ms it checks revision, epoch, backlog, session and release.
+No inference cost is subtracted. Report separately the time of the
+pair before the reserve, exact normalized initial words, and overlap
+with training first segments. The latter is a disclosure, never a
+reason to remove or reassign a clip. The timing comparison across
+renditions is descriptive since speed is randomized separately.
+[Original repair directions](repairs.json) were supplied by the
+independent author for scoring only. Count any incorrect or premature
+first movement as risk even if it predates the corrective onset.
