@@ -278,14 +278,21 @@ def resources(minimum):
     check(shutil.disk_usage(LAB).free >= minimum * GIB, 'Insufficient local disk')
 
 
-def supervise(proc, seconds):
+class Accounting(ct.Structure):
+    _fields_ = [('times', ct.c_int64 * 4), ('faults', ct.c_ulong),
+                ('total', ct.c_ulong), ('active', ct.c_ulong), ('terminated', ct.c_ulong)]
+
+
+def supervise(proc, seconds, *, map_helper=False):
     import psutil
     k = ct.WinDLL('kernel32', use_last_error=True)
     k.CreateJobObjectW.restype = ct.c_void_p
     job = ct.c_void_p(k.CreateJobObjectW(None, None))
     check(job.value and ct.sizeof(Limits) == 144, 'Expected a private x64 job')
     try:
-        limits = Limits(flags=0x2000 | 0x200 | 0x8, active=1, job_memory=JOB_GIB * GIB)
+        limits = Limits(flags=0x2000 | 0x200 | 0x8, active=2 if map_helper else 1,
+                        job_memory=JOB_GIB * GIB)
+        cmd = Path(os.environ['SystemRoot'])/'System32/cmd.exe'
         check(k.SetInformationJobObject(job, 9, ct.byref(limits), ct.sizeof(limits))
               and k.AssignProcessToJobObject(job, ct.c_void_p(int(proc._handle))),
               'Unable to contain child')
@@ -298,16 +305,48 @@ def supervise(proc, seconds):
             resources(RESERVE_GIB)
             try:
                 check(not watch.net_connections(kind='inet'), 'Unexpected socket')
+                if map_helper:
+                    for child in watch.children(recursive=True):
+                        try:
+                            program = Path(child.exe())
+                            check(program in (cmd, cmd.with_name('conhost.exe')),
+                                  f'Unexpected compiler helper {program.name}')
+                            check(not child.net_connections(kind='inet'), 'Unexpected helper socket')
+                        except psutil.NoSuchProcess:
+                            pass
             except psutil.NoSuchProcess:
                 proc.wait(timeout=2)
                 break
             sleep(.5)
-        check(proc.wait() == 0, 'Worker failed, inspect the private log')
+        status = proc.wait()
+        stats = Accounting()
+        check(k.QueryInformationJobObject(job, 1, ct.byref(stats), ct.sizeof(stats), None)
+              and k.QueryInformationJobObject(job, 9, ct.byref(limits), ct.sizeof(limits), None),
+              'No job accounting')
+        print(dict(exit=hex(status & 0xffffffff), processes=stats.total, active=stats.active,
+                   terminated=stats.terminated, peak_job_bytes=limits.peaks[1]), flush=True)
+        check(status == 0 and not stats.active, 'Worker failed, inspect the private log')
     finally:
         k.CloseHandle(job)
 
 
-def run(masked=None, extended=False):
+def check_helper(win):
+    import winreg
+    with winreg.ConnectRegistry(None, winreg.HKEY_CURRENT_USER) as user:
+        for root in (user, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root, r'Software\Microsoft\Command Processor') as key:
+                    # Check existence without reading any command.
+                    check(ct.windll.advapi32.RegQueryValueExW(ct.c_void_p(int(key)),
+                          'AutoRun', None, None, None, None) == 2, 'Unexpected command processor startup')
+            except FileNotFoundError:
+                pass
+    cmd = win/'System32/cmd.exe'
+    check(cmd.resolve(strict=True) == cmd, 'Unexpected command processor')
+    return str(cmd)
+
+
+def run(masked=None, extended=False, map_helper=False):
     resources(JOB_GIB + RESERVE_GIB)
     win = Path(os.environ['SystemRoot'])
     pci = subprocess.check_output([str(win / 'System32/pnputil.exe'), '/enum-devices', '/bus',
@@ -336,13 +375,15 @@ def run(masked=None, extended=False):
                ALL_PROXY='http://127.0.0.1:1',
                RYZEN_AI_INSTALLATION_PATH=str(SDK), XLNX_ONNX_EP_REPORT_FILE=REPORT,
                DO_NOT_TRACK='1', HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1')
+    if map_helper:
+        env['ComSpec'] = check_helper(win)
     with (work / 'worker.log').open('xb') as log:
         proc = subprocess.Popen([str(PY), '-I', '-B', '-X', 'utf8', str(Path(__file__).resolve()),
                                  '--mask-worker' if masked else '--worker'],
                                 cwd=work, env=env, stdin=subprocess.PIPE, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            supervise(proc, 1200 if masked or extended else 300)
+            supervise(proc, 1200 if masked or extended else 300, map_helper=map_helper)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -356,12 +397,13 @@ if __name__ == '__main__':
     mode.add_argument('--live', action='store_true', help='Compile and measure in a private child')
     mode.add_argument('--extended', action='store_true', help='Same graph with longer compilation time')
     mode.add_argument('--masked', nargs=3, metavar=('DIRECTORY','ONNX_SHA256','NPZ_SHA256'))
+    mode.add_argument('--with-link-map', nargs=3, metavar=('DIRECTORY','ONNX_SHA256','NPZ_SHA256'))
     mode.add_argument('--mask-worker', action='store_true', help=argparse.SUPPRESS)
     mode.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.live or args.masked or args.extended:
+    if args.live or args.masked or args.extended or args.with_link_map:
         validate()
-        run(args.masked, args.extended)
+        run(args.masked or args.with_link_map, args.extended, bool(args.with_link_map))
     else:
         cwd = Path.cwd().resolve()
         in_job = ct.c_int()
