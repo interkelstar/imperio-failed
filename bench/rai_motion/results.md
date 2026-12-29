@@ -62,3 +62,53 @@ processes and sample the helper paths and sockets in addition to
 the worker. Sampling does not capture every short-lived process.
 Record the worker exit code, Job counts and peak on return. No
 Windows policy change, runtime patch or replacement of compiler tools.
+
+## Confirmed device execution, unsuitable for admission
+
+The private link-map variant did complete compilation in
+.local/rai-motion-j26vjjfo. A 13-process lifetime, no active
+children on exit and 3,649,814,528 bytes peak Job memory. Vitis AI
+session creation took 402,582 ms. The first call executed one CPU
+and one Vitis AI event in 18.39 ms. The program still exited 1.
+The assignment validator expected an NPU key, whereas this actual
+report identifies **VAIML**. Retain the report under its original
+name. There were 946 operations, 945 in one STX partition, one
+embedding Gather on CPU. All 132 MatMul and 22 Softmax operations
+are in VAIML. Neither the node share nor a requested BF16 data type
+describes every instruction or the share of total compute.
+
+The [cached run](cached.py) at 6ea5439 verified the original
+four cache digests in a private copy, rechecked each node assignment
+and the two-input three-output compiled partition, and captured new
+ORT profiles. A first attempt at importing the counter module failed
+before launch. Loading private pywintypes first fixed it. Use the
+development interpreter with -I -B -X utf8 and cached.py --live.
+The child uses the private AMD interpreter and a one-process job.
+It exited normally with 1,375,043,584 bytes peak Job allocation.
+
+| Backend | Cached load ms | First profiled ms | Fixed median / p95 ms | 73 ASR prefixes median / p95 ms |
+|---|---:|---:|---:|---:|
+| FP32 CPU | 523 | 56.83 | 37.36 / 46.42 | 36.65 / 39.06 |
+| Vitis AI + CPU | 934 | 18.23 | 16.27 / 16.82 | 16.14 / 16.72 |
+
+The fresh Vitis trace again contains one event per provider. A
+separate seven-second loop after the timings ran 440 inferences.
+The same PID's Windows Compute counter for LUID 0x153E1 peaked
+at 97.96%, the [identified XDNA device](../d1_text/results.md).
+These measurements exclude the live UI and decoder. They do not
+measure power or utilization of the entire chip.
+
+Relative to the varying-length FP32 reference, the CPU changed no
+argmax. The device changed 5/984 token predictions on the recognition
+rows and 15/1,512 overall. Neither direction nor family argmax
+changed on any of the 105 inputs. Worst recognition-row absolute
+logit deltas 2.023, 0.702 and 0.777. The [live INT8 CPU votes](../compass/results.md)
+on a different set and workload had lower median latency. This is
+no speed claim on equal precision or identical inputs. The gate
+also failed independently on new speech. Do not deploy this encoder.
+
+Local .local/rai-motion-0vzuurrl SHA-256 records
+
+* result.json a4b22273954a8360e56f37a098c64ffe70ef54a7eaa89f2cee242b6f1495d641
+* cases.json c5ce03f1f56cbdfca4fe0073cbd7b1d575ed8e4fe3b2da33e057a57564559880
+* compute.json a52119bb87674948a08890d788d1965339af2473e9f395a6121797330eaa3151
