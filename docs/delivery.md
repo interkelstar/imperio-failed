@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.30 is installed. No independent pass. Keep it closed outside isolated trials.**
+**0.2.31 is installed. No independent pass. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,16 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 08:09 local · installed 0.2.31
+
+The [upgrade](installation.md#installed-upgrade-to-0231) from d4e3dcd
+passed after the CPU service and revision changes. Verify both ordinary
+launches and the open Cirrus probe before independent work. The
+[paired study](../bench/hypotheses/pair31.md) and [time budget](../bench/first_budget/README.md)
+can run with no GUI. The alternate [question classifier](../bench/answer_act/results.md)
+failed on 10/20 controls. Do not deploy it. A separate [language model](../bench/engine/tiny-aya.md)
+was acquired for private comparison only. Keep the system unmodified.
 
 ### 07:54 local · release work after the speech and accelerator comparisons
 
