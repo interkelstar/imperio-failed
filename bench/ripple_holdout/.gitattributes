@@ -1,0 +1,4 @@
+*.py -text
+protocol.md -text
+*.json -text
+evidence/** -text
