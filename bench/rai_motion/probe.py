@@ -26,6 +26,8 @@ CPU = 'CPUExecutionProvider'
 VAI = 'VitisAIExecutionProvider'
 REPORT = 'vitisai_ep_report.json'
 GIB = 1024**3
+JOB_GIB = 6
+RESERVE_GIB = 2
 LENGTH = 32
 HEADS = {'p': (1, LENGTH, 5), 'a': (1, 3), 't': (1, 5)}
 PINS = {
@@ -219,7 +221,7 @@ def supervise(proc):
     job = ct.c_void_p(k.CreateJobObjectW(None, None))
     check(job.value and ct.sizeof(Limits) == 144, 'Expected a private x64 job')
     try:
-        limits = Limits(flags=0x2000 | 0x200 | 0x8, active=1, job_memory=8 * GIB)
+        limits = Limits(flags=0x2000 | 0x200 | 0x8, active=1, job_memory=JOB_GIB * GIB)
         check(k.SetInformationJobObject(job, 9, ct.byref(limits), ct.sizeof(limits))
               and k.AssignProcessToJobObject(job, ct.c_void_p(int(proc._handle))),
               'Unable to contain child')
@@ -229,7 +231,7 @@ def supervise(proc):
         proc.stdin.close()
         while proc.poll() is None:
             check(perf_counter() < deadline, 'Compilation or execution timeout')
-            resources(2)
+            resources(RESERVE_GIB)
             try:
                 check(not watch.net_connections(kind='inet'), 'Unexpected socket')
             except psutil.NoSuchProcess:
@@ -242,7 +244,7 @@ def supervise(proc):
 
 
 def run():
-    resources(10)
+    resources(JOB_GIB + RESERVE_GIB)
     win = Path(os.environ['SystemRoot'])
     pci = subprocess.check_output([str(win / 'System32/pnputil.exe'), '/enum-devices', '/bus',
                                    'PCI', '/deviceids'], timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -256,6 +258,8 @@ def run():
                                        'NUMBER_OF_PROCESSORS')}
     env.update({k: str(work) for k in ('TEMP', 'TMP', 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA')})
     env.update(PATH=f'{CAPI};{SDK / "deployment"};{win / "System32"};{win}',
+               HTTP_PROXY='http://127.0.0.1:1', HTTPS_PROXY='http://127.0.0.1:1',
+               ALL_PROXY='http://127.0.0.1:1',
                RYZEN_AI_INSTALLATION_PATH=str(SDK), XLNX_ONNX_EP_REPORT_FILE=REPORT,
                DO_NOT_TRACK='1', HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1')
     with (work / 'worker.log').open('xb') as log:

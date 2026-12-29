@@ -47,11 +47,14 @@ and external weights in a fresh ignored .local/rai-motion-* directory. Each
 trial retains its own model copy, cache, worker.log, profiles and, on success,
 result.json. Keep these files private. No prior cache or personal profile is
 an input. The worker starts inference only inside a single-process Windows
-job with 8 GiB commit limit and kill on close. The parent requires 10 GiB
+job with 6 GiB commit limit and kill on close. The parent requires 8 GiB
 free RAM, commit headroom and disk before staging, checks a 2 GiB floor at
 runtime and stops after 300 seconds of supervised work. ORT telemetry is off.
 The Python socket audit hook and sampled child endpoint check cannot enforce
-native network isolation. Run only offline without changing system policy.
+native network isolation. The child has dead loopback proxy settings in
+its own environment. Run locally without changing system policy. The job
+limit was reduced from 8 to 6 GiB before the first run to fit the measured
+9,662 MiB of free commit, retaining a 2 GiB floor before and during the run.
 
 ## Measurement and failure criteria
 
