@@ -16,7 +16,7 @@ class Events:
     interrupt = Panel.interrupt
     reset = Panel.reset
     check = Panel.check
-    native = busy = context = closing_app = False
+    native = busy = context = closing_app = warning = False
     settings = prompt = scope = None
     enabled = True
 

@@ -45,7 +45,7 @@ F9, SHIFT, J = 120, 16, 74
 
 class Trial(globals_['Panel']):
     native = enabled = True
-    persist = busy = context = closing_app = False
+    persist = busy = context = closing_app = warning = False
     settings = prompt = scope = preferences = None
     words = ''
 
@@ -81,6 +81,20 @@ class Trial(globals_['Panel']):
 
 
 class ActivationAudit(unittest.TestCase):
+    def test_locked_profile_cannot_arm_a_held_key_on_recovery(self):
+        for mode in ('tap','hold','both'):
+            with self.subTest(mode=mode):
+                p = Trial(mode)
+                p.warning = True
+                p.packet(F8)
+                p.tick()
+                p.warning = False
+                p.packet(F8)
+                p.packet(F8,False)
+                self.assertEqual(p.events,[])
+                p.packet(F8)
+                self.assertEqual(p.events,['start'])
+
     def test_plain_typing_interrupts_another_gesture_even_after_lost_break(self):
         # J alone is ordinary typing. Only Ctrl+Shift+J is an activation.
         for mode in ('tap', 'hold', 'both'):
