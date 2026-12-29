@@ -538,6 +538,51 @@ class NativeOracle(unittest.TestCase):
         cls.fixture = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.fixture)
 
+    def readiness(self, sample, previous=11, identity=True, valid=True, result='requested'):
+        elapsed = [0.]
+        calls = []
+        def wait(seconds):
+            elapsed[0] += seconds
+        def request(method):
+            calls.append(method)
+            return result
+        report = self.fixture.ready_foreground(
+            previous, 17, lambda: sample(elapsed[0]), lambda: identity, lambda: valid, request,
+            clock=lambda: elapsed[0], pause=wait)
+        return report, calls
+
+    def test_setup_waits_for_stable_fixture_only(self):
+        report, calls = self.readiness(lambda t: 11 if t < .9 else 17)
+        self.assertEqual(report['reason'], 'ready')
+        self.assertEqual(calls, ['uia', 'native'])
+        self.assertGreaterEqual(report['elapsed_ms'], 1050)
+        report, calls = self.readiness(lambda t: None if t < .3 else 17, previous=None)
+        self.assertEqual(report['reason'], 'ready')
+        self.assertFalse(calls)
+
+    def test_setup_never_follows_a_changed_foreground(self):
+        for sample, expected in (
+                (lambda t: 33 if t < .05 else 11, 'changed'),
+                (lambda t: 17 if t < .1 else 11, 'lost'),
+                (lambda t: 17 if t < .1 else None, 'lost'),
+                (lambda t: None, 'timeout')):
+            report, calls = self.readiness(sample)
+            self.assertEqual(report['reason'], expected)
+            self.assertFalse(calls)
+        report, calls = self.readiness(lambda _: 11, result='changed')
+        self.assertEqual((report['reason'], calls), ('changed', ['uia']))
+        report, calls = self.readiness(lambda _: 11, result='acquired')
+        self.assertEqual((report['reason'], calls), ('lost', ['uia']))
+
+    def test_missing_identity_invalid_window_and_denied_activation(self):
+        report, calls = self.readiness(lambda _: 11, identity=False)
+        self.assertEqual((report['reason'], calls), ('identity', []))
+        report, calls = self.readiness(lambda _: 17, valid=False)
+        self.assertEqual((report['reason'], calls), ('invalid', []))
+        report, calls = self.readiness(lambda _: 11, result='denied')
+        self.assertEqual((report['reason'], calls), ('timeout', ['uia', 'native']))
+        self.assertNotIn('hwnd', report)
+
     def test_pipe_fragments_and_coalesced_commands_publish_before_signal(self):
         for packets, expected in (
                 ([b'obs', b'erve\nobserve\n', b''], [b'observe', b'observe', b'exit']),

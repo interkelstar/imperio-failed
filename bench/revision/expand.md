@@ -218,6 +218,49 @@ early commands, invalid waits and rejection of foreign interpreter or
 import origins. A live test is still needed to verify the event-driven
 child with the actual Win32 provider.
 
+## Tree33g and Tree33h foreground readiness
+
+Both the tree and frame trials in each run stopped at the shared foreground
+handoff. Neither reached an approval or a product operation. No flags of
+the fixture's window thread were recorded, so the four setup failures
+cannot establish whether Windows refused activation, another foreground
+appeared or the handoff was still pending.
+
+The existing Chrome and Qt setup in `bench/acceptance/controller.py` waits
+for an owned window and limits UIA focus requests to the original foreground.
+The Qt child also requests activation after showing its form. The older
+tree fixture sampled the result once after a short wait.
+
+The shared Win32 fixture now reports a `foreground` stage for both trials.
+It counts missing, unchanged, different and fixture foreground observations
+without recording external HWNDs, titles or process information. The child
+reports its own activation and focus message counts, visibility, enabled
+state, minimization, no-activation style, active window, keyboard focus
+and whether its window is foreground.
+
+During setup only, the controller waits up to four seconds. It may make one
+UIA focus request and one standard foreground request for the authenticated
+visible fixture window if the original non-null foreground is unchanged.
+An observed different foreground, a lost fixture foreground or lost
+identity stops acquisition. No thread input attachment, simulated input,
+permission change or restoring an unrelated window is used. A successful
+handoff requires 150 ms of stable foreground and confirmation from the
+window's own thread with the original synthetic state still intact.
+No focus request is available to the tests once the handoff succeeds.
+
+All 35 in-memory tests passed, including delayed readiness, a missing
+foreground, another window becoming foreground, loss after acquisition,
+an invalid target and denied activation.
+
+Tree33i then reached the readiness timeout. The child reported a visible,
+enabled, active normal window, one activation and one focus notification.
+Keyboard focus within its own thread belonged to the window. The tree
+was unfocused. The global foreground remained the original window across
+all samples. The root UIA focus call returned, the ordinary foreground
+request was denied and neither test proceeded to the product. A focused
+child alone would still be insufficient evidence of foreground ownership.
+No alternative activation was attempted after the refusal.
+
 ## Limits
 
 This is deliberately narrow. A changing layout outside the branch,

@@ -166,8 +166,16 @@ def fixture(token):
     instance = win32api.GetModuleHandle(None)
     tree = None
     events = []
+    activity = dict(activations=0, deactivations=0, focus_events=0)
+    ui = c.windll.user32
+    for query in (ui.GetForegroundWindow, ui.GetActiveWindow, ui.GetFocus):
+        query.restype = w.HWND
 
     def handle(hwnd, msg, wp, lp):
+        if msg == wc.WM_ACTIVATE:
+            activity['activations' if wp & 0xffff else 'deactivations'] += 1
+        if msg == wc.WM_SETFOCUS:
+            activity['focus_events'] += 1
         if msg == wc.WM_NOTIFY and tree and lp:
             header = Header.from_address(lp)
             if header.sender == tree:
@@ -222,7 +230,14 @@ def fixture(token):
         direct = send(tree, tv.TV_FIRST + 39, node, mask)  # TVM_GETITEMSTATE
         facts = native_report(sibling, node, children, relation, (item.state, direct),
                               send(tree, tv.TVM_GETCOUNT, 0, 0))
-        emit(token=token, pid=os.getpid(), hwnd=win, events=events, **facts)
+        foreground, focus = ui.GetForegroundWindow(), ui.GetFocus()
+        flags = dict(**activity, foreground=foreground == win, no_foreground=not foreground,
+                     active=ui.GetActiveWindow() == win, focus_tree=focus == tree,
+                     focus_window=focus == win, no_focus=not focus,
+                     visible=bool(gui.IsWindowVisible(win)), enabled=bool(gui.IsWindowEnabled(win)),
+                     no_activate=bool(gui.GetWindowLong(win, -20) & 0x08000000),
+                     iconic=bool(gui.IsIconic(win)))
+        emit(token=token, pid=os.getpid(), hwnd=win, events=events, activity=flags, **facts)
 
     reader = Thread(target=listen, daemon=True)
     reader.start()
@@ -232,6 +247,48 @@ def fixture(token):
         reader.join(.5)
         if not reader.is_alive():
             wake.Close()
+
+
+def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=monotonic, pause=sleep):
+    """Only during setup. Never chase a different foreground or recover a lost one."""
+    start = clock()
+    samples = dict(previous=0, missing=0, changed=0, fixture=0)
+    attempts = []
+    first = None
+    reason = 'timeout'
+    methods = ('uia', 'native')
+    while clock()-start < 4:
+        if not ours():
+            reason = 'identity'
+            break
+        current = foreground()
+        kind = ('fixture' if current == hwnd else 'missing' if not current else
+                'previous' if current == previous else 'changed')
+        samples[kind] += 1
+        if kind == 'changed' or first is not None and kind != 'fixture':
+            reason = 'lost' if first is not None else 'changed'
+            break
+        if kind == 'fixture':
+            if not valid():
+                reason = 'invalid'
+                break
+            if first is None:
+                first = clock()
+            if clock()-first >= .15:
+                reason = 'ready'
+                break
+        elif kind == 'previous' and len(attempts) < len(methods) and clock()-start >= .15+.55*len(attempts):
+            method = methods[len(attempts)]
+            result = request(method)
+            attempts.append([method, result])
+            if result in ('identity', 'changed', 'unsafe'):
+                reason = result
+                break
+            if result == 'acquired':
+                first = clock()
+        pause(.05)
+    return dict(reason=reason, had_previous=bool(previous), samples=samples, attempts=attempts,
+                elapsed_ms=round((clock()-start)*1000))
 
 
 @contextmanager
@@ -293,11 +350,54 @@ def owned():
         def focused():
             return ours() and user.GetForegroundWindow() == hwnd and window.valid()
 
-        if not focused() and user.GetForegroundWindow() == previous:
-            root = View(hwnd).api.ElementFromHandle(hwnd)
-            if ours() and root.CurrentProcessId == child.pid and user.GetForegroundWindow() == previous:
+        def eligible():
+            if not ours():
+                return 'identity'
+            if (not win32gui.IsWindowVisible(hwnd) or not win32gui.IsWindowEnabled(hwnd)
+                    or win32gui.IsIconic(hwnd) or user.GetAncestor(hwnd, 3) != hwnd
+                    or win32gui.GetWindowLong(hwnd, -20) & 0x08000000):
+                return 'unsafe'
+            current = user.GetForegroundWindow()
+            if current == hwnd:
+                return 'acquired'
+            if not current:
+                return 'missing'
+            if current != previous:
+                return 'changed'
+
+        def request(method):
+            status = eligible()
+            if status:
+                return status
+            if method == 'native':
+                # Standard activation only, subject to the normal Windows veto.
+                return 'accepted' if user.SetForegroundWindow(w.HWND(hwnd)) else 'denied'
+            try:
+                root = View(hwnd).api.ElementFromHandle(hwnd)
+                if (not root or root.CurrentProcessId != child.pid
+                        or (int(root.CurrentNativeWindowHandle) & 0xffffffff) != hwnd
+                        or root.CurrentIsPassword or not root.CurrentIsEnabled or root.CurrentIsOffscreen):
+                    return 'unsafe'
+                status = eligible()
+                if status:
+                    return status
                 root.SetFocus()
-                sleep(.25)
+                return 'requested'
+            except Exception:
+                return 'unavailable'
+
+        report = ready_foreground(previous, hwnd, user.GetForegroundWindow, ours,
+                                  window.valid, request)
+        accepted = report['reason'] == 'ready' and focused()
+        latest = None
+        if accepted:
+            sample = ask('observe')
+            latest = sample['activity']
+            accepted = bool(focused() and sample['hwnd'] == hwnd and sample['stable']
+                            and not sample['events'] and not sample['opened']
+                            and latest['foreground'] and latest['active'])
+        emit(stage='foreground', ok=accepted, initial=initial['activity'], final=latest, **report)
+        require(accepted, 'No fixture foreground')
 
         def observe():
             require(focused(), 'Lost foreground')
