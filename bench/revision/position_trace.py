@@ -6,6 +6,7 @@ caption, all candidate labels, and the independent final page position.
 No test-owned permission to leave this fixture or use other operations.
 """
 from pathlib import Path
+from dataclasses import fields
 import sys
 import traceback
 from threading import Thread
@@ -37,11 +38,16 @@ def describe_rejection(access, before, action, *args, **kwargs):
         while tb and tb.tb_frame.f_code is not execute.__code__:
             tb = tb.tb_next
         frame = tb.tb_frame.f_locals.get('now') if tb else None
+        while tb:
+            data = tb.tb_frame.f_locals
+            if tb.tb_frame.f_code.co_name == 'recheck_scroll' and 'latest' in data:
+                before, frame = data['now'], data['latest']
+            tb = tb.tb_next
         if frame is not None and frame.window == before.window:
             def differences(a,b):
                 if a is None or b is None:
                     return ['absent']
-                return [k for k in vars(a) if getattr(a,k) != getattr(b,k)]
+                return [f.name for f in fields(a) if getattr(a,f.name) != getattr(b,f.name)]
             print('Observed disagreement', dict(
                 title=before.title != frame.title, private=before.private != frame.private,
                 incomplete=before.incomplete != frame.incomplete,
