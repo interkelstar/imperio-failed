@@ -173,7 +173,10 @@ class Motion(unittest.TestCase):
     def test_repetition_at_turn_onset_uses_verified_history(self):
         self.s.memory.last = 'next'
         self.final('repeat')
-        with patch.object(self.s,'_apply',return_value=Result(page(1))) as apply:
+        def land(*args, **kwargs):
+            self.s.scene = page(1)
+            return Result(self.s.scene)
+        with patch.object(self.s,'_apply',side_effect=land) as apply:
             self.s._decide()
         self.assertEqual(apply.call_args.args[0],Action('tab',page(0).tabs[1]))
         self.assertEqual(self.s.outcome,'done')

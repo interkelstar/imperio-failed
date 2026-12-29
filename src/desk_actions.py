@@ -100,6 +100,18 @@ def caption_visible(scene):
     return any(i and i.name and i.complete_name and i.name in scene.title for i in titles)
 
 
+def _caption_boundary(tail):
+    tail = tail.lstrip()
+    return not tail or tail[0] in ',·—–-([|:，'
+
+
+def _names_document(label, name):
+    # A provider may append a status or enclose the title in quotes.
+    # A common lexical prefix of two titles does not corroborate a visit.
+    frame = caption_frame(label, name)
+    return bool(frame and (frame[0] or _caption_boundary(frame[1])))
+
+
 def aligned_document(scene, framed):
     """A fresh RuntimeId alone cannot distinguish the departing page from the arrival."""
     tab, docs = scene.selected, scene.documents
@@ -108,23 +120,33 @@ def aligned_document(scene, framed):
             or not scene.unique(docs[0].uid)):
         return False
     name = docs[0].name
-    # A provider may append a status or enclose the title in quotes.
-    # A common lexical prefix of two titles does not corroborate a visit.
-    def boundary(tail):
-        tail = tail.lstrip()
-        return not tail or tail[0] in ',·—–-([|:，'
-
-    def matches(label):
-        frame = caption_frame(label, name)
-        return frame and (frame[0] or boundary(frame[1]))
-
-    if not matches(tab.name) or any(t.uid != tab.uid and matches(t.name) for t in scene.tabs):
+    if not _names_document(tab.name, name) or any(
+            t.uid != tab.uid and _names_document(t.name, name) for t in scene.tabs):
         return False
     if framed:
         left, found, right = scene.title.partition(name)
         quoted = left and right and left[-1]+right[0] in ('""', '«»', '“”')
-        if not found or (left and left[-1].isalnum()) or not (boundary(right) or quoted):
+        if not found or (left and left[-1].isalnum()) or not (_caption_boundary(right) or quoted):
             return False
+    return True
+
+
+def consistent_document(scene):
+    """Reject contradictions even on a fresh gesture without retained history."""
+    if not scene.window.browser:
+        return True
+    if scene.unresolved_strip or not scene.documents:
+        return False
+    tab = scene.selected
+    if not tab:
+        return True
+    # Some providers expose only the application name in the frame and
+    # unrelated labels on every tab. A rival that names this document
+    # is positive evidence of a conflict even when the frame is generic.
+    framed = caption_visible(scene)
+    if framed or any(t.uid != tab.uid and _names_document(t.name, scene.documents[0].name)
+                     for t in scene.tabs):
+        return aligned_document(scene, framed)
     return True
 
 
@@ -243,7 +265,8 @@ def same_content(before, after, *, dispatch=False):
     """Keep the original document and tab, including across provider refreshes."""
     def identity(scene):
         selected, docs = scene.selected, scene.documents
-        if (scene.private or (scene.window.browser and (not docs or not scene.unique(docs[0].uid)
+        if (scene.private or scene.unresolved_strip
+                or (scene.window.browser and (not docs or not scene.unique(docs[0].uid)
                 or selected and not scene.unique(selected.uid))) or (docs and not docs[0].uid)):
             raise Changed()
         return (scene.window, selected.uid if selected else None, docs[0].uid if docs else None,
@@ -251,6 +274,8 @@ def same_content(before, after, *, dispatch=False):
     if identity(after) != identity(before):
         raise Changed()
     if dispatch and before.window.browser:
+        if not consistent_document(before) or not consistent_document(after):
+            raise Changed()
         framed = caption_visible(before)
         if aligned_document(before, framed) and not aligned_document(after, framed):
             raise Changed()

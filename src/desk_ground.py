@@ -4,7 +4,7 @@ import json
 from time import monotonic
 
 from desk_actions import Action, Order, passages, pickable, require_evidence, scroll_catalog, unique_control
-from desk_actions import aligned_document, caption_visible
+from desk_actions import aligned_document, caption_visible, consistent_document
 from desk_access import Changed, Refused
 from desk_intent import choices, NAMES, MOVEMENT
 from desk_windows import APPS, ADDRESS, inventory
@@ -28,7 +28,8 @@ class Memory:
 
     def document(self, scene):
         docs = scene.documents
-        if not docs or not scene.unique(docs[0].uid) or docs[0].uid in self.departed:
+        if (not docs or not consistent_document(scene) or not scene.unique(docs[0].uid)
+                or docs[0].uid in self.departed):
             return None
         if self.framed is not None and not aligned_document(scene, self.framed):
             return None

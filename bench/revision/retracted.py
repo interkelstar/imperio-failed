@@ -102,7 +102,7 @@ class Retraction(unittest.TestCase):
         self.assertEqual((effects,outcome),([('tab',1)],'error'))
         veto.assert_called_once()
 
-    def trial(self, reply, *, retry=False, changed=False, tabs=('Лес','Город','Море')):
+    def trial(self, reply, *, retry=False, changed=False, pending=False, tabs=('Лес','Город','Море')):
         engine=Mock()
         s=Session(WIN,None,lambda:(engine,None))
         s.scene=scene(tabs)
@@ -134,11 +134,20 @@ class Retraction(unittest.TestCase):
         with patch('desk_session.ground',return_value=Action('tab',s.scene.tabs[2])), \
                 patch('desk_session.tail_conflict',return_value=False), \
                 patch('desk_session.reported',return_value=False), \
+                patch('desk_session.visit_question',return_value=pending) as question, \
                 patch('desk_session.annotation_changed',return_value=False), \
                 patch('desk_session.corroborate',return_value=True), \
                 patch.object(s,'_submit',side_effect=reread),patch.object(s,'_apply',side_effect=submit):
             s._decide()
+            if visits:
+                question.assert_called_once()
         return s,visits,prompts,attempts
+
+    def test_corrected_destination_does_not_fulfill_a_pending_question(self):
+        session,visits,prompts,_=self.trial('3',pending=True)
+        self.assertEqual(visits,[(2,)])
+        self.assertEqual(session.outcome,'error')
+        self.assertEqual(len(prompts),1)
 
     def test_target_agreement_in_reversed_order(self):
         session,visits,prompts,_=self.trial('3')

@@ -12,7 +12,7 @@ from desk_actions import Order
 from desk_session import Proposal, Session
 
 
-def gesture(origin, words, ops, landings=(), *, memory=None, replace_tab=False):
+def gesture(origin, words, ops, landings=(), *, memory=None, replace_tab=False, pending=False):
     """Run the actual planner handoff, dispatch guards and postconditions."""
     engine = Mock()
     engine.ask.side_effect = AssertionError('Unexpected inference')
@@ -25,7 +25,7 @@ def gesture(origin, words, ops, landings=(), *, memory=None, replace_tab=False):
     s.flushed.set()
     access = Mock()
     providers = {i.uid: object() for scene in (origin, *landings) for i in scene.items}
-    pending = iter(landings)
+    frames = iter(landings)
     calls = []
 
     def snapshot(*args, **kwargs):
@@ -39,7 +39,7 @@ def gesture(origin, words, ops, landings=(), *, memory=None, replace_tab=False):
     def pattern(item, name):
         def select():
             calls.append(('Select', item.uid))
-            s.scene = next(pending)
+            s.scene = next(frames)
             assert s.scene.selected.uid == item.uid
             if replace_tab:
                 providers[item.uid] = object()
@@ -73,6 +73,7 @@ def gesture(origin, words, ops, landings=(), *, memory=None, replace_tab=False):
             patch('desk_session.withdrawal_conflict', return_value=False), \
             patch('desk_session.scroll_here', return_value=True), \
             patch('desk_session.rival_source', return_value=False), \
+            patch('desk_session.visit_question', return_value=pending), \
             patch('desk_session.visit_goal', return_value='partial'):
         s._decide()
     return calls, s
@@ -91,6 +92,12 @@ CHAIN = 'Перейди на соседнюю справа, ещё на одну
 
 
 class Followup(unittest.TestCase):
+    def test_adjacent_visit_alone_cannot_answer_a_question(self):
+        a,b = page(0),page(1)
+        calls,s = gesture(a,NEXT+' и выясни время открытия',('next',),(b,),pending=True)
+        self.assertEqual(calls,[('Select',(1,))])
+        self.assertEqual(s.outcome,'error')
+
     def assert_no_old_scroll(self, calls, session, uid):
         self.assertNotIn(('Scroll', uid), calls, (session.outcome, session.message))
         self.assertNotEqual(session.outcome, 'done')

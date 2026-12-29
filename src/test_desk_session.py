@@ -440,7 +440,7 @@ class Guards(unittest.TestCase):
         from dataclasses import replace
         window = Window(3, 5, 'chrome.exe', 'Chrome_WidgetWin_1')
         tab = replace(BUTTON, role='TabItem', selected=True, ops=frozenset({'SelectionItem'}))
-        second = replace(tab, uid=(8,), box=(45, 6, 90, 60), selected=False)
+        second = replace(tab, uid=(8,), name='Second', box=(45, 6, 90, 60), selected=False)
         doc = replace(BUTTON, uid=(9,), role='Document', box=(5, 65, 900, 600))
         answer = replace(BUTTON, uid=(10,), name='Evidence', role='Text', box=(5, 90, 300, 135))
         scene = Scene(window, 'Browser', (tab, second, doc, answer), now())

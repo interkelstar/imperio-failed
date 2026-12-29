@@ -174,6 +174,15 @@ class Scene:
         return next((i for i in self.tabs if i.selected), None)
 
     @property
+    def unresolved_strip(self):
+        """A missing tab selection is not evidence that there is no strip."""
+        if not self.window.browser or self.selected:
+            return False
+        docs = self.documents
+        return any(i.role == 'TabItem' and i.visible
+                   and not any(doc.contains(i.center) for doc in docs) for i in self.items)
+
+    @property
     def surface(self):
         docs = self.documents
         return self.window, self.title, tuple((i.uid, i.name, i.selected) for i in self.tabs), (

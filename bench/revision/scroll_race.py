@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desk_access import Access, Changed, FocusLost, Item, PROPS, Refused, Scene, Window
 from desk_actions import Action, SCROLLS, execute
+from desk_ground import Memory
 from rebind import Element
 
 
@@ -218,6 +219,38 @@ class ScrollRace(unittest.TestCase):
         for role in ('Document', 'Pane', 'List'):
             other = replace(DOC, role=role, uid=(11,), box=(10, 55, 600, 500))
             self.assertIsNone(replace(browser, items=(*browser.items, other)).scrollable)
+
+    def test_a_fresh_gesture_cannot_scroll_a_tree_from_another_visible_tab(self):
+        swapped = change(change(START,TAB,selected=False),RIVAL,selected=True)
+        for scene in (swapped, replace(swapped, title=RIVAL.name), replace(swapped, title='Browser')):
+            f = Fixture(scene)
+            with self.assertRaises(Changed):
+                f.run()
+            self.assertNotIn('attempt',f.events)
+            self.assertIsNone(Memory().document(scene))
+            for op in ('inspect','reveal'):
+                access = Mock()
+                access.snapshot.return_value = scene
+                with self.assertRaises(Changed):
+                    execute(access,scene,Action(op,FACT),lambda:True,lambda:True)
+                access.pattern.assert_not_called()
+
+    def test_generic_frame_rival_needs_a_complete_document_name(self):
+        generic = replace(START, title='Browser')
+        for label in ('A', 'A — status', 'Tab «A»'):
+            self.assertIsNone(Memory().document(change(generic, RIVAL, name=label)))
+        self.assertEqual(Memory().document(change(generic, RIVAL, name='Archive')), DOC.uid)
+
+    def test_an_unresolved_browser_strip_is_not_a_tabless_window(self):
+        for field in (True,False):
+            scene = change(change(START,TAB,selected=field),RIVAL,selected=field)
+            self.assertIsNone(scene.selected)
+            self.assertTrue(scene.unresolved_strip)
+            f = Fixture(scene)
+            with self.assertRaises(Changed):
+                f.run()
+            self.assertNotIn('attempt',f.events)
+        self.assertFalse(replace(START,items=(DOC,FACT)).unresolved_strip)
 
     def test_provider_can_rebind_during_either_cache_refresh(self):
         for index in (0, 1):

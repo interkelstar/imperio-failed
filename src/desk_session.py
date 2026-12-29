@@ -1244,9 +1244,11 @@ class Session:
         for words in readings:
             if not current():
                 raise InterruptedError
+            self._scope(self.scene)
             pending.append(visit_question(engine, words, current))
         if not current():
             raise InterruptedError
+        self._scope(self.scene)
         if not any(pending):
             return False
         if (not allow_lookup or not all(pending)
@@ -1678,18 +1680,20 @@ class Session:
                 # Only after an independently verified visit may a second
                 # reading of speech recover a dropped factual question.
                 # Do not change the first target or infer any navigation.
-                revisit = origin.browser and commands == draft.orders == (Order('tab'),)
-                allow_lookup = (not interrupted and not disputed and not bound.quoted
+                allow_lookup = (commands == draft.orders == (Order('tab'),)
+                                and not interrupted and not disputed and not bound.quoted
                                 and not any(freeze(w) or presentation(w)
                                             for w in (bound.words, bound.alternate)))
+                revisit = origin.browser and len(commands) == 1 and commands[0].op in POSITION
                 for i in range(shared, len(commands)+int(revisit)):
                     if not current():
                         raise InterruptedError
                     supplement = i == len(commands)
                     if supplement:
-                        if (not first_tab or completed != list(commands) or not self.anchor
-                                or not first_tab[2].same_input(bound)):
+                        if completed != list(commands):
                             break
+                        allow_lookup = bool(allow_lookup and first_tab and self.anchor
+                                            and first_tab[2].same_input(bound))
                         self._scope(self.scene)
                         if not self._question_after_selection(engine, bound, current, allow_lookup):
                             break
