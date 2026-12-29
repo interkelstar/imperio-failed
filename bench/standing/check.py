@@ -14,7 +14,10 @@ HERE = Path(__file__).resolve().parent
 BENCH, ROOT = HERE.parent,HERE.parents[1]
 sys.path[:0] = [str(BENCH/'revision_roles'),str(BENCH/'revision')]
 import tag
-import startup_trace as obs
+try:
+    import startup_trace as obs
+finally:
+    sys.path.remove(str(BENCH/'revision'))  # do not shadow the stdlib profile module
 roles = tag.roles
 norm = roles.normalize
 REPORTS = '1a66ec9e395d18d8561fb3dea1467651ad756348e420ca59fcdc1b2a4e650ea6'
