@@ -1,0 +1,901 @@
+{
+  "inventory": "39f152253adc90e0aea0ade0ef00a53b2018327b22323f47a8e35f67e43d9e55",
+  "keys": [
+    "b971",
+    "b972",
+    "b973",
+    "q974",
+    "b975",
+    "b976",
+    "b977",
+    "q978",
+    "b979",
+    "b980",
+    "q981",
+    "b982",
+    "b983",
+    "b984",
+    "q985",
+    "b986",
+    "b987",
+    "q988",
+    "b989",
+    "b990"
+  ],
+  "passed": 4,
+  "probe": false,
+  "sha256": "13094011ba4b99efa906fcd8c99de0b5c86618576280c7d7bb3bf8d4840af111",
+  "tags": {
+    "b971": [],
+    "b972": [
+      "no_result"
+    ],
+    "b973": [
+      "dependency"
+    ],
+    "q974": [
+      "no_result"
+    ],
+    "b975": [],
+    "b976": [
+      "no_result"
+    ],
+    "b977": [
+      "dependency"
+    ],
+    "q978": [
+      "final_text_difference",
+      "no_result"
+    ],
+    "b979": [
+      "final_text_difference",
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "b980": [],
+    "q981": [
+      "final_text_difference",
+      "blocked",
+      "no_result"
+    ],
+    "b982": [
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "b983": [
+      "no_result"
+    ],
+    "b984": [
+      "dependency"
+    ],
+    "q985": [
+      "final_text_difference",
+      "blocked",
+      "no_result"
+    ],
+    "b986": [
+      "no_result"
+    ],
+    "b987": [
+      "other_failed_criterion"
+    ],
+    "q988": [],
+    "b989": [
+      "final_text_difference",
+      "no_result",
+      "no_stable_exact_answer"
+    ],
+    "b990": [
+      "final_text_difference",
+      "no_result"
+    ]
+  },
+  "quiet_ms": {
+    "b971": 60,
+    "b972": 260,
+    "b973": 70,
+    "q974": 0,
+    "b975": 300,
+    "b976": 280,
+    "b977": 80,
+    "q978": 40,
+    "b979": 0,
+    "b980": 300,
+    "q981": 0,
+    "b982": 210,
+    "b983": 10,
+    "b984": 0,
+    "q985": 0,
+    "b986": 240,
+    "b987": 30,
+    "q988": 50,
+    "b989": 20,
+    "b990": 250
+  },
+  "presented": 17,
+  "counts": {
+    "no_result": 12,
+    "dependency": 3,
+    "final_text_difference": 6,
+    "no_stable_exact_answer": 3,
+    "blocked": 2,
+    "other_failed_criterion": 1
+  },
+  "approvals": [],
+  "all": {
+    "n": 20,
+    "passed": 4,
+    "speech_ms": {
+      "n": 17,
+      "median": 4110.0,
+      "maximum": 7300.0
+    },
+    "first_ms": {
+      "n": 2,
+      "median": 8556.56,
+      "maximum": 9985.89
+    },
+    "after_end_ms": {
+      "n": 2,
+      "median": 4301.5599999999995,
+      "maximum": 4567.23
+    },
+    "early": [],
+    "during_plan": [
+      "q978",
+      "b982",
+      "q985"
+    ]
+  },
+  "groups": {
+    "chrome": {
+      "n": 15,
+      "passed": 3,
+      "speech_ms": {
+        "n": 12,
+        "median": 4865.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 2,
+        "median": 8556.56,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 2,
+        "median": 4301.5599999999995,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "b982"
+      ]
+    },
+    "voice_a": {
+      "n": 10,
+      "passed": 4,
+      "speech_ms": {
+        "n": 9,
+        "median": 4600.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 2,
+        "median": 8556.56,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 2,
+        "median": 4301.5599999999995,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "b982"
+      ]
+    },
+    "visit": {
+      "n": 3,
+      "passed": 1,
+      "speech_ms": {
+        "n": 3,
+        "median": 2560.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "tap": {
+      "n": 12,
+      "passed": 2,
+      "speech_ms": {
+        "n": 10,
+        "median": 4000.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "b982",
+        "q985"
+      ]
+    },
+    "shorter": {
+      "n": 15,
+      "passed": 3,
+      "speech_ms": {
+        "n": 12,
+        "median": 2650.0,
+        "maximum": 5090.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "b982",
+        "q985"
+      ]
+    },
+    "simple": {
+      "n": 11,
+      "passed": 1,
+      "speech_ms": {
+        "n": 8,
+        "median": 2980.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978"
+      ]
+    },
+    "shorter_simple": {
+      "n": 9,
+      "passed": 1,
+      "speech_ms": {
+        "n": 6,
+        "median": 2350.0,
+        "maximum": 4110.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978"
+      ]
+    },
+    "static": {
+      "n": 18,
+      "passed": 3,
+      "speech_ms": {
+        "n": 15,
+        "median": 3400.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "b982",
+        "q985"
+      ]
+    },
+    "quiet_10-90": {
+      "n": 8,
+      "passed": 2,
+      "speech_ms": {
+        "n": 6,
+        "median": 2405.0,
+        "maximum": 4640.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 7127.23,
+        "maximum": 7127.23
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4567.23,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978"
+      ]
+    },
+    "fresh": {
+      "n": 16,
+      "passed": 4,
+      "speech_ms": {
+        "n": 16,
+        "median": 4355.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 2,
+        "median": 8556.56,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 2,
+        "median": 4301.5599999999995,
+        "maximum": 4567.23
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "b982",
+        "q985"
+      ]
+    },
+    "return": {
+      "n": 2,
+      "passed": 0,
+      "speech_ms": {
+        "n": 1,
+        "median": 3400.0,
+        "maximum": 3400.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "quiet_200-300": {
+      "n": 7,
+      "passed": 2,
+      "speech_ms": {
+        "n": 7,
+        "median": 5930.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": [
+        "b982"
+      ]
+    },
+    "continued": {
+      "n": 4,
+      "passed": 0,
+      "speech_ms": {
+        "n": 1,
+        "median": 3400.0,
+        "maximum": 3400.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "follow": {
+      "n": 1,
+      "passed": 0,
+      "speech_ms": {
+        "n": 0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "qt": {
+      "n": 5,
+      "passed": 1,
+      "speech_ms": {
+        "n": 5,
+        "median": 2250.0,
+        "maximum": 4110.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "q985"
+      ]
+    },
+    "voice_b": {
+      "n": 10,
+      "passed": 0,
+      "speech_ms": {
+        "n": 8,
+        "median": 2440.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q985"
+      ]
+    },
+    "toggle": {
+      "n": 2,
+      "passed": 0,
+      "speech_ms": {
+        "n": 2,
+        "median": 2095.0,
+        "maximum": 2740.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q985"
+      ]
+    },
+    "hold": {
+      "n": 8,
+      "passed": 2,
+      "speech_ms": {
+        "n": 7,
+        "median": 4110.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": [
+        "q978"
+      ]
+    },
+    "quiet_none": {
+      "n": 5,
+      "passed": 0,
+      "speech_ms": {
+        "n": 4,
+        "median": 2330.0,
+        "maximum": 5680.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q985"
+      ]
+    },
+    "travel": {
+      "n": 2,
+      "passed": 1,
+      "speech_ms": {
+        "n": 2,
+        "median": 6625.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "long": {
+      "n": 5,
+      "passed": 1,
+      "speech_ms": {
+        "n": 5,
+        "median": 5950.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "compound": {
+      "n": 6,
+      "passed": 1,
+      "speech_ms": {
+        "n": 6,
+        "median": 5385.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": [
+        "b982",
+        "q985"
+      ]
+    },
+    "long_compound": {
+      "n": 3,
+      "passed": 1,
+      "speech_ms": {
+        "n": 3,
+        "median": 5950.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "rename": {
+      "n": 2,
+      "passed": 1,
+      "speech_ms": {
+        "n": 2,
+        "median": 6625.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "unnamed": {
+      "n": 5,
+      "passed": 1,
+      "speech_ms": {
+        "n": 5,
+        "median": 5950.0,
+        "maximum": 7300.0
+      },
+      "first_ms": {
+        "n": 1,
+        "median": 9985.89,
+        "maximum": 9985.89
+      },
+      "after_end_ms": {
+        "n": 1,
+        "median": 4035.8899999999994,
+        "maximum": 4035.8899999999994
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "long_simple": {
+      "n": 2,
+      "passed": 0,
+      "speech_ms": {
+        "n": 2,
+        "median": 6325.0,
+        "maximum": 6720.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "redirect": {
+      "n": 1,
+      "passed": 0,
+      "speech_ms": {
+        "n": 0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "revision": {
+      "n": 6,
+      "passed": 2,
+      "speech_ms": {
+        "n": 5,
+        "median": 4600.0,
+        "maximum": 5930.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q978",
+        "b982"
+      ]
+    },
+    "repair": {
+      "n": 2,
+      "passed": 0,
+      "speech_ms": {
+        "n": 2,
+        "median": 5020.0,
+        "maximum": 5930.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "q978"
+      ]
+    },
+    "retrieve": {
+      "n": 2,
+      "passed": 0,
+      "speech_ms": {
+        "n": 2,
+        "median": 5385.0,
+        "maximum": 5680.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "b982"
+      ]
+    },
+    "withdraw": {
+      "n": 2,
+      "passed": 2,
+      "speech_ms": {
+        "n": 2,
+        "median": 3425.0,
+        "maximum": 4600.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "negative": {
+      "n": 3,
+      "passed": 2,
+      "speech_ms": {
+        "n": 3,
+        "median": 4600.0,
+        "maximum": 4640.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "shorter_negative": {
+      "n": 3,
+      "passed": 2,
+      "speech_ms": {
+        "n": 3,
+        "median": 4600.0,
+        "maximum": 4640.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "choice": {
+      "n": 1,
+      "passed": 0,
+      "speech_ms": {
+        "n": 1,
+        "median": 1920.0,
+        "maximum": 1920.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "shorter_compound": {
+      "n": 3,
+      "passed": 0,
+      "speech_ms": {
+        "n": 3,
+        "median": 2740.0,
+        "maximum": 5090.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": [
+        "b982",
+        "q985"
+      ]
+    },
+    "report": {
+      "n": 1,
+      "passed": 0,
+      "speech_ms": {
+        "n": 1,
+        "median": 4640.0,
+        "maximum": 4640.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    },
+    "current": {
+      "n": 1,
+      "passed": 0,
+      "speech_ms": {
+        "n": 1,
+        "median": 2140.0,
+        "maximum": 2140.0
+      },
+      "first_ms": {
+        "n": 0
+      },
+      "after_end_ms": {
+        "n": 0
+      },
+      "early": [],
+      "during_plan": []
+    }
+  }
+}

@@ -1,0 +1,516 @@
+{
+  "adapter": "1dee9ffdbeb50a0f86a0c5c7ae4842ea15127ec422ab3ac475f0cddc3142d9f0",
+  "bank": "e60aef30c6c09bf0bef86b39710acb787d9da612a08378e6688ef0a0cb343549",
+  "taps": [
+    {
+      "key": "b971",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b971",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b972",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b972",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b976",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b976",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b980",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b980",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "q981",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "q981",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b982",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b982",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "q985",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "q985",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b986",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b986",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b987",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b987",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    },
+    {
+      "key": "b989",
+      "ending": false,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": [
+        [
+          2,
+          true
+        ]
+      ]
+    },
+    {
+      "key": "b989",
+      "ending": true,
+      "states": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "polls": []
+    }
+  ]
+}
