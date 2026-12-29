@@ -2,6 +2,12 @@
 
 ## Installed 0.2.30 · cold launch and shutdown
 
+Following [clean installation](installation.md#removal-and-clean-install-on-the-same-laptop),
+Start and EXE startup in .local/independent/clean33 took 23.52 s and
+20.06 s. Summed working sets peaked at 8,843 and 8,789 MiB. Short idle
+CPU 0.155% and 0.051%. Both sampled only local endpoints and retired
+all four children. No activation or audio.
+
 The [Start and EXE checks](../src/check_desktop_install.py) in
 .local/independent/smoke33 and models33 reached ready in 27.86
 and 19.14 seconds. After a second launch the host was still unique.

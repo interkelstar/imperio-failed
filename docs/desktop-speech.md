@@ -1,5 +1,35 @@
 # Desktop speech recognition experiment
 
+## Publication identity after 0.2.30 · development
+
+The [installed replay](../bench/hypotheses/results.md) found 68 of
+81 active early publications were already stale. No eligible exact
+early plan on a positive. A single current result must be bound to
+the right revision even when two texts look the same.
+
+Before 8c1080a a completed live proposal could survive an intervening
+change and return to the earlier words during the final audio drain.
+A terminal period also compared equal for planning purposes. A
+matching key could prevent fresh inference while exact-input checks
+still rejected that draft. Three new [release tests](../bench/revision/release_work.py)
+failed on the earlier code. The revised session uses the complete
+words, revision, sealed state and correction history for proposals,
+positive scroll scope and catalog checks. A withdrawal remains a
+veto across punctuation variants. A monotone growing transcript
+can retain an earlier witness. The publisher marks breaks even
+when inference missed several hypotheses. A matching final reading
+can reuse only the immediately preceding complete plan on identical
+inputs. This carries no witness, consent, operand or speaker permit.
+An observed named-tab selection is rebound against the original
+choices on a revised request. A previous action is never replayed
+just to recheck its receipt.
+
+In the first full source run status34b the new tests passed but the
+existing cancellation test detected publication before the callback.
+Restoring the callback before publication passed the 54 session tests.
+A release from that callback can require a second inference. No
+measured speedup, new blind result or change to installed 0.2.30.
+
 ## Which Ripple refusals start in speech recognition? · Installed 0.2.27
 
 Only **one of six failed positive requests with correct final words**

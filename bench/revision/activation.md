@@ -1,5 +1,12 @@
 # Isolated test window activation on 29 December 2026
 
+The setup check on released Cirrus fixtures stopped before speech
+at controller.py line 163 on installed 0.2.30, both before and after
+the clean installation. The local directories are lantern-trial-sjz38h76
+and lantern-trial-g9hwl_02. The latter has a zero-byte receipt ledger.
+Keep the independent Fen protocol closed. No grant can be assumed
+from the ability to launch and observe the app's own settings panel.
+
 At 06:17 the Win32 harness could open the frame. At 06:23 two
 new pairs of test windows under .local/independent/tree33g and
 tree33h failed before a review. There were no attempted effects.

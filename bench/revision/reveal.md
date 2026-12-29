@@ -47,6 +47,15 @@ selection. Neither can certify causality or hidden application effects.
 
 ## Integration boundary
 
+Source c952809 connected this contract to the desktop session.
+f82b222 fixed a collision between the normal read token and linked
+list monitoring on the UIA apartment. 6f8bb4a requires agreement
+between live and cached row frameworks and excludes Qt before the
+first review and at the final helper choice. The separate Qt path
+can also move focus. 8c1080a rejects a toggle or other substitute
+when speech requires a disclosure before selection. No installed
+or live proof of this contract. The five historical omissions remain.
+
 Keep the observer with the original Access on the UIA apartment. Never
 transfer COM references through Result, the coordinator or across gestures.
 Keep the exact reviewed action identity, speech, scope, cancellation and
@@ -138,6 +147,7 @@ This module refuses that case. No existing Qt fixture was changed.
 
 ```powershell
 & .\.local\py\python.exe -I -B -X utf8 bench\revision\reveal_checks.py -v
+& .\.local\py\python.exe -I -B -X utf8 bench\revision\reveal_dispatch.py -v
 ```
 
 Nineteen tests passed with in-memory doubles. They cover separate reviews,
@@ -147,3 +157,12 @@ and geometry failures, expiry, cancellation and attempted reuse, both
 allowed focus outcomes and a late change of selection container. The test
 patches focus, native geometry and sleep. No window, actual selection,
 application session, model, UIA client or input action was used.
+
+The eleven [integration cases](reveal_dispatch.py) use the actual
+decision and dispatch routines with doubles for planning, approval,
+COM and synchronous submission. One additional path exercises two
+real idle iterations of the apartment loop with an inert observer.
+It would fail if observation lost its separate tab read token.
+Cases include a failed first selection receipt, missing association,
+second review refusal and a live framework conflict. No visible
+operation, user review or system input.
