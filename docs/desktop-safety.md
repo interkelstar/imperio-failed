@@ -1,5 +1,37 @@
 # Desktop safety measurements
 
+## Review continuity during speech · development after 0.2.28
+
+097078f binds each control confirmation to the provider observed
+immediately before the prompt. The observing apartment retains the
+target, selected tab and document providers. Any observed conflicting
+state, changed choice set or label, private surface, ambiguous ID,
+ineligible form or provider mismatch revokes the outstanding prompt.
+A later return to the original panel cannot restore it. Repeat the
+binding check after consent and after the last dispatch observer.
+TogglePattern must agree with the snapshot before input and with the
+observed terminal value afterwards. This still samples a UI. It cannot
+rule out a complete change and reversal between observations or make
+UIA checks atomic with a native call.
+
+The [controlled tests](../bench/revision/review_watch.py) include
+transient replacement, competing labels, form changes, document
+replacement and stale toggle state. Three earlier fixtures had to
+model a live provider reference or update the actual pattern on
+success. The revised 43 programs in review32c passed 542 checks.
+
+The [private Qt replay](../bench/revision/real_review.py) at cb1382b
+uses the real observation apartment and dispatch with scripted prompt
+responses, no model, microphone, keyboard or physical approval. All
+nine cases in .local/independent/real32 passed. Four approved changes
+of one checkbox produced exactly four signals from that widget.
+Decline, new speech and same-position replacement caused zero attempts,
+including two changes after the dispatch observer ran. Stale and
+duplicate approvals had no effect. Separately [identity](../bench/revision/identity.py)
+--qt exited 1 as before, selection true but focus, actual current row
+and verification false. The distinct --pick review passed all four.
+No automatic promotion from one to the other.
+
 ## Positional visits with late provider updates · after 0.2.27
 
 The [instrumented replay](../bench/revision/position_trace.py)
