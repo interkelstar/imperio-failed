@@ -1,6 +1,7 @@
 """Probe a visible answer followed by a real tab selection. Exclusive desktop only."""
 from contextlib import contextmanager, ExitStack
 import ctypes
+from functools import wraps
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 import os
@@ -103,6 +104,104 @@ def registrations():
     count = user.GetRegisteredRawInputDevices(devices, ctypes.byref(n), ctypes.sizeof(Device))
     require(0 <= count <= len(devices), 'Cannot query process input registrations')
     return {d.usage for d in devices[:count] if d.page == 1 and d.usage in (2, 6)}
+
+
+@contextmanager
+def diagnostics(trace, elapsed, window, ids):
+    """Only numeric locations and program identifiers from this private fixture."""
+    import desk_actions
+    import desk_ground
+    import desk_session
+
+    stages, refusals, evidence = [], [], []
+    trace.update(stages=stages, refusals=refusals, document_checks=evidence)
+    modules = {'desk_actions', 'desk_ground', 'desk_access', 'desk_session', 'desk_intent',
+               'imperio_desktop', 'desk_ui', '__main__'}
+
+    def location(frame, line):
+        module = frame.f_globals.get('__name__')
+        if module in modules:
+            return (module, frame.f_code.co_name, line)
+
+    # Refusals can be caught inside the decision loop, leaving no traceback
+    # at retirement. Record their creation sites, never the message or args.
+    original = desk_session.Refused.__init__
+
+    def created(exc, *args, **kwargs):
+        original(exc, *args, **kwargs)
+        if len(refusals) < 32:
+            frame = sys._getframe(1)
+            sites = []
+            try:
+                for _ in range(6):
+                    if frame is None:
+                        break
+                    site = location(frame, frame.f_lineno)
+                    if site:
+                        sites.append(site)
+                    frame = frame.f_back
+            finally:
+                del frame
+            refusals.append(dict(ms=elapsed(), error=type(exc).__name__, sites=sites))
+
+    def watch(stack, target, name):
+        method = getattr(target, name)
+
+        @wraps(method)
+        def timed(*args, **kwargs):
+            event = dict(stage=method.__qualname__, start=elapsed())
+            if len(stages) < 64:
+                stages.append(event)
+            try:
+                return method(*args, **kwargs)
+            except Exception as exc:
+                sites = []
+                entry = exc.__traceback__
+                while entry:
+                    site = location(entry.tb_frame, entry.tb_lineno)
+                    if site and site[1] != 'timed':
+                        sites.append(site)
+                    entry = entry.tb_next
+                event.update(error=type(exc).__name__, sites=sites[-6:])
+                raise
+            finally:
+                event['end'] = elapsed()
+
+        stack.enter_context(patch.object(target, name, timed))
+
+    consistent = desk_ground.consistent_document
+
+    def document(scene):
+        result = consistent(scene)
+        # Inspect immutable data only. Do not query another UIA tree or log
+        # titles, IDs, captured speech, answers or provider error messages.
+        if (scene.window == window and not scene.private and len(evidence) < 64
+                and tuple(t.uid for t in scene.tabs) == ids):
+            docs, tab = scene.documents, scene.selected
+            item = dict(ms=elapsed(), consistent=bool(result), incomplete=scene.incomplete,
+                        unresolved=scene.unresolved_strip, documents=len(docs), selected=bool(tab))
+            if docs and tab:
+                doc = docs[0]
+                item.update(unique_tab=scene.unique(tab.uid), unique_document=scene.unique(doc.uid),
+                            complete_tab=tab.complete_name, complete_document=doc.complete_name,
+                            caption_visible=desk_actions.caption_visible(scene),
+                            selected_matches=desk_actions._names_document(tab.name, doc.name),
+                            other_matches=sum(desk_actions._names_document(t.name, doc.name)
+                                              for t in scene.tabs if t.uid != tab.uid))
+            evidence.append(item)
+        return result
+
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(desk_session.Refused, '__init__', created))
+        stack.enter_context(patch.object(desk_ground, 'consistent_document', document))
+        for target, names in (
+            (Pool, ('ask',)),
+            (desk_session, ('plan', 'research_scope', 'source_permits', 'ground')),
+            (desk_session.Session, ('_document', '_apply', '_verify_answer', '_read_before_leaving')),
+        ):
+            for name in names:
+                watch(stack, target, name)
+        yield
 
 
 def exercise(app, browser, mode, trace):
@@ -346,6 +445,11 @@ def exercise(app, browser, mode, trace):
                 if clock()-retired > .45 and terminal:
                     break
         trace.update(outcome=session.outcome, tab=terminal[0], dispatches=session.sent)
+        trace['display'] = dict(watched=watch is not None, source_at_paint='source_at_paint' in times,
+                                watch_closed=watch is not None and watch.handle is None,
+                                no_sinks=not ui._sinks, disarmed=not host.armed,
+                                no_scope=not panel.scope, no_answer=FIRST not in panel.words,
+                                done=session.done.is_set(), idle=not panel.busy)
         require(watch and 'source_at_paint' in times and watch.handle is None and not ui._sinks
                 and not host.armed and not panel.scope and FIRST not in panel.words
                 and session.done.is_set() and not panel.busy, 'Missing display or lingering state')
@@ -366,7 +470,8 @@ def exercise(app, browser, mode, trace):
 
     session = None
     with patch.object(subject, 'execute', bounded), patch.object(surface, 'bubble', draw), \
-            patch.object(panel, 'clear', hide), patch.object(panel, 'present', show):
+            patch.object(panel, 'clear', hide), patch.object(panel, 'present', show), \
+            diagnostics(trace, lambda: round((clock()-start)*1000, 2), window, ids):
         try:
             follow()
         finally:
