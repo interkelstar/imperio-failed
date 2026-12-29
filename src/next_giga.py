@@ -23,7 +23,7 @@ RIGHT_CONTEXT_PACKETS = 4
 REDECODE = -2
 
 
-def load():
+def load(*, desktop=False):
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
                       TRANSFORMERS_OFFLINE='1', USE_TF='0')
     if hashlib.sha256((ASSETS / 'modeling_gigaam.py').read_bytes()).hexdigest() != SOURCE:
@@ -36,10 +36,71 @@ def load():
     cfg = omegaconf.OmegaConf.create(json.loads((ASSETS/'config.json').read_text())['cfg'])
     for item in cfg.decodings.values():
         item.model_path = str(ASSETS / Path(item.model_path).name)
+    if desktop:
+        return _desktop_model(cfg, load_file)
     model = GigaAMDualASR(cfg)
     params = load_file(str(ASSETS/'model.safetensors'), device='cpu')
     model.load_state_dict({k.removeprefix('model.'): v for k,v in params.items()})
     return model.eval()
+
+
+def _desktop_model(cfg, load_file):
+    """Pack one dense matrix at a time in the private CPU speech process."""
+    import torch
+    import modeling_gigaam as mg
+    from torch.ao.nn.quantized.dynamic import Linear
+    from torch.ao.quantization import quantize_dynamic
+
+    # The pinned configuration resolves this constructor by name in
+    # modeling_gigaam. Only build shapes for the encoder. The audio front
+    # end initializes real CPU buffers and must never use a meta device.
+    encoder = mg.ZapformerEncoder
+
+    def skeleton(*args, **kwargs):
+        with torch.device('meta'):
+            return encoder(*args, **kwargs)
+
+    mg.ZapformerEncoder = skeleton
+    try:
+        model = mg.GigaAMDualASR(cfg)
+    finally:
+        mg.ZapformerEncoder = encoder
+    if not all(p.is_meta for p in model.encoder.parameters()):
+        raise RuntimeError('Unexpected speech encoder layout')
+    params = load_file(str(ASSETS/'model.safetensors'), device='cpu')
+    # The full-precision heads and buffers outlive packing. Own their
+    # storage so they cannot keep the entire source mapping resident.
+    model.load_state_dict({k.removeprefix('model.'): v.clone() if v.dtype == torch.float32 else v
+                           for k,v in params.items()}, strict=True, assign=True)
+    del params
+    if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
+        raise RuntimeError('Incomplete speech weights')
+    model.eval()
+    torch.set_num_threads(2)
+    active = torch.nn.ModuleList([model.encoder, model.heads['e2e']]).eval()
+    names = [name for name, layer in active.named_modules() if type(layer) is torch.nn.Linear]
+    if not names:
+        raise RuntimeError('Missing speech layers')
+    work = torch.empty(max(active.get_submodule(k).weight.numel() for k in names), dtype=torch.float32)
+    for name in names:
+        layer = active.get_submodule(name)
+        matrix = work[:layer.weight.numel()].view(layer.weight.shape)
+        matrix.copy_(layer.weight.detach())
+        layer.weight = torch.nn.Parameter(matrix, requires_grad=layer.weight.requires_grad)
+        # A packed operator may retain the bias. It must not alias work.
+        if layer.bias is not None:
+            layer.bias = torch.nn.Parameter(layer.bias.detach().float(), requires_grad=layer.bias.requires_grad)
+        piece = torch.nn.ModuleList([layer]).eval()
+        quantize_dynamic(piece, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
+        active.set_submodule(name, piece[0])
+        del piece, layer
+    del matrix, work
+    model.encoder.float()
+    if (names != [k for k,m in active.named_modules() if isinstance(m, Linear)]
+            or any(t.device.type != 'cpu' or t.is_floating_point() and t.dtype != torch.float32
+                   for t in (*model.parameters(), *model.buffers()))):
+        raise RuntimeError('Speech model conversion incomplete')
+    return model
 
 
 class Decoder:
@@ -156,22 +217,7 @@ def serve(desktop=False):
         # This private process imports NumPy through Torch. Reserve a
         # single BLAS worker independently of Torch's inference threads.
         os.environ['OPENBLAS_NUM_THREADS'] = '1'
-    model = load()
-    if desktop:
-        # The pinned CPU build supports dynamic INT8 for the linear layers
-        # of the active recognizer. Other heads and historical Next stay
-        # unchanged. Do all conversion here, before accepting any audio.
-        import torch
-        # Two CPU threads sustain the streaming cadence while leaving room
-        # for concurrent local understanding and accessibility providers.
-        torch.set_num_threads(2)
-        from torch.ao.nn.quantized.dynamic import Linear
-        from torch.ao.quantization import quantize_dynamic
-        active = torch.nn.ModuleList([model.encoder, model.heads['e2e']]).eval()
-        layers = {k for k, m in active.named_modules() if type(m) is torch.nn.Linear}
-        quantize_dynamic(active, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
-        if not layers or layers != {k for k, m in active.named_modules() if isinstance(m, Linear)}:
-            raise RuntimeError('Speech model conversion incomplete')
+    model = load(desktop=desktop)
     def stream():
         return DesktopDecoder(model) if desktop else Decoder(model)
     warm = stream()
