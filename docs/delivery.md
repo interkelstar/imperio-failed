@@ -16,8 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.28 is installed for isolated evaluation.**
-The prior build 0.2.27 failed independent acceptance.
+**0.2.28 is installed and failed independent acceptance.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -27,6 +26,24 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 03:40 local · installed 0.2.28, changes on disk only
+
+[Cirrus](../bench/cirrus_holdout/results.md) completed at 203cd5a.
+Only 6/24 complete, zero early, five of nineteen played positives.
+Keep the 850 ms budget. The installed shutdown race was reproduced.
+7d546c0 passes the two real [shutdown](desktop-engine.md) probes.
+Run regression checks for the new review-time provider binding and
+exercise real inert UIA approvals before building the successor.
+
+[Dispute](../bench/concord/results.md) and [teacher](../bench/bearing/results.md)
+studies do not justify weakening an intervention. The new
+[actor](../bench/actors/results.md) models are offline studies. Measure
+their [post-visit decisions](../bench/owed/protocol.md) using the
+installed speech child, then assess useful integration. Test multi-item
+[binding](../bench/binding/protocol.md) separately, including no-ops,
+unavailable controls and changed observations. Do not select a target
+by process of elimination because only one state can be changed.
 
 ### 03:19 local · installed 0.2.28
 

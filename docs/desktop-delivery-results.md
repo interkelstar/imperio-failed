@@ -4,6 +4,28 @@
 
 ## Decision
 
+**0.2.28 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0228)
+passed. [Cirrus](../bench/cirrus_holdout/results.md), 203cd5a,
+scored 6/24. Five of 19 presented positive requests succeeded.
+One of four deliberate abstentions met all criteria. All four
+negative fixtures stayed unchanged. One dependent gesture remained
+unplayed. Only 12/23 final utterances matched the original words.
+Six of ten exact positives failed. One of four cross-page questions
+produced the exact verified passage, 6,685 ms after speech.
+No current-page fact, chain or correction succeeded. Two of eight
+compound goals passed. One unapproved native effect was blocked by
+the fixture, and a scripted confirmation completed just the first
+of two requested checkbox changes. No observed extra inputs.
+
+All 2,480 packets arrived, maximum age 117.66 ms. Zero early
+effects despite 49 plan publications during speech. Median first
+visible change on completed positives 8,619 ms from activation,
+2,439 ms after speech. A controlled [shutdown](desktop-engine.md)
+also reproduced an unnecessary speech process during exit.
+Keep this installation closed outside isolated testing.
+
+### Prior acceptance
+
 **0.2.27 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0227) passed its
 inventory and synthetic activation checks. See the [event

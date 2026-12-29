@@ -54,3 +54,19 @@ in 146 samples. See .local/independent/ordinal31/bdiag.txt.
 The [follow-up](answer_prefix.py) supplies only the localized field
 label before the constrained response on both models. It uses already
 disclosed cases and must be kept separate from first exposure.
+
+| Prefix supplied | Address /24 | Joint /24 | Stable /24 | Current /12 | Abstain /12 | Wrong visits /48 | Survived removal /24 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| QVikhr 3 4B | 17 | 7 | 3 | 0 | 10 | 5 | 10 |
+| Gemma 4 E4B | 19 | 14 | 6 | 8 | 8 | 7 | 15 |
+
+This explains part of the collapsed QVikhr output but neither
+method qualifies. All twelve visit-only intents were still wrong
+with QVikhr. Median paired times 2,265 and 1,164 ms. Compute 0
+reached 100% in both. No unexpected TCP samples in 1,047 and
+575 observations. Peak worker RSS 5,087 and 6,604 MiB. CPU time
+59,031 and 57,672 ms. Reports .local/independent/role32/pvik.txt
+and pe4.txt, journal SHA-256
+
+* f8d5e969f56f5b77d3294c20ceccdff962654c04d8c1e4b9a13f4389b3e97c7a
+* 94ab9939cf47a23f392861bebee93a58034c7f99baa56a8bba00290027996600

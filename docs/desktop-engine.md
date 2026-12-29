@@ -1,5 +1,40 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.28 · cold launch and shutdown
+
+The [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/launch31 reached ready in 21.16 and 18.38 s.
+Normalized CPU 0.111% in both short idle intervals. Summed resident
+memory peaked at 8,818 and 8,828 MiB, ending at 8,415 and 8,416 MiB
+respectively. Only loopback endpoints were sampled. Each ordinary
+shutdown closed four children. No long idle unload credit here.
+
+Four additional [inert races](../bench/revision/cold.py) failed
+on the frozen source. A late speech-ready notification, two attempts
+to start a replacement worker on shutdown, and a missing close when
+language teardown raised an exception. All four passed with 7d546c0.
+Publication and quit share a short lock. Recovery no longer starts
+after a quit observed on either side of retiring the dead worker.
+An unpublished child has an owner until the handoff completes.
+Speech teardown runs even when closing the language worker raises.
+
+The [real process probe](../bench/revision/shutdown.py) pauses only
+the handoff of the primed language service. After the speech tier is
+ready it interrupts that child, signals quit, then releases the handoff.
+In .local/independent/quit31 the installed app launched a second speech
+worker in this interval. Both speech processes exited. Each development
+run launched exactly one. This reproduces unnecessary startup, not
+an orphan process or the historical native DLL crash. No real device,
+model requests from a user or UI. Child exits of 1 after deliberate
+termination are expected. No outstanding descendant, late notification,
+sample error or external endpoint.
+
+| Runtime | Speech spawns | Quit to join ms | Samples | Local journal under .local |
+|---|---:|---:|---:|---|
+| Installed 0.2.28 | 2 | 1,241 | 127 | shutdown-1798511052479727800.jsonl |
+| Source 7d546c0 | 1 | 1,145 | 125 | shutdown-1798511071836567200.jsonl |
+| Source 7d546c0 | 1 | 1,141 | 86 | shutdown-1798511091220412300.jsonl |
+
 ## Address and purpose · 29 December 2026
 
 The [paired Vulkan trial](../bench/bearing/results.md) of QVikhr 3 4B
