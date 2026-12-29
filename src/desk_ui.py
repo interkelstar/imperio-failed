@@ -256,7 +256,7 @@ class Panel(Overlay):
             # Keep physical breaks and repeat suppression across the
             # modal boundary without granting capture to the editor.
             self.keys.feed(self.prefs, code, down, 0, False)
-            if self.keys.held and not self.watch.isActive():
+            if (self.keys.held or self.keys.modifiers) and not self.watch.isActive():
                 self.watch.start()
             if editor.isActiveWindow():
                 editor.key(code, down)
@@ -302,7 +302,7 @@ class Panel(Overlay):
             else:
                 self.keys.finish()
             self.refresh()
-        if (self.keys.held or self.busy) and not self.watch.isActive():
+        if (self.keys.held or self.keys.modifiers or self.busy) and not self.watch.isActive():
             self.watch.start()
 
     def check(self):
@@ -320,7 +320,8 @@ class Panel(Overlay):
         if ((self.busy or self.prompt is not None) and not self.focused() or
                 self.scope is not None and not self.in_scope(self.scope)):
             self.interrupt()
-        if not self.keys.held and not self.busy and self.prompt is None and self.scope is None:
+        if (not self.keys.held and not self.keys.modifiers and not self.busy
+                and self.prompt is None and self.scope is None):
             self.watch.stop()
 
     @staticmethod

@@ -27,6 +27,14 @@ The original six synthetic tests and four additional tests passed
 in development, including positive matching modifiers, the Copilot
 chord and a watchdog interruption. Physical behavior is untested.
 
+The [independent audit](../bench/revision/activation_audit.py)
+then found two remaining cases involving a lost key release.
+Typing a configured letter outside its chord must still cancel
+another gesture. Missing Shift up must not permanently suppress
+subsequent F8 gestures. Rejected makes now continue to cancel and
+the watchdog stays active while a modifier remains down. The
+four independent audit tests passed with synthetic states.
+
 ## Input
 
 - The default is F8 with both gestures enabled. A press starts capture on key-down. A tap shorter than 350 ms latches listening until the next assigned press. A longer hold stops capture at key-up. Tap-only and hold-only are separate options. In tap-only mode a regular shortcut works in either release order.

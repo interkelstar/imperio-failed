@@ -87,19 +87,25 @@ class Gestures:
                     self.finish()
                     return 'release'
             return
-        if key in self.held or key in self.unreleased:
+        if key in self.unreleased:
+            # A missing break must not mask ordinary typing during
+            # another gesture. Never turn this make into an activation.
+            return 'cancel'
+        if key in self.held:
             return
         # A first make with the wrong modifiers is still a physical
         # press. No repeat may qualify it when the chord later changes.
         # Record only configured primaries, never arbitrary typing.
         if not any(primary == key for primary, _ in prefs.shortcuts):
             return 'cancel'
-        self.held.add(key)
         mask = self.mask()
         if (key, mask) not in prefs.shortcuts:
+            self.unreleased.add(key)
             return 'cancel'
         if not enabled:
+            self.unreleased.add(key)
             return
+        self.held.add(key)
         if self.owner:
             return 'cancel'
         if self.listening:
