@@ -15,6 +15,15 @@ again failed during setup. Zero independent presentations. No credit
 for operation quality, first visible effect or continuous control.
 Do not use this build for everyday work. Keep it closed.
 
+The installed [paired PCM replay](../bench/hypotheses/pair31-results.md)
+delivered 2,527 frames, peak age 87.08 ms. Two incomplete proposals
+matched the first requested tool before speech ended. They expired
+within 37.32 and 85.56 ms. No complete suitable early proposal. Six
+of 20 positive tool sequences matched at release, the same six as in
+0.2.30. The replay has no target binding or effects. The independent
+preflight and the separate installed Tree and confirmation tests in
+.local/independent/living34 all stopped at foreground acquisition.
+
 ### Previous unscored installation
 
 **0.2.30 was not accepted.** The [upgrade](installation.md#installed-upgrade-to-0230),

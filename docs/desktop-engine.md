@@ -10,6 +10,14 @@ The settings window was accessible and the launch checks confirmed
 a single host. Only loopback endpoints observed across 147 and 130
 samples. Each exit closed all four children. No activation or audio.
 
+The [controlled interruption](../bench/revision/shutdown.py)
+in .local/shutdown-1798528744624137100.jsonl sampled 130 states,
+one speech worker, no external endpoint and no surviving child.
+Exit took 1,177 ms during model initialization. No late event.
+See the [smaller multilingual model comparison](../bench/engine/tiny-aya.md)
+and [initial Vulkan prefill experiment](../bench/demand_prime/results.md)
+for separate development results. No change to this installed build.
+
 ## Installed 0.2.30 · cold launch and shutdown
 
 Following [clean installation](installation.md#removal-and-clean-install-on-the-same-laptop),

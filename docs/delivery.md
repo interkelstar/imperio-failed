@@ -27,6 +27,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 08:27 local · 0.2.31 remains installed
+
+The [paired replay](../bench/hypotheses/pair31-results.md) found the
+same six matching tool sequences, zero complete suitable early proposals.
+No dispatch in that study. The installed browser, native hierarchy
+and Qt review setup all stopped before presentation. Keep Fen sealed.
+The [small model](../bench/engine/tiny-aya.md) falsely admitted 25
+controls. Reject. The [first prefill comparison](../bench/demand_prime/results.md)
+preserved all replies but moved cost into the first actual requests.
+Source 8cd1a29 applies deferred prefill only to fresh Vulkan processes
+on speech-triggered wake. Check recovery if speech was replaced in
+the meantime. Validate first reading after idle and speech arriving
+during the load before shipment. Never classify that as a UI test.
+
 ### 08:09 local · installed 0.2.31
 
 The [upgrade](installation.md#installed-upgrade-to-0231) from d4e3dcd
