@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.29 is installed and failed independent evaluation. Keep it closed outside isolated trials.**
+**0.2.30 is installed. No independent pass. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,18 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 06:40 local · installed 0.2.30
+
+The [upgrade](installation.md#installed-upgrade-to-0230) passed.
+Media and installed tree matched 685d5d4. Check .local/independent/smoke33
+for shortcut readiness, installed controls and first real exposures.
+Document denied foreground separately and do not count a failed
+setup as a scored presentation. Preserve the Fen reservation.
+Other work since the freeze includes the [native gap analysis](../bench/native_gap/README.md)
+and [forecast budget](../bench/interleave/README.md). Neither changes
+the installed version. Keep the 60-panel effects reservation sealed
+until the measurement and model treatment are frozen.
 
 ### 06:33 local · 0.2.30 building
 
