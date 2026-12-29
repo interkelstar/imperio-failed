@@ -4,7 +4,20 @@
 
 ## Decision
 
-**0.2.30 is installed but unaccepted.** The [upgrade](installation.md#installed-upgrade-to-0230),
+**0.2.31 is installed but unaccepted.** The [upgrade](installation.md#installed-upgrade-to-0231)
+and [both launches](desktop-engine.md) passed. 394 inert checks in 30
+suites ran via the installed private interpreter. New [speech checks](desktop-speech.md)
+and recognition changes passed their source and protocol checks.
+The diagnostic linked List experiment stays disabled. A standard
+[WPF fixture](../bench/list_provider/README.md) was refused by Windows
+Code Integrity before launch. The [Chrome test](../bench/revision/activation.md)
+again failed during setup. Zero independent presentations. No credit
+for operation quality, first visible effect or continuous control.
+Do not use this build for everyday work. Keep it closed.
+
+### Previous unscored installation
+
+**0.2.30 was not accepted.** The [upgrade](installation.md#installed-upgrade-to-0230),
 [startup, idle and shutdown](desktop-engine.md) and 343 inert installed
 checks passed. Five setup attempts in .local/independent/smoke33 failed
 before the first real operation. Windows would not grant foreground

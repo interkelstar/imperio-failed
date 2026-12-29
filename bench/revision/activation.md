@@ -1,5 +1,12 @@
 # Isolated test window activation on 29 December 2026
 
+After the 0.2.31 upgrade, Start launch and clean exit the new public
+probe failed at 08:10:51 in controller.py line 163. No presentations.
+See .local/independent/smoke34/fenready34.txt and the empty receipt
+file in .local/lantern-trial-asdf8utl. The installed inventory digest
+was b3cf9cab24b2d285e08dc4d9219edc747f7e19a11ea188c68c8af89ef9cf58ae.
+Do not grade a task or consume the blind test from this state.
+
 The setup check on released Cirrus fixtures stopped before speech
 at controller.py line 163 on installed 0.2.30, both before and after
 the clean installation. The local directories are lantern-trial-sjz38h76

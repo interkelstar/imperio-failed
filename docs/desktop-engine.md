@@ -1,5 +1,15 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.31 · cold launch and shutdown
+
+The [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/smoke34 reached ready in 23.08 and 19.33 s.
+Short idle CPU usage 0.129% and 0.086% of the laptop. Peak summed
+working sets 8,775 and 8,782 MiB. Final samples 8,415 and 8,416 MiB.
+The settings window was accessible and the launch checks confirmed
+a single host. Only loopback endpoints observed across 147 and 130
+samples. Each exit closed all four children. No activation or audio.
+
 ## Installed 0.2.30 · cold launch and shutdown
 
 Following [clean installation](installation.md#removal-and-clean-install-on-the-same-laptop),
