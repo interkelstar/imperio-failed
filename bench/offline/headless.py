@@ -44,6 +44,17 @@ def offline_subject(folder,root,long):
     initial(obs)
     assert obs.descendants_clear()
     rows = []
+    class Observed(h.Journal):
+        def publications(self):
+            speech,proposals = super().publications()
+            for entry,(_,draft,live,_,_,_) in zip(proposals,self.proposals,strict=True):
+                source,prior = draft.source,draft.prior
+                entry.update(exact=source.same_input(live),chars=len(source.words),
+                             prior_ops=[o.op for o in prior.orders] if prior else [],
+                             extending=bool(prior and api.extension(prior.source.words,source.words)),
+                             blocked=bool(source.quoted or api.freeze(source.words) or '?' in source.words),
+                             early_kind=bool(draft.orders and draft.orders[0].op in (*api.EARLY,'tab')))
+            return speech,proposals
     with (folder/'samples.jsonl').open('x',encoding='utf8') as journal:
         trace = obs.Trace(journal)
         guard = Watch(obs,trace)
@@ -53,6 +64,7 @@ def offline_subject(folder,root,long):
         monitor.start()
         try:
             with ExitStack() as stack:
+                stack.enter_context(patch.object(h,'Journal',Observed))
                 for name in ('begin','_observe','_decide','_watch','_prepare','_rank','_dispatch','_apply'):
                     stack.enter_context(patch.object(api.Session,name,h.reject))
                 for name in ('execute','Access','ground'):
@@ -83,11 +95,14 @@ def offline_subject(folder,root,long):
                     assert reading['sealed'] and not reading['lost_guard']
                     assert draft['current'] and draft['complete'] and draft['revision']==reading['revision']
                     assert draft['ops']==ops
-                    if not ops:
-                        assert not any(h.ref.active(p['ops']) for p in row['proposals'])
+                    active = [p for p in row['proposals'] if h.ref.active(p['ops'])]
+                    # Preserve a failed semantic verdict while still checking
+                    # slot erasure, both network guards and child termination.
+                    h.write(folder/(key+'.json'),row['proposals'])
                     age = max(x['age_ms'] for x in row['audio'])
                     assert age<=850
-                    rows.append(dict(key=key,frames=frames,age_ms=age,delay_ms=draft['ms']-duration))
+                    rows.append(dict(key=key,frames=frames,age_ms=age,delay_ms=draft['ms']-duration,
+                                     unexpected=len(active) if not ops else 0))
                     pool.erase()
                     guard.wait(pool.clean,15)
                     assert pool.available()
@@ -158,9 +173,12 @@ def controller(run):
         worker, = directory.glob('worker-*.log')
         assert all(p.read_text('ascii')=='guarded\n' for p in (host,worker))
         assert c.inventory(MEDIA,PIN,False)['version']=='0.2.32'
-        print((directory/'completed.json').read_text())
+        data = (directory/'completed.json').read_text()
+        print(data)
         print((directory/'samples.jsonl').read_text().splitlines()[-1])
         print('Guarded both interpreters',h.digest(directory/'samples.jsonl'))
+        if any(v['unexpected'] for v in json.loads(data)):
+            raise SystemExit(2)
 
 
 if __name__=='__main__':
