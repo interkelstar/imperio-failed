@@ -18,6 +18,10 @@ class Transitions(unittest.TestCase):
         def fake(name):
             return context.enter_context(patch.object(bridge, name))
         self.user, self.gui = fake('user'), fake('win32gui')
+        # Size checks must never consult the real desktop in these fixtures.
+        context.enter_context(patch('desk_expand._no_popup', return_value=()))
+        self.user.GetAncestor.side_effect = lambda hwnd, _: hwnd
+        self.gui.GetWindowRect.return_value = (10, 20, 900, 600)
         self.launch = fake('launch')
         self.launch.side_effect = lambda name, check: (check(), self.launch.return_value)[1]
         self.candidates = fake('candidates')
@@ -163,6 +167,8 @@ class Transitions(unittest.TestCase):
         self.access.snapshot.assert_not_called()
 
     def test_minimize_keeps_os_successor_opaque(self):
+        self.user.GetForegroundWindow.side_effect = lambda: (
+            self.target.hwnd if self.user.ShowWindowAsync.called else self.source.hwnd)
         self.gui.IsIconic.side_effect = lambda h: self.user.ShowWindowAsync.called
         result = self.run_action('minimize',window=self.source)
         self.assertEqual(self.target, result.scene.window)
@@ -177,6 +183,7 @@ class Transitions(unittest.TestCase):
         self.user.ShowWindowAsync.assert_not_called()
 
     def test_already_sized_or_racing_window_never_sends(self):
+        self.user.GetForegroundWindow.return_value = self.source.hwnd
         for op in ('maximize','restore'):
             target = op == 'maximize'
             for values in ([target],[not target,target]):
@@ -186,6 +193,7 @@ class Transitions(unittest.TestCase):
         self.user.ShowWindowAsync.assert_not_called()
 
     def test_failed_async_handoff_never_claims_a_transition(self):
+        self.user.GetForegroundWindow.return_value = self.source.hwnd
         self.user.ShowWindowAsync.return_value = 0
         for op in ('maximize','restore','minimize'):
             self.user.IsZoomed.return_value = op == 'restore'
@@ -196,6 +204,7 @@ class Transitions(unittest.TestCase):
 
     def test_size_must_hold_across_fresh_observation(self):
         self.user.GetForegroundWindow.return_value = self.source.hwnd
+        self.access.snapshot.side_effect = lambda win: Scene(win, 'Source', (), self.now)
         for op in ('maximize','restore'):
             target = op == 'maximize'
             for final in (target,not target):

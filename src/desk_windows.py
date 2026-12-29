@@ -6,13 +6,14 @@ import os
 from pathlib import Path
 import subprocess
 from time import sleep, monotonic
+from typing import NamedTuple
 
 import pywin32_bootstrap
 import win32gui
 import psutil
 from comtypes import COMMETHOD, GUID, IUnknown, CoCreateInstance
 
-from desk_access import Window, Changed, Refused, Scene, U, user, owner, clean, label
+from desk_access import Window, Changed, Refused, Scene, U, user, owner, clean, label, require_focus
 from desk_actions import Result, guard
 
 # Operating-system capabilities, identified by Windows names. Deliberately
@@ -298,6 +299,48 @@ def try_focus(access, dest, source, valid, title='', *, shell=False):
     element.SetFocus()
 
 
+_SIZE = {'minimize': 6, 'maximize': 3, 'restore': 9}
+
+
+class _SizeFrame(NamedTuple):
+    caption: str
+    rect: tuple
+    zoomed: bool
+    ownership: tuple
+
+
+def size_frame(scene, action):
+    """Non-transferable native preconditions, including the state before minimize."""
+    from desk_expand import _no_popup
+    win, op = scene.window, action.op
+    if (op not in _SIZE or action.window != win or action.item is not None
+            or action.parent is not None or action.value or action.after_visit
+            or action.visible_source is not None or scene.private or scene.incomplete):
+        raise Changed()
+    require_focus(win)
+    hwnd = win.hwnd
+    if (user.GetForegroundWindow() != hwnd or Window.identify(hwnd) != win
+            or user.GetAncestor(hwnd, 2) != hwnd):
+        raise Changed()
+    ownership = _no_popup(win)
+    style = win32gui.GetWindowLong(hwnd, -16)
+    if (not style & (0x20000 if op == 'minimize' else 0x10000)
+            or win.kind in ('Progman', 'WorkerW', 'Shell_TrayWnd')):
+        raise Refused('Окно не поддерживает это действие')
+    raw = win32gui.GetWindowText(hwnd)
+    if not scene.title or label(raw, 192) != (scene.title, True) or win32gui.IsIconic(hwnd):
+        raise Changed()
+    rect = win32gui.GetWindowRect(hwnd)
+    if rect[0] >= rect[2] or rect[1] >= rect[3]:
+        raise Changed()
+    zoomed = bool(user.IsZoomed(w.HWND(hwnd)))
+    if op != 'minimize' and zoomed == (op == 'maximize'):
+        # A state that already holds cannot prove an asynchronous transition.
+        raise Refused('Окно уже развёрнуто' if zoomed else 'Окно уже обычного размера')
+    require_focus(win)
+    return _SizeFrame(raw, rect, zoomed, ownership)
+
+
 def operate(access, before, action, valid, active, transition, issued, attempting=lambda: None):
     win, op, kind = before.window, action.op, action.value
     guard(valid, win)
@@ -311,39 +354,33 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         dest = action.window
         if not dest or (dest, kind) not in inventory() or Window.identify(dest.hwnd) != dest:
             raise Changed()
-    elif op in ('minimize', 'restore', 'maximize'):
-        if action.window != win:
-            raise Changed()
-        if (not win32gui.GetWindowLong(win.hwnd, -16) & (0x20000 if op == 'minimize' else 0x10000)
-                or win.kind in ('Progman', 'WorkerW', 'Shell_TrayWnd')):
-            raise Refused('Окно не поддерживает это действие')
+    elif op in _SIZE:
+        initial = size_frame(before, action)
     else:
         raise Refused('Действие недоступно')
-    if before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title:
+    if op not in _SIZE and before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title:
         raise Changed()
     guard(valid, win)
     resize = op in ('restore','maximize')
-    if resize:
-        if win32gui.IsIconic(win.hwnd):
-            raise Changed()
-        if bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize'):
-            # There is no transition to observe. Never use an existing
-            # state as proof that an asynchronous request succeeded.
-            raise Refused('Окно уже развёрнуто' if op == 'maximize' else 'Окно уже обычного размера')
     def before_dispatch():
         # Leave focus monitoring active through COM construction and window
         # lookup. Only the actual handoff may change the foreground.
         guard(valid, win)
-        if transition:
+        if transition and op not in _SIZE:
             transition(True)
         guard(valid, win)
         if issued:
             issued()
         guard(valid, win)
-        if resize or op == 'minimize':
-            if (win32gui.IsIconic(win.hwnd)
-                    or resize and bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize')
-                    or before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title):
+        if op in _SIZE:
+            # Keep focus monitoring live throughout the last UIA snapshot.
+            # Only minimising the window can legitimately transfer focus.
+            if op == 'minimize' and transition:
+                transition(True)
+                guard(valid, win)
+            # issued includes the final UIA review on the observing worker.
+            # Recheck native state after all callbacks and provider calls.
+            if size_frame(before, action) != initial:
                 raise Changed()
             guard(valid, win)
         if op != 'switch':
@@ -370,7 +407,7 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
             user.SetForegroundWindow(w.HWND(dest.hwnd))
     else:
         before_dispatch()
-        if not user.ShowWindowAsync(w.HWND(win.hwnd), {'minimize': 6, 'maximize': 3, 'restore': 9}[op]):
+        if not user.ShowWindowAsync(w.HWND(win.hwnd), _SIZE[op]):
             raise Refused('Не удалось изменить окно')
 
     started = monotonic()
@@ -397,7 +434,8 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
             if bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize'):
                 scene = access.snapshot(win)
                 guard(active, win)
-                if (scene.window != win or win32gui.IsIconic(win.hwnd)
+                if (scene.window != win or scene.title != before.title or scene.private
+                        or win32gui.GetWindowText(win.hwnd) != initial.caption or win32gui.IsIconic(win.hwnd)
                         or bool(user.IsZoomed(w.HWND(win.hwnd))) != (op == 'maximize')):
                     raise Changed()
                 return Result(scene)

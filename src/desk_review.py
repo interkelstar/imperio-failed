@@ -1,9 +1,76 @@
 """Bind a visible review to the actual providers in the observing apartment."""
-from desk_access import Changed, FocusLost, PROPS
+from threading import get_ident
+from weakref import ref
+
+from desk_access import Changed, FocusLost, PROPS, U, require_focus
 from desk_actions import relevant, unique_control, same_content
+from desk_windows import size_frame
 
 
-class ReviewWatch:
+class _Watch:
+    def observe(self, access, scene):
+        try:
+            self.verify(access, scene)
+        except (FocusLost, InterruptedError):
+            self.revoked.set()
+            raise
+        except Exception:
+            self.revoked.set()
+
+
+class SizeWatch(_Watch):
+    """Review only the foreground frame. Never transfer its provider or its approval."""
+    def __init__(self, access, before, now, action, revoked):
+        self.before, self.action, self.revoked = before, action, revoked
+        self._thread, self._access = get_ident(), ref(access)
+        self._root = None
+        self._frame = self._read(access, now)
+
+    def _read(self, access, scene):
+        win = self.before.window
+        if (self.revoked.is_set() or self._thread != get_ident() or self._access() is not access
+                or access._latest is not scene or not self.action.review or self.action.window != win
+                or scene.window != win or scene.title != self.before.title
+                or self.before.private or self.before.incomplete or scene.private or scene.incomplete
+                or scene.surface != self.before.surface
+                or any(row.visible and row.role in ('Window', 'Menu')
+                       for view in (self.before, scene) for row in view.items)):
+            raise Changed()
+        same_content(self.before, scene, dispatch=True)
+        require_focus(win)
+        api = access.api
+        root = api.ElementFromHandle(win.hwnd)
+        if (not root or root.CurrentIsPassword or not root.CurrentIsEnabled or root.CurrentIsOffscreen
+                or root.CurrentProcessId != win.pid
+                or (int(root.CurrentNativeWindowHandle) & 0xffffffff) != win.hwnd
+                or root.GetCurrentPropertyValue(U.UIA_WindowIsModalPropertyId)
+                or root.GetCurrentPropertyValue(U.UIA_WindowWindowInteractionStatePropertyId)
+                    == U.WindowInteractionState_BlockedByModalWindow):
+            raise Changed()
+        uid = tuple(root.GetRuntimeId() or ())
+        if (not uid or uid in scene.duplicates or scene.by_id(uid) is not None
+                or not win.browser and (not access._native_root or uid != access._native_key
+                                        or not api.CompareElements(access._native_root, root))):
+            raise Changed()
+        if self._root is None:
+            self._root, self._uid = root, uid
+        elif uid != self._uid or not api.CompareElements(self._root, root):
+            raise Changed()
+        frame = size_frame(scene, self.action)
+        if self.revoked.is_set():
+            raise Changed()
+        return frame
+
+    def verify(self, access, scene):
+        try:
+            if self._read(access, scene) != self._frame:
+                raise Changed()
+        except Exception:
+            self.revoked.set()
+            raise
+
+
+class ReviewWatch(_Watch):
     """Only the revocation signal may cross threads. No approval lives here."""
     def __init__(self, access, before, now, action, revoked):
         self.revoked = revoked
@@ -77,12 +144,3 @@ class ReviewWatch:
                     or current.CurrentIsPassword or not access.api.CompareElements(pinned, current)):
                 raise Changed()
         self.verify_target(access, scene)
-
-    def observe(self, access, scene):
-        try:
-            self.verify(access, scene)
-        except (FocusLost, InterruptedError):
-            self.revoked.set()
-            raise
-        except Exception:
-            self.revoked.set()
