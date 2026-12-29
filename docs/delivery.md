@@ -27,6 +27,21 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 04:22 local · installed 0.2.28, building 0.2.29
+
+Source 6c635dcd2150cb220bfcdc41d2408c9048b182b5. Staging under
+.local/delivery/release-a5uv7gci. [Ordered visits](desktop-safety.md)
+required another fix after 191293c. All six Chrome cases and 562
+controls passed before packaging. Recheck installed identity, startup,
+shutdown, controls, cancellation and blind [Drift](../bench/drift_holdout/reservation.md)
+separately. Do not mix the independent trial with other desktop work.
+Do not treat any release as accepted on synthetic controls alone.
+
+[Course](../bench/course/results.md) and [admission](../bench/admission/results.md)
+did not establish a safe early path. The [supervised veto study](../bench/provenance/README.md)
+is ready for a CPU run after the installation and isolated tests.
+Keep the additional source reserve closed.
+
 ### 04:12 local · installed 0.2.28, 0.2.29 preparation
 
 The [controlled replays](desktop-latency.md) after Cirrus also

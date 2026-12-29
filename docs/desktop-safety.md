@@ -1,5 +1,43 @@
 # Desktop safety measurements
 
+## Ordered visits across acoustic disagreement and page loading
+
+The [controller tests](../bench/revision/tab_order.py) found that
+the first of several named visits could reach the dispatch boundary
+when a later target had already been marked absent or two speech
+readings disagreed about the number or identity of destinations.
+Seven failed assertions included a missing second request for
+corroboration. 8f777c9 withholds a partially bound array. When the
+other acoustic reading exists, compare its independently proposed
+operations before binding that reading to the original strip.
+The first change still accepted a correction that collapsed two
+apparent steps to one on the second reading. The corrected test
+failed with one unwanted attempt, then passed after 191293c.
+The readings share a recognizer.
+
+In [paired visits](../bench/revision/paired_visits.py), scripted
+model decisions exercise the real observation apartment, controller,
+selection executor and browser. A separate observer checks the
+fixture's caption and selected UIA row after each visit. The first
+agreement run and diagnostic repeat (agree32 and agree32b) both
+stopped after the first visit. The tab itself changed its name
+when its page loaded. The content height in the title changed from
+2,420 to 2,667. The application cannot rely on that format.
+
+6c635dc can repeat the entire binding from the original point of
+view after an immediately preceding verified selection. Only that
+selected destination may have a different name. Require a coherent
+document at arrival, the same observed scene during the new binding,
+the same ordered moves from each reading and normal preflight.
+Never repeat an input to obtain a better observation. All six
+development runs in .local/independent/agree32d passed. Missing,
+lost, changed shape, dispute and alternate self-correction had zero
+attempts. Agreement reached maps and then seal with two attempts,
+two verified effects and four joint interpretations. Prior positive
+diagnostic in agree32c also passed. All 562 controls in freeze32b
+passed. No speech decoder or physical input in these isolated trials.
+They do not measure free-speech understanding or installed behavior.
+
 ## Review continuity during speech · development after 0.2.28
 
 097078f binds each control confirmation to the provider observed
