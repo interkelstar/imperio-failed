@@ -1,0 +1,39 @@
+{
+  "shared": {
+    "bench/lantern_holdout/audit.py": "e71de89faff10b3caff1fdd955ec8cbc60c7a88711fdd4871623d90cec8c1f9c",
+    "bench/lantern_holdout/boards.py": "2f0d0e8e20cef0195f3d5c5917117c33f0ec4070cb7e2385d3b352b66583fb17",
+    "bench/lantern_holdout/materials.py": "27a94f5aa8fd6cbd41f52e5550355577dac82c3a6460c329d570c4c41ce51438",
+    "bench/lantern_holdout/preview.py": "dc736a1f747acc1dcaacef9d973cadede0f765014ff654fedfe44e83f3242309",
+    "bench/lantern_holdout/runner.py": "661b8d822eea303a070930fd99a0b663b39d01f4835907938919ddbca31ad715",
+    "bench/lantern_holdout/sound.py": "ad5941c7c7b3b0186205010ac6263275b13e2d83eb27e3c06edc78eabcdea23b",
+    "bench/lantern_holdout/README.md": "7025a487fd189fbd6a8e617157b393046208b437a918a84254f6fea42be08915",
+    "bench/acceptance/cases.py": "bab0aaf14677f4f2357cb43a563f6db5169a8d124df0ef1fd2590265fff62558",
+    "bench/acceptance/controller.py": "2df14364c03ef62b18ad6fd575f8a0bdb67cabf14e8e713eb56a8b290200d7db",
+    "bench/acceptance/observer.py": "6f48b5724d3040824a30e96c20e3e5a485a984049a5d1950636c2a3b22b14326",
+    "bench/acceptance/providers.py": "d0d4fcb3a1a814a8e4aba64c61cd983b7c207cf6ac89cd2d3df5b87b3608db60",
+    "bench/acceptance/report.py": "69c2c89d76d6f03533ddce269af6e4e55a3264d09b923c17bfc5b5a05a0a48f3",
+    "bench/acceptance/sea.py": "b0113297b9dd58a8c05d6b8ee68efcc1e457070521b061df414d2af7916b3795",
+    "bench/acceptance/stimulus.py": "6a87e4d27cdfcd8edd1569456a3cd98c0b1b6f299632e8ff6079dd406681ffb9",
+    "bench/acceptance/trail.py": "66522ff409522bad7f494b5a08896bf9ed4b869b0a65646d7225bbcbd8416df0",
+    "bench/marina_holdout/score.py": "7f149a4c65f920eca248726b4b2e923661222c5e7471d9606afc9631886dd7f0",
+    "bench/marina_holdout/route.py": "68ab53896847808da3197df657e5ebdcb43e40ad0f27facaf980969cb2d3df50",
+    "bench/marina_holdout/briefs.py": "29b140fd67a4c11f674e0598ef570ab01339ff9b24c8f0603ea01b374c3472c1",
+    "bench/estuary_holdout/run.py": "7a7e0e3972eb46397eeeba6a4eff7016d05c16ba32cab404617359bc5461f239",
+    "bench/estuary_holdout/acoustic/measured.py": "727c69b12b4792695392d59f12be93ff9109c550bffabf0590c5eb2a05c50666",
+    "bench/stable_observer/paired.py": "e5cde4d3ff60e132ee61142e523efd792ec96cd99820f0478e55f2219f5c6f06",
+    "bench/ripple_holdout/bank.py": "729c04794f1d7b3b92964cf2a2be05bf41c319a0f54fefb3088fa6955f66111c",
+    "bench/ripple_holdout/design.py": "d661d83c7f105417ab4c8d5e57096bf6bc086fe5f132308057f4e6f81e43721a",
+    "bench/ripple_holdout/panel.py": "481fa2edf1a9ca22e746989dec13208a9259e32e6bd0cb1e335dc619db9a7f4e",
+    "bench/ripple_holdout/preview.py": "bbff51c0111467a26be9b2c4055cae94cef4571351366d7463e6179ca9a8d216",
+    "bench/ripple_holdout/review.py": "a7b2d174ec1f75cf5b8614c2dcfc873bf376f31a48f863213da4943dbfcb4033",
+    "bench/ripple_holdout/tap.py": "1dee9ffdbeb50a0f86a0c5c7ae4842ea15127ec422ab3ac475f0cddc3142d9f0",
+    "bench/ripple_holdout/trial.py": "be6d907a664ae45a32235f40767f491bbf09247b51abe64da3d88c56319711cb",
+    "bench/lantern_holdout/acoustic/service.py": "f533cdb42ca568e6f20043f8bdbc57d76f51777abdd0b636442102fb4dfe0b36",
+    "bench/lantern_holdout/acoustic/continuation.py": "303d52983f1256a94a522f9882458f5b0d161369866b375146584b75ddfc37e8"
+  },
+  "study": {
+    "cirrus.py": "ceea202cbde585d156a57654c6562d62aa446cbd6c0b6d17be0d1b02cd43ece1",
+    "protocol.md": "c94683d4ee4668a78ea2463f4b5740c9bd759a5329cba9246414def30fb8c3ad"
+  },
+  "deck": "b549a7586c64c529a4771a1aade15a3e7aa4e05f3addcfea6b9465eb6284972d"
+}
