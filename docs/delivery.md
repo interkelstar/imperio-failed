@@ -27,6 +27,26 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 09:05 local · memory reserve during recovery
+
+Source dd25bf1 frozen for 0.2.32. Building under
+.local/delivery/release-su3ld_pp. All 745 source checks passed in
+status35d. [Recovery](../bench/revision/mapping.md) hit two memory
+stops. Both paths passed with mapped vocabulary tensors and a shared
+Unigram model. Check the installed recovery with the unmodified
+worker paths, repeat [vector parity](../bench/revision/lexicon.py)
+against 511fd3e79a104276baf5000ab70dadc165eb1eeb8244f2d56a320871f4c5e5e0,
+then replay the installed [speech wake](../bench/demand_prime/pcm.py)
+with inventory digest and frozen source. Keep Fen sealed unless all
+ordinary foreground preflights recover. Do not waive focus.
+
+The [structured word tags](../bench/revision_roles/results.md)
+failed on fresh speech text. Neither model qualified. A separate
+[interval study](../bench/clause/protocol.md) is frozen at 4b97474
+before disclosure. Wait until both remaining training banks are
+frozen, then independently release the reserved test at 40d4aae.
+No new runtime permissions or word rules.
+
 ### 08:46 local · speech-triggered wake in development
 
 The independent [Strata study](../bench/strata/results.md) on installed
