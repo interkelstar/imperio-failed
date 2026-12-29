@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.28. Its local medium is
-`.local/delivery/release-2mx8dga7/setup/Imperio.msi`. Independent
+The installed build is 0.2.29. Its local medium is
+`.local/delivery/release-a5uv7gci/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -14,6 +14,25 @@ Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install di
 Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
+
+## Installed upgrade to 0.2.29
+
+The local build from 6c635dc took 677.8 s. The assembly and removal
+check, independent media hashes and all 28 normalized scripts passed.
+Setup totals 6,993,597,304 bytes with the checksum list. Keep the
+six cabinets next to the unsigned MSI. The packaged inference worker
+is the original signed foreground service.
+
+* ProductCode `{9B7FFB05-74AA-4AA1-9B45-7835E5A9AEF1}`.
+* MSI SHA-256 `e0290b77fd288ea6cefe61f604219a304935dcd94b3c8f9a40b304d5d207fa4a`.
+* installed.json SHA-256 `6d2a40e157ac7014022701417bd7f3a848b0e544c50d17b5556eab6166525ed4`.
+
+The previous installation's hashes and ownership checks passed at
+04:33:52 local, 29 December 2026. Per-user upgrade 04:34:01–04:36:34,
+exit 0. At 04:36:46 all 9,405 files (6,990,161,387 bytes), ownership
+record, registration, Start entry and icon passed. The old ProductCode
+returned 1605, the new one returned 0.2.29. Preferences digest
+unchanged. Startup remained off. Isolated evaluation only.
 
 ## Installed upgrade to 0.2.28
 

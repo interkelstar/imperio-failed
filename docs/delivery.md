@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.28 is installed and failed independent acceptance.**
+**0.2.29 is installed for independent evaluation. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,25 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 04:37 local · installed 0.2.29
+
+Per-user [upgrade](installation.md#installed-upgrade-to-0229) and
+verification passed. All 15 installed regression programs, nine Qt
+review and six ordered browser controls passed in .local/independent/smoke32,
+including two real Chrome selections with scripted model responses.
+Do not treat script-controlled decisions as acceptance. Check
+.local/independent/launch32 for ordinary launches and shutdown.
+Run [Drift](../bench/drift_holdout/reservation.md) once with the
+exclusive examiner. Last accepted inventory for that test is
+release-a5uv7gci/installed.json, SHA-256
+6d2a40e157ac7014022701417bd7f3a848b0e544c50d17b5556eab6166525ed4.
+
+The [prefix estimate](../bench/admission/prefix.md) identifies only a few
+remaining timing windows. The [measured comparison](../bench/admission/prepare.md)
+at 3ba9d3a passed its inert check. Run it separately after acceptance.
+The [control binding](../bench/conjunction/protocol.md) and
+[title](../bench/provenance/README.md) studies have no execution authority.
 
 ### 04:22 local · installed 0.2.28, building 0.2.29
 
