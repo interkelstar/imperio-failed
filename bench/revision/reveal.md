@@ -1,16 +1,16 @@
 # A reviewed button can expose a list
 
-29 December 2026. [Observer](../../src/desk_reveal.py) only. It is not
-wired into the desktop entry points. No calls to Invoke, Select, SetFocus,
-keys, clicks or input injection. No plan, speech authorization or review
-can be supplied by this module. The installed application is unchanged.
+29 December 2026. The [observer](../../src/desk_reveal.py) itself makes
+no calls to Invoke, Select, SetFocus, keys, clicks or input injection.
+No plan, speech authorization or review can be supplied by this module.
+The host is responsible for sending any independently approved operation.
 
 The [historical gap](../native_gap/README.md) includes five missed requests
 to show a list and choose a particular row. A changed button caption,
 proximity or the appearance of an unrelated control cannot establish
-which list the user meant. The narrow claim here is an observed transition
-of one particular structure in the same native window. It cannot certify
-causality, hidden application effects or completion of a requested choice.
+which list the user meant. The first receipt covers only disclosure of a
+specific list. Only a separate second receipt can verify the requested
+selection. Neither can certify causality or hidden application effects.
 
 ## Required provider contract
 
@@ -45,7 +45,7 @@ causality, hidden application effects or completion of a requested choice.
   budget is the existing 1.45 seconds. A blocking external provider can
   exceed that budget. An overdue result cannot verify the operation.
 
-## Proposed integration boundary
+## Integration boundary
 
 Keep the observer with the original Access on the UIA apartment. Never
 transfer COM references through Result, the coordinator or across gestures.
@@ -92,8 +92,20 @@ generic Invoke or Select is insufficient here.
    `ticket.bind_choice(access, access._latest, choice, approved, valid)`
    on a newer frame. Require `approved is choice` for this exact choose.
    No click path. Keep final cancellation checks, attempt accounting and
-   independent post-selection verification in the normal executor. Retire
-   the consumed ticket. No further effect follows from this observer.
+   independent post-selection verification in the normal executor.
+7. After exactly one Select, require ordinary verification of that row.
+   Call `ticket.confirm_choice(access, scene, valid)` with the fresh
+   post-selection scene while the second review and exact request are
+   still current. Only the consumed second approval is eligible. Require
+   the original list, rows, ownership, ancestry, control states, ordering,
+   geometry and live providers. All rows except the requested one must
+   be unselected. The entire selection is cross-checked before and after
+   checking the selected row's ancestry. Focus may remain unchanged or
+   move to the exact selected provider, as confirmed by GetFocusedElement
+   and the focus flags. Any other change fails. Reject any conflicting
+   intermediate sample instead of retrying an uncertain selection.
+   The final Result has no disclosed UIDs. Success and failure both
+   terminate the ticket.
 
 ## Coverage limits and a possible separate chrome check
 
@@ -128,9 +140,10 @@ This module refuses that case. No existing Qt fixture was changed.
 & .\.local\py\python.exe -I -B -X utf8 bench\revision\reveal_checks.py -v
 ```
 
-Fourteen tests passed with in-memory doubles. They cover separate reviews,
+Nineteen tests passed with in-memory doubles. They cover separate reviews,
 stale frames, changed providers and selection, controller mismatches,
 absence of a pre-existing list, hidden editors, unknown raw chrome, focus
-and geometry failures, expiry, cancellation and attempted reuse. The test
+and geometry failures, expiry, cancellation and attempted reuse, both
+allowed focus outcomes and a late change of selection container. The test
 patches focus, native geometry and sleep. No window, actual selection,
 application session, model, UIA client or input action was used.

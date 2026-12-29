@@ -71,22 +71,32 @@ class _Frame:
     scene: object
     refs: dict
     scope: tuple
+    focus: tuple
+    required: bool
     listing: object
     rows: tuple
 
-    def compare(self, access, prior, valid, *, opening=False):
-        _require(self.scope == prior.scope and self.refs.keys() == prior.refs.keys())
+    def compare(self, access, prior, valid, *, opening=False, choice=None):
+        _require(self.scope == prior.scope and self.required == prior.required
+                 and self.refs.keys() == prior.refs.keys())
+        _require(self.focus == prior.focus or choice is not None and self.focus == choice)
         for uid, pinned in prior.refs.items():
             guard(valid, self.scene.window)
             _identical(access, pinned, self.refs[uid], uid)
         # A disclosure may change only the visibility and bounds of the
         # pre-existing list and its direct rows. Preserve even item order.
         allowed = {prior.listing.uid, *(r.uid for r in prior.rows)} if opening else set()
+        options = {r.uid for r in prior.rows}
+        _require(choice is None or not opening and choice in options)
         for a,b in zip(prior.scene.items, self.scene.items, strict=True):
+            if choice is not None and a.uid in options:
+                # Only this exact row can be selected. All siblings must
+                # now be unselected, even if a stale container says otherwise.
+                a = replace(a, selected=a.uid == choice)
             _require((replace(b, visible=a.visible, box=a.box) if a.uid in allowed else b) == a)
 
 
-def _read(access, scene, button, valid):
+def _read(access, scene, button, valid, *, choice=None):
     win = scene.window
     check = lambda: guard(valid, win)
     check()
@@ -119,7 +129,7 @@ def _read(access, scene, button, valid):
     focused = access.api.GetFocusedElement()
     _require(focused and focused.CurrentProcessId == win.pid and not focused.CurrentIsPassword)
     focus = tuple(focused.GetRuntimeId() or ())
-    _require(focus in providers and focus not in {listing.uid, *(r.uid for r in rows)})
+    _require(focus in providers and (focus == choice or focus not in {listing.uid, *(r.uid for r in rows)}))
     _identical(access, providers[focus], focused, focus)
     for r in scene.items:
         check()
@@ -181,7 +191,7 @@ def _read(access, scene, button, valid):
              and _geometry(win, button) == geometry)
     check()
     identity = key, root.CurrentFrameworkId, root.CurrentClassName, root.CurrentAutomationId
-    return _Frame(scene, providers, (identity, geometry, focus, required, tuple(states)), listing, rows)
+    return _Frame(scene, providers, (identity, geometry, tuple(states)), focus, required, listing, rows)
 
 
 def _terminal(method):
@@ -190,7 +200,7 @@ def _terminal(method):
     def protected(self, access, *args, **kwargs):
         try:
             _require(self._thread == get_ident() and self._access() is access
-                     and self._phase != 'dead' and not self._busy)
+                     and self._phase not in ('dead','finished') and not self._busy)
             self._busy = True
             result = method(self, access, *args, **kwargs)
             _require(self._phase != 'dead')
@@ -331,3 +341,34 @@ class RevealWatch:
         _require(self._phase == 'choice')
         self._bind(access, scene, action, approved, valid)
         self._phase = 'consumed'
+
+    @_terminal
+    def confirm_choice(self, access, scene, valid):
+        """One terminal postcondition after the caller's verified Select."""
+        _require(self._phase == 'consumed' and self._review._used
+                 and scene is not self._prior.scene and scene.captured > self._prior.scene.captured)
+
+        def current():
+            return (valid() and self._review.revoked is self._revoked and not self._revoked.is_set()
+                    and self._review.action is self._action and self._review.before is self._before)
+
+        guard(current, self._win)
+        same_content(self._prior.scene, scene)
+        uid = self._action.item.uid
+        now = _read(access, scene, self._button, current, choice=uid)
+        now.compare(access, self._prior, current, choice=uid)
+        guard(current, self._win)
+        access.require_document(scene, scene.by_id(uid))
+        # A provider lookup can span another edit. Recheck the whole
+        # selection and real focus after resolving the parent chain.
+        guard(current, self._win)
+        _relationship(access, self._button, now.listing)
+        _require(_selection(access, now.listing, now.rows,
+                            lambda: guard(current, self._win)) == now.required)
+        focused = access.api.GetFocusedElement()
+        _identical(access, now.refs[now.focus], focused, now.focus)
+        _require(focused.CurrentProcessId == self._win.pid and _flag(focused.CurrentHasKeyboardFocus)
+                 and access._latest is scene)
+        guard(current, self._win)
+        self._phase, self._review = 'finished', None
+        return Result(scene)

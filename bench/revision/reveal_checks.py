@@ -170,6 +170,24 @@ class Checks(unittest.TestCase):
         second = ReviewWatch(self.t, result.scene, self.t.snapshot(WIN), choice, Event())
         return ticket, second
 
+    def consumed(self):
+        ticket, second = self.disclosed()
+        ticket.verify_choice(self.t, self.t.scene, second, yes)
+        ticket.bind_choice(self.t, self.t.snapshot(WIN), second.action, second.action, yes)
+        return ticket, second
+
+    def selected(self):
+        t = self.t
+        t.change(FIRST, selected=False)
+        t.change(SECOND, selected=True)
+        t.one.CurrentIsSelected, t.two.CurrentIsSelected = False, True
+        t.listing.GetCurrentSelection = lambda:array(t.two)
+
+    def focus(self, node):
+        self.t.button.CurrentHasKeyboardFocus = False
+        node.CurrentHasKeyboardFocus = True
+        self.t.api.GetFocusedElement.return_value = node
+
     def test_independent_reviews(self):
         ticket, second = self.disclosed()
         ticket.verify_choice(self.t, self.t.scene, second, yes)
@@ -317,6 +335,93 @@ class Checks(unittest.TestCase):
         with self.assertRaises(Changed):
             ticket.verify_choice(self.t, self.t.scene, second, yes)
         self.assertFalse(getattr(second, '_used', False))
+
+    def test_choice_confirmed_once(self):
+        for move in (False, True):
+            self.start()
+            ticket, second = self.consumed()
+            self.selected()
+            if move:
+                self.focus(self.t.two)
+            scene = self.t.snapshot(WIN)
+            result = ticket.confirm_choice(self.t, scene, yes)
+            self.assertTrue(result.verified and result.changed)
+            self.assertIs(result.scene, scene)
+            self.assertFalse(result.disclosed or second.revoked.is_set())
+            with self.assertRaises(Changed):
+                ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+
+    def test_confirmation_requires_sent_and_fresh(self):
+        ticket, second = self.disclosed()
+        ticket.verify_choice(self.t, self.t.scene, second, yes)
+        self.selected()
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+        self.start()
+        ticket, _ = self.consumed()
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.scene, yes)
+        self.start()
+        ticket, _ = self.consumed()
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)  # same old selection
+        self.selected()
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+
+    def test_selection_rejects_drift(self):
+        def rebind(t):
+            replacement = Node(SECOND.uid, 'ListItem', t.listing)
+            replacement.CurrentIsSelected = True
+            replacement.CurrentSelectionContainer = t.listing
+            t.refs[SECOND.uid] = t.raw[4] = t.two = replacement
+
+        def both(t):
+            t.change(FIRST, selected=True)
+            t.one.CurrentIsSelected = True
+            t.listing.GetCurrentSelection = lambda:array(t.one,t.two)
+
+        for fault in (both, rebind, lambda t:t.change(OTHER,toggle=1),
+                      lambda t:t.change(SECOND,box=(11,135,150,153)),
+                      lambda t:t.change(FIRST,name='Another row'),
+                      lambda t:setattr(t.one,'CurrentIsSelected',True),
+                      lambda t:setattr(t.two,'CurrentSelectionContainer',t.parent),
+                      lambda t:setattr(t.listing,'GetCurrentSelection',lambda:array(t.one)),
+                      lambda t:setattr(t.two,'CurrentHasKeyboardFocus',True),
+                      lambda t:setattr(t.api.GetFocusedElement,'return_value',t.two),
+                      lambda t:self.focus(t.other), lambda t:self.focus(t.one),
+                      lambda t:setattr(t.api.GetFocusedElement,'side_effect',[t.button,t.two]),
+                      lambda t:setattr(t.button,'CurrentControllerFor',array(t.other))):
+            self.start()
+            ticket, review = self.consumed()
+            self.selected()
+            fault(self.t)
+            with self.subTest(fault=fault), self.assertRaises(Changed):
+                ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+            self.assertTrue(review.revoked.is_set())
+
+    def test_revocation_during_choice_confirmation(self):
+        ticket, second = self.consumed()
+        self.selected()
+        def cancel_on_target(scene, item):
+            if item.uid == SECOND.uid:
+                second.revoked.set()
+        self.t.require_document.side_effect = cancel_on_target
+        with self.assertRaises(InterruptedError):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+
+    def test_selection_changes_during_ancestry_read(self):
+        ticket, second = self.consumed()
+        self.selected()
+        def rebind_on_target(scene, item):
+            if item.uid == SECOND.uid:
+                self.t.two.CurrentSelectionContainer = self.t.parent
+        self.t.require_document.side_effect = rebind_on_target
+        with self.assertRaises(Changed):
+            ticket.confirm_choice(self.t, self.t.snapshot(WIN), yes)
+        self.assertTrue(second.revoked.is_set())
 
     def test_review_after_disclosure(self):
         for fault in ('old-approval','new-parent','before','selected','item','substitute','late-revoke',
