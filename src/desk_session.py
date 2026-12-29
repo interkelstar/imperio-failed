@@ -712,9 +712,9 @@ class Session:
                             access.review_watch = None
                         del watch
                     if access.list_ticket is not None:
-                        ticket, valid = access.list_ticket
-                        ticket.observe(access, scene, valid)
-                        del ticket, valid
+                        proof, list_current = access.list_ticket
+                        proof.observe(access, scene, list_current)
+                        del proof, list_current
                     # The normal, active-session UIA observation can catch
                     # a text node edit even when no WinEvent signals it.
                     reading = self.intermediate

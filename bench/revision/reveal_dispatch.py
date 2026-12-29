@@ -1,6 +1,7 @@
 """Exercise actual proposal, review and dispatch on an inert linked list."""
 from dataclasses import replace
 from pathlib import Path
+from queue import Empty, Queue
 import sys
 import unittest
 from unittest.mock import Mock, patch
@@ -65,6 +66,35 @@ class Linked(unittest.TestCase):
         self.tree.button.Invoke.assert_called_once()
         self.tree.two.Select.assert_called_once()
         self.assertIsNone(self.tree.list_ticket)
+
+    def test_idle_apartment_polls_keep_the_read_token(self):
+        s, t = self.s, self.tree
+        token = s._checking_tab = object()
+        proof, reply = Mock(), Queue()
+
+        def opened(access):
+            access.list_ticket = (proof, yes)
+            return Mock(scene=access.scene)
+
+        calls = 0
+        def receive(timeout):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return opened, reply
+            if calls >= 3:
+                self.assertIs(s._read_ticket, token)
+            if calls == 4:
+                s.done.set()
+            raise Empty
+
+        with patch.object(s.jobs, 'get', side_effect=receive):
+            s._apartment(t)
+        first = reply.get_nowait().scene
+        self.assertEqual(t.scene.captured, first.captured + 2)
+        self.assertIs(s.scene, t.scene)
+        self.assertEqual(proof.observe.call_count, 2)
+        proof.invalidate.assert_not_called()
 
     def test_no_consent_for_row(self):
         self.approve.side_effect = [True,False]
