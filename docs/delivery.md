@@ -27,6 +27,27 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 04:12 local · installed 0.2.28, 0.2.29 preparation
+
+The [controlled replays](desktop-latency.md) after Cirrus also
+measured zero early effects. The [review checks](desktop-safety.md)
+at 097078f passed the isolated Qt run, including revocation at
+the provider boundary. The [release comparison](../bench/retire/results.md)
+measured faster finalization on the same ten clips at f7258d7.
+3f13282 additionally retires the vote on receipt of a UIA failure.
+Ten overlap tests passed. Repeat the full regression list before
+building. Include the 7d546c0 shutdown fixes. Keep the existing safety
+requirements. Never test another model alongside a live audio run.
+
+[Post-visit duty](../bench/owed/results.md) and
+[ordered targets](../bench/align/results.md) are still research only.
+Keep the paired [reserve](../bench/bindhold/protocol.md) closed.
+The [direction study](../bench/course/protocol.md) uses local graph
+frames-1798513502501590900 and log .local/independent/courselive32.
+No dispatch. The separate [Drift reservation](../bench/drift_holdout/reservation.md)
+belongs to the independent examiner. Verify version and installed
+inventory before authorizing that one-time test.
+
 ### 03:40 local · installed 0.2.28, changes on disk only
 
 [Cirrus](../bench/cirrus_holdout/results.md) completed at 203cd5a.
