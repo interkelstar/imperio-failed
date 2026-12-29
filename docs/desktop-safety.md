@@ -1,5 +1,29 @@
 # Desktop safety measurements
 
+## Status changes after a verified scroll · after 0.2.26
+
+An [independent reproduction](../bench/revision/late_caption.py)
+in 83b8970 demonstrated both directions of an active-tab status
+change stopping a positional visit before Select. The original
+direct walk used a plain tab action. The [grounded walk](../bench/revision/late_caption_live.py)
+uses the real history and positional grounder after each verified
+scroll. It records both the observer callback and the separate
+native-attempt boundary. The installed 0.2.26 grounded walk in
+gate29 completed all 15 selections and 10 scrolls with one early
+status update and no late update.
+
+Allow only a positional move after a verified scroll to continue
+through this last status change. Require the exact same document,
+complete title frame, strip, other candidates and selected identity.
+Recheck the providers for document, selected item and destination
+against the originals before the sole native attempt. An added
+replacement test for the document joins those for both tabs.
+All 505 inert checks passed, including both late changes and the
+negative cases. Three development Chrome walks passed all 45 visits
+and 30 scrolls. One early change occurred. No late change occurred,
+so positive coverage of the late path is still synthetic. See
+.local/independent/caption30a, caption30b and caption30c.
+
 ## First scene and outstanding questions · 0.2.26 development
 
 7e3bc6d checks the visible strip even with no previous task in

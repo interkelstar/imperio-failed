@@ -489,7 +489,7 @@ def check_selection(access, frame, win, item=None, original=None):
         raise Changed()
 
 
-def recheck_departure(access, now, valid):
+def recheck_departure(access, now, valid, *, scrolled=None):
     """Recheck the departing catalog after any dispatch observer."""
     win = now.window
     guard(valid, win)
@@ -497,16 +497,26 @@ def recheck_departure(access, now, valid):
     guard(valid, win)
     # A provider lookup or the dispatch observer may have changed another
     # tab in this same HWND while the proposed target stayed identical.
-    # Even a late annotation is a refusal here, never a request to retry.
-    if (latest.private or latest.incomplete or latest.surface != now.surface
-            or latest.tabs != now.tabs):
-        raise Changed()
     check_departure(now, latest)
+    if latest.private or latest.incomplete:
+        raise Changed()
+    if latest.surface == now.surface and latest.tabs == now.tabs:
+        return
+    # A verified scroll may update the status on the departing page
+    # after pattern lookup. Only a positional move from that same page
+    # can survive it. No retry and no new target or pattern.
+    if (scrolled is None or not annotation_changed(now, latest)
+            or not scroll_catalog(now) or scroll_catalog(now) != scroll_catalog(latest)):
+        raise Changed()
+    selected, document = scrolled
+    check_selection(access, latest, win, now.selected, selected)
+    recheck_provider(access, win, latest.documents[0], document, valid)
+    recheck_provider(access, win, latest.selected, selected, valid)
 
 
-def recheck_strip(access, now, item, original, valid):
+def recheck_strip(access, now, item, original, valid, *, scrolled=None):
     """Keep the original SelectionItem bound across a final catalog read."""
-    recheck_departure(access, now, valid)
+    recheck_departure(access, now, valid, scrolled=scrolled)
     recheck_provider(access, now.window, item, original, valid)
 
 
@@ -593,6 +603,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         check_departure(before, now)
     else:
         same_content(before, now, dispatch=True)
+    scrolled = None
+    if (win.browser and op == 'tab' and action.value == 'after-scroll'
+            and now.selected and now.documents):
+        scrolled = access.refs.get(now.selected.uid), access.refs.get(now.documents[0].uid)
     selected = None
     if win.browser and op in (*SCROLLS, 'inspect', 'reveal') and now.selected:
         selected = access.refs.get(now.selected.uid)
@@ -741,7 +755,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             access.require_document(now, item)
         access.revalidate(item, original)
         if op == 'tab':
-            recheck_strip(access, now, item, original, valid)
+            recheck_strip(access, now, item, original, valid, scrolled=scrolled)
         elif op in (*SCROLLS, 'inspect', 'reveal'):
             recheck_scroll(access, now, action, item, original, valid, brief, selected)
         elif action.review:

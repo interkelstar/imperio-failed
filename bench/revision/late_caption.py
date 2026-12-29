@@ -119,7 +119,7 @@ class LateCaption(unittest.TestCase):
                 self.refused(Strip(), value=value)
 
     def test_identical_runtime_id_does_not_transfer_provider_authority(self):
-        for row in (TAB, RIVAL):
+        for row in (TAB, RIVAL, DOC):
             with self.subTest(role=row.name):
                 strip = Strip()
                 strip.swap = row.uid
