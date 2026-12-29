@@ -22,10 +22,10 @@ SUPPORT = {
 }
 INSTALLED = {
     'desk_engine':'0855df85f1e9ec0f8428681a1ce8e33618c30ecdebdddd80775a9bffb30900d1',
-    'desk_intent':'fb056e8d9176bbc67037e1d90a043f36f767a20c3b5b8d24a551f7da2c9af3d0',
+    'desk_intent':'e10ec7381e7cfc1e6ccf637bfe589bbb313b74bd039d5508970980ff4984be22',
     'desk_ground':'ea7efa5d96f468265ef2f32060680c2d62636a69701c085f3488ae3335e2b8dd',
     'desk_access':'8e90a1b6478b942ddac343b558c9aff19a93a19176f2ffd12bed320d9acaf3dd',
-    'desk_actions':'716f4c47231e2d225d9415f9750743002c848606395f789227b3f2267db9f9d3',
+    'desk_actions':'0d82ffaba3daed0bb5d2101431aa44215a552674bbb3f400a22a57a38441d238',
     'next_child':'0a7f620155d2aadd402e432d0249a3eb22e346bdd22c3363b8bc257e9b3b61f6',
 }
 

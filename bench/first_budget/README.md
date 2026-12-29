@@ -118,7 +118,15 @@ required a matching E4B prefix job before the two new votes and an
 observed timer wake. It obtained 0 and 2 correct with one false split
 proposal, under different charges. No result here establishes safety.
 
-## Optional measurement on the installed 0.2.30 worker
+## Optional measurement after installing 0.2.31
+
+The six pinned module files in `.local/delivery/release-w9yz8iiz/app`
+matched Git revision `d4e3dcd1a7ec3aa44ed49147e1165ef0a8573ad5`
+after normalizing CRLF. Only desk_intent and desk_actions changed
+from 685d5d4. The source definitions of `attribution_conflict`,
+`withdrawal_conflict`, `ATTRIBUTION`, `WITHDRAWAL` and `PRIME` were
+identical. The new list operation is outside this measurement.
+This pins the staged build without testing the installed application.
 
 Only a substantially cheaper repeated-input service could change the
 conclusion for nonadjacent witnesses. [measure.py](measure.py) isolates
@@ -135,7 +143,7 @@ if ($LASTEXITCODE) {throw 'Guard run incomplete'}
 ```
 
 * Use the pinned [worker supervisor](../effects/runtime.py) and installed
-  interpreter and source at 685d5d4. It checks engine and shard hashes,
+  interpreter and source at d4e3dcd. It checks engine and shard hashes,
   exclusive ownership, Vulkan launch, private Job limits, memory reserves,
   sampled child endpoints, deadline and exit. Stop on any failure. No GUI,
   live audio, speech worker, input hooks, probabilities or model changes.
