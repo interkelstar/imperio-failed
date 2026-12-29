@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.31 is installed. No independent pass. Keep it closed outside isolated trials.**
+**0.2.32 is installed. No independent pass. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,17 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 09:10 local · installed 0.2.32
+
+[Upgrade](installation.md#installed-upgrade-to-0232) and audit
+complete. Run the installed launch, foreground, encoder parity,
+shutdown, recovery and replay checks separately. The 960 annotated
+training rows were frozen by e737732 before test disclosure 324f590.
+An independent review identified standalone separator subwords.
+Before fitting, tokenization alone found missing word boundaries in
+408 of 1,084 Russian encoder inputs. After alignment at 9af861a,
+zero were missing in either encoder. The predefined gates stand.
 
 ### 09:05 local · memory reserve during recovery
 

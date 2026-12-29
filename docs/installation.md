@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.31. Its local medium is
-`.local/delivery/release-w9yz8iiz/setup/Imperio.msi`. Independent
+The installed build is 0.2.32. Its local medium is
+`.local/delivery/release-su3ld_pp/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -14,6 +14,29 @@ Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install di
 Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
+
+## Installed upgrade to 0.2.32
+
+Source dd25bf1 built in 414.4 s. The two vocabulary tensors now
+use [external storage](../bench/revision/mapping.md). The builder
+reconstructs both original models and checks all four data hashes.
+The installed program does not need the ONNX development package.
+All 31 normalized scripts matched the frozen source. Checks of the
+six cabinets, model assembly and removal and the unsigned MSI passed.
+The eight setup files total 6,992,545,471 bytes.
+
+* ProductCode `{90A335B1-C1E2-412C-9F9C-F61FE8EED78F}`.
+* MSI SHA-256 `01ca9e74d59c163e25efb05134ebacdde9664fe670e7b8b4fbaf42cf83366d73`.
+* installed.json SHA-256 `f7a7e5f4673a194921df0c5ca8cf06e3435b88ca32fe6af41acc37697e66d7ef`.
+
+The media were checked again at 09:07:28 local on 29 December 2026.
+The 0.2.31 tree passed the ownership and inventory check at 09:07:40.
+The quiet per-user upgrade with no restart ran 09:07:46–09:10:28,
+exit 0. At 09:10:42 all 9,410 files (6,990,258,745 bytes), the extra
+ownership record, Start link, icon and registration passed. The old
+product returned 1605, the new one 0.2.32. Settings digest unchanged,
+startup still off. Last full removal and reinstall was on 0.2.30.
+This upgrade does not establish functional acceptance.
 
 ## Installed upgrade to 0.2.31
 
