@@ -49,12 +49,13 @@ def fit(fit_rows, model):
             self.gap = nn.Sequential(nn.Linear(width*2,96),nn.GELU(),nn.Linear(96,3))
             self.drop = nn.Dropout(.12)
 
-        def forward(self,h,valid):
+        def forward(self,h,valid,left):
             x = self.drop(h)
             global_scores = self.outer(x[:,0])
-            # Gap j is immediately before subtoken j+1. A word can span
-            # multiple pieces. Include only transitions between words.
-            cells = self.gap(torch.cat([x[:,:-1],x[:,1:]],dim=-1))
+            # Gap j immediately precedes the first subtoken of a new word.
+            # Ignore standalone separators when finding its left neighbor.
+            before = x.gather(1,left[:,:,None].expand(-1,-1,x.shape[-1]))
+            cells = self.gap(torch.cat([before,x[:,1:]],dim=-1))
             cells = cells+global_scores[:,None,3:]
             cells = cells-valid.sum(1).clamp(min=1).log()[:,None,None]
             cells = cells.masked_fill(~valid[:,:,None],-torch.inf)
@@ -63,11 +64,15 @@ def fit(fit_rows, model):
 
     def inputs(texts):
         x,alignment = batch(texts)
-        words = torch.tensor(alignment)
+        # A standalone separator may carry -1. Attach it to the left
+        # for boundary indexing only. Keep original labels in the part loss.
+        indices = torch.tensor(alignment)
+        previous = torch.where(indices>=0,torch.arange(indices.shape[1]),0).cummax(dim=1).values
+        words = indices.gather(1,previous)
         gaps = words[:,1:]
         valid = (gaps==words[:,:-1]+1) & (gaps>0)
         assert valid.sum(1).tolist()==[len(t.split())-1 for t in texts]
-        return x,alignment,gaps,valid
+        return x,alignment,gaps,valid,previous[:,:-1]
 
     def labels(data,alignment,gaps,valid):
         target = torch.zeros((len(data),3+3*gaps.shape[1]),dtype=torch.bool)
@@ -91,8 +96,8 @@ def fit(fit_rows, model):
     with torch.no_grad():
         for i in range(0,len(data),16):
             rows = data[i:i+16]
-            x,a,gaps,valid = inputs([r.text for r in rows])
-            cache.append((start(x),valid,*labels(rows,a,gaps,valid)))
+            x,a,gaps,valid,left = inputs([r.text for r in rows])
+            cache.append((start(x),valid,left,*labels(rows,a,gaps,valid)))
     print('cached',len(data),round(clock()-begin,3),flush=True)
     tail.requires_grad_(True)
     optim = torch.optim.AdamW([dict(params=head.parameters(),lr=.0015),
@@ -101,9 +106,9 @@ def fit(fit_rows, model):
     for epoch in range(9):
         rng.shuffle(cache)
         total = 0.
-        for pair,valid,target,parts in cache:
+        for pair,valid,left,target,parts in cache:
             optim.zero_grad(set_to_none=True)
-            scores,local = head(resume(pair),valid)
+            scores,local = head(resume(pair),valid,left)
             z = torch.logsumexp(scores,dim=1)
             good = torch.logsumexp(scores.masked_fill(~target,-torch.inf),dim=1)
             loss = (z-good).mean()+.65*f.cross_entropy(local.flatten(0,1),parts.flatten(),weight=weight)
@@ -120,8 +125,8 @@ def fit(fit_rows, model):
     @torch.inference_mode()
     def predict(text):
         begin = clock()
-        x,_,gaps,valid = inputs([text])
-        scores,_ = head(full(x),valid)
+        x,_,gaps,valid,left = inputs([text])
+        scores,_ = head(full(x),valid,left)
         p = scores[0].softmax(0)
         matrix = p[3:].view(-1,3)[valid[0]]
         probs = torch.cat([p[:3],matrix.sum(0)]).tolist()
