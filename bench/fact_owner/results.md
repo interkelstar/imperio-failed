@@ -46,3 +46,18 @@ while requesting a different fact. In 54dae2a all five new groups
 passed. Of 582 tests, the first run needed a fixture update in check.py
 for two newly required model calls in six scene variations. All 24 tests
 in that file then passed with the original effect and snapshot assertions.
+
+## Independent source decisions
+
+The separate method in c54e0e0 passed the original screen with 17 of
+24 questions and no admissions among 72 controls. The 60 previously
+sealed utterances disclosed at 8602d04 then **failed** on the first
+run using the installed 0.2.29 interpreter and Vulkan worker. Nine
+of twelve questions about the current view passed. Just one of twelve
+named sources was detected. Eleven were refused. None was downgraded
+to the current view. All twelve reports and twelve withdrawals were
+refused, but three operational requests were admitted as local questions.
+Median time 457.605 ms including early returns, excluding reset. No
+UI, audio or dispatch. Keep this method outside the application.
+Local log .local/independent/branch33/splitheld33.txt SHA-256
+a372e5028282db59bbef568f4963e76992e131c5b090d865e00179805b93a939.

@@ -33,3 +33,12 @@ possible size change, wrong effects and misses, including agreement
 with none. No independent generalization, speech, alternate ASR,
 real panel or postcondition is measured. Retain the veto only as
 additional defense. Any wrong nonempty result is a further defect.
+
+The first run on sources at 71da268 failed. Of 18 requests to resize
+one window, 4/6 minimize, 5/6 maximize and 4/6 restore survived the
+complete checks. Of 30 controls, 28 had no window dispatch and two
+would have changed the wrong scope. A full-screen picture was confused
+with maximizing a window. A request affecting all windows was narrowed
+to minimizing one. The separate disclosed q2716 no longer reached a
+window change. These decisions were intercepted before execution.
+Local log .local/independent/branch33b/scopejoint33.txt.
