@@ -62,6 +62,15 @@ class SizeReview(unittest.TestCase):
             self.enterContext(patch(module+'.user', self.user))
             self.enterContext(patch(module+'.win32gui', self.gui))
             self.enterContext(patch(module+'.owner', return_value=WIN.pid))
+        self.api = self.enterContext(patch('desk_windows.win32api'))
+        self.api.MonitorFromWindow.return_value = 22
+        self.api.GetMonitorInfo.return_value = {
+            'Device': 'Side', 'Monitor': (0, 0, 1920, 1080), 'Work': (0, 32, 1920, 1080)}
+        self.user.GetDpiForWindow.return_value = 144
+        self.normal = (10, 5, 900, 585)
+        self.gui.GetWindowPlacement.side_effect = lambda _: (
+            0, 2 if self.gui.IsIconic.return_value else 3 if self.user.IsZoomed.return_value else 1,
+            (-1, -1), (-1, -1), self.normal)
         self.enterContext(patch('desk_expand._windows', self.popups))
         self.enterContext(patch('desk_windows.sleep'))
         self.valid = self.enterContext(patch.object(Window, 'valid', return_value=True))
@@ -183,6 +192,11 @@ class SizeReview(unittest.TestCase):
                 (self.access.root, 'CurrentProcessId', 88), (self.access.root, 'CurrentIsPassword', True),
                 (self.access.root, 'modal', True), (self.access.root, 'blocked', True),
                 (self.gui.GetWindowRect, 'return_value', (2, 4, 600, 800)),
+                (self, 'normal', (15, 5, 905, 585)),
+                (self.api.MonitorFromWindow, 'return_value', 33),
+                (self.api.GetMonitorInfo, 'return_value', dict(self.api.GetMonitorInfo.return_value,
+                                                               Work=(0, 0, 1920, 1060))),
+                (self.user.GetDpiForWindow, 'return_value', 168),
                 (self.gui.GetWindowText, 'return_value', 'Untrusted  caption'),
                 (self.gui.IsWindowEnabled, 'return_value', False),
                 (self.popups.GetWindow, 'return_value', OTHER.hwnd),
@@ -229,6 +243,23 @@ class SizeReview(unittest.TestCase):
             operate(self.access, BEFORE, action, lambda: True, lambda: True, None,
                     lambda: setattr(self.user.IsZoomed, 'return_value', True))
         self.user.ShowWindowAsync.assert_not_called()
+
+    def test_change_in_hidden_restore_position_before_consent_is_terminal(self):
+        self.action = Action('restore', window=WIN)
+        self.user.IsZoomed.return_value = True
+        def approve(action, current):
+            self.normal = (60, 5, 950, 585)
+            return True
+        self.session._approve.side_effect = approve
+        self.denied(Changed)
+
+    def test_monitor_flip_before_approval_cannot_be_undone_by_returning(self):
+        watch = SizeWatch(self.access, BEFORE, self.access.snapshot(WIN), self.action, Event())
+        self.api.GetMonitorInfo.return_value['Monitor'] = (0, 0, 1080, 1920)
+        watch.observe(self.access, self.access.snapshot(WIN))
+        self.api.GetMonitorInfo.return_value['Monitor'] = (0, 0, 1920, 1080)
+        with self.assertRaises(Changed):
+            watch.verify(self.access, self.access.snapshot(WIN))
 
     def test_change_in_hidden_owner_graph_during_approval(self):
         ownership = (WIN.hwnd, ())

@@ -17,11 +17,18 @@ class Transitions(unittest.TestCase):
 
         def fake(name):
             return context.enter_context(patch.object(bridge, name))
-        self.user, self.gui = fake('user'), fake('win32gui')
+        self.user, self.gui, self.api = fake('user'), fake('win32gui'), fake('win32api')
         # Size checks must never consult the real desktop in these fixtures.
         context.enter_context(patch('desk_expand._no_popup', return_value=()))
         self.user.GetAncestor.side_effect = lambda hwnd, _: hwnd
         self.gui.GetWindowRect.return_value = (10, 20, 900, 600)
+        self.api.MonitorFromWindow.return_value = 31
+        self.api.GetMonitorInfo.return_value = {
+            'Device': 'Secondary', 'Monitor': (-1920, 0, 0, 1080), 'Work': (-1920, 32, 0, 1080)}
+        self.user.GetDpiForWindow.return_value = 144
+        self.user.IsZoomed.return_value = False
+        self.gui.GetWindowPlacement.side_effect = lambda h: self.placement(
+            2 if self.gui.IsIconic(h) else 3 if self.user.IsZoomed.return_value else 1)
         self.launch = fake('launch')
         self.launch.side_effect = lambda name, check: (check(), self.launch.return_value)[1]
         self.candidates = fake('candidates')
@@ -56,6 +63,10 @@ class Transitions(unittest.TestCase):
 
     def advance(self, seconds):
         self.now += seconds
+
+    @staticmethod
+    def placement(state, flags=0):
+        return flags, state, (-1, -1), (-1, -1), (-1500, 60, -500, 700)
 
     def run_action(self, op, arg='', window=None):
         return bridge.operate(self.access, self.before, Action(op, value=arg, window=window),
@@ -166,6 +177,83 @@ class Transitions(unittest.TestCase):
             self.run_action('switch', 'Target', self.target)
         self.access.snapshot.assert_not_called()
 
+    def test_switch_never_restores_a_destination_that_changed_during_notification(self):
+        for before, after in ((2, 1), (2, 3), (3, 2), (1, 2)):
+            with self.subTest(before=before, after=after):
+                def set_state(state):
+                    self.gui.IsIconic.return_value = state == 2
+                    self.user.IsZoomed.return_value = state == 3
+                set_state(before)
+                self.issued.side_effect = lambda: set_state(after)
+                with self.assertRaises(Changed):
+                    self.run_action('switch', 'Target', self.target)
+        self.user.ShowWindowAsync.assert_not_called()
+        self.user.SetForegroundWindow.assert_not_called()
+
+    def test_switch_preserves_windows_restore_state_without_forcing_a_second_size_change(self):
+        self.access.snapshot.side_effect = lambda win: Scene(win, 'Target', (), self.now)
+        for flags, zoomed in ((0, False), (0, True), (2, True), (2, False)):
+            with self.subTest(flags=flags, zoomed=zoomed):
+                self.gui.IsIconic.return_value = True
+                self.gui.GetWindowPlacement.side_effect = lambda h: (
+                    self.placement(2, flags) if self.gui.IsIconic.return_value else self.placement(3 if zoomed else 1))
+                def restore(hwnd, command):
+                    self.assertEqual((hwnd.value, command), (self.target.hwnd, 9))
+                    self.gui.IsIconic.return_value = False
+                    self.user.IsZoomed.return_value = zoomed
+                    return True
+                self.user.ShowWindowAsync.side_effect = restore
+                self.user.ShowWindowAsync.reset_mock()
+                if flags and not zoomed:
+                    with self.assertRaises(Changed):
+                        self.run_action('switch', 'Target', self.target)
+                else:
+                    self.assertTrue(self.run_action('switch', 'Target', self.target).verified)
+                self.user.ShowWindowAsync.assert_called_once()
+                self.user.SetForegroundWindow.assert_not_called()
+
+    def test_minimize_then_switch_requires_observed_original_maximization_even_without_flags(self):
+        self.user.GetForegroundWindow.return_value = self.source.hwnd
+        self.user.IsZoomed.return_value = True
+        self.access.snapshot.side_effect = lambda win: Scene(win, 'Source', (), self.now)
+        self.inventory.return_value = [(self.source, 'Source')]
+        def resize(hwnd, command):
+            self.assertEqual(hwnd.value, self.source.hwnd)
+            self.assertIn(command, (6, 9))
+            self.gui.IsIconic.return_value = command == 6
+            self.user.IsZoomed.return_value = command == 9 and restored
+            self.user.GetForegroundWindow.return_value = self.target.hwnd if command == 6 else self.source.hwnd
+            return True
+        self.user.ShowWindowAsync.side_effect = resize
+        for restored in (True, False):
+            result = self.run_action('minimize', window=self.source)
+            action = Action('switch', value='Source', window=self.source)
+            def switch():
+                return bridge.operate(self.access, result.scene, action, self.valid, self.active,
+                                      self.transition, self.issued)
+            if restored:
+                self.assertTrue(switch().verified)
+            else:
+                with self.assertRaises(Changed):
+                    switch()
+        self.assertEqual([call.args[1] for call in self.user.ShowWindowAsync.call_args_list], [6, 9, 6, 9])
+
+    def test_switch_does_not_confirm_a_new_state_after_observation(self):
+        def drift(win):
+            self.user.IsZoomed.return_value = True
+            return Scene(win, 'Target', (), self.now)
+        self.access.snapshot.side_effect = drift
+        with self.assertRaises(Changed):
+            self.run_action('switch', 'Target', self.target)
+        self.user.SetForegroundWindow.assert_called_once()
+
+    def test_window_on_an_unavailable_monitor_cannot_be_activated(self):
+        self.api.MonitorFromWindow.return_value = None
+        with self.assertRaises(Changed):
+            self.run_action('switch', 'Target', self.target)
+        self.user.SetForegroundWindow.assert_not_called()
+        self.user.ShowWindowAsync.assert_not_called()
+
     def test_minimize_keeps_os_successor_opaque(self):
         self.user.GetForegroundWindow.side_effect = lambda: (
             self.target.hwnd if self.user.ShowWindowAsync.called else self.source.hwnd)
@@ -188,6 +276,7 @@ class Transitions(unittest.TestCase):
             target = op == 'maximize'
             for values in ([target],[not target,target]):
                 self.user.IsZoomed.side_effect = values
+                self.gui.GetWindowPlacement.side_effect = [self.placement(3 if v else 1) for v in values]
                 with self.assertRaises(Refused):
                     self.run_action(op,window=self.source)
         self.user.ShowWindowAsync.assert_not_called()
@@ -208,7 +297,9 @@ class Transitions(unittest.TestCase):
         for op in ('maximize','restore'):
             target = op == 'maximize'
             for final in (target,not target):
-                self.user.IsZoomed.side_effect = [not target,not target,target,final]
+                values = [not target,not target,target,final]
+                self.user.IsZoomed.side_effect = values
+                self.gui.GetWindowPlacement.side_effect = [self.placement(3 if v else 1) for v in values]
                 if final == target:
                     self.assertTrue(self.run_action(op,window=self.source).changed)
                 else:

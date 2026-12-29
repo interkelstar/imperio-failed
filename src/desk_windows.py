@@ -9,6 +9,7 @@ from time import sleep, monotonic
 from typing import NamedTuple
 
 import pywin32_bootstrap
+import win32api
 import win32gui
 import psutil
 from comtypes import COMMETHOD, GUID, IUnknown, CoCreateInstance
@@ -288,24 +289,68 @@ def markers(access, window):
         yield el.CachedAutomationId, el.CachedControlType, selected is True
 
 
-def try_focus(access, dest, source, valid, title='', *, shell=False):
+def try_focus(access, dest, source, valid, title='', *, shell=False, placement=None):
     """Revalidate after the potentially blocking provider lookup."""
     guard(valid, source)
     element = access.api.ElementFromHandle(dest.hwnd)
     if (Window.identify(dest.hwnd) != dest or shell and not explorer_home(dest) or
             title and label(win32gui.GetWindowText(dest.hwnd), 192) != (title, True)):
         raise Changed()
+    if placement is not None and _placement(dest.hwnd) != placement:
+        raise Changed()
     guard(valid, source)
     element.SetFocus()
 
 
 _SIZE = {'minimize': 6, 'maximize': 3, 'restore': 9}
+_NORMAL, _ICONIC, _MAXIMIZED = 1, 2, 3  # WINDOWPLACEMENT.showCmd
+
+
+class _Placement(NamedTuple):
+    flags: int
+    state: int
+    minimum: tuple
+    maximum: tuple
+    normal: tuple
+    monitor: tuple
+
+
+class _Minimized(NamedTuple):
+    window: Window
+    placement: _Placement
+    previous: int
+
+
+def _placement(hwnd):
+    """Keep placement, monitor and screen rectangles in their own coordinate systems."""
+    handle = win32api.MonitorFromWindow(hwnd, 0)  # No nearest-screen substitution.
+    if not handle:
+        raise Changed()
+    info = win32api.GetMonitorInfo(handle)
+    dpi = user.GetDpiForWindow(w.HWND(hwnd))
+    flags, state, minimum, maximum, normal = win32gui.GetWindowPlacement(hwnd)
+    if (not dpi or not info.get('Device') or state not in (_NORMAL, _ICONIC, _MAXIMIZED)
+            or normal[0] >= normal[2] or normal[1] >= normal[3]
+            or bool(win32gui.IsIconic(hwnd)) != (state == _ICONIC)
+            or state != _ICONIC and bool(user.IsZoomed(w.HWND(hwnd))) != (state == _MAXIMIZED)):
+        raise Changed()
+    monitor = int(handle), info['Device'], info['Monitor'], info['Work'], dpi
+    return _Placement(flags, state, minimum, maximum, normal, monitor)
+
+
+def _arrival(hwnd, earlier, expected):
+    now = _placement(hwnd)
+    if (now.monitor != earlier.monitor or now.normal != earlier.normal
+            or expected is not None and now.state != expected
+            or expected is None and now.state == _ICONIC):
+        raise Changed()
+    return now
 
 
 class _SizeFrame(NamedTuple):
     caption: str
     rect: tuple
-    zoomed: bool
+    placement: _Placement
     ownership: tuple
 
 
@@ -333,12 +378,15 @@ def size_frame(scene, action):
     rect = win32gui.GetWindowRect(hwnd)
     if rect[0] >= rect[2] or rect[1] >= rect[3]:
         raise Changed()
-    zoomed = bool(user.IsZoomed(w.HWND(hwnd)))
+    placement = _placement(hwnd)
+    if placement.state == _ICONIC:
+        raise Changed()
+    zoomed = placement.state == _MAXIMIZED
     if op != 'minimize' and zoomed == (op == 'maximize'):
         # A state that already holds cannot prove an asynchronous transition.
         raise Refused('Окно уже развёрнуто' if zoomed else 'Окно уже обычного размера')
     require_focus(win)
-    return _SizeFrame(raw, rect, zoomed, ownership)
+    return _SizeFrame(raw, rect, placement, ownership)
 
 
 def operate(access, before, action, valid, active, transition, issued, attempting=lambda: None):
@@ -354,6 +402,17 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         dest = action.window
         if not dest or (dest, kind) not in inventory() or Window.identify(dest.hwnd) != dest:
             raise Changed()
+        prior = _placement(dest.hwnd)
+        expected = prior.state
+        receipt = getattr(access, '_last_minimize', None)
+        if prior.state == _ICONIC:
+            # SW_RESTORE lets Windows recover the pre-minimize state. Zero
+            # placement flags do not tell us that the window was normal.
+            expected = _MAXIMIZED if prior.flags & 2 else None  # WPF_RESTORETOMAXIMIZED
+            if isinstance(receipt, _Minimized) and receipt.window == dest:
+                if receipt.placement != prior or expected is not None and expected != receipt.previous:
+                    raise Changed()
+                expected = receipt.previous
     elif op in _SIZE:
         initial = size_frame(before, action)
     else:
@@ -366,7 +425,7 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         # Leave focus monitoring active through COM construction and window
         # lookup. Only the actual handoff may change the foreground.
         guard(valid, win)
-        if transition and op not in _SIZE:
+        if transition and op == 'launch':
             transition(True)
         guard(valid, win)
         if issued:
@@ -393,14 +452,17 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         except OSError:
             raise Refused('Не удалось запустить приложение') from None
     elif op == 'switch':
-        iconic = win32gui.IsIconic(dest.hwnd)
         before_dispatch()
+        if transition:
+            transition(True)
+        guard(valid, win)
         if (Window.identify(dest.hwnd) != dest
-                or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)):
+                or label(win32gui.GetWindowText(dest.hwnd), 192) != (kind, True)
+                or _placement(dest.hwnd) != prior):
             raise Changed()
         guard(valid, win)
         attempting()
-        if iconic:
+        if prior.state == _ICONIC:
             if not user.ShowWindowAsync(w.HWND(dest.hwnd), 9):
                 raise Refused('Не удалось восстановить окно')
         else:
@@ -425,18 +487,24 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
             if owner(win.hwnd) != win.pid:
                 raise Changed()
             if h != win.hwnd and win32gui.IsIconic(win.hwnd):
+                placed = _arrival(win.hwnd, initial.placement, _ICONIC)
+                # This one apartment-local receipt can only veto an incorrect
+                # restoration. It carries no title or activation authority.
+                access._last_minimize = _Minimized(win, placed, initial.placement.state)
                 # The OS-selected successor is opaque. Never inspect it.
                 return Result(Scene(Window.identify(h), '', (), monotonic()))
             continue
         if resize:
             if h != win.hwnd or not win.valid() or win32gui.IsIconic(win.hwnd):
                 raise Changed()
-            if bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize'):
+            placed = _placement(win.hwnd)
+            if placed.state == (_MAXIMIZED if op == 'maximize' else _NORMAL):
+                if placed.normal != initial.placement.normal or placed.monitor != initial.placement.monitor:
+                    raise Changed()
                 scene = access.snapshot(win)
                 guard(active, win)
                 if (scene.window != win or scene.title != before.title or scene.private
-                        or win32gui.GetWindowText(win.hwnd) != initial.caption or win32gui.IsIconic(win.hwnd)
-                        or bool(user.IsZoomed(w.HWND(win.hwnd))) != (op == 'maximize')):
+                        or win32gui.GetWindowText(win.hwnd) != initial.caption or _placement(win.hwnd) != placed):
                     raise Changed()
                 return Result(scene)
             continue
@@ -446,13 +514,18 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
                 target = (dest if op == 'switch' else
                           destination(previous, candidates(exe, pid) - previous, exe))
                 if target and (not shell or explorer_home(target)):
+                    if dest and win32gui.IsIconic(dest.hwnd):
+                        continue
+                    placement = _arrival(dest.hwnd, prior, expected) if dest else None
                     attempted = True
-                    try_focus(access, target, win, valid, kind if op == 'switch' else '', shell=shell)
+                    try_focus(access, target, win, valid, kind if op == 'switch' else '',
+                              shell=shell, placement=placement)
             continue
         focus = Window.identify(h)
         if op == 'switch':
             if dest != focus or label(win32gui.GetWindowText(h), 192) != (kind, True):
                 raise Changed()
+            placed = _arrival(h, prior, expected)
         else:
             if focus != destination(previous, candidates(exe, pid), exe):
                 # An authenticated frame can precede its app's child HWND.
@@ -469,8 +542,10 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         scene = access.snapshot(focus)
         if op == 'switch' and (scene.window != dest or scene.title != kind or
                 Window.identify(h) != dest or label(win32gui.GetWindowText(h), 192) != (kind, True)
-                or not active() or not focus.valid()):
+                or _placement(h) != placed or not active() or not focus.valid()):
             raise Changed()
+        if op == 'switch' and isinstance(receipt, _Minimized) and receipt.window == dest:
+            access._last_minimize = None
         if shell and (not explorer_home(focus) or not active() or not focus.valid()):
             raise Changed()
         if page:
