@@ -35,6 +35,20 @@ and icon passed. The old ProductCode returned 1605, the new one
 returned 0.2.30. Preferences digest unchanged. Startup remained off.
 This only verifies installation. Use isolated synthetic trials.
 
+### Removal and clean install on the same laptop
+
+On 29 December 2026 the preflight rechecked MSI and six CAB hashes,
+the exact registered build, file ownership and tree, preferences and
+absence of an active host. Windows Installer removed 0.2.30 from
+06:55:46 to 06:56:47, exit 0. The directory, Start shortcut and Start
+app disappeared. The ProductCode lookup returned 1605 at 06:56:54.
+Clean installation from the same package at 06:56:58–06:58:28 also
+returned 0. Both operations used quiet mode and suppressed restart.
+At 06:58:39 the same 9,406 file hashes, ownership file, Start link,
+icon and registration passed. The current ProductCode again returned
+0.2.30. The preferences digest was unchanged at both boundaries.
+Sign-in startup stayed off. No interaction with the graphical MSI wizard.
+
 ## Installed upgrade to 0.2.29
 
 The local build from 6c635dc took 677.8 s. The assembly and removal
