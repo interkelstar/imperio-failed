@@ -21,6 +21,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
 from desk_view import ViewWatch, confirm_view, shared_view
+from desk_review import ReviewWatch
 from next_audio import FRAME_SAMPLES, Ingress
 
 
@@ -519,6 +520,8 @@ class Session:
             # Drop the original page providers in their observing apartment.
             if getattr(access, 'view_watch', None) is not None:
                 access.view_watch.invalidate()
+            if access is not None:
+                access.review_watch = None
             access = None
             comtypes.CoUninitialize()
 
@@ -614,6 +617,7 @@ class Session:
 
     def _apartment(self, access):
         misses = 0
+        access.review_watch = None
         while not self.done.is_set():
             try:
                 work, reply = self.jobs.get(timeout=.025 if not self.scene else .16)
@@ -631,6 +635,12 @@ class Session:
                     scene = access.snapshot(self.window)
                     if self.done.is_set():
                         return
+                    watch = access.review_watch
+                    if watch is not None:
+                        watch.observe(access, scene)
+                        if watch.revoked.is_set():
+                            access.review_watch = None
+                        del watch
                     # The normal, active-session UIA observation can catch
                     # a text node edit even when no WinEvent signals it.
                     reading = self.intermediate
@@ -655,6 +665,9 @@ class Session:
                 except (Refused, InterruptedError):
                     raise
                 except Exception:
+                    if access.review_watch is not None:
+                        access.review_watch.revoked.set()
+                        access.review_watch = None
                     if getattr(access, 'view_watch', None) is not None:
                         access.view_watch.invalidate()
                         if self.intermediate is not None:
@@ -772,26 +785,32 @@ class Session:
         if (action.op in SCROLL and not action.value
                 and self.checked_strip == (self.speech.key, before.window, before.tabs)):
             action = replace(action,value='source-check')
-        if action.op == 'invoke':
-            # A label alone cannot bind an operation on an editable form.
-            # Withhold the prompt entirely if its implications are opaque.
+        if action.review:
+            revoked = Event()
+            def valid():
+                return current() and not revoked.is_set()
             def inspect(access):
-                guard(current, before.window)
+                guard(valid, before.window)
                 now = access.snapshot(before.window)
-                if (now.private or now.incomplete or not action.item
-                        or now.by_id(action.item.uid) != action.item
-                        or relevant(now, action) != relevant(before, action)):
-                    raise Changed()
-                access.require_invoke(now.window, action.item)
-                guard(current, now.window)
+                access.review_watch = ReviewWatch(access, before, now, action, revoked)
+                guard(valid, now.window)
                 return Result(now, changed=False)
-            self._submit(inspect, current)
-            if not current():
-                raise InterruptedError
-        if action.review and not self._approve(action, current):
-            if current():
-                raise Refused('Действие отменено')
-            raise InterruptedError
+            try:
+                self._submit(inspect, current)
+                if not valid() or not self._approve(action, valid):
+                    if not current():
+                        raise InterruptedError
+                    if revoked.is_set():
+                        raise Changed()
+                    raise Refused('Действие отменено')
+                return self._issue(action, before, current, revoked)
+            finally:
+                revoked.set()
+        return self._issue(action, before, current)
+
+    def _issue(self, action, before, current, review=None):
+        if action.review != (review is not None):
+            raise Changed()
         dispatched = Event()
         def issued():
             # The observer can itself delay or revoke a pending dispatch.
@@ -801,12 +820,20 @@ class Session:
             self.sent += 1
         def work(access):
             prepared = None
+            extra = {}
+            if review is not None:
+                watch = access.review_watch
+                access.review_watch = None
+                if (review.is_set() or watch is None or watch.revoked is not review
+                        or watch.action is not action):
+                    raise Changed()
+                extra['review_watch'] = watch
             if self._checking_tab is not None and self._read_ticket is self._checking_tab:
                 prepared = self.scene
             return execute(access, before, action, current, lambda: not self.done.is_set(),
-                           approved=action if action.op == 'pick' else action.review,
+                           approved=action if action.op == 'pick' else review is not None,
                            transition=lambda v: setattr(self, 'transitioning', v),
-                           issued=issued, attempting=attempting, prepared=prepared)
+                           issued=issued, attempting=attempting, prepared=prepared, **extra)
         return self._submit(work, current, dispatched)
 
     def _submit(self, work, current, dispatched=None):

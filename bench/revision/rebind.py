@@ -279,6 +279,8 @@ class Rebinding(unittest.TestCase):
             with self.subTest(role=target.role):
                 self.prepare(target)
                 self.access.snapshot.side_effect = [self.before, self.before, replace(self.before, items=(after,))]
+                if method == 'Toggle':
+                    self.el.Toggle.side_effect = lambda: setattr(self.el, 'item', after)
                 result = self.dispatch()
                 self.assertEqual(result.verified, method != 'Invoke')
                 getattr(self.el, method).assert_called_once_with()

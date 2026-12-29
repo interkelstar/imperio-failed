@@ -604,7 +604,7 @@ def recheck_scroll(access, now, action, item, original, valid, brief, selected):
     recheck_provider(access, win, item, original, valid)
 
 
-def recheck_control(access, now, action, item, original, valid):
+def recheck_control(access, now, action, item, original, valid, review_watch=None):
     """The approved object may survive alongside a newly conflicting control."""
     win = now.window
     guard(valid, win)
@@ -615,13 +615,15 @@ def recheck_control(access, now, action, item, original, valid):
             or relevant(latest, action) != relevant(now, action)):
         raise Changed()
     unique_control(latest, item)
-    if action.op == 'invoke':
+    if review_watch is not None:
+        review_watch.verify(access, latest)
+    elif action.op == 'invoke':
         access.require_invoke(win, item)
     recheck_provider(access, win, item, original, valid)
 
 
 def execute(access, before, action, valid, active, approved=False, transition=None, issued=None,
-            attempting=lambda: None, *, prepared=None):
+            attempting=lambda: None, *, prepared=None, review_watch=None):
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
@@ -653,6 +655,11 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         now = prepared
     else:
         now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
+    if review_watch is not None:
+        if review_watch.action is not action or not approved:
+            raise Changed()
+        review_watch.verify(access, now)
+        guard(valid, win)
     if (now.private != before.private or
             relevant(before, action) != relevant(now, action) and not added_status(before, now, action)):
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
@@ -801,7 +808,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 # A stateful button can legitimately rename itself (e.g. Show → Hide).
                 return ('Toggle' in row.ops and str(row.toggle) == action.value
                         and (row.name == item.name or item.role in ('Button', 'CheckBox')
-                             and row.box == item.box and toggle.CurrentToggleState == row.toggle))
+                             and row.box == item.box)
+                        and toggle.CurrentToggleState == row.toggle)
             return (row.name == item.name and 'SelectionItem' in row.ops and row.selected
                     and (not local_list or access.pattern(row, 'SelectionItem').CurrentIsSelected))
     else:
@@ -832,7 +840,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         elif op in (*SCROLLS, 'inspect', 'reveal'):
             recheck_scroll(access, now, action, item, original, valid, brief, selected)
         elif action.review:
-            recheck_control(access, now, action, item, original, valid)
+            recheck_control(access, now, action, item, original, valid, review_watch)
+            if op == 'toggle' and toggle.CurrentToggleState != item.toggle:
+                raise Changed()
     guard(valid, win)
     # Local keyboard and Qt helpers perform further checks before their
     # first native call. Only that call makes replay unsafe.

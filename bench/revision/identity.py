@@ -211,6 +211,7 @@ class Proof(unittest.TestCase):
         self.assertTrue(self.dispatch(Action('choose', LIST), scene(LIST), chosen).verified)
         self.el.SetFocus.assert_not_called()
         checked = scene(replace(CHECK, toggle=1))
+        self.pattern.Toggle.side_effect = lambda: setattr(self.pattern, 'CurrentToggleState', 1)
         self.assertTrue(self.dispatch(Action('toggle', CHECK, '1'), scene(CHECK), checked).verified)
 
     def test_every_scroll_observation_stays_in_original_document(self):

@@ -1008,6 +1008,7 @@ class Guards(unittest.TestCase):
         s.scene = scene
         api = Mock()
         api.snapshot.return_value = scene
+        api.refs = {item.uid: Mock(CurrentIsPassword=False)}
         api.require_invoke.side_effect = Refused('Manual operation')
         with patch.object(Window, 'valid', return_value=True), patch.object(s, '_approve') as review:
             worker = Thread(target=s._apartment, args=(api,))
