@@ -22,15 +22,21 @@ def check(t, api, measured, pair, prompts, clocks, evaluate):
             ready = self.engine.prefix.get(slot) == q['prompt']
             chunks = []
             if warm:
+                assert q['grammar'] == 'root ::= "."' and q['stop'] == ['.']
                 self.engine.prefix[slot] = q['prompt']
+                chunks.append(dict(content='', tokens=[], id_slot=-1, stop=False, tokens_predicted=0))
+                chunks.append(dict(content='', tokens=[42], id_slot=-1, stop=False, tokens_predicted=1))
             else:
                 answer = {0:'SelectTab"]',2:'A',5:'B'}[slot]
                 if self.engine.drift and slot == 2 and ready:
                     answer = 'B'
                 chunks.append(dict(content=answer, id_slot=-1, stop=False))
             fresh = 1 if ready else 18
-            chunks.append(dict(stop=True, id_slot=slot,
-                               timings=dict(prompt_n=fresh, cache_n=32-fresh)))
+            chunks.append(dict(stop=True, id_slot=slot, content='', tokens=[], truncated=False,
+                               stop_type='word' if warm else 'limit', stopping_word='.' if warm else '',
+                               tokens_predicted=1, timings=dict(prompt_n=fresh, cache_n=32-fresh, predicted_n=1)))
+            if warm and self.engine.bad:
+                self.engine.bad(chunks)
             self.chunks = iter(b'data: '+json.dumps(c).encode()+b'\n' for c in chunks)
 
         def getresponse(self):
@@ -53,6 +59,7 @@ def check(t, api, measured, pair, prompts, clocks, evaluate):
 
     class Fake(measured(t, t.engine.Engine, 'vulkan', api, 'A')):
         drift = False
+        bad = None
 
         def _launch(self, *files):
             self._head, self._tail = 'head', 'tail'
@@ -77,6 +84,23 @@ def check(t, api, measured, pair, prompts, clocks, evaluate):
         e.drift = True
         changed = pair(e, api, 'dispatch-16', prompts['dispatch-16'], False)
         assert changed['different'] == [2]
+    for bad, key, required in (
+            (lambda cs: cs[1].update(content='X'), 'text', True),
+            (lambda cs: cs[-1].update(id_slot=-1), 'assigned', False),
+            (lambda cs: cs[-1].update(stopping_word='X'), 'stop_match', False),
+            (lambda cs: cs[-1].update(tokens_predicted=2), 'terminal', True),
+            (lambda cs: cs[-1]['timings'].update(predicted_n=0), 'sampled', 1),
+            (lambda cs: cs.pop(), 'terminal', False)):
+        with patch.object(t.engine, 'SimpleQueue', t.Mailbox), Fake(dict(rows=[], arm='A')) as e:
+            e.prime(api.PRIME)
+            e.bad = bad
+            try:
+                pair(e, api, 'dispatch-16', prompts['dispatch-16'], True)
+            except AssertionError as error:
+                proof = e.record['rows'][-1]['receipt']
+                assert error.args == (proof,) and proof[key] == required and e._socket is None
+            else:
+                raise AssertionError('Invalid prefill accepted')
     outcome = evaluate(rows, clocks)['ideal']['timing']
     assert outcome['Cirrus']['episodes'] == 11 and outcome['split-control']['episodes'] == 8
     print('Inert streams and slot checks passed')

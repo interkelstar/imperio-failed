@@ -21,9 +21,10 @@ confirmation, UI observation, audio and rendering are not performed.
 * **ordinary** starts after the original public reset.
 * **ideal** starts from the same public reset, then prepays the exact
   formatted prompt of each job with three separate `n_predict=0` streams.
-  Include the full chat wrapper and response prefix. No draft answer,
-  sampler, cross-request batch, interrupted cache or action history enters
-  this prefill. The benchmark charges the normal high-water token budget
+  Include the full chat wrapper and response prefix. Constrain any warmup
+  sample to a fixed period with an identical stop word. No draft answer,
+  cross-request batch, interrupted cache or action history enters this
+  prefill. The benchmark charges the normal high-water token budget
   before sending to each explicit physical slot. Reject a spill. Require
   the terminal slot identity and an empty assistant output. Wait for all
   prefill work to finish. Only then start the measured serial requests.
@@ -44,6 +45,29 @@ limits, CPU/Vulkan flags, isolated temporary paths and memory guard are
 the same as [retire_slots](../retire_slots/protocol.md). Its baseline
 retirement is used throughout. There is only one worker. Abort on any
 guard failure. Compare complete runs on the same backend separately.
+
+## First failed attempt and stream contract
+
+The first Vulkan attempt at `484215d` completed the ordinary calls in
+0, 2 and 5, then stopped at the first prefill on 0. No pair completed.
+The local `revision-floor-fhbakc4a/profile.json` has SHA-256
+`adaca4f1ed1ecfb8a71401699e737a4fefc24438c740b649e5f2244f57f0e083`.
+The reader saw data and drained. No memory or endpoint violation was
+reported. The old assertion combined queue shape and socket release.
+No frame bodies were retained, so the exact first queue item is unknown.
+
+The pinned b13219 [sampler](https://github.com/ggml-org/llama.cpp/blob/e3473aa5c01f53482aaa1bb5174e26673faf2ccf/tools/server/server-context.cpp#L4433-L4466)
+can send the first sample [before checking the prediction limit](https://github.com/ggml-org/llama.cpp/blob/e3473aa5c01f53482aaa1bb5174e26673faf2ccf/tools/server/server-context.cpp#L1970-L2028).
+An unconstrained `n_predict=0` stream can therefore enqueue text before
+metrics. The diagnostic now sets `root ::= "."` and `stop=["."]` only for
+warmup. The [partial frame](https://github.com/ggml-org/llama.cpp/blob/e3473aa5c01f53482aaa1bb5174e26673faf2ccf/tools/server/server-context.cpp#L2157-L2178)
+can carry the stripped marker's token ID with empty content. Count it
+without recording the ID. If sampled, require a single token and the
+exact word-stop proof on the [terminal frame](https://github.com/ggml-org/llama.cpp/blob/e3473aa5c01f53482aaa1bb5174e26673faf2ccf/tools/server/server-task.cpp#L320-L342).
+Require the final slot, no text on any frame, an empty final token list,
+consistent token counts and only one terminal metrics item in the queue.
+Keep only numeric or Boolean evidence in `receipt`. All three measured
+requests and the decision, reset and reuse criteria are unchanged.
 
 ## Inputs and opportunities
 
@@ -114,7 +138,9 @@ clocks alone, independent of the new service cost.
 
 Run on the original development tree with native PowerShell. The inert
 check validates pins and the paired measurement path with in-memory
-streams. A simulated attribution flip must be detected in slot 2.
+streams. A simulated attribution flip must be detected in slot 2. Reject
+stray text, an unassigned terminal slot, a wrong stop marker, excess tokens,
+inconsistent timings and a missing terminal frame.
 
 ```powershell
 & .\.local\py\python.exe -I -B -X utf8 bench\revision_floor\probe.py --check --full

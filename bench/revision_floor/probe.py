@@ -25,6 +25,8 @@ from run import digest, ms, write
 
 BASE = stock.measured
 SLOTS = (0, 2, 5)
+MARKER = '.'
+PREFILL_RULE = 'root ::= '+json.dumps(MARKER)
 
 
 def current():
@@ -60,6 +62,35 @@ def queries(api, e, words):
     return jobs
 
 
+def receipt(frame, slot, counts):
+    """Keep only validated counts and booleans, even on a rejected prefill."""
+    counts['frames'] += 1
+    terminal = frame.get('stop')
+    assigned = frame.get('id_slot')
+    counts['assigned'] = type(assigned) is int and (assigned == slot or terminal is False and assigned == -1)
+    counts['text'] |= frame.get('content') != ''
+    counts['terminal'] = terminal is True
+    tokens = frame.get('tokens')
+    predicted = frame.get('tokens_predicted')
+    assert counts['assigned'] and type(terminal) is bool
+    assert not counts['text'] and not frame.get('error') and not frame.get('truncated')
+    assert type(predicted) is int and predicted in (0, 1)
+    assert isinstance(tokens, list) and counts['frames'] <= 3
+    if terminal:
+        counts['stop_match'] = frame.get('stop_type') == 'word' and frame.get('stopping_word') == MARKER
+        counts['sampled'] = predicted
+        assert not tokens and counts['tokens'] == predicted and (not predicted or counts['stop_match'])
+        reported = frame.get('timings', {}).get('predicted_n')
+        assert type(reported) is int and reported == predicted
+    elif predicted:
+        # b13219 still includes the token ID in the partial after stripping
+        # the stop word. Keep the count only and require terminal proof.
+        assert not counts['tokens'] and len(tokens) == 1 and type(tokens[0]) is int and tokens[0] >= 0
+        counts['tokens'] += 1
+    else:
+        assert counts['frames'] == 1 and not tokens
+
+
 def measured(t, base, backend, api, arm):
     assert arm == 'A' and base is t.engine.Engine
 
@@ -73,6 +104,10 @@ def measured(t, base, backend, api, arm):
             if body['n_predict']:
                 assert body.get('logit_bias') == {0:None, 2:[['A',4.596]], 5:[['B',4.596]]}[slot]
                 assert body['grammar'] == (api.BROWSER_RULE if slot == 0 else 'root ::= "A" | "B"')
+            else:
+                assert body['grammar'] == PREFILL_RULE and body['stop'] == [MARKER]
+                assert 'logit_bias' not in body
+                counts = t.LOCAL.row['receipt'] = dict(frames=0, text=False, tokens=0, terminal=False)
             stream = super()._request(conn, method, path, body)
 
             @contextmanager
@@ -82,8 +117,11 @@ def measured(t, base, backend, api, arm):
                         data = response.readline(size)
                         if data.startswith(b'data:'):
                             frame = json.loads(data[5:])
-                            assert (frame['id_slot'] == slot or
-                                    not frame['stop'] and frame['id_slot'] == -1)
+                            if not body['n_predict']:
+                                receipt(frame, slot, counts)
+                            else:
+                                assert (frame['id_slot'] == slot or
+                                        not frame['stop'] and frame['id_slot'] == -1)
                         return data
                     yield SimpleNamespace(readline=read)
             return bind()
@@ -100,14 +138,20 @@ def measured(t, base, backend, api, arm):
                         self._used.add(slot)
                     self.phase = f'prefill-{slot}'
                     self.active = self.row('stream')
+                    # The pinned server samples once before testing n_predict.
+                    # Constrain that sample to a fixed stop marker. Never
+                    # generate a prospective tool, speaker or withdrawal vote.
                     body = dict(prompt=formatted, temperature=0, n_predict=0,
+                                grammar=PREFILL_RULE, stop=[MARKER],
                                 stream=True, id_slot=slot, cache_prompt=True, seed=0)
                     output = SimpleQueue()
                     # No other caller or reader exists during this synchronous
                     # prefill. The client must see only a terminal receipt.
                     self._receive(body, self._epoch, output, Event())
                     result = output.get_nowait()
-                    assert isinstance(result, dict) and output.empty() and self._socket is None
+                    proof = self.active.get('receipt', {})
+                    assert isinstance(result, dict) and output.empty() and self._socket is None, proof
+                    assert proof['terminal'] and proof['sampled'] == result['predicted_n'], proof
                     self.active['usage'] = result
                     self.active['ns']['end'] = tick()
 
