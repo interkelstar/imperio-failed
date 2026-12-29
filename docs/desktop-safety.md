@@ -1,5 +1,32 @@
 # Desktop safety measurements
 
+## Post-visit evidence · after 0.2.29
+
+The installed [Drift replay](../bench/drift_replay/README.md)
+at ee35b13 reproduced both visit failures twice and the successful
+answer once. Five identical final texts, 708/708 frames and a peak
+age of 212.04 ms. The two failures reached the right tab with a
+valid arrival receipt. The later caption was mirrored by the pane,
+document and tab. Both failed before the new title could be grounded.
+In b2710 the first check at line 1209 rejected a three-tool sequence
+with a quotation flag. b2714 reached line 1220 without an eligible
+pre-visit context because the two speech readings differed. Journals
+in .local/drift-replay-rbv7yg0t and .local/independent/drift33/drift29.txt.
+The quotation flag can also indicate a colon. It does not by itself
+prove that a quoted command or a quoted title was actually spoken.
+
+The [inert comparison](../bench/revision/residual.py) exposed eighteen
+assertion failures in the original four tests. Agreement on the source
+could hide a different passage, travel magnitude or direction.
+0cdc46b requires an exact match on the post-visit operand. be3ccca
+also checks that a retrieval and terminal read share a single complete
+passage before revealing it. With an acoustic disagreement the new
+caption requires renewed speech checks, exact scene continuity and
+grounding with the updated titles in the original selection frame.
+A quotation, stop or correction veto cannot use this recovery.
+Seven inert tests and the prior 15 retitle tests passed. These checks
+do not establish completion or authorize a new operation.
+
 ## Ordered visits across acoustic disagreement and page loading
 
 The [controller tests](../bench/revision/tab_order.py) found that

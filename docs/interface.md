@@ -2,6 +2,27 @@
 
 The installed app lives in the Windows notification area. Click the orange waveform to open settings. The context menu also offers model management and exit. Closing the window keeps the app in the tray. On the first successful speech startup a short, non-activating hint introduces the shortcut and Esc. If speech fails to start on this first run, a brief notice directs the user to settings. The app does not open a dashboard automatically.
 
+## Final answer delivery · development after 0.2.29
+
+The verified text and the full visible frame are separate results.
+902e451 holds the navigation history in the host until the current
+presentation token, live source, scope, complete paint and exposed
+overlay agree. It never waits on the event loop. Interruption,
+replacement, expired presentation and failure to fit cannot confirm
+delivery. The pending record has no copy of the spoken request or
+the answer. The visible overlay itself must still hold the text while
+showing it. Exposure cannot establish that a person read it.
+
+The [development Qt check](../bench/revision/final_display.py) in
+.local/independent/drift33/dfinal.txt observed the complete capsule
+at 328 ms and the upper overlay at 344 ms using a synthetic answer
+and controlled host above an owned blank label. Cancellation and
+insufficient area were rejected. The separate [Chrome handoff](../bench/revision/answer_handoff.py)
+in dguard.txt presented once over the unchanged source and zero
+times with a same-caption switch. This last test checks subscription
+continuity, not complete rendering. Older historical studies cannot
+establish the new host delivery condition.
+
 ## Rejected presses and shortcut editing
 
 The [synthetic event check](../bench/revision/key_edges.py) used the
