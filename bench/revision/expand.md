@@ -56,13 +56,34 @@ not validate a Windows provider, speech recognition or a desktop release.
 
 ## Separate live fixture
 
-Only run in an exclusive desktop test window with the application and other
-input owners closed. The command opts in to displaying one generated native
-window in a private child. Its only controls are synthetic Win32 tree rows.
+Run just one command at a time in an exclusive desktop test window with the
+application and other input owners closed. Each command opts in to displaying
+one generated native window in a private child. Its only controls are synthetic
+Win32 tree rows. Start with the untraced development check.
 
 ```powershell
-& .\.local\py\python.exe -I -B -X utf8 bench\revision\expand_window.py --live --diagnose
+& .\.local\py\python.exe -I -B -X utf8 bench\revision\expand_window.py --live
 ```
+
+Once a release containing the dispatcher has been installed, run the same
+fixture from the checkout with that release's private interpreter.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Imperio\.local\py\python.exe" -I -B -X utf8 bench\revision\expand_window.py --live --installed
+```
+
+In installed mode both the controller and child require a canonical private
+interpreter below the installed host and an isolated search path. The parent
+checks the real module paths and loader origins, records their SHA-256 hashes
+and rechecks them on completion. The checkout supplies the test driver.
+This tests installed code with a scripted approval channel. It does not test
+Start launch, physical consent or the voice planner.
+
+The frame test can reuse `runtime_root(args.installed)`, `module_hashes(root)`
+and `with owned() as (token, window, focused, observe)`. Remove any temporary
+bench import directory from `sys.path` before validating the interpreter.
+The child inherits the private runtime through `sys.executable` and checks
+the corresponding mode again before showing a window.
 
 The fixture locks the input-owner mutex, pins a local child to a job object,
 checks its PID, HWND, synthetic caption and foreground, and prints source
@@ -72,8 +93,9 @@ fixture review replies and tests a decline, withdrawal at dispatch notice,
 approval to expand, decline to collapse and approval to collapse. The child
 reports its native tree state, visible row sequence, hierarchy, selected
 handle and notifications independently of UIA. No microphone, models,
-activation keys or pointer input are involved. `--diagnose` records only
-dispatcher source line numbers and exception classes in the observer.
+activation keys or pointer input are involved. Add `--diagnose` for dispatcher
+exception locations, owner counters, read durations, state and shown-row
+counts. The diagnostic trace skips per-line events.
 Do not use the diagnostic mode for latency claims.
 
 ## Fixture diagnostics
@@ -170,6 +192,31 @@ includes a stable indirect chain in both directions, conflicting flags,
 nonempty bounds, cross-process and cyclic links, active input state,
 changes within a scan and after the notice, and a new inert window
 after dispatch. These tests do not establish native provider behavior.
+
+## Tree33f and the child message loop
+
+The real decline and withdrawal passed. The approved expansion made one
+native attempt, the child reported an open branch and one notification,
+and the product refused to verify completion. The trace reached the
+1.45-second timeout with four ownership scans. Three precede the native
+call, leaving a single postcondition scan. The log does not show whether
+that first read saw both children.
+
+The original child slept for six milliseconds between message polls.
+A series of synchronous native provider calls can repeatedly wait for the
+next poll. The fixture now wakes for window work or a private auto-reset
+event via `MsgWaitForMultipleObjectsEx`. Pipe commands are framed and
+queued before signaling. A combined wakeup cannot discard requests and
+an incomplete final command is an error. The native oracle, required
+approval, postcondition count and production deadline are unchanged.
+Tracing may also contribute latency. The previous run alone cannot
+separate those costs.
+
+All 32 inert tests passed. New coverage checks split and combined pipe
+messages, queue publication before signaling, native and pipe wakeups,
+early commands, invalid waits and rejection of foreign interpreter or
+import origins. A live test is still needed to verify the event-driven
+child with the actual Win32 provider.
 
 ## Limits
 

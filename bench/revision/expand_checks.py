@@ -538,6 +538,96 @@ class NativeOracle(unittest.TestCase):
         cls.fixture = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.fixture)
 
+    def test_pipe_fragments_and_coalesced_commands_publish_before_signal(self):
+        for packets, expected in (
+                ([b'obs', b'erve\nobserve\n', b''], [b'observe', b'observe', b'exit']),
+                ([b'obs', b''], [b'invalid']),
+                ([b'exit\n'], [b'invalid']),
+                ([b''], [b'exit'])):
+            commands, counts = self.fixture.Queue(), []
+            self.fixture.pipe_commands(Mock(side_effect=packets), commands,
+                                       lambda: counts.append(commands.qsize()))
+            self.assertEqual(counts, list(range(1, len(expected)+1)))
+            self.assertEqual([commands.get_nowait() for _ in expected], expected)
+            self.assertTrue(commands.empty())
+
+    def test_message_and_pipe_wakeups_and_coalesced_exit(self):
+        gui = Mock()
+        gui.IsWindow.return_value = True
+        gui.PumpWaitingMessages.return_value = False
+        api = Mock(WAIT_TIMEOUT=258, WAIT_OBJECT_0=0, QS_ALLINPUT=1279)
+        queue = self.fixture.Queue()
+        events, observed = ['setup'], []
+        tick = 0.
+        def wait(handles, delay, mask, flags):
+            nonlocal tick
+            self.assertEqual((handles, mask, flags), (('private',), 1279, 4))
+            self.assertGreater(delay, 0)
+            if tick == 0:
+                tick = .25
+                return 258
+            if tick == .25:
+                tick = .26
+                return 1
+            self.assertEqual(api.MsgWaitForMultipleObjectsEx.call_count, 3)
+            for command in (b'observe', b'observe', b'exit'):
+                queue.put(command)
+            return 0
+        api.MsgWaitForMultipleObjectsEx.side_effect = wait
+        outcome = self.fixture.pump(1, gui, api, 'private', queue, events,
+                                    lambda: observed.append(tuple(events)), lambda: tick)
+        self.assertEqual((outcome, observed), (0, [(), (), ()]))
+        self.assertEqual(api.MsgWaitForMultipleObjectsEx.call_count, 3)
+        self.assertGreater(gui.PumpWaitingMessages.call_count, 3)
+        gui.DestroyWindow.assert_called_once_with(1)
+
+    def test_pipe_cannot_sample_early_or_accept_an_unknown_wait_result(self):
+        gui = Mock()
+        gui.IsWindow.return_value = True
+        gui.PumpWaitingMessages.return_value = False
+        api = Mock(WAIT_TIMEOUT=258, WAIT_OBJECT_0=0, QS_ALLINPUT=1279)
+        api.MsgWaitForMultipleObjectsEx.return_value = 0xffffffff
+        queue, observe = self.fixture.Queue(), Mock()
+        for command in (b'observe', None):
+            if command:
+                queue.put(command)
+            with self.assertRaises(RuntimeError):
+                self.fixture.pump(1, gui, api, 2, queue, [], observe, lambda: 0.)
+        observe.assert_not_called()
+        gui.DestroyWindow.assert_not_called()
+
+    def test_installed_private_paths_and_import_origins_with_doubles(self):
+        trial = self.fixture
+        local = trial.BASE/'imaginary-installation'
+        root = local/'Programs/Imperio'
+        private = root/'.local/py'
+        runtime = SimpleNamespace(executable=private/'python.exe', dont_write_bytecode=True,
+                                  flags=SimpleNamespace(isolated=True, utf8_mode=True),
+                                  path=[private, root/'src'])
+        self.enterContext(patch.object(trial, 'os', SimpleNamespace(environ={'LOCALAPPDATA': str(local)})))
+        self.enterContext(patch.object(trial, 'sys', runtime))
+        self.enterContext(patch.object(trial, 'tv', SimpleNamespace(__file__=private/'win32/lib/commctrl.py')))
+        self.enterContext(patch.object(trial.Path, 'is_file', return_value=True))
+        self.enterContext(patch.object(trial.Path, 'resolve', lambda p, strict=False: p))
+        self.enterContext(patch.object(trial.Path, 'read_bytes', return_value=b'inert'))
+        origin = root
+        def module(name):
+            suffix = 'src/'+name+'.py'
+            return SimpleNamespace(__file__=root/suffix, __spec__=SimpleNamespace(origin=origin/suffix))
+        self.enterContext(patch.object(trial, 'import_module', side_effect=module))
+        self.assertEqual(trial.runtime_root(True), root)
+        self.assertIn('desk_expand', trial.module_hashes(root))
+        origin = trial.BASE
+        with self.assertRaises(RuntimeError):
+            trial.module_hashes(root)
+        runtime.path.append(trial.BASE/'src')
+        with self.assertRaises(RuntimeError):
+            trial.runtime_root(True)
+        runtime.path.pop()
+        runtime.executable = trial.BASE/'.local/py/python.exe'
+        with self.assertRaises(RuntimeError):
+            trial.runtime_root(True)
+
     def sample(self, flags, visible, *, direct=None, caret=2, parent=2):
         tv = self.fixture.tv
         relations = {

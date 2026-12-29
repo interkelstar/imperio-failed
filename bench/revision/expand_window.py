@@ -1,4 +1,4 @@
-"""Opt-in Win32 disclosure trial. Development interpreter and synthetic child only."""
+"""Opt-in Win32 disclosure trial with the development or installed private interpreter."""
 import argparse
 import commctrl as tv
 from contextlib import contextmanager
@@ -6,6 +6,7 @@ import ctypes as c
 from ctypes import wintypes as w
 from dataclasses import replace
 from hashlib import sha256
+from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,35 @@ def require(ok, message):
 
 def emit(**row):
     print(json.dumps(row), flush=True)
+
+
+def runtime_root(installed):
+    """Keep installed tests on the packaged interpreter, modules and search path."""
+    root = Path(os.environ['LOCALAPPDATA'])/'Programs/Imperio' if installed else BASE
+    require(root.resolve(strict=True) == root and (root != BASE) == installed,
+            'Unexpected runtime root')
+    if installed:
+        host = root/'bin/Imperio.exe'
+        require(host.is_file() and host.resolve(strict=True) == host, 'Missing installed host')
+    require(sys.flags.isolated and sys.flags.utf8_mode and sys.dont_write_bytecode
+            and Path(sys.executable).resolve(strict=True) == root/'.local/py/python.exe'
+            and sys.path and all(p and Path(p).resolve().is_relative_to(root) for p in sys.path)
+            and Path(tv.__file__).resolve(strict=True) == root/'.local/py/win32/lib/commctrl.py',
+            'Foreign interpreter or search path')
+    return root
+
+
+def module_hashes(root):
+    require(runtime_root(root != BASE) == root, 'Unexpected module root')
+    hashes = {}
+    for name in ('desk_access', 'desk_actions', 'desk_session', 'desk_review', 'desk_expand',
+                 'desk_windows', 'focus', 'next_child', 'next_uia'):
+        module = import_module(name)
+        path = Path(module.__file__).resolve(strict=True)
+        require(path == root/'src'/(name+'.py') and
+                Path(module.__spec__.origin).resolve(strict=True) == path, 'Foreign module')
+        hashes[name] = sha256(path.read_bytes()).hexdigest()
+    return hashes
 
 
 def native_report(sibling, node, children, relation, states, count):
@@ -62,12 +92,62 @@ def native_report(sibling, node, children, relation, states, count):
                 state_bits=[flags & mask, direct & mask])
 
 
+def pipe_commands(read, commands, signal):
+    """Keep the queue authoritative when two writes share a wakeup or a read."""
+    def publish(command):
+        commands.put(command)
+        signal()
+
+    pending = b''
+    while True:
+        packet = read(64)
+        if not packet:
+            publish(b'invalid' if pending else b'exit')
+            return
+        pending += packet
+        while pending.startswith(b'observe\n'):
+            pending = pending[8:]
+            publish(b'observe')
+        if not b'observe\n'.startswith(pending):
+            publish(b'invalid')
+            return
+
+
+def pump(win, gui, api, signal, commands, events, observe, clock=monotonic):
+    """Wait for a private pipe wakeup or window work, including synchronous UIA calls."""
+    start = clock()
+    ready = False
+    while clock() < start+65 and gui.IsWindow(win):
+        if gui.PumpWaitingMessages() or not gui.IsWindow(win):
+            return 1
+        if not ready and clock() >= start+.25:
+            events.clear()
+            observe()
+            ready = True
+        try:
+            command = commands.get_nowait()
+        except Empty:
+            due = start + (65 if ready else .25)
+            delay = max(1, int((due-clock())*1000))
+            code = api.MsgWaitForMultipleObjectsEx((signal,), delay, api.QS_ALLINPUT,
+                                                   0x0004)  # MWMO_INPUTAVAILABLE
+            require(code in (api.WAIT_OBJECT_0, api.WAIT_OBJECT_0+1, api.WAIT_TIMEOUT),
+                    'Fixture message wait failed')
+            continue
+        if command == b'exit':
+            gui.DestroyWindow(win)
+            return 0
+        require(ready and command == b'observe', 'Unexpected fixture request')
+        observe()
+    return 1
+
+
 def fixture(token):
     """A native common control reports its own state over private pipes."""
     require(len(token) == 16 and sys.stdin.buffer.readline(40) == (token+'\n').encode('ascii'),
             'Missing fixture handshake')
     import pywintypes  # Load pywintypes312.dll from the private runtime.
-    import win32api, win32con as wc, win32gui as gui
+    import win32api, win32con as wc, win32event, win32gui as gui
 
     class TVItem(c.Structure):
         _fields_ = [('mask', w.UINT), ('handle', w.HANDLE), ('state', w.UINT),
@@ -127,11 +207,11 @@ def fixture(token):
     require(send(tree, tv.TVM_SELECTITEM, tv.TVGN_CARET, node), 'Missing initial native selection')
     send(tree, tv.TVM_SELECTITEM, tv.TVGN_FIRSTVISIBLE, sibling)
     commands = Queue()
+    wake = win32event.CreateEvent(None, False, False, None)
 
     def listen():
-        for line in iter(lambda: os.read(sys.stdin.fileno(), 64), b''):
-            commands.put(line.strip())
-        commands.put(b'exit')
+        pipe_commands(lambda count: os.read(sys.stdin.fileno(), count), commands,
+                      lambda: win32event.SetEvent(wake))
 
     def observe():
         def relation(code, item):
@@ -144,30 +224,20 @@ def fixture(token):
                               send(tree, tv.TVM_GETCOUNT, 0, 0))
         emit(token=token, pid=os.getpid(), hwnd=win, events=events, **facts)
 
-    Thread(target=listen, daemon=True).start()
-    start, ready = monotonic(), False
-    while monotonic()-start < 65 and gui.IsWindow(win):
-        if gui.PumpWaitingMessages():
-            return 1
-        if not ready and monotonic()-start >= .25:
-            events.clear()
-            observe()
-            ready = True
-        try:
-            command = commands.get_nowait()
-        except Empty:
-            sleep(.006)
-            continue
-        if command == b'exit':
-            gui.DestroyWindow(win)
-            return 0
-        require(command == b'observe', 'Unexpected fixture request')
-        observe()
-    return 1
+    reader = Thread(target=listen, daemon=True)
+    reader.start()
+    try:
+        return pump(win, gui, win32event, wake, commands, events, observe)
+    finally:
+        reader.join(.5)
+        if not reader.is_alive():
+            wake.Close()
 
 
 @contextmanager
 def owned():
+    installed = Path(sys.executable).resolve(strict=True).parents[2] != BASE
+    runtime_root(installed)
     import win32gui
     from desk_access import Window, owner, user
     from next_child import keep_child_local
@@ -175,8 +245,8 @@ def owned():
 
     previous = user.GetForegroundWindow()
     token = token_hex(8)
-    child = subprocess.Popen([sys.executable, '-I', '-B', '-X', 'utf8', '-u', HERE,
-                              '--live', '--fixture', token], stdin=subprocess.PIPE,
+    child = subprocess.Popen([sys.executable, '-I', '-B', '-X', 'utf8', '-u', HERE, '--live',
+                              *(['--installed'] if installed else []), '--fixture', token], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
     job = reader = None
     rows = Queue()
@@ -310,7 +380,7 @@ def exercise(token, window, focused, observe, diagnose):
     from desk_session import Session, Speech
     from desk_expand import expandable
 
-    faults, notices, expected, codes, scans = [], [], [], [], []
+    faults, notices, expected, codes, scans, reads = [], [], [], [], [], []
 
     def ownership():
         # A diagnostic from after the request cannot authorize the earlier operation.
@@ -340,8 +410,17 @@ def exercise(token, window, focused, observe, diagnose):
 
     def trace(frame, event, args):
         if frame.f_code.co_filename.endswith('desk_expand.py'):
+            frame.f_trace_lines = False
             if event == 'exception' and len(codes) < 12:
                 codes.append([frame.f_lineno, args[0].__name__])
+            if frame.f_code.co_name == '_read':
+                if event == 'call':
+                    reads.append(dict(pre=frame.f_locals['before_send'], start=monotonic()))
+                elif event == 'return':
+                    sample = reads[-1]
+                    sample['ms'] = round((monotonic()-sample.pop('start'))*1000, 1)
+                    if args is not None:
+                        sample.update(state=args.item.expanded, shown=len(args.shown))
             # Count only the original guard's own comparisons at dispatch.
             # Do not perform additional native calls on the observing thread.
             if event == 'call' and frame.f_code.co_name == '_no_popup':
@@ -397,6 +476,7 @@ def exercise(token, window, focused, observe, diagnose):
             sent, notified = session.sent, len(notices)
             codes.clear()
             scans.clear()
+            reads.clear()
             outcomes = Queue()
 
             def current():
@@ -427,8 +507,10 @@ def exercise(token, window, focused, observe, diagnose):
             require(observe() == (opened, expected) and session.prompt is prompt and current()
                     and len(notices) == notified and session.sent == sent, 'Unexpected early effect')
             old_reply = prompt[2]
+            replied = monotonic()
             old_reply(not case.startswith('decline'))
             request.join(6)
+            reply_ms = round((monotonic()-replied)*1000, 1)
             require(not request.is_alive() and not outcomes.empty(), 'Request timeout')
             reason, result = outcomes.get_nowait()
             success = case in ('expand', 'collapse')
@@ -451,7 +533,7 @@ def exercise(token, window, focused, observe, diagnose):
             emit(case=case, ok=ok, outcome=reason, attempts=attempts, verified=verified,
                  observed=actual, native_events=events, diagnostics=codes,
                  owner_sample=ownership() if diagnose else None,
-                 dispatch_scans=scans, notices=notices[notified:])
+                 dispatch_scans=scans, reads=reads, reply_ms=reply_ms, notices=notices[notified:])
             require(ok, 'Unexpected review result')
     finally:
         session.cancel()
@@ -466,28 +548,23 @@ def exercise(token, window, focused, observe, diagnose):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', required=True, action='store_true')
+    parser.add_argument('--installed', action='store_true')
     parser.add_argument('--diagnose', action='store_true')
     parser.add_argument('--fixture', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    require(sys.flags.isolated and sys.dont_write_bytecode
-            and Path(sys.executable).resolve() == BASE/'.local/py/python.exe'
-            and all(Path(d).resolve().is_relative_to(BASE) for d in sys.path), 'Foreign interpreter path')
+    root = runtime_root(args.installed)
     c.windll.user32.SetProcessDpiAwarenessContext(c.c_void_p(-4))
     if args.fixture:
         return fixture(args.fixture)
-    import desk_access, desk_actions, desk_session, desk_review, desk_expand
+    hashes = module_hashes(root)
     import win32api, win32event
-    hashes = {}
-    for module in (desk_access, desk_actions, desk_session, desk_review, desk_expand):
-        path = Path(module.__file__).resolve()
-        require(path == BASE/'src'/(module.__name__+'.py'), 'Foreign module')
-        hashes[module.__name__] = sha256(path.read_bytes()).hexdigest()
     lock = win32event.CreateMutex(None, False, r'Local\ImperioVoice_1')
     try:
         require(win32api.GetLastError() != 183, 'Another input owner is running')
-        emit(source=True, scripted=True, hashes=hashes)
+        emit(source=not args.installed, installed=args.installed, scripted=True, hashes=hashes)
         with owned() as context:
             exercise(*context, args.diagnose)
+        require(hashes == module_hashes(root), 'Runtime changed during trial')
     finally:
         lock.Close()
     emit(completed=True)
