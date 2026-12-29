@@ -65,6 +65,14 @@ ARRAY_PREFIX = ("""Возвращай самый короткий JSON-масс�
 
 
 def weights(name):
+    if name == 'vikhr':
+        from hashlib import file_digest
+        path = LAB/'QVikhr-3-4B-Instruction-Q4_K_M.gguf'
+        with path.open('rb') as stream:
+            if file_digest(stream, 'sha256').hexdigest() != (
+                    '9d131e93d5c4841346a6965610daebb698218a1cec83c36f6b1d4829c25d6425'):
+                raise ValueError('Unverified language weights')
+        return path
     if name == 'tlite':
         from hashlib import file_digest
         path = LAB/'T-lite-it-2.1-Q4_K_M.gguf'
