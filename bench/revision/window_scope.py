@@ -2,8 +2,8 @@
 from unittest.mock import Mock, patch
 import unittest
 
-from desk_access import Window
-from desk_actions import Action, Order, Result
+from desk_access import Window, Refused, Scene
+from desk_actions import Action, Order, Result, execute
 from desk_intent import window_request, WINDOW_STATES
 from desk_session import Session, Proposal, Speech
 from desk_speaker import foreground_only
@@ -51,6 +51,39 @@ class WindowScope(unittest.TestCase):
             self.assertNotIn('Private untrusted title',engine.ask.call_args.args[0])
         with self.assertRaises(InterruptedError):
             foreground_only(engine,'Speaker',Mock(side_effect=[True,False]))
+
+    def test_exact_review_names_only_this_window(self):
+        win=Window(2,1,'controls.exe','Widget')
+        s=Session(win,None,None)
+        s.scene=Scene(win,'Private untrusted title',(),0.)
+        for state in WINDOW_STATES:
+            action=Action(state,window=win)
+            self.assertTrue(action.review)
+            answered=[]
+            def authorize():
+                if not answered:
+                    app, message, reply=s.prompt
+                    self.assertEqual(app,win.app)
+                    self.assertNotIn(s.scene.title,message)
+                    answered.append(message)
+                    reply(True)
+                return True
+            self.assertTrue(s._approve(action,authorize))
+            self.assertEqual(len(answered),1)
+            self.assertIsNone(s.prompt)
+        for op in ('tab','next','down','new'):
+            self.assertFalse(Action(op).review)
+
+    def test_review_flag_or_an_action_without_live_observation_cannot_resize(self):
+        win=Window(2,1,'controls.exe','Widget')
+        scene=Scene(win,'Untrusted caption',(),0.)
+        with patch.object(Window,'valid',return_value=True), patch('desk_windows.operate') as native:
+            for state in WINDOW_STATES:
+                action=Action(state,window=win)
+                for approval in (False, True, action):
+                    with self.assertRaises(Refused):
+                        execute(Mock(),scene,action,lambda:True,lambda:True,approved=approval)
+        native.assert_not_called()
 
     def test_a_named_or_competing_recipient_cannot_resize_the_origin(self):
         for scope in ((False,True),(True,False)):

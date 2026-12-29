@@ -34,7 +34,8 @@ class Action:
 
     @property
     def review(self):
-        return self.op in ('invoke', 'toggle', 'choose', 'pick', 'expand', 'collapse')
+        return self.op in ('invoke', 'toggle', 'choose', 'pick', 'expand', 'collapse',
+                           'minimize', 'restore', 'maximize')
 
 
 @dataclass(frozen=True)
@@ -644,6 +645,25 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 or op == 'inspect' and (action.item != action.visible_source
                                         or action.value != 'visible-only')):
             raise Changed()
+    if op in ('minimize','restore','maximize'):
+        from desk_review import SizeWatch
+        from desk_windows import operate
+        if (approved is not action or action.item is not None or action.window != win
+                or not isinstance(review_watch, SizeWatch) or review_watch.action is not action
+                or review_watch.before is not before):
+            raise Refused('Нужно подтвердить окно')
+
+        def recheck():
+            guard(valid, win)
+            review_watch.verify(access, access.snapshot(win))
+            guard(valid, win)
+
+        def notify():
+            if issued:
+                issued()
+            recheck()
+        recheck()
+        return operate(access, before, action, valid, active, transition, notify, attempting)
     if action.review and (not approved or not action.item or not action.item.complete_name):
         raise Refused('Нужно разрешение')
     if op == 'pick' and approved is not action:
@@ -652,7 +672,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         from desk_expand import execute_expand
         return execute_expand(access, before, action, valid, active, approved=approved,
                               issued=issued, attempting=attempting, review_watch=review_watch)
-    if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
+    if op in ('switch', 'launch'):
         from desk_windows import operate
         return operate(access, before, action, valid, active, transition, issued, attempting)
     # Never publish a partial view. A no-op needs a full observation too.

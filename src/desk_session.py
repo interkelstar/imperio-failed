@@ -774,13 +774,20 @@ class Session:
                 self.transitioning = False
 
     def _approve(self, action, current):
-        if not action.item or not action.item.complete_name:
-            raise Refused('Не могу проверить подпись целиком')
         answers = Queue()
-        text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
-                'choose': 'Выбрать', 'pick': 'Щёлкнуть для выбора',
-                'expand': 'Раскрыть', 'collapse': 'Свернуть раздел'}[action.op]
-        description = f'{text} «{action.item.name}»'
+        if action.op in WINDOW_STATES:
+            if action.window != self.window or action.item is not None:
+                raise Changed()
+            description = {'minimize':'Свернуть только это окно',
+                           'restore':'Вернуть обычный размер этого окна',
+                           'maximize':'Развернуть только это окно'}[action.op]
+        else:
+            if not action.item or not action.item.complete_name:
+                raise Refused('Не могу проверить подпись целиком')
+            text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
+                    'choose': 'Выбрать', 'pick': 'Щёлкнуть для выбора',
+                    'expand': 'Раскрыть', 'collapse': 'Свернуть раздел'}[action.op]
+            description = f'{text} «{action.item.name}»'
         if action.op == 'pick':
             description += '. Элемент может открыться'
         self.prompt = (self.window.app, description, answers.put)
@@ -861,7 +868,11 @@ class Session:
             def inspect(access):
                 guard(valid, before.window)
                 now = access.snapshot(before.window)
-                access.review_watch = ReviewWatch(access, before, now, action, revoked)
+                if action.op in WINDOW_STATES:
+                    from desk_review import SizeWatch
+                    access.review_watch = SizeWatch(access, before, now, action, revoked)
+                else:
+                    access.review_watch = ReviewWatch(access, before, now, action, revoked)
                 guard(valid, now.window)
                 return Result(now, changed=False)
             try:
@@ -900,7 +911,8 @@ class Session:
             if self._checking_tab is not None and self._read_ticket is self._checking_tab:
                 prepared = self.scene
             return execute(access, before, action, current, lambda: not self.done.is_set(),
-                           approved=action if action.op in ('pick','expand','collapse') else review is not None,
+                           approved=action if action.op in ('pick','expand','collapse',*WINDOW_STATES)
+                           else review is not None,
                            transition=lambda v: setattr(self, 'transitioning', v),
                            issued=issued, attempting=attempting, prepared=prepared, **extra)
         return self._submit(work, current, dispatched)
