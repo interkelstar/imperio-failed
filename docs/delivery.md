@@ -27,6 +27,31 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 05:11 local · development only, installed package unchanged
+
+The [development replay](../bench/drift_replay/working.py) is distinct
+from [installed diagnostics](../bench/drift_replay/replay29.py).
+The latter reproduced both post-visit failures twice in
+.local/drift-replay-rbv7yg0t, with visible evidence unchanged across
+the updated tab caption. One had marked quotation, the other lacked
+the original grounding context after speech revision. A stable visit
+answered successfully. The working tree adds fresh corroboration of
+the full request across readings before accepting a new title, plus
+post-visit evidence agreement, a joint find/read check and a
+[paint receipt](interface.md). Preserve quotation and withdrawal
+vetoes. Run revision tests and the three disclosed development visits.
+Keep both error records even if development passes.
+
+The [D1 text model](../bench/d1_text/results.md) ran on XDNA but
+proposed moves on nine of thirty controls. Keep it out of the product.
+The [timing replay](../bench/admission/prepare-results.md) qualified for
+a real [concurrent shadow](../bench/admission/parallel.md). Use the
+separate Compass reserve only on a pass. Neither test authorizes action.
+The first unmasked graph probe hit its 300 s watchdog before proving
+placement. The CPU [mask converter](../bench/rai_motion/mask.py)
+passed at .local/rai-mask-1igh3drv. Next measure that graph on XDNA
+in isolation with the explicit longer compile budget.
+
 ### 04:49 local · installed 0.2.29 failed Drift
 
 [Drift](../bench/drift_holdout/results.md) 4/24, including 3/19 presented
