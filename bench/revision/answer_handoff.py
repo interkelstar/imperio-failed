@@ -171,6 +171,24 @@ def run(app, browser, desktop, ui, subject):
     def exercise(changed):
         verified, proceed, checking = Event(), Event(), Event()
         submits, invalidated, presented, finished = [], [], [], []
+        diagnostics = []
+        end = subject.Session._end
+        deny = subject.Refused.__init__
+
+        def capture_end(s):
+            diagnostics.append(('end', s.outcome, bool(s.answer), bool(s.draft),
+                                bool(s.scene), s.count, s.sent, s.flushed.is_set(),
+                                s.speech.lost_guard))
+            return end(s)
+
+        def capture_denial(error, *args, **kw):
+            frame = sys._getframe(1)
+            if frame.f_code.co_name == '__init__':
+                frame = frame.f_back
+            diagnostics.append((type(error).__name__, Path(frame.f_code.co_filename).name,
+                                frame.f_code.co_name, frame.f_lineno))
+            return deny(error, *args, **kw)
+
         verify = subject.Session._verify_answer
         submit = subject.Session._submit
         finish = host._finish
@@ -214,6 +232,8 @@ def run(app, browser, desktop, ui, subject):
                 and not host.memory and browser.title() == caption, 'Unclean trial start')
         with ExitStack() as stack:
             callbacks.append(observe_event)  # Keep native callback addresses live until shutdown.
+            stack.enter_context(patch.object(subject.Refused, '__init__', capture_denial))
+            stack.enter_context(patch.object(subject.Session, '_end', capture_end))
             stack.enter_context(patch.object(subject.Session, '_submit', observe_submit))
             stack.enter_context(patch.object(subject.Session, '_verify_answer', hold))
             stack.enter_context(patch.object(host, '_finish', observe_finish))
@@ -231,7 +251,8 @@ def run(app, browser, desktop, ui, subject):
             spin(lambda: verified.is_set() or s.done.is_set())
             require(verified.is_set() and submits == [True] and not s.done.is_set()
                     and host.armed and host.armed[0] is s.answer,
-                    f'No prearmed final verification, submits={submits}, events={issued}')
+                    f'No prearmed final verification, submits={submits}, events={issued}, '
+                    f'switch={changed}, diagnostics={diagnostics[-12:]}')
             scope = host.armed[1]
             handle = scope.handle
             require(handle and ui._sinks == {handle: scope} and scope() and not presented
