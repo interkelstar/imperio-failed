@@ -184,12 +184,14 @@ class Overlay(QWidget):
 
     def present(self, phase, text, level=0., timeout=0, *, scope=None):
         self.expire.stop()
-        self.fully_painted = False
         top = self.prefs.position == 'top'
         opening = not self.isVisible() or top != self.top
         detail = phase in ('done', 'error')
         if opening or detail:
-            self.area = active_area(self.native)
+            # A native answer inherits the work area pinned before the final
+            # evidence check. Other status messages may use the usual fallback.
+            display = getattr(scope, 'display', None) if self.native else None
+            self.area = display.area if display is not None else active_area(self.native)
             self.top = top
             self.limit = min(438, max(100, self.area.width()-124))
         if opening:
@@ -198,21 +200,25 @@ class Overlay(QWidget):
         metrics = self.fontMetrics()
         extra = 0
         if detail:
-            self.words = wrap(plain(text), self.font(), self.limit-4)
-            bounds = metrics.boundingRect(QRect(), Qt.AlignLeft, self.words)
+            words = wrap(plain(text), self.font(), self.limit-4)
+            bounds = metrics.boundingRect(QRect(), Qt.AlignLeft, words)
             width = bounds.width()
             extra = max(0, bounds.height() - metrics.height())
             if width > self.limit or width + 68 > self.area.width() or 92 + extra > self.area.height():
-                phase, self.words, scope, extra = 'error', 'Мало места', None, 0
-                width = metrics.horizontalAdvance(self.words)
+                phase, words, scope, extra = 'error', 'Мало места', None, 0
+                width = metrics.horizontalAdvance(words)
         else:
-            self.words = metrics.elidedText(plain(text), Qt.ElideLeft, self.limit)
-            width = metrics.horizontalAdvance(self.words)
+            words = metrics.elidedText(plain(text), Qt.ElideLeft, self.limit)
+            width = metrics.horizontalAdvance(words)
         if opening or detail or self.extra:
             self.setFixedSize(min(self.area.width(), self.limit+136), 88 + extra)
             self.move(self.area.left() + (self.area.width()-self.width())//2,
                       self.area.top() if top else self.area.bottom() - self.height() - 3)
+        # A synchronous paint during resize or move must not see the new
+        # answer with the previous frame's permission.
+        self.fully_painted = False
         self.phase, self.level, self.closing, self.scope = phase, level, False, scope
+        self.words = words
         self.extra = extra
         self.target_span = 52. if not self.words else width + 68.
         if not self.animate.isActive():
@@ -252,6 +258,12 @@ class Overlay(QWidget):
                 return
             p.setCompositionMode(QPainter.CompositionMode_Source)
             p.fillRect(self.rect(), Qt.transparent)
+            # Even an intermediate animation frame can reveal the text.
+            # Leave only transparency if the source or placement was lost.
+            scope = getattr(self, 'scope', None)
+            if scope is not None and not _permitted(scope):
+                self.fully_painted = False
+                return
             p.setCompositionMode(QPainter.CompositionMode_SourceOver)
             p.setRenderHint(QPainter.Antialiasing)
             p.setOpacity(self.alpha)
@@ -268,6 +280,13 @@ class Overlay(QWidget):
             self.fully_painted = False
 
 
+def _permitted(scope):
+    try:
+        return bool(scope())
+    except Exception:
+        return False
+
+
 class _Display(NamedTuple):
     source: int
     monitor: int
@@ -276,10 +295,11 @@ class _Display(NamedTuple):
     work: tuple
     area: QRect
     scale: float
+    screen: object
 
 
 def _prompt_display():
-    """A confirmation may never fall back to another window or a primary display."""
+    """A scoped surface may never fall back to another window or a primary display."""
     try:
         hwnd = user.GetForegroundWindow()
         monitor = win32api.MonitorFromWindow(hwnd, 0) if hwnd else None
@@ -292,9 +312,36 @@ def _prompt_display():
             return None
         screen = screens[0]
         return _Display(hwnd, int(monitor), name, info['Monitor'], info['Work'],
-                        screen.availableGeometry(), screen.devicePixelRatio())
-    except (win32api.error, RuntimeError, TypeError, KeyError, ValueError):
+                        screen.availableGeometry(), screen.devicePixelRatio(), screen)
+    except (win32api.error, RuntimeError, TypeError, KeyError, ValueError, AttributeError):
         return None
+
+
+def _in_work_area(hwnd, display):
+    """Keep physical Windows coordinates separate from logical Qt coordinates."""
+    monitor = win32api.MonitorFromWindow(hwnd, 0)
+    if (not monitor or int(monitor) != display.monitor or not win32gui.IsWindowVisible(hwnd)
+            or win32gui.IsIconic(hwnd)):
+        return False
+    left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+    x, y, r, b = display.work
+    return x <= left < right <= r and y <= top < bottom <= b
+
+
+def answer_on_display(display, panel):
+    """Check the original foreground display and the actual outgoing frame."""
+    current = _prompt_display()
+    if not current or current.screen is not display.screen or current != display:
+        return False
+    if panel is None:
+        return True  # Armed before the worker's last source check.
+    handle = panel.windowHandle()
+    if (not handle or handle.screen() is not display.screen
+            or panel.devicePixelRatioF() != display.scale
+            or not display.area.contains(panel.geometry())):
+        return False
+    hwnd = int(panel.winId())
+    return hwnd == panel.lock_sink and _in_work_area(hwnd, display)
 
 
 def _whole(widget, region):
@@ -324,13 +371,7 @@ def _exposed(card):
                 or not card.fits()):
             return False
         hwnd = int(card.winId())
-        monitor = win32api.MonitorFromWindow(hwnd, 0)
-        if (not monitor or int(monitor) != display.monitor or not win32gui.IsWindowVisible(hwnd)
-                or win32gui.IsIconic(hwnd)):
-            return False
-        left, top, right, bottom = win32gui.GetWindowRect(hwnd)
-        x, y, r, b = display.work
-        if not (x <= left < right <= r and y <= top < bottom <= b):
+        if not _in_work_area(hwnd, display):
             return False
         for label, required in card.labels:
             if (not label.isVisible() or label.text() != required or label.painted != label.frame()

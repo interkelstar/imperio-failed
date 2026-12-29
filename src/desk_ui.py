@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from desk_keys import ESC, Gestures, Input, label, user
 from desk_preferences import Choices, ROOT, STORE, starts_at_sign_in
-from desk_surface import Confirmation, Overlay, plain
+from desk_surface import Confirmation, Overlay, _prompt_display, answer_on_display, plain
 from desk_surface_settings import Settings
 
 
@@ -60,7 +60,11 @@ class AnswerScope:
         self.hwnd = window.hwnd
         self.stale = True
         self.handle = None
+        self.display = self.overlay = None
         if not window.pid or not self.valid():
+            return
+        self.display = _prompt_display()
+        if self.display is None or self.display.source != self.hwnd:
             return
         self.handle = _events.SetWinEventHook(0x8001, 0x800C, None, _changed, window.pid, 0, 0)
         if self.handle:
@@ -73,10 +77,18 @@ class AnswerScope:
                 self.close()
 
     def __call__(self):
-        return not self.stale and self.valid()
+        # A move away and back must not restore an already rejected answer.
+        if not self.stale:
+            try:
+                if not self.valid() or not answer_on_display(self.display, self.overlay):
+                    self.stale = True
+            except Exception:
+                self.stale = True
+        return not self.stale
 
     def close(self):
         self.stale = True
+        self.overlay = None
         if self.handle:
             _sinks.pop(self.handle, None)
             _events.UnhookWinEvent(self.handle)
@@ -404,6 +416,12 @@ class Panel(Overlay):
         self.presentation = object()
         if isinstance(self.scope, AnswerScope) and scope is not self.scope:
             self.scope.close()
+        if isinstance(scope, AnswerScope):
+            if not self.in_scope(scope):
+                scope.close()
+                self.clear()
+                return
+            scope.overlay = self
         super().present(*args, scope=scope, **kwargs)
         if isinstance(scope, AnswerScope) and self.scope is not scope:
             scope.close()
