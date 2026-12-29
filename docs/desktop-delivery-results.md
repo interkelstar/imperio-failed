@@ -4,6 +4,20 @@
 
 ## Decision
 
+**0.2.30 is installed but unaccepted.** The [upgrade](installation.md#installed-upgrade-to-0230),
+[startup, idle and shutdown](desktop-engine.md) and 343 inert installed
+checks passed. Five setup attempts in .local/independent/smoke33 failed
+before the first real operation. Windows would not grant foreground
+to the Qt reviews, Chrome page, native hierarchy, frame or confirmation
+fixture. The independent runner using released Cirrus material stopped
+at controller.py line 163 in .local/lantern-trial-sjz38h76 before any
+speech. See [activation evidence](../bench/revision/activation.md).
+Zero scored gestures on this version. Keep the new reservation sealed.
+In particular there is no installed proof of a usable confirmation
+surface or improved task completion. Leave the host closed.
+
+### Last scored installation
+
 **0.2.29 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0229) and the controlled
 [interrupted shutdown](desktop-engine.md) passed.

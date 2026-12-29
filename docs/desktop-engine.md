@@ -11,6 +11,13 @@ ending at 8,421 and 8,414 MiB. Only loopback endpoints were sampled.
 The settings window was accessible via UIA and all four children
 closed in both runs. No physical input or microphone trial.
 
+The longer shortcut run in .local/independent/idle33 reached ready in
+19.14 seconds. Across 866 observations idle CPU was 0.091% of the laptop.
+The language model unloaded at 300.69 seconds. Summed working sets
+peaked at 8,787 MiB and finished at 1,850 MiB. Only local endpoints
+observed and all four children closed. This measures a cold launch
+followed by idle time, without an active speech session or a wake trial.
+
 The [controlled interruption](../bench/revision/shutdown.py) in
 .local/shutdown-1798522956374987400.jsonl recorded 136 samples, one
 speech launch, no external endpoint and no surviving child or late

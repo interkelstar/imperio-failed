@@ -27,6 +27,22 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 06:55 local · installed 0.2.30, post-freeze sources
+
+The [Start idle run](desktop-engine.md) unloaded the language model
+at 300.69 s. The [delivery record](desktop-delivery-results.md)
+distinguishes inability to prepare real foreground fixtures from
+scored failures. The disclosed Cirrus setup in inspect33 also failed.
+Keep Fen sealed. Plan an installed non-actuating speech replay on
+the released Cirrus bank with bench/hypotheses. Inspect33 also logs
+an interrupted startup before the first effects proposal. Require
+clear teardown, budget and endpoint records before scoring that study.
+
+c952809 and f82b222 integrate an experimental [list chain](../bench/revision/reveal.md).
+No installed change. The 709 inert checks in status34 passed while
+the apartment poll correction landed. Rerun after static review.
+Do not treat simulated disclosure or a selection as application proof.
+
 ### 06:40 local · installed 0.2.30
 
 The [upgrade](installation.md#installed-upgrade-to-0230) passed.
