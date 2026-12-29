@@ -15,6 +15,27 @@ The speech planner and its permission checks have not been improved
 by the memory and wake changes. Unintended proposals, missed corrections,
 slow cold start, narrow desktop scope and wrong targets remain concerns.
 
+After [clean reinstallation](installation.md#removal-and-clean-install-of-0232),
+independent [Folio](../bench/folio/results.md) presented 12 new
+utterances about synthetic documents. All eight questions had the
+correct words. Four reached the right paragraph. Two stopped before
+retrieval and two at checks on alternate speech readings. The median
+time to a correct candidate was 6,397 ms from onset and 3,507 ms after
+the end of speech. Four controls yielded no requests. Three met strict
+abstention criteria. All 971 packets arrived, peak age 74.18 ms.
+No visible answer, UIA or dispatch in this diagnostic. The [paired
+wake study](../bench/demand_prime/wake-pcm.md) preserved decision
+output but left 4.41–6.15 seconds after speech on the positive case.
+
+The [independent recount](../bench/revision/last_five.md) covers the
+last five EXE trials that reached real Chrome and Qt presentations.
+23/88 positive requests completed, 17 without scripted approval,
+6 with. No observed early visible effects in 107 presentations.
+34/53 positive tasks with exactly recognized words still failed.
+Of 51 required visits, 18 reached their destination and 14 met the
+full request. Two of 17 information requests requiring navigation
+completed. These are different tasks and different installations.
+
 ### Previous installed diagnostics
 
 **0.2.31 was not accepted.** The [upgrade](installation.md#installed-upgrade-to-0231)
@@ -202,6 +223,20 @@ Run only one Imperio entry point at a time.
 
 ### Why the alternatives did not establish readiness
 
+* **Separating edits from additions.** Two [word-level models](../bench/revision_roles/results.md)
+  failed to find any exact high-confidence repair. The [interval
+  alternatives](../bench/clause/results.md) saw 960 annotated training
+  examples and another 100 unseen utterances. MiniLMv2 proposed ten
+  correct and five incorrect strong repairs. RuModernBERT proposed
+  eight correct and three incorrect. Both would reject live requests
+  as well as missing some cancellations or reports. They remain offline
+  experiments with no control over a live session.
+* **Speech on XDNA.** The [measured encoder graph](../bench/giga_device/results.md)
+  placed all 946 operators on VAIML, reducing median recurrent time
+  from 23.25 to 11.19 ms compared with CPU FP32. The numerical check
+  failed on all 44 states. Compared to the installed INT8 baseline,
+  four of 24 primary final readings changed. A graph timing cannot
+  demonstrate an improvement in actual intentions or visible latency.
 * **A faster proposal.** [Direct native decoding](desktop-latency.md#direct-native-decoding-with-concurrent-speech-and-input)
   improved a short replay to 496 ms median after speech, with four early
   successes. On longer uncut speech both transports completed only 3/9

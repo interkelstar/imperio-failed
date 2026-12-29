@@ -27,6 +27,26 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 09:30 local · installed 0.2.32 after the removal and clean install
+
+The [removal and reinstall](installation.md#removal-and-clean-install-of-0232)
+passed. The package and source are unchanged. No live app, keys, microphone
+or owner data in the independent [Folio diagnostic](../bench/folio/protocol.md).
+The agent running it has exclusive use of the installed models until exit.
+No external authorization or product permissions have changed. The new
+clause alternatives both failed, waiting for the independent recount.
+
+The [last five scored EXE trials](../bench/revision/last_five.md)
+through 0.2.29 completed just 23 of 88 presented positive tasks and
+none had a visible effect during speech. The 0.2.32 [foreground
+attempt](../bench/revision/activation.md) returned the same failure
+as in 0.2.30 and 0.2.31. Do not spend the sealed Fen set without
+a successful isolated public preflight. The installed [PCM wake
+comparison](../bench/demand_prime/wake-pcm.md) preserved speech and
+cut more than three seconds on two paired positive comparisons but
+still finished multiple seconds after the end of the utterance.
+The minimum remaining system commit in that run was 491 MiB.
+
 ### 09:10 local · installed 0.2.32
 
 [Upgrade](installation.md#installed-upgrade-to-0232) and audit
