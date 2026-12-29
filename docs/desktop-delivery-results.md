@@ -16,6 +16,63 @@ again detected an unintended internal proposal on reported speech.
 The new check withheld this obsolete revision from the decision
 worker. The terminal decisions matched. No dispatch in that probe.
 
+The [Folio replay](../bench/folio/pair33.md) on the installed
+interpreter had **zero** obsolete stores out of 47, down from 54
+out of 93 in 0.2.32. A separate observer saw 104 offers and confirmed
+that none of the 57 stale offers reached the shared state. One of
+those was an active Repeat on an unfinished report. No current
+active proposal during speech in either build. Identical 4/8
+correct passage candidates, 3/4 strict abstentions, 971/971 frames
+and peak age 60.10 ms on 0.2.33. On the four hits, median candidate
+time 6,235 ms from onset and 3,345 ms after speech, of which 2,660 ms
+after the plan was ready. The median paired reduction of 142 ms
+does not identify the cause. No actual display, observation or
+execution in this comparison. The input and scenes were already
+known, so this is not a new independent acceptance set.
+
+### Why the delivery requirement is still unmet
+
+* **Continuity.** The [last five scored installations](../bench/revision/last_five.md)
+  had no early visible effects. On a separate [timing study](../bench/first_budget/results.md)
+  two speech checks alone took at least 309 ms. With both readings
+  covering the initial request and 150 ms for UI work that left only
+  one opportunity in 48 positive recordings before planning costs.
+  [Concurrent semantic preparation](../bench/compass/results.md)
+  also proposed a withdrawn move. [Direct local decoding](desktop-latency.md)
+  helped on short known requests but did not recover complex early
+  successes. Separately, Windows Code Integrity [refused a Vulkan
+  library](desktop-engine.md#installed-0224-device-selection)
+  during installed server startup on 0.2.24. The [signed
+  worker](desktop-engine.md) remains in use.
+* **Revisions.** The [new contrastive verifier](../bench/standing/results.md)
+  had the advantage of knowing the exact candidates. It confidently
+  handled 8/20 repairs but falsely rejected a current request on 23/60
+  actionable turns. A median 12.54 ms per decision is insufficient
+  justification for adding it. Earlier [word labels](../bench/revision_roles/results.md)
+  and [order models](../bench/clause/results.md) failed their separate
+  gates. None has authority in the installation.
+* **Desktop and evidence.** Six of 28 [native requests](../bench/native_gap/README.md)
+  passed, all with scripted approval. Only 2/17 questions requiring a
+  visit passed in the last five scored installations. [Extractive
+  reading](../bench/span_qa/results.md) and [OCR](desktop-ocr.md)
+  also give wrong answers. The [foreground refusal](../bench/revision/activation.md)
+  currently prevents a new visible test even in a disposable browser.
+  No measurements under simulated focus replace it.
+* **Local hardware.** On this device [hybrid E4B](desktop-engine.md#ryzen-ai-19-e4b-on-this-device)
+  scored 17/20 ordered plans at median 1,592 ms to first token versus
+  18/20 at 297 ms with a primed Radeon stack. Different caches and
+  quantization prevent a hardware-only claim. [Speech execution on
+  XDNA](../bench/giga_device/results.md) accelerated the middle block
+  but changed 4/24 final streaming readings. [D1 audio](desktop-alternatives.md),
+  [Qwen and larger text models](desktop-engine.md) and [Tiny Aya](../bench/engine/tiny-aya.md)
+  did not solve the accuracy and timing problems. Successful placement
+  alone is insufficient to adopt a different runtime.
+
+These are observed limits of the implementations tested here. They
+do not establish impossibility for a different agent. The failures
+persist even on exact speech, synthetic pages and preselected spans.
+Removing the focus or authority checks would not solve them.
+
 ### Previous clean installation
 
 **0.2.32 was not accepted.**
