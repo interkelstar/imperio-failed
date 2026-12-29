@@ -117,18 +117,23 @@ class Disclosure(unittest.TestCase):
         self.focus = self.enterContext(patch.object(Window, 'valid', return_value=True))
         self.api = api = self.enterContext(patch.object(expand, 'user'))
         api.GetAncestor.side_effect = lambda h, _: h
-        self.enterContext(patch.object(expand, 'owner', return_value=WIN.pid))
+        self.owner = self.enterContext(patch.object(expand, 'owner', return_value=WIN.pid))
         gui = expand.win32gui
         windows = self.enterContext(patch.object(expand, '_windows'))
         self.popup = windows.GetWindow
         self.popup.return_value = WIN.hwnd
         self.active_popup = windows.GetLastActivePopup
         self.active_popup.return_value = WIN.hwnd
+        self.thread_info = windows.GetGUIThreadInfo
         self.enumerate = self.enterContext(patch.object(gui, 'EnumWindows'))
+        self.enumerate.side_effect = lambda visit, _: visit(WIN.hwnd, None)
         self.enabled = self.enterContext(patch.object(gui, 'IsWindowEnabled', return_value=True))
         self.visible = self.enterContext(patch.object(gui, 'IsWindowVisible', return_value=True))
+        self.parent = self.enterContext(patch.object(gui, 'GetWindow', return_value=0))
+        self.style = self.enterContext(patch.object(gui, 'GetWindowLong', return_value=0))
+        self.rect = self.enterContext(patch.object(gui, 'GetWindowRect', return_value=(0, 0, 0, 0)))
         self.hit = self.enterContext(patch.object(gui, 'WindowFromPoint', return_value=WIN.hwnd))
-        self.enterContext(patch.object(gui, 'GetClientRect', return_value=(0, 0, 320, 200)))
+        self.client = self.enterContext(patch.object(gui, 'GetClientRect', return_value=(0, 0, 320, 200)))
         self.enterContext(patch.object(gui, 'ClientToScreen', side_effect=lambda h, xy: xy))
         self.enterContext(patch.object(expand, 'sleep'))
         self.enterContext(patch.object(expand, 'monotonic', side_effect=(i / 10 for i in range(120))))
@@ -229,6 +234,112 @@ class Disclosure(unittest.TestCase):
         self.popup.side_effect = error
         self.no_dispatch()
         self.enumerate.assert_not_called()
+
+    def helpers(self):
+        """One direct and one indirect inert window, in reverse enumeration order."""
+        self.popup.return_value = None
+        self.links = {42: 41, 41: WIN.hwnd}
+        self.states = {}
+        self.enumerate.side_effect = lambda visit, _: [
+            visit(h, None) for h in (*self.links, 599, WIN.hwnd)]
+        self.api.GetAncestor.side_effect = lambda h, mode: WIN.hwnd if mode == 3 and h in self.links else h
+        self.api.GetWindowThreadProcessId.side_effect = lambda h, _: 139
+        self.enabled.side_effect = self.visible.side_effect = lambda h: h == WIN.hwnd
+        self.style.side_effect = lambda h, code: 0x08000000 if code == -16 else 0
+        self.parent.side_effect = lambda h, _: self.links[h]
+        self.client.side_effect = lambda h: (0, 0, 320, 200) if h == WIN.hwnd else (0, 0, 0, 0)
+        self.rect.side_effect = lambda h: (5, 6, 5, 6)
+
+        def thread(tid, data):
+            data._obj.active = WIN.hwnd
+            for key, value in self.states.items():
+                setattr(data._obj, key, value)
+            return bool(tid)
+        self.thread_info.side_effect = thread
+
+    def test_inert_owned_chain_is_stable_across_both_operations(self):
+        for opened in (False, True):
+            self.begin(opened)
+            self.helpers()
+            result = self.run_request()
+            self.assertTrue(result.verified and result.changed)
+            self.attempted.assert_called_once()
+            self.assertGreaterEqual(self.thread_info.call_count, 6)
+            # Unrelated top-level windows may be checked for ownership only.
+            self.assertNotIn(599, [call.args[0] for call in self.owner.call_args_list])
+
+    def test_owned_windows_must_have_strictly_inert_flags_geometry_and_identity(self):
+        variants = (
+            (self.enabled, lambda h: h in (WIN.hwnd, 41)),
+            (self.visible, lambda h: h in (WIN.hwnd, 42)),
+            (self.owner, lambda h: WIN.pid+1 if h == 42 else WIN.pid),
+            (self.owner, lambda h: 0 if h == 41 else WIN.pid),
+            (self.style, lambda h, code: 0 if h == 42 else 0x08000000),
+            (self.style, lambda h, code: 0x18000000),
+            (self.style, lambda h, code: 0x48000000),
+            (self.rect, lambda h: (0, 0, 1, 1)),
+            (self.rect, lambda h: (1, 1, 0, 0)),
+            (self.client, lambda h: (0, 0, 20, 20)),
+            (self.api.GetWindowThreadProcessId, lambda h, _: 0),
+            (self.thread_info, lambda tid, data: False),
+        )
+        for index, (method, invalid) in enumerate(variants):
+            with self.subTest(case=index):
+                self.begin()
+                self.helpers()
+                method.side_effect = invalid
+                try:
+                    self.no_dispatch()
+                    self.issued.assert_not_called()
+                finally:
+                    method.side_effect = None
+
+    def test_every_ownership_link_must_reach_the_claimed_root(self):
+        for links in ({42: 42}, {41: 42, 42: 41}, {41: 0}, {41: 599}):
+            with self.subTest(links=links):
+                self.begin()
+                self.helpers()
+                self.links.update(links)
+                self.no_dispatch()
+
+    def test_inert_surface_must_not_hold_thread_input_state(self):
+        for slot in ('active', 'focus', 'capture', 'menu', 'caret', 'move'):
+            with self.subTest(slot=slot):
+                self.begin()
+                self.helpers()
+                self.states[slot] = 42
+                self.no_dispatch()
+
+    def test_inert_surface_may_not_change_during_review(self):
+        changes = (
+            lambda: self.links.update({43: 42}),
+            lambda: self.links.pop(42),
+            lambda: self.links.update({42: WIN.hwnd}),
+            lambda: setattr(self.rect, 'side_effect', lambda h: (5, 7, 5, 7)),
+            lambda: setattr(self.api.GetWindowThreadProcessId, 'side_effect', lambda h, _: 138),
+            lambda: setattr(self.popup, 'return_value', 41),
+        )
+        for index, change in enumerate(changes):
+            with self.subTest(case=index):
+                self.begin()
+                self.helpers()
+                self.issued.side_effect = change
+                self.no_dispatch()
+                self.issued.assert_called_once()
+
+    def test_inert_surface_mutation_within_scan_is_not_a_valid_baseline(self):
+        self.helpers()
+        self.parent.side_effect = [41, WIN.hwnd, WIN.hwnd, 41]
+        self.no_dispatch()
+        self.issued.assert_not_called()
+
+    def test_new_owned_window_after_send_prevents_success_and_replay(self):
+        self.helpers()
+        def arrive():
+            self.access.change(True)
+            self.links[43] = 42
+        self.access.value.Expand.side_effect = arrive
+        self.failed_proof()
 
     def test_no_popup_proof_when_owner_or_top_level_scope_changes(self):
         self.popup.return_value = None

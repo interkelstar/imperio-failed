@@ -22,6 +22,16 @@ _windows.GetLastActivePopup.argtypes = w.HWND,
 _windows.GetLastActivePopup.restype = w.HWND
 
 
+class _ThreadInfo(c.Structure):
+    _fields_ = [('size', w.DWORD), ('flags', w.DWORD), ('active', w.HWND),
+                ('focus', w.HWND), ('capture', w.HWND), ('menu', w.HWND),
+                ('move', w.HWND), ('caret', w.HWND), ('rect', w.RECT)]
+
+
+_windows.GetGUIThreadInfo.argtypes = w.DWORD, c.POINTER(_ThreadInfo)
+_windows.GetGUIThreadInfo.restype = w.BOOL
+
+
 def expandable(item, op):
     """Eligibility only. Never infer a state or invert a partially expanded row."""
     return bool(op in _START and item and item.role in ('TreeItem', 'Group')
@@ -44,7 +54,7 @@ def _inside(win, client, row):
     _belongs(win, win32gui.WindowFromPoint(row.center))
 
 
-def _no_popup(win):
+def _active_owner(win):
     hwnd = win.hwnd
     if (user.GetAncestor(hwnd, 3) != hwnd or not win32gui.IsWindowEnabled(hwnd)
             or not win32gui.IsWindowVisible(hwnd)):
@@ -53,45 +63,88 @@ def _no_popup(win):
     popup = _windows.GetWindow(hwnd, 6)  # GW_ENABLEDPOPUP
     if not popup and c.get_last_error():
         raise Changed()
-    if popup and popup != hwnd:
-        if win32gui.IsWindowVisible(popup):
-            raise Changed()
+    if popup and popup != hwnd or _windows.GetLastActivePopup(hwnd) != hwnd:
         raise Changed()
-    if _windows.GetLastActivePopup(hwnd) != hwnd:
+    return popup
+
+
+def _inert(win, handle):
+    """Prove that a same-process owned surface is hidden, disabled and empty."""
+    if (owner(handle) != win.pid or user.GetAncestor(handle, 2) != handle
+            or user.GetAncestor(handle, 3) != win.hwnd):
         raise Changed()
-    if not popup:
-        # A null lookup alone does not establish an unobstructed owner.
-        # Check only top-level ownership, never text or other app metadata.
-        found = blocked = False
-
-        def inspect(handle, _):
-            nonlocal found, blocked
-            if handle == hwnd:
-                found = True
-            else:
-                root = user.GetAncestor(handle, 3)  # GA_ROOTOWNER
-                if not root or root == hwnd:
-                    blocked = True
-            return True
-
-        win32gui.EnumWindows(inspect, None)
-        if not found or blocked:
+    thread = user.GetWindowThreadProcessId(handle, None)
+    parent = win32gui.GetWindow(handle, 4)  # GW_OWNER
+    style = win32gui.GetWindowLong(handle, -16)
+    extended = win32gui.GetWindowLong(handle, -20)
+    if (not thread or not parent or win32gui.IsWindowVisible(handle) or win32gui.IsWindowEnabled(handle)
+            or style & 0x50000000 or not style & 0x08000000):  # WS_CHILD | WS_VISIBLE, WS_DISABLED
+        raise Changed()
+    rect, client = win32gui.GetWindowRect(handle), win32gui.GetClientRect(handle)
+    for left, top, right, bottom in (rect, client):
+        if right < left or bottom < top or (left < right and top < bottom):
             raise Changed()
-        _belongs(win, hwnd)
-        if _windows.GetLastActivePopup(hwnd) != hwnd or not win32gui.IsWindowEnabled(hwnd):
+    return parent, thread, style, extended, rect, client
+
+
+def _no_popup(win):
+    """Pin the complete ownership graph without using classes or window names."""
+    hwnd = win.hwnd
+    popup = _active_owner(win)
+    found = blocked = False
+    handles = set()
+
+    def inspect(handle, _):
+        nonlocal found, blocked
+        if handle == hwnd:
+            blocked |= found
+            found = True
+        else:
+            root = user.GetAncestor(handle, 3)  # GA_ROOTOWNER
+            if not root:
+                blocked = True
+            elif root == hwnd:
+                blocked |= handle in handles or len(handles) >= 32
+                handles.add(handle)
+        return True
+
+    win32gui.EnumWindows(inspect, None)
+    if not found or blocked:
+        raise Changed()
+    scope = {h: _inert(win, h) for h in handles}
+    for handle in scope:
+        seen = set()
+        while handle != hwnd:
+            if handle in seen or handle not in scope:
+                raise Changed()
+            seen.add(handle)
+            handle = scope[handle][0]
+    for tid in {info[1] for info in scope.values()}:
+        info = _ThreadInfo(size=c.sizeof(_ThreadInfo))
+        if not _windows.GetGUIThreadInfo(tid, c.byref(info)):
             raise Changed()
+        for handle in (info.active, info.focus, info.capture, info.menu, info.move, info.caret):
+            if handle:
+                root = user.GetAncestor(handle, 2)
+                if not root or root in scope:
+                    raise Changed()
+    # Detect a change even within this scan, including a reparented helper.
+    if any(_inert(win, h) != previous for h, previous in scope.items()):
+        raise Changed()
+    _belongs(win, hwnd)
+    if _active_owner(win) != popup:
+        raise Changed()
+    return popup, tuple(sorted(scope.items()))
 
 
 def _geometry(win, row):
     _belongs(win, win.hwnd)
-    _no_popup(win)
-    if not win32gui.IsWindowVisible(win.hwnd):
-        raise Changed()
+    ownership = _no_popup(win)
     rect = win32gui.GetClientRect(win.hwnd)
     client = (win32gui.ClientToScreen(win.hwnd, rect[:2]) +
               win32gui.ClientToScreen(win.hwnd, rect[2:]))
     _inside(win, client, row)
-    return client
+    return client, ownership
 
 
 def _below(access, node, parent, key):
@@ -208,7 +261,7 @@ def _children(access, scene, item, parent, client, valid):
 class _Frame:
     scene: Scene
     item: Item
-    client: tuple
+    geometry: tuple
     outside: tuple
     shown: tuple
     root: object
@@ -217,7 +270,7 @@ class _Frame:
     collapse: dict
 
     def compare(self, access, previous, *, transition=False):
-        if (self.client != previous.client or self.outside != previous.outside
+        if (self.geometry != previous.geometry or self.outside != previous.outside
                 or not access.api.CompareElements(self.root, previous.root)):
             raise Changed()
         if not transition and self.scene.items != previous.scene.items:
@@ -245,7 +298,7 @@ def _read(access, watch, valid, *, before_send):
         if now.items != before.items:
             raise Changed()
     unique_control(now, item)
-    client = _geometry(win, item)
+    geometry = _geometry(win, item)
     root, parent = access._native_root, access.refs[item.uid]
     if (not root or root.CurrentProcessId != win.pid or parent.CurrentProcessId != win.pid
             or (int(root.CurrentNativeWindowHandle) & 0xffffffff) != win.hwnd
@@ -261,7 +314,7 @@ def _read(access, watch, valid, *, before_send):
             raise Changed()
         access.revalidate(outer, access.refs[outer.uid])
         _below(access, parent, access.refs[outer.uid], outer.uid)
-    nested, shown = _children(access, now, item, parent, client, valid)
+    nested, shown = _children(access, now, item, parent, geometry[0], valid)
     if item.uid in nested or access._native_key in nested:
         raise Changed()
     collapse = _collapse_scope(access, now, nested, valid) if before_send and initial.expanded else {}
@@ -271,7 +324,7 @@ def _read(access, watch, valid, *, before_send):
     if pattern.CurrentExpandCollapseState != item.expanded:
         raise Changed()
     guard(valid, win)
-    return _Frame(now, item, client, outside, shown, root, dict(access.refs), pattern, collapse)
+    return _Frame(now, item, geometry, outside, shown, root, dict(access.refs), pattern, collapse)
 
 
 def _issue(access, watch, valid, issued, attempting):
@@ -296,7 +349,7 @@ def _issue(access, watch, valid, issued, attempting):
         nested = _subtree(access, win, parent, valid)
         _same_scope(access, last.collapse, _collapse_scope(access, last.scene, nested, valid))
         access.revalidate(last.item, parent)
-    if (_geometry(win, last.item) != last.client
+    if (_geometry(win, last.item) != last.geometry
             or last.pattern.CurrentExpandCollapseState != start):
         raise Changed()
     guard(valid, win)
@@ -313,7 +366,7 @@ def _issue(access, watch, valid, issued, attempting):
         if witness:
             current.compare(access, witness)
             if (current.shown != witness.shown or monotonic() >= deadline
-                    or _geometry(win, current.item) != current.client
+                    or _geometry(win, current.item) != current.geometry
                     or current.pattern.CurrentExpandCollapseState != 1 - start):
                 raise Changed()
             guard(valid, win)

@@ -124,16 +124,52 @@ original window. The trace did not record whether it was a null result or
 an actual other HWND. No pattern operation was attempted and no native
 change was observed. This does not test the provider's expansion behavior.
 
-The dispatcher now checks the native lookup and its error separately,
-verifies an enabled visible top-level owner and demands that its last
-active popup is itself. Another HWND still denies the request, including
-a hidden popup. Only a null lookup with no error permits an independent
-owner check. It requires the original HWND in a complete top-level
-enumeration with no other window rooted at the owner and no ambiguous
-root. The scan inspects only ownership, never labels, processes or
-content of unrelated windows. The live fixture now emits dispatch notices
+At 596af78 the dispatcher checked the native lookup and its error separately,
+verified an enabled visible top-level owner and demanded that its last
+active popup was itself. A null lookup with no error led to an independent
+owner check. That version rejected any additional owned surface.
+The live fixture now emits dispatch notices
 and, with `--diagnose`, a separate owner sample after the request. This
 later sample is diagnostic only and never grants dispatch permission.
+
+## Tree33d and Tree33e
+
+Tree33d confirmed a null lookup and a refusal during the independent scan.
+Tree33e added anonymous counters. The dispatch scan found the original
+window, zero unresolved roots and two other windows rooted at the owner.
+The separate fixture sample found two hidden, disabled, zero-area windows
+inside the fixture process, one directly owned and one indirectly owned.
+Neither had the no-activation extended style. Both trials stopped before
+the withdrawal observer. No provider operation was attempted.
+
+The current check retains the native error, enabled-popup, last-active
+popup and foreground guards. It requires a complete ownership scan even
+when the enabled-popup lookup returns the original HWND. Only previously
+observed inert surfaces may coexist with the original owner through the
+operation. The first executor preflight records an in-memory baseline.
+
+* Each additional top-level surface rooted at the owner must share its
+  process. Every direct owner link must reach the original window through
+  the enumerated set. Missing links, repeated handles and cycles fail.
+* Both Win32 flags and live queries must prove the surface hidden and
+  disabled. Its window and client rectangles must have zero area. Its
+  thread must be known and readable. Active, focused, capturing, menu,
+  move/resize and caret windows must not belong to an inert surface.
+* The scan checks each descriptor twice and retains the ownership edges,
+  handles, thread identifiers, styles and rectangles only on the observing
+  apartment. The baseline must match after the dispatch notice, immediately
+  before the call, in each postcondition sample and at handoff. No new
+  window can inherit authorization. An ordinary popup remains blocked.
+* The scan reads no window labels or content. For unrelated top-level
+  windows it checks only root ownership. It neither activates any helper
+  nor queries its UIA content. There are no exemptions based on class,
+  process name, number of windows or specific fixture identifiers.
+
+All 28 in-memory tests passed on the integrated working tree. New coverage
+includes a stable indirect chain in both directions, conflicting flags,
+nonempty bounds, cross-process and cyclic links, active input state,
+changes within a scan and after the notice, and a new inert window
+after dispatch. These tests do not establish native provider behavior.
 
 ## Limits
 
@@ -142,7 +178,7 @@ virtualized providers that cannot prove ancestry, automatically moved
 selection, a disclosure represented solely by a button, and a collapsed
 provider that still reports visible children can prevent verification.
 Observations are capped at 96 scene rows, 128 raw descendants, 24 visible
-child rows and 32 raw parent hops. The postcondition sampling deadline is
+child rows, 32 raw parent hops and 32 additional owned windows. The postcondition sampling deadline is
 1.45 seconds. A blocking provider call can exceed that deadline. UIA
 snapshots cannot prove the absence of an unobserved transient change between
 reads or prevent application-specific effects of an approved expansion.
