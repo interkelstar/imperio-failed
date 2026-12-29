@@ -91,7 +91,7 @@ class Resident:
     def _language(self, backend, cancelled, *, waking=False):
         engine = Engine(backend=backend, cancelled=cancelled)
         try:
-            if waking:
+            if waking and engine.backend == 'vulkan':
                 engine.prime(PRIME, waking=True)
             else:
                 engine.prime(PRIME)

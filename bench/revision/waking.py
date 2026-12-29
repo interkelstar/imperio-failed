@@ -85,6 +85,7 @@ class Wake(unittest.TestCase):
         stack.enter_context(patch.object(runtime,'screen_models'))
         self.voice = stack.enter_context(patch.object(runtime,'Worker'))
         self.engine = stack.enter_context(patch.object(runtime,'Engine'))
+        self.engine.return_value.backend = 'vulkan'
         for service in (self.voice,self.engine):
             service.return_value.proc.poll.return_value = None
         self.resident = runtime.Resident()
@@ -109,6 +110,12 @@ class Wake(unittest.TestCase):
     def test_settings_load_keeps_full_startup(self):
         self.wait(False)
         self.wait(True)
+        self.engine.return_value.prime.assert_called_once_with(PRIME)
+
+    def test_auto_fallback_to_cpu_keeps_original_prime_call(self):
+        self.engine.return_value.backend = 'cpu'
+        self.wait(False)
+        self.wait(True,waking=True)
         self.engine.return_value.prime.assert_called_once_with(PRIME)
 
     def test_worker_recovery_during_wake_takes_the_full_path(self):
