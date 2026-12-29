@@ -148,6 +148,14 @@ class Linked(unittest.TestCase):
         self.approve.assert_not_called()
         self.tree.button.Invoke.assert_not_called()
 
+    def test_toggle_cannot_pay_for_a_requested_disclosure(self):
+        self.ground.side_effect = [Action('toggle',OTHER,'1')]
+        self.s._decide()
+        self.assertEqual(self.s.outcome, 'error')
+        self.approve.assert_not_called()
+        self.tree.button.Invoke.assert_not_called()
+        self.tree.two.Select.assert_not_called()
+
     def test_unlinked_show_rejected_before_review(self):
         self.tree.button.CurrentControllerFor = None
         self.s._decide()

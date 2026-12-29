@@ -23,7 +23,7 @@ def page(selected):
 
 
 def followup(*, interrupted=False, drift=False, refined=False, disagreement=False, rival=False,
-             confirmed=False, release_midway=False):
+             confirmed=False, release_midway=False, restored=False):
     # Script only the approved plan, target score and observed browser effects.
     # Exercise the actual early preview, completion bookkeeping and final binding.
     engine = Mock()
@@ -64,8 +64,13 @@ def followup(*, interrupted=False, drift=False, refined=False, disagreement=Fals
             s.scene = replace(current, items=(replace(current.tabs[0],name='Другой город'), *current.items[1:]))
         correction = ' стоп, теперь вкладку Море и' if interrupted else ''
         alternative = 'Покажи вкладку Море и прокрути вниз' if refined else None
-        s._publish(request+' и'+correction+' прокрути вниз', True, 0, refinement=alternative)
-        ops = ('stop', 'tab', 'down') if interrupted else ('tab', 'down')
+        if restored:
+            s._publish('Something else', False, 0)
+            s._publish(request+' и', True, 0)
+            ops = ('tab',)
+        else:
+            s._publish(request+' и'+correction+' прокрути вниз', True, 0, refinement=alternative)
+            ops = ('stop', 'tab', 'down') if interrupted else ('tab', 'down')
         s.draft = Proposal(s.speech, tuple(map(Order, ops)))
         # A non-correction still refers to the same initial destination.
         engine.ask.return_value = '3' if interrupted else '2'
@@ -225,6 +230,12 @@ class Boundaries(unittest.TestCase):
 
     def test_normal_continuation(self):
         self.assertEqual(followup(), ([('tab', 1), ('down', 1)], 'done'))
+
+    def test_return_to_same_words_must_rebind_the_named_tab(self):
+        with patch('desk_session.ground', side_effect=Refused('Unknown target')) as resolve:
+            self.assertEqual(followup(restored=True), ([('tab', 1)], 'error'))
+        resolve.assert_called_once()
+        self.assertEqual(resolve.call_args.args[5], page(0))
 
     def test_stop_with_new_operand_never_scrolls_rejected_tab(self):
         effects, outcome = followup(interrupted=True)

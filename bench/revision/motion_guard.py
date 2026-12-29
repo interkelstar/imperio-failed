@@ -263,6 +263,40 @@ class Motion(unittest.TestCase):
             self.s._check_source(self.original,self.s.speech,lambda:False)
         self.assertIsNone(self.s.checked_source)
 
+    def test_returning_words_cannot_restore_source_or_catalog_permits(self):
+        first = self.s.speech
+        for update in (dict(revision=3), dict(sealed=True,revision=2),
+                       dict(revision=2,words=first.words+'.')):
+            for failed in ('scope', 'catalog'):
+                self.setUp()
+                with patch('desk_session.scroll_here', side_effect=[True,failed != 'scope']) as scope, \
+                        patch('desk_session.rival_source', side_effect=[False,True]) as catalog:
+                    self.s._check_source(self.original, first, lambda:True)
+                    late = replace(first, **update)
+                    self.assertEqual(first.key, late.key)
+                    with self.assertRaises(Refused):
+                        self.s._check_source(self.original, late, lambda:True)
+                    self.assertEqual(scope.call_count, 2)
+                    self.assertEqual(catalog.call_count, 1 + (failed == 'catalog'))
+                    with self.assertRaises(Refused):
+                        self.s._check_source(self.original, first, lambda:True)
+                    self.assertEqual(scope.call_count, 2)
+
+    def test_skipped_replacement_separates_positive_witnesses(self):
+        s = self.s
+        first = Proposal(s.speech, (Order('down'),))
+        s._publish(first.source.words+' partial',False,0)
+        growing = s.speech
+        self.assertEqual(first.source.chain, growing.chain)
+        s._publish('Something else',False,0)
+        s._publish(growing.words,False,0)
+        self.assertNotEqual(first.source.chain, s.speech.chain)
+        s.draft = Proposal(s.speech,first.orders,first)
+        with patch.object(s,'_check_source') as check, patch.object(s,'_apply') as act:
+            s._preview(s.draft,s.speech,[])
+            check.assert_not_called()
+            act.assert_not_called()
+
     def test_conflicting_title_is_a_veto_only(self):
         self.encoder.scores.return_value = np.array([.76,.94,.71])
         self.engine.ask.side_effect = ['HERE', 'VETO']

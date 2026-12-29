@@ -39,6 +39,7 @@ class Speech:
     revised: bool = False
     alternate: str = ''
     question_mark_only: bool = False
+    chain: int = 0
 
     @property
     def key(self):
@@ -53,11 +54,11 @@ class Speech:
     def same_input(self, other):
         # A boundary marker can change while every input to the live
         # planner remains identical. This is not a second corroboration.
-        return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
-                and self.sealed == other.sealed and self.epoch == other.epoch
-                and self.turn == other.turn and self.lost_guard == other.lost_guard
-                and self.revised == other.revised and self.alternate == other.alternate
-                and self.question_mark_only == other.question_mark_only)
+        return self.identity == other.identity
+
+    @property
+    def identity(self):
+        return self.revision, self.words, self.sealed, self.chain, self.key
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,14 @@ class Proposal:
     prior: object = None
     complete: bool = True
     indirect: bool = False
+
+    def finish_identical(self, speech):
+        """Only the live-to-final boundary changed. Never reuse votes or authority."""
+        old = self.source
+        if (self.complete and not old.sealed and speech.sealed
+                and speech.revision == old.revision + 1 and not speech.lost_guard
+                and replace(old, revision=speech.revision, sealed=True).same_input(speech)):
+            return replace(self, source=speech, prior=None)
 
 
 @dataclass(frozen=True)
@@ -267,6 +276,7 @@ def agreement(proposal):
             and not any(op.op in ('stop', 'wait') for op in proposal.orders)
             and not (words.quoted or earlier.source.quoted or words.sealed or earlier.source.sealed)
             and words.epoch == earlier.source.epoch and words.turn == earlier.source.turn
+            and words.chain == earlier.source.chain
             and not freeze(words.words) and not freeze(earlier.source.words)
             and '?' not in words.words and words.words.startswith(earlier.source.words)):
         return earlier
@@ -465,11 +475,20 @@ class Session:
         punctuation = (sealed and revised and not (lost or quoted or alternate)
                        and '?' not in primary and words == automatic_text(primary).removesuffix('.')+'?')
         update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed,
-                        lost, revised, alternate, punctuation)
+                        lost, revised, alternate, punctuation, old.chain)
         if update == old:
             return
+        # Record discontinuities at the producer. The inference thread
+        # can skip multiple revisions while the user corrects a prefix
+        # and returns to the original words. Pure extensions can coalesce.
+        if (old.words and not update.same_input(old)
+                and (old.sealed or old.epoch != epoch or old.turn != self.turn
+                     or old.quoted != quoted or old.lost_guard != lost
+                     or not words.startswith(old.words)
+                     or words != old.words and (freeze(old.words) or '?' in old.words))):
+            update = replace(update, chain=old.chain+1)
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
-        if (old.epoch, old.turn) != (epoch, self.turn):
+        if (old.epoch, old.turn, old.chain) != (epoch, self.turn, self.speech.chain):
             self.tabs.offer('')
         self._offer_tabs(self.speech)
         self.intent.set()
@@ -870,7 +889,7 @@ class Session:
 
     def _dispatch(self, action, before, current):
         if (action.op in SCROLL and not action.value
-                and self.checked_strip == (self.speech.key, before.window, before.tabs)):
+                and self.checked_strip == (self.speech.identity, before.window, before.tabs)):
             action = replace(action,value='source-check')
         if action.review:
             revoked = Event()
@@ -985,16 +1004,17 @@ class Session:
             self.intent.clear()
             speech = self.speech
             key = speech.key
+            identity = speech.identity
             # Draining the recognizer may still publish interim text.
             # It cannot dispatch after release. Leave the inference lease
             # free for the full reading and retire any partial witness.
             if not speech.sealed and self.released.is_set():
                 previous = None
-                if not (self.draft and self.draft.complete and self.draft.source.key == key):
+                if not (self.draft and self.draft.complete and self.draft.source.same_input(speech)):
                     seen = None
                 continue
             if (self.done.is_set() or self._behind() or not self.scene or not speech.words or speech.lost_guard
-                    or key == seen or speech.epoch != self.epoch
+                    or identity == seen or speech.epoch != self.epoch
                     or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
                 continue
             if segment != speech.turn:
@@ -1011,19 +1031,30 @@ class Session:
                 # The final text can overtake intervening drain updates
                 # before this worker wakes. Never bridge a skipped revision.
                 previous = None
-            seen = key
+            seen = identity
+            # A normalized key is useful for ranking, but does not detect
+            # skipped corrections or prove that a prompt was byte-identical.
+            finished = self.draft and self.draft.finish_identical(speech)
+            if finished:
+                previous = None
+                if speech.same_input(self.speech):
+                    self.draft = finished
+                    self.wake.set()
+                continue
+            if previous and (previous.source.key == key or previous.source.chain != speech.chain):
+                previous = None
 
             def compatible():
                 fresh = self.speech
                 return (not self.done.is_set() and not self._behind()
                         and (speech.sealed or not self.released.is_set())
                         and not fresh.lost_guard and speech.epoch == self.epoch
-                        and speech.turn == fresh.turn and
-                        (key == fresh.key or (
+                        and speech.turn == fresh.turn and speech.chain == fresh.chain and
+                        (speech.same_input(fresh) or (
                             not fresh.sealed and not speech.sealed
                             and fresh.quoted == speech.quoted
                             and fresh.words.startswith(speech.words)
-                            and len(fresh.words)-len(speech.words) < 48
+                            and 0 < len(fresh.words)-len(speech.words) < 48
                             and not freeze(fresh.words[len(speech.words):]))))
 
             streamed = None
@@ -1103,8 +1134,8 @@ class Session:
                 self.report('plan', tuple(map(str, commands)))
                 publish(commands, True, denied=veto)
                 previous = None if veto else agreement(Proposal(speech, commands, previous))
-            if self.speech.key == key and not (self.draft and self.draft.complete
-                                               and self.draft.source.key == key):
+            if speech.same_input(self.speech) and not (self.draft and self.draft.complete
+                                                       and self.draft.source.same_input(speech)):
                 # The last token can arrive while a decoder call is late.
                 # Catch-up need not change the transcript, so allow a retry.
                 seen = None
@@ -1457,14 +1488,14 @@ class Session:
         # Only ask a new question for a single proposed movement. The check
         # cannot distinguish later navigation from a prerequisite.
         check = self.checked_source
-        known = check and check[0] == bound.key
-        if known and not check[1]:
+        known = check and check[0].same_input(bound)
+        if check and not check[1] and check[0].key == bound.key:
             raise Refused('Уточни, на какой странице прокрутить')
         if not before.window.browser or len(before.tabs) < 2:
             return
         if single and not known:
             engine, _ = self.intelligence()
-            check = bound.key, scroll_here(engine, bound.words, valid)
+            check = bound, scroll_here(engine, bound.words, valid)
             if not valid():
                 raise InterruptedError
             self.checked_source = check
@@ -1472,7 +1503,7 @@ class Session:
                 raise Refused('Уточни, на какой странице прокрутить')
         # A separate, negative-only catalog check. A refusal cannot be
         # erased by a title update while the same speech is in flight.
-        key = (bound.key, before.window, before.tabs)
+        key = (bound.identity, before.window, before.tabs)
         if self.checked_strip == key:
             return
         engine, retrieval = self.intelligence()
@@ -1480,7 +1511,7 @@ class Session:
         if not valid():
             raise InterruptedError
         if denied:
-            self.checked_source = bound.key, False
+            self.checked_source = bound, False
             raise Refused('Уточни, на какой странице прокрутить')
         self.checked_strip = key
 
@@ -1635,6 +1666,7 @@ class Session:
         if not valid():
             return
         stable = (prior and prior.source.epoch == bound.epoch and prior.source.turn == bound.turn
+                  and prior.source.chain == bound.chain
                   and not prior.source.quoted and not freeze(prior.source.words)
                   and all(c.op not in ('stop', 'wait') for c in prior.orders)
                   and prior.orders[:k+1] == ops[:k+1] and extension(prior.source.words, source.words))
@@ -1764,7 +1796,7 @@ class Session:
                 seen = bound
                 continue
             source = draft.source
-            if not draft.complete or source.key != bound.key:
+            if not draft.complete or not source.same_input(bound):
                 continue
             if self.released.is_set() and not self.flushed.wait(.04):
                 continue
@@ -2031,7 +2063,7 @@ class Session:
                         corrected = chosen.item.uid
                 if shared and first_tab and commands[0].op == 'tab':
                     old_scene, old_target, anchor = first_tab
-                    if bound.words != anchor.words or bound.key != anchor.key:
+                    if not anchor.same_input(bound):
                         # The complete request can replace an already visible
                         # topic. A match of tool names alone is insufficient.
                         revised = ground(engine, retrieval, current, bound.words, commands[0],
@@ -2055,7 +2087,7 @@ class Session:
                                 raise Changed()
                         first_tab = old_scene, old_target, bound
                 for number in range(shared):
-                    if number not in bindings or bindings[number] == bound.words:
+                    if number not in bindings or bindings[number].same_input(bound):
                         continue
                     # A read-only answer can be looked up again against the
                     # current page. Never transfer an old approval or report
@@ -2344,6 +2376,14 @@ class Session:
                     # only supported continuation is a separately requested
                     # choice on the very list controlled by this provider.
                     opens_list = action.op == 'invoke' and i+1 < len(commands) and not before.window.browser
+                    if (not opens_list and not before.window.browser and order.op == 'press'
+                            and i+1 < len(commands) and commands[i+1].op == 'select'):
+                        # The generic control resolver may have proposed a
+                        # toggle or row instead of a disclosure. Neither can
+                        # replace a requested list-opening operation.
+                        for reading in (bound.words, bound.alternate):
+                            if reading and (not current() or requires_list(engine, reading, current)):
+                                raise Refused('Не вижу, как открыть этот список')
                     if opens_list:
                         if (i or order.op != 'press' or commands[i+1:] != (Order('select'),)
                                 or not bound.sealed or bound.quoted or not source.same_input(bound)
@@ -2433,7 +2473,7 @@ class Session:
                         first_tab = before, action.item, bound
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
                                       'select', 'press', 'check', 'uncheck', 'expand', 'collapse'):
-                        bindings[len(completed)] = bound.words
+                        bindings[len(completed)] = bound
                     disclosure = None
                     if action.op == 'expand':
                         parent = result.scene.by_id(action.item.uid)

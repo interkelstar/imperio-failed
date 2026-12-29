@@ -1,4 +1,5 @@
 """Final audio has priority over interim model calls after capture stops."""
+from dataclasses import replace
 from threading import Event, Thread
 import time
 import unittest
@@ -96,6 +97,82 @@ class ReleaseWork(unittest.TestCase):
         time.sleep(.1)
         self.final('First reading with a different end')
         self.assertEqual(len(self.calls),2)
+
+    def full_live_plan(self):
+        s = self.s
+        s._publish('Stable prefix', False, 0)
+        self.schedule(lambda *args: (Order('wait'),))
+        self.assertTrue(self.end.wait(1))
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline and not (s.draft and s.draft.complete):
+            time.sleep(.005)
+        self.assertEqual(s.draft.source, s.speech)
+        s.release()
+
+    def test_return_to_previous_words_requires_new_plan(self):
+        self.full_live_plan()
+        self.s._publish('A replacement', False, 0)
+        self.final('Stable prefix')
+        self.assertEqual(self.calls, ['Stable prefix'] * 2)
+
+    def test_punctuation_change_requires_actual_final_prompt(self):
+        self.full_live_plan()
+        self.final('Stable prefix.')
+        self.assertEqual(self.calls, ['Stable prefix', 'Stable prefix.'])
+
+    def test_immediate_identical_flush_reuses_no_authority(self):
+        self.full_live_plan()
+        s = self.s
+        s._publish('Stable prefix', True, 0)
+        s.flushed.set()
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline and s.draft.source != s.speech:
+            time.sleep(.005)
+        self.assertEqual(s.draft.source, s.speech)
+        self.assertEqual(self.calls, ['Stable prefix'])
+        self.assertIsNone(s.draft.prior)
+        self.assertIsNone(s.checked_attribution)
+        self.assertEqual(s.sent, 0)
+
+    def test_promotion_preserves_veto_but_never_a_partial_or_witness(self):
+        s = self.s
+        s._publish('Stable prefix', False, 0)
+        p = Proposal(s.speech, (), prior=object(), indirect=True)
+        final = replace(s.speech, sealed=True, revision=2, formed=13)
+        self.assertEqual(p.finish_identical(final), Proposal(final, (), indirect=True))
+        self.assertIsNone(replace(p, complete=False).finish_identical(final))
+        for update in (dict(quoted=True), dict(turn=1), dict(alternate='other'), dict(revised=True),
+                       dict(formed=12, revision=4), dict(lost_guard=True), dict(epoch=1),
+                       dict(words='Stable prefix.'), dict(sealed=False)):
+            self.assertIsNone(p.finish_identical(replace(final, **update)))
+
+    def test_stale_stop_does_not_retire_new_final(self):
+        s = self.s
+        s._publish('Stable prefix', False, 0)
+        s.draft = Proposal(s.speech, (Order('stop'),))
+        s.release()
+        s._publish('A replacement', False, 0)
+        s._publish('Stable prefix', True, 0)
+        s.flushed.set()
+        entered = Event()
+        original = s.wake.wait
+        def wait(timeout):
+            entered.set()
+            return original(timeout)
+        with patch.object(s.wake, 'wait', wait):
+            t = Thread(target=s._decide)
+            t.start()
+            try:
+                self.assertTrue(entered.wait(1))
+                self.assertFalse(s.done.wait(.2))
+                s.draft = Proposal(s.speech, (Order('stop'),))
+                s.wake.set()
+                self.assertTrue(s.done.wait(1))
+                self.assertEqual(s.checkpoint, s.speech)
+                self.assertEqual(s.sent, 0)
+            finally:
+                s.cancel()
+                t.join(1)
 
     def test_missing_lexical_finish_does_not_spin_or_execute(self):
         s = self.s
