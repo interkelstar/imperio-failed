@@ -42,7 +42,8 @@ BLOCK = {'desk_actions', 'desk_access', 'next_uia', 'desk_keys', 'desk_ui', 'imp
 def offline(name, args):
     if name == 'import' and args[0].partition('.')[0] in BLOCK:
         raise RuntimeError('No UI, devices or speech stack')
-    if name in ('subprocess.Popen', 'os.system') or name.startswith('socket.'):
+    # platform.system() used during ORT import also calls the local gethostname.
+    if name in ('subprocess.Popen', 'os.system') or (name.startswith('socket.') and name != 'socket.gethostname'):
         raise RuntimeError('Local computation only')
 
 

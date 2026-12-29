@@ -27,6 +27,13 @@ finally:
 def screen_models():
     retrieval = Retrieval()
     retrieval.comparison = Encoder()
+    # These two tokenizers have different normalization, padding, added
+    # tokens and limits. Only share the identical, read-only Unigram core.
+    # Compare serialized models once before publication to any consumer.
+    primary = retrieval.tokens.model
+    secondary = retrieval.comparison.tokens.model
+    if type(primary) is type(secondary) and primary.__getstate__() == secondary.__getstate__():
+        retrieval.comparison.tokens.model = primary
     return retrieval
 
 

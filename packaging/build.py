@@ -135,7 +135,11 @@ def wheels(app):
 
 
 def models(app):
+    subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', HERE/'vocabulary.py', app], check=True)
     for path, sha in spec('weights.json').items():
+        if path in ('next-e5/model.onnx', 'labels/onnx/model_quint8_avx2.onnx'):
+            # Pinned and compared to the publisher graph in vocabulary.py.
+            continue
         file = app / '.local' / path
         copy(LOCAL / path, file)
         verify(file, sha)
