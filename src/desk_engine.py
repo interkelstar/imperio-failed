@@ -70,6 +70,9 @@ class Engine:
         self._checks = {}
         self._reserved = {}
         self._used = set()
+        self._baseline = None
+        self._changed = set()
+        self._uncertain = False
         self._screen = False
         self._token = secrets.token_urlsafe(32)
         self.ms = self.ttft_ms = 0
@@ -131,6 +134,9 @@ class Engine:
             self.port = sock.getsockname()[1]
         self._checks = self._check_prefixes() if self._policy else {}
         self._used = set(self._checks)
+        self._baseline = None
+        self._changed.clear()
+        self._uncertain = False
         contexts = 3 + len(self._checks) if self._policy else 2
         shared = contexts > 5
         capacity = 2*CONTEXT+CHECK_BUDGET if shared else CONTEXT*contexts
@@ -321,6 +327,8 @@ class Engine:
                             if type(metrics.get(k)) in (int, float)})
                         return
         except Exception:
+            if not abandon.is_set() and epoch == self._epoch and not self._closed.is_set():
+                self._uncertain = True
             replies.put(None)
         finally:
             with self._guard:
@@ -417,6 +425,8 @@ class Engine:
             if not warm:
                 slot = self._route(slot, formatted, limit)
             self._screen |= slot == 1
+            if slot in (0, 2):
+                self._changed.add(slot)
             # Mark before handing data to the reader. A cancelled request
             # may still have placed a partial suffix in the model cache.
             if slot in self._checks:
@@ -466,6 +476,11 @@ class Engine:
                 parts.append(item)
                 if on_token:
                     on_token(item)
+        except InterruptedError:
+            raise
+        except BaseException:
+            self._uncertain = True
+            raise
         finally:
             if worker and worker.is_alive():
                 abandon.set()
@@ -482,18 +497,31 @@ class Engine:
         # The pinned server gates /slots/0?action=erase on a disk
         # save directory. Never enable that feature. Replacing the
         # slot by the public instruction trims all dynamic suffixes.
-        restore = [(1, '')] if self._screen else []
-        restore.append((0, prefix))
+        # Account by physical destination before the reader starts, even
+        # on cancellation. Skip only a public context known to be clean
+        # on this exact worker. An idle health check still probes it.
+        reuse = False
+        if self._policy:
+            from desk_intent import PRIME, ATTRIBUTION
+            if self._baseline is not None and self._baseline is not self.proc:
+                self._uncertain = True
+            reuse = (self.backend == 'vulkan' and not self._uncertain
+                     and self.proc is not None and self.proc.poll() is None
+                     and self._baseline is self.proc and prefix == self._public == PRIME
+                     and (self._screen or self._changed or self._used))
+        restore = [(1, '')] if self._screen or self._uncertain else []
+        if not reuse or 0 in self._changed:
+            restore.append((0, prefix))
         # A new CPU worker can spend seconds per distinct prefill. Build
         # its policy contexts only on demand. This exception is impossible
         # after even a cancelled attempt at warming or asking the worker.
         if self._policy and not (self._pristine and self.backend == 'cpu'):
-            from desk_intent import PRIME, ATTRIBUTION
             # Every action needs the speaker check. Reuse the policy slot
             # instead of allocating another full attention cache. A disputed
             # browser launch still gets its own fresh scope projection.
-            restore.append((2, ATTRIBUTION if prefix == PRIME else ''))
-            reset = self._checks if prefix != self._public else self._used
+            if not reuse or 2 in self._changed:
+                restore.append((2, ATTRIBUTION if prefix == PRIME else ''))
+            reset = self._checks if self._uncertain or prefix != self._public else self._used
             restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
         for slot, instruction in restore:
             keep = bool(instruction)
@@ -560,6 +588,9 @@ class Engine:
                     self._reserve_public()
                     self._screen = False
                     self._used.clear()
+                    self._baseline = self.proc
+                    self._changed.clear()
+                    self._uncertain = False
                 except BaseException:
                     self.close()
                     raise
