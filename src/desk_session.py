@@ -1814,8 +1814,25 @@ class Session:
                                   or not requests_evidence(engine, other, current)
                                   or research_scope(engine, other, current)):
                         raise Refused('Уточни вопрос')
+                # With a speech caution the action planner cannot authorize
+                # movement from a factual question. Decide whether this is
+                # purely an inquiry *before* looking at the page. A positive
+                # decision buys only an already visible answer, never a
+                # revealed passage or a fallback to the operational tool.
+                local_only = (question and not passive and freeze(bound.words)
+                              and not (self.count or self.sent or completed or disputed
+                                       or interrupted or reduced or replaced or bound.quoted
+                                       or bound.revised or bound.alternate or presentation(bound.words))
+                              and bound.sealed and source.same_input(bound) and commands == draft.orders
+                              and self.flushed.is_set() and self.released.is_set())
+                if local_only:
+                    if (not passive_request(engine, bound.words, current)
+                            or withdrawal_conflict(engine, bound.words, current)):
+                        raise Refused('Уточни вопрос')
+                    if not current():
+                        raise InterruptedError
                 corroborated = None
-                if effects and (
+                if effects and not local_only and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
@@ -2182,11 +2199,12 @@ class Session:
                                 action = replace(action, op='inspect', value='visible-only')
                             elif not requests_evidence(engine, bound.words, current):
                                 raise Refused('Уточни вопрос')
-                        if passive:
-                            if (action.op != 'inspect' or not target.visible or not target.complete_name
+                        if passive or local_only:
+                            if (not check_page or action.op != ('reveal' if order.op=='find' else 'inspect')
+                                    or not target.visible or not target.complete_name
                                     or target.role != 'Text' or target not in before.body):
                                 raise Refused('Не вижу ответа на экране')
-                            action = replace(action, value='visible-only')
+                            action = replace(action, op='inspect', value='visible-only')
                         elif (not i and target.visible and target.role == 'Text'
                               and target in before.body and before.selected and not before.incomplete):
                             # The evidence and source checks have already

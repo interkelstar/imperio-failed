@@ -14,10 +14,12 @@ from desk_actions import Action, Order, Result
 
 class CurrentFact(unittest.TestCase):
     def run_example(self, *, op='read', punctuation='', alternate='', other=NOTICE,
-                    purpose=True, title=True, proof=True, owner=True, swap=None):
+                    purpose=True, title=True, proof=True, owner=True, swap=None,
+                    caution=False, control=True, passive=True, withdrawn=False,
+                    quote=False, reported=False, candidate=NOTICE, scope=False):
         s = Session(WIN, None, lambda: (None, None))
-        raw = 'Сообщи мне время начала'+punctuation
-        s.speech = Speech(1, raw, True, alternate=alternate, revised=bool(alternate))
+        raw = ('Скажи время начала' if caution else 'Сообщи мне время начала')+punctuation
+        s.speech = Speech(1, raw, True, alternate=alternate, revised=bool(alternate), quoted=quote)
         s.draft = Proposal(s.speech, (Order(op),))
         s.scene = ARRIVAL
         s.release()
@@ -37,7 +39,7 @@ class CurrentFact(unittest.TestCase):
             if words == alternate and swap:
                 swap(s)
             return Action('inspect' if order.op=='read' else 'reveal',
-                          NOTICE if words==raw else other)
+                          candidate if words==raw else other)
 
         def display(action, before, current):
             self.assertTrue(current())
@@ -51,11 +53,11 @@ class CurrentFact(unittest.TestCase):
             stack.enter_context(patch.object(s, '_dispatch', side_effect=display))
             stack.enter_context(patch.object(s, '_verify_answer'))
             stack.enter_context(patch('desk_session.ground', side_effect=resolve))
-            for name, result in dict(corroborate=True, reported=False, passive_request=True,
-                                     requests_evidence=purpose, research_scope=False,
+            for name, result in dict(corroborate=control, reported=reported, passive_request=passive,
+                                     requests_evidence=purpose, research_scope=scope,
                                      source_permits=title, line_permits=proof,
                                      inquiry_conflict=not owner, attribution_conflict=False,
-                                     withdrawal_conflict=False).items():
+                                     withdrawal_conflict=withdrawn).items():
                 stack.enter_context(patch('desk_session.'+name, side_effect=observe(name, result)))
             s._decide()
         return s.outcome, queries, checks, displays
@@ -101,6 +103,31 @@ class CurrentFact(unittest.TestCase):
                     punctuation='?', alternate='Когда начинают?', swap=swap)
                 self.assertNotEqual(outcome, 'done')
                 self.assertFalse(displays)
+
+    def test_explicit_cautioned_question_does_not_require_control(self):
+        for op in ('read','find'):
+            outcome, _, checks, displays = self.run_example(
+                punctuation='?', caution=True, control=False, op=op)
+            self.assertEqual((outcome,len(displays)),('done',1))
+            names = [name for name, _ in checks]
+            self.assertNotIn('corroborate',names)
+            self.assertNotIn('attribution_conflict',names)
+            for name in ('reported','withdrawal_conflict','passive_request','requests_evidence',
+                         'research_scope','source_permits','line_permits','inquiry_conflict'):
+                self.assertIn(name,names)
+
+    def test_cautioned_question_can_never_reveal_or_retry(self):
+        for op in ('read','find'):
+            for params in (dict(candidate=OTHER), dict(candidate=replace(NOTICE,role='Button')),
+                           dict(candidate=replace(NOTICE,complete_name=False)), dict(purpose=False),
+                           dict(candidate=replace(NOTICE,uid=(888,))), dict(scope=True), dict(title=False),
+                           dict(proof=False), dict(reported=True), dict(passive=False), dict(owner=False),
+                           dict(withdrawn=True), dict(quote=True,control=False),
+                           dict(alternate='Other request',control=False)):
+                with self.subTest(op=op, params=params):
+                    outcome, _, _, displays = self.run_example(
+                        punctuation='?', caution=True, op=op, **params)
+                    self.assertEqual((outcome,displays),('error',[]))
 
 
 if __name__ == '__main__':
