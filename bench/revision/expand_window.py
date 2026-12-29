@@ -249,14 +249,15 @@ def fixture(token):
             wake.Close()
 
 
-def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=monotonic, pause=sleep):
+def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=monotonic, pause=sleep,
+                     separate=False):
     """Only during setup. Never chase a different foreground or recover a lost one."""
     start = clock()
     samples = dict(previous=0, missing=0, changed=0, fixture=0)
     attempts = []
     first = None
     reason = 'timeout'
-    methods = ('uia', 'native')
+    methods = ('native',) if separate else ('uia', 'native')
     while clock()-start < 4:
         if not ours():
             reason = 'identity'
@@ -277,7 +278,8 @@ def ready_foreground(previous, hwnd, foreground, ours, valid, request, *, clock=
             if clock()-first >= .15:
                 reason = 'ready'
                 break
-        elif kind == 'previous' and len(attempts) < len(methods) and clock()-start >= .15+.55*len(attempts):
+        elif ((kind == 'previous' or separate and kind == 'missing' and not previous)
+              and len(attempts) < len(methods) and clock()-start >= .15+.55*len(attempts)):
             method = methods[len(attempts)]
             result = request(method)
             attempts.append([method, result])
@@ -301,6 +303,12 @@ def owned():
     from next_uia import View
 
     previous = user.GetForegroundWindow()
+    trial = os.environ.get('IMPERIO_FIXTURE_DESKTOP')
+    if trial:
+        import runpy
+        probe = runpy.run_path(str(HERE.with_name('separate.py')))
+        require(trial.startswith('ImperioLab_') and probe['own_desktop']() == trial
+                and probe['input_is_default']() and not previous, 'Expected empty private desktop')
     token = token_hex(8)
     child = subprocess.Popen([sys.executable, '-I', '-B', '-X', 'utf8', '-u', HERE, '--live',
                               *(['--installed'] if installed else []), '--fixture', token], stdin=subprocess.PIPE,
@@ -360,7 +368,7 @@ def owned():
             current = user.GetForegroundWindow()
             if current == hwnd:
                 return 'acquired'
-            if not current:
+            if not current and not trial:
                 return 'missing'
             if current != previous:
                 return 'changed'
@@ -387,7 +395,7 @@ def owned():
                 return 'unavailable'
 
         report = ready_foreground(previous, hwnd, user.GetForegroundWindow, ours,
-                                  window.valid, request)
+                                  window.valid, request, separate=bool(trial))
         accepted = report['reason'] == 'ready' and focused()
         latest = None
         if accepted:
@@ -652,6 +660,12 @@ def main():
     parser.add_argument('--diagnose', action='store_true')
     parser.add_argument('--fixture', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    trial = os.environ.get('IMPERIO_FIXTURE_DESKTOP')
+    if trial:
+        import runpy
+        probe = runpy.run_path(str(HERE.with_name('separate.py')))
+        require(trial.startswith('ImperioLab_') and probe['own_desktop']() == trial
+                and probe['input_is_default'](), 'Fixture escaped the test desktop')
     root = runtime_root(args.installed)
     c.windll.user32.SetProcessDpiAwarenessContext(c.c_void_p(-4))
     if args.fixture:
