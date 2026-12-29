@@ -89,7 +89,11 @@ class OrderTests(unittest.TestCase):
                 return '[3,2]'
             if 'Available tools:' in prompt:
                 self.assertIn(s.speech.alternate,prompt)
-                return ('["SelectTab"]' if other=='one' else '["SelectTab","SelectTab"]')
+                if other=='one':
+                    return '["SelectTab"]'
+                if len(steps)>2 and other!='omit':
+                    return '["SelectTab","SelectTab","Find","Read"]'
+                return '["SelectTab","SelectTab"]'
             raise AssertionError('Unexpected model request')
         engine.ask.side_effect = answer
         def distinguish(engine, words, commands, current):
@@ -113,6 +117,11 @@ class OrderTests(unittest.TestCase):
 
     def test_retraction_during_second_binding(self):
         self.assertEqual(self.paired('[3,2]',stop=True)[0],[])
+
+    def test_joint_display_never_changes_the_required_spoken_sequence(self):
+        steps = ('tab','tab','find','read')
+        self.assertEqual(self.paired('[3,2]',steps=steps)[0],[TABS[2].uid])
+        self.assertEqual(self.paired('omit',steps=steps)[0],[])
 
     def refresh(self, *, frame=UPDATED, received=UPDATED, votes=('[2,3]','[2,3]'),
                 latest=None, after=None, fresh=lambda: True, **changes):

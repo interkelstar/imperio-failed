@@ -65,6 +65,14 @@ class Proposal:
     indirect: bool = False
 
 
+@dataclass(frozen=True)
+class VisitContext:
+    """Revalidate both readings after checking the cheap arrival invariants."""
+    origin: Memory
+    requested: tuple
+    primary_checked: bool
+
+
 class ObservationReply(Queue):
     """Make terminal UIA failures visible during a speech-only computation."""
     def __init__(self):
@@ -1153,7 +1161,7 @@ class Session:
                 or latest.title != settled.title or latest.items != settled.items):
             raise Changed()
 
-    def _confirm_remaining(self, scene, bound, commands, current):
+    def _confirm_remaining(self, scene, bound, context, current):
         """A speech refinement can only retain an already authorized suffix.
 
         A new caption needs fresh speech checks on both complete readings,
@@ -1165,12 +1173,17 @@ class Session:
             raise Changed()
         self._pin_visit(scene, self.scene, current)
         engine, _ = self.intelligence()
-        for text in (bound.words, bound.alternate):
-            if presentation(text) and reported(engine, text, current):
+        for index, text in enumerate((bound.words, bound.alternate)):
+            if not index and context.primary_checked:
+                # This same invocation just corroborated this exact plan.
+                continue
+            if presentation(text) and (reported(engine, text, current) if index
+                                       else self._reported(engine, bound, current)):
                 raise Changed()
-            if not corroborate(engine, text, commands, current):
+            if not corroborate(engine, text, context.requested, current):
                 raise Changed()
             self._pin_visit(scene, self.scene, current)
+        return context.origin
 
     def _refresh_ordered_tabs(self, engine, proposed, catalog, arrival, scene, commands,
                               index, bound, memory, current):
@@ -1251,6 +1264,8 @@ class Session:
             if strip_signature(catalog) != live:
                 raise Changed()
             self._pin_visit(scene, self.scene, current)
+            if isinstance(memory, VisitContext):
+                memory = self._confirm_remaining(scene, bound, memory, current)
             engine, retrieval = self.intelligence()
             choice = ground(engine, self.evidence.for_request(retrieval), current, bound.words,
                             commands[0], catalog, memory, commands=commands)
@@ -1493,7 +1508,10 @@ class Session:
         if agree and bound.alternate:
             if not current():
                 raise InterruptedError
-            agree = visit_position(engine, bound.alternate, current) == movement
+            if TRAVEL[movement] == 'partial':
+                agree = visit_position(engine, bound.words, current) == movement
+            if agree and current():
+                agree = visit_position(engine, bound.alternate, current) == movement
             if not current():
                 raise InterruptedError
         if not agree:
@@ -1792,6 +1810,7 @@ class Session:
                                   or not requests_evidence(engine, other, current)
                                   or research_scope(engine, other, current)):
                         raise Refused('Уточни вопрос')
+                corroborated = None
                 if effects and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
                         or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
@@ -1799,6 +1818,7 @@ class Session:
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
                         raise Refused('Уточни просьбу')
+                    corroborated = commands
                 collision = multiple_moves and different_distances(commands)
                 if multiple_moves and (collision or interrupted or freeze(bound.words)):
                     if completed or not all(o.op in TRAVEL for o in commands):
@@ -1835,6 +1855,7 @@ class Session:
                                   and commands == scoped and not interrupted and not reduced
                                   and not replaced and commands[-2:] == (Order('find'), Order('read'))
                                   and all(c.op in POSITION or c.op in SCROLL for c in commands[:-2]))
+                full_request = commands
                 if joint_evidence:
                     commands = commands[:-1]
                 # Count destinations rather than tools. Appending a read or
@@ -1852,7 +1873,7 @@ class Session:
                 original_visit = (bound.sealed and draft.complete and draft.source.same_input(bound)
                                   and not (interrupted or replaced or reduced)
                                   and len(commands) == 2 and commands[0] == Order('tab')
-                                  and commands == (scoped[:-1] if joint_evidence else scoped)
+                                  and full_request == scoped
                                   and scoped[1:] == draft.orders[1:])
                 scope_only = disputed and not changed_request and original_visit
                 shared = 0
@@ -1860,10 +1881,8 @@ class Session:
                 retitled = False
                 def check_visit(frame, previous=None):
                     context = original_memory if not disputed_name or scope_only else None
-                    if (context is None and original_visit and first_tab
-                            and strip_signature(first_tab[0]) != strip_signature(frame)):
-                        self._confirm_remaining(frame, bound, scoped, current)
-                        context = original_memory
+                    if context is None and original_visit and bound.alternate:
+                        context = VisitContext(original_memory, full_request, corroborated == full_request)
                     return self._visit_strip(first_tab, frame, commands, completed, bound,
                                              interrupted, current, context, previous)
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
@@ -1948,11 +1967,11 @@ class Session:
                     # This cannot resolve an interrupted or partly sent visit.
                     if not current():
                         raise InterruptedError
-                    if (not proposed or completed or commands != draft.orders
+                    if (not proposed or completed or full_request != draft.orders
                             or not draft.source.same_input(bound)
                             or plan(engine, bound.alternate, history, current,
-                                    context=context_for(settled), location=location) != commands
-                            or sequence(engine, bound.alternate, commands, current) != commands):
+                                    context=context_for(settled), location=location) != full_request
+                            or sequence(engine, bound.alternate, full_request, current) != full_request):
                         raise Refused('Уточни порядок переходов')
                     other = bind_tabs(engine, current, bound.alternate, commands, settled, original_memory)
                     if (not other or other.signature != proposed.signature
@@ -2041,7 +2060,7 @@ class Session:
                             raise InterruptedError
                     if proposed is not None and order.op == 'tab':
                         if i and strip_signature(before) != proposed.signature:
-                            if (not joint_origin or not draft.source.same_input(bound) or commands != draft.orders
+                            if (not joint_origin or not draft.source.same_input(bound) or full_request != draft.orders
                                     or interrupted or not proposed.current()):
                                 raise Changed()
                             proposed, catalog = self._refresh_ordered_tabs(
@@ -2106,6 +2125,9 @@ class Session:
                         # fact was requested. Ask again from the entire
                         # candidate set without providing the first answer.
                         self._pin_visit(before, self.scene, current)
+                        for reading in (bound.words, bound.alternate):
+                            if not requests_evidence(engine, reading, current):
+                                raise Refused('Уточни вопрос')
                         other = ground(engine, retrieval, current, bound.alternate, order,
                                        before, self.memory, commands=commands, index=i)
                         self._pin_visit(before, self.scene, current)

@@ -13,7 +13,8 @@ from desk_session import Proposal, Session, Speech
 
 class Residual(unittest.TestCase):
     def turn(self, op, *, other=NOTICE, destination=ARRIVAL, alternate='', motion=None,
-             during=None, scope=False, verify=True, suffix=(), unified=True, here=False):
+             during=None, scope=False, verify=True, suffix=(), unified=True, here=False,
+             original=None, speaker=(True,True)):
         s = Session(WIN, None, lambda: (None, None))
         s.scene = ARRIVAL if here else ORIGIN
         s.speech = Speech(1, WORDS, True, revised=bool(alternate), alternate=alternate)
@@ -49,7 +50,7 @@ class Residual(unittest.TestCase):
             return Result(destination)
 
         def position(engine, text, valid):
-            return motion if text != WORDS else op
+            return motion if text != WORDS else original or op
 
         with patch.object(s, '_apply', side_effect=apply), patch.object(s, '_verify_answer'), \
                 patch.object(s, '_confirm_visit'), patch.object(s, '_reported', return_value=False), \
@@ -57,6 +58,8 @@ class Residual(unittest.TestCase):
                 patch('desk_session.resolve_scope', return_value=scoped), \
                 patch('desk_session.corroborate', return_value=verify), \
                 patch('desk_session.single_evidence', return_value=unified), \
+                patch('desk_session.requests_evidence',
+                      side_effect=lambda e,w,c:speaker[int(w!=WORDS)]), \
                 patch('desk_session.research_scope', return_value=False), \
                 patch('desk_session.source_permits', return_value=True), \
                 patch('desk_session.ground', side_effect=ground), \
@@ -92,6 +95,14 @@ class Residual(unittest.TestCase):
                     result, effects, _ = self.turn(op, alternate='Other motion', motion=other)
                     self.assertEqual(effects, ['tab',op] if op==other else ['tab'])
                     self.assertEqual(result, 'done' if op==other else 'error')
+        self.assertEqual(self.turn('up', alternate='Other', motion='up', original='down')[:2],
+                         ('error',['tab']))
+
+    def test_self_directed_search_keeps_the_visit_without_extra_input(self):
+        for speaker in ((False,True),(True,False),(False,False)):
+            for op in ('read','find'):
+                outcome, effects, _ = self.turn(op, alternate='Alternative', speaker=speaker)
+                self.assertEqual((outcome,effects),('error',['tab']))
 
     def test_find_and_read_must_share_a_single_proven_answer(self):
         for frame in (ARRIVAL, UPDATED):
