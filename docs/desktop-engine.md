@@ -1,5 +1,20 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.29 · cold launch and shutdown
+
+The new [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/launch32 reached ready in 20.31 and 19.23 seconds.
+Short idle CPU usage normalized to the laptop was 0.112% and 0.103%.
+Summed working sets peaked at 8,825 and 8,836 MiB, ending at 8,424
+and 8,420 MiB. Only loopback endpoints were observed. On both exits
+all four children closed. These short measurements exclude idle unload.
+
+The [controlled interruption](../bench/revision/shutdown.py) that
+produced a second recognizer on the prior installation now showed one.
+Exit took 1,174.41 ms. Across 113 samples the probe saw no external
+connection, surviving descendant, or late notification. Journal
+.local/shutdown-1798515532499637500.jsonl. See the protocol below.
+
 ## Installed 0.2.28 · cold launch and shutdown
 
 The [Start and EXE checks](../src/check_desktop_install.py) in
