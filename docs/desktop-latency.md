@@ -1,5 +1,17 @@
 # First movement during installed synthetic speech
 
+## Can an incremental decoder choose the first destination?
+
+The [causal study](../bench/onset/results.md) at 60d37da found fast
+early proposals on new real decoder streams with or without acoustic
+context. With 150 ms in reserve the joint model reached the requested
+address on 12 of 16 split and 13 of 16 whole utterances. Removing it
+caused a different selection in eight and seven respectively. Three
+split repairs still had proposals after the change. Both calibrated
+models lost all correct early selections. These are projected times
+from synthetic streams, with no application, speech veto or UIA work.
+Keep the models out of the product.
+
 ## Installed 0.2.27 · familiar requests
 
 The [timing replay](../bench/revision/tab_pcm.py) got 8/9 positives
