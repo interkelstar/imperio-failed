@@ -26,18 +26,24 @@ BIN = ROOT/'.local/next-decision/bin'
 SHA = '946054fba46c5a702c74cecd1d75bbba46662d49e2a4b8a6d78df9c787a64ea6'
 
 
-def verify():
+def verify(*, text_digest=None):
     def check(file, digest):
         with file.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest() != digest:
                 raise RuntimeError('Invalid decision asset '+file.name)
     check(BIN/'flm.exe','90e1d1c4a555128e12095ff821b7ef82b97e2028d5beb1300820db910f714b2d')
     check(BIN/'d1o_npu.dll','70663de15ad04279e3046eb0d6e4d94b8b6660c455517d19cd98dc675ac6ed6b')
-    manifest = HOME/'MANIFEST.sha256'
-    check(manifest,SHA)
+    if text_digest is None:
+        home, model, digest = HOME, MODEL, SHA
+    else:
+        home = ROOT/'.local/d1-text'
+        model, digest = home/'models/D1-2B-NPU2', text_digest
+        check(BIN/'model_list.json','9e954654df820a308d24bbaf9c3e229a52ad01fd91b5ae4ecb5a0d54d71470d9')
+    manifest = home/'MANIFEST.sha256'
+    check(manifest,digest)
     for row in manifest.read_text('ascii').splitlines():
         sha,name = row.split()
-        check(MODEL/name,sha)
+        check(model/name,sha)
 
 
 def asset(pcm):
@@ -52,22 +58,26 @@ def asset(pcm):
 
 
 @contextmanager
-def serve():
+def serve(*, text_digest=None):
     if any((p.info['name'] or '').lower() in {'flm.exe','imperio.exe','llama-server.exe'}
            for p in psutil.process_iter(['name'])):
         raise RuntimeError('Concurrent model owner')
-    verify()
+    verify(text_digest=text_digest)
+    home = HOME if text_digest is None else ROOT/'.local/d1-text'
+    decision = 'd1-omni:2b' if text_digest is None else 'd1:2b'
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port = sock.getsockname()[1]
     loopback = ('127.0.0.1',port)
-    env = dict(os.environ, USERPROFILE=str(HOME), HOME=str(HOME), FLM_DISABLE_UPDATE_CHECK='1',
-               FLM_MODEL_PATH=str(HOME), HTTP_PROXY='http://127.0.0.1:1',
+    env = dict(os.environ, USERPROFILE=str(home), HOME=str(home), FLM_DISABLE_UPDATE_CHECK='1',
+               FLM_MODEL_PATH=str(home), HTTP_PROXY='http://127.0.0.1:1',
                HTTPS_PROXY='http://127.0.0.1:1', ALL_PROXY='http://127.0.0.1:1',
                NO_PROXY='localhost,127.0.0.1')
+    if text_digest is not None:
+        env.update({k: str(home) for k in ('LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP')})
     start = clock()
-    proc = subprocess.Popen([BIN/'flm.exe','serve','--decision','d1-omni:2b','--host',loopback[0],
-                             '--port',str(port)],cwd=HOME,env=env,stdin=subprocess.DEVNULL,
+    proc = subprocess.Popen([BIN/'flm.exe','serve','--decision',decision,'--host',loopback[0],
+                             '--port',str(port)],cwd=home,env=env,stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                             creationflags=subprocess.CREATE_NO_WINDOW)
     job = thread = None
