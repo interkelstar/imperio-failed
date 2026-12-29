@@ -312,6 +312,8 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         if not dest or (dest, kind) not in inventory() or Window.identify(dest.hwnd) != dest:
             raise Changed()
     elif op in ('minimize', 'restore', 'maximize'):
+        if action.window != win:
+            raise Changed()
         if (not win32gui.GetWindowLong(win.hwnd, -16) & (0x20000 if op == 'minimize' else 0x10000)
                 or win.kind in ('Progman', 'WorkerW', 'Shell_TrayWnd')):
             raise Refused('Окно не поддерживает это действие')
@@ -320,6 +322,14 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
     if before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title:
         raise Changed()
     guard(valid, win)
+    resize = op in ('restore','maximize')
+    if resize:
+        if win32gui.IsIconic(win.hwnd):
+            raise Changed()
+        if bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize'):
+            # There is no transition to observe. Never use an existing
+            # state as proof that an asynchronous request succeeded.
+            raise Refused('Окно уже развёрнуто' if op == 'maximize' else 'Окно уже обычного размера')
     def before_dispatch():
         # Leave focus monitoring active through COM construction and window
         # lookup. Only the actual handoff may change the foreground.
@@ -330,6 +340,12 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         if issued:
             issued()
         guard(valid, win)
+        if resize or op == 'minimize':
+            if (win32gui.IsIconic(win.hwnd)
+                    or resize and bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize')
+                    or before.title and clean(win32gui.GetWindowText(win.hwnd)) != before.title):
+                raise Changed()
+            guard(valid, win)
         if op != 'switch':
             attempting()
     if op == 'launch':
@@ -348,12 +364,14 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
         guard(valid, win)
         attempting()
         if iconic:
-            user.ShowWindowAsync(w.HWND(dest.hwnd), 9)
+            if not user.ShowWindowAsync(w.HWND(dest.hwnd), 9):
+                raise Refused('Не удалось восстановить окно')
         else:
             user.SetForegroundWindow(w.HWND(dest.hwnd))
     else:
         before_dispatch()
-        user.ShowWindowAsync(w.HWND(win.hwnd), {'minimize': 6, 'maximize': 3, 'restore': 9}[op])
+        if not user.ShowWindowAsync(w.HWND(win.hwnd), {'minimize': 6, 'maximize': 3, 'restore': 9}[op]):
+            raise Refused('Не удалось изменить окно')
 
     started = monotonic()
     attempted = False
@@ -373,11 +391,16 @@ def operate(access, before, action, valid, active, transition, issued, attemptin
                 # The OS-selected successor is opaque. Never inspect it.
                 return Result(Scene(Window.identify(h), '', (), monotonic()))
             continue
-        if op in ('restore', 'maximize'):
-            if not win.valid():
+        if resize:
+            if h != win.hwnd or not win.valid() or win32gui.IsIconic(win.hwnd):
                 raise Changed()
             if bool(user.IsZoomed(w.HWND(win.hwnd))) == (op == 'maximize'):
-                return Result(access.snapshot(win))
+                scene = access.snapshot(win)
+                guard(active, win)
+                if (scene.window != win or win32gui.IsIconic(win.hwnd)
+                        or bool(user.IsZoomed(w.HWND(win.hwnd))) != (op == 'maximize')):
+                    raise Changed()
+                return Result(scene)
             continue
         elapsed = monotonic() - started
         if h == win.hwnd and not (page and win in previous):

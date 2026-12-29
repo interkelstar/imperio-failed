@@ -6,6 +6,7 @@ from desk_access import Window
 from desk_actions import Action, Order, Result
 from desk_intent import window_request, WINDOW_STATES
 from desk_session import Session, Proposal, Speech
+from desk_speaker import foreground_only
 
 
 class WindowScope(unittest.TestCase):
@@ -18,7 +19,7 @@ class WindowScope(unittest.TestCase):
         with self.assertRaises(InterruptedError):
             window_request(Mock(), 'Question', lambda:False)
 
-    def simulate(self, decisions, orders, *, secondary='', corroborated=True):
+    def simulate(self, decisions, orders, *, secondary='', corroborated=True, targets=(True,True)):
         from desk_access import Scene
         win=Window(2,1,'controls.exe','Widget')
         s=Session(win,None,lambda:(None,None))
@@ -30,14 +31,32 @@ class WindowScope(unittest.TestCase):
         sent=[]
         def attempt(a, before, valid):
             self.assertTrue(valid())
+            self.assertEqual(a.window,win)
             sent.append(a.op)
             return Result(before)
         with patch.object(s,'_apply',side_effect=attempt), \
                 patch('desk_session.window_request',side_effect=decisions) as judge, \
+                patch('desk_session.foreground_only',side_effect=targets), \
                 patch('desk_session.corroborate',return_value=corroborated), \
                 patch('desk_session.ground',side_effect=lambda *a,**k:Action(a[4].op)):
             s._decide()
         return sent, [c.args[1] for c in judge.call_args_list]
+
+    def test_recipient_does_not_depend_on_screen_or_plan(self):
+        for verdict in ('','A','A ','B','C','a','AC'):
+            engine=Mock()
+            engine.ask.return_value=verdict
+            self.assertEqual(foreground_only(engine,'Speaker',lambda:True),verdict=='A')
+            self.assertIn('Speaker',engine.ask.call_args.args[0])
+            self.assertNotIn('Private untrusted title',engine.ask.call_args.args[0])
+        with self.assertRaises(InterruptedError):
+            foreground_only(engine,'Speaker',Mock(side_effect=[True,False]))
+
+    def test_a_named_or_competing_recipient_cannot_resize_the_origin(self):
+        for scope in ((False,True),(True,False)):
+            for state in WINDOW_STATES:
+                self.assertFalse(self.simulate([(state,)]*2,(state,),secondary='Other',targets=scope)[0])
+                self.assertFalse(self.simulate([(state,)],('switch',state))[0])
 
     def test_both_readings_and_the_full_requested_sequence_are_required(self):
         for state in WINDOW_STATES:

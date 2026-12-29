@@ -20,7 +20,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
                          source_permits, line_permits, single_evidence,
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
-from desk_speaker import indirect, normalized
+from desk_speaker import foreground_only, indirect, normalized
 from desk_view import ViewWatch, confirm_view, shared_view
 from desk_review import ReviewWatch
 from next_audio import FRAME_SAMPLES, Ingress
@@ -1842,6 +1842,18 @@ class Session:
                 if sections and (origin.browser or interrupted or reduced or replaced or disputed
                                  or bound.quoted or not source.same_input(bound)):
                     raise Refused('Уточни, какой раздел изменить')
+                if sections:
+                    # Every expansion produces one verified set of children.
+                    # Only another expansion can replace that set. A leaf
+                    # operation consumes the binding, so reject an unbound
+                    # tail *before* opening the first section.
+                    for pos, part in enumerate(commands):
+                        if part.op == 'expand':
+                            tail = commands[pos+1:]
+                            if (any(o.op != 'expand' for o in tail[:-1])
+                                    or tail and tail[-1].op not in ('expand','check','uncheck','select')):
+                                raise Refused('Уточни действие в разделе')
+                            break
                 if sections and bound.alternate:
                     if (not current() or freeze(bound.alternate)
                             or plan(engine, bound.alternate, history, current,
@@ -1851,10 +1863,14 @@ class Session:
                 if states:
                     # The target of a requested change can be an element
                     # inside the window. Never promote it to a window action.
+                    if (len(states) != 1 or commands[0].op != states[0]
+                            or self.scene.window != origin):
+                        raise Refused('Уточни, какое окно изменить')
                     for reading in (bound.words, bound.alternate):
                         if not current():
                             raise InterruptedError
-                        if reading and window_request(engine, reading, current) != states:
+                        if reading and (window_request(engine, reading, current) != states
+                                        or not foreground_only(engine, reading, current)):
                             raise Refused('Уточни, нужно ли изменить само окно')
                 if effects and not local_only and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
@@ -2261,6 +2277,11 @@ class Session:
                         action = replace(action, visible_source=self.visible_source)
                     if initial_strip and i == 1 and action.op in ('inspect', 'reveal'):
                         action = replace(action, after_visit=True)
+                    if action.op in WINDOW_STATES:
+                        if (before.window != origin or i or states != (action.op,)
+                                or order.op != action.op or action.window is not None):
+                            raise Changed()
+                        action = replace(action, window=origin)
                     if (order.op in ('expand','collapse') or disclosure) and bound.alternate:
                         if not current():
                             raise InterruptedError

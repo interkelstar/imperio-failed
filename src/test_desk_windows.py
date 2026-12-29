@@ -163,11 +163,48 @@ class Transitions(unittest.TestCase):
         self.access.snapshot.assert_not_called()
 
     def test_minimize_keeps_os_successor_opaque(self):
-        self.gui.IsIconic.return_value = True
-        result = self.run_action('minimize')
+        self.gui.IsIconic.side_effect = lambda h: self.user.ShowWindowAsync.called
+        result = self.run_action('minimize',window=self.source)
         self.assertEqual(self.target, result.scene.window)
         self.assertFalse(result.scene.items or result.scene.title)
         self.access.snapshot.assert_not_called()
+
+    def test_only_the_requested_window_can_change_size(self):
+        for op in ('minimize','maximize','restore'):
+            for win in (None,self.target):
+                with self.assertRaises(Changed):
+                    self.run_action(op,window=win)
+        self.user.ShowWindowAsync.assert_not_called()
+
+    def test_already_sized_or_racing_window_never_sends(self):
+        for op in ('maximize','restore'):
+            target = op == 'maximize'
+            for values in ([target],[not target,target]):
+                self.user.IsZoomed.side_effect = values
+                with self.assertRaises(Refused):
+                    self.run_action(op,window=self.source)
+        self.user.ShowWindowAsync.assert_not_called()
+
+    def test_failed_async_handoff_never_claims_a_transition(self):
+        self.user.ShowWindowAsync.return_value = 0
+        for op in ('maximize','restore','minimize'):
+            self.user.IsZoomed.return_value = op == 'restore'
+            with self.assertRaises(Refused):
+                self.run_action(op,window=self.source)
+        self.assertEqual(self.user.ShowWindowAsync.call_count,3)
+        self.access.snapshot.assert_not_called()
+
+    def test_size_must_hold_across_fresh_observation(self):
+        self.user.GetForegroundWindow.return_value = self.source.hwnd
+        for op in ('maximize','restore'):
+            target = op == 'maximize'
+            for final in (target,not target):
+                self.user.IsZoomed.side_effect = [not target,not target,target,final]
+                if final == target:
+                    self.assertTrue(self.run_action(op,window=self.source).changed)
+                else:
+                    with self.assertRaises(Changed):
+                        self.run_action(op,window=self.source)
 
     def test_settings_foreground_without_page_evidence_is_unverified(self):
         self.candidates.return_value = {self.target}

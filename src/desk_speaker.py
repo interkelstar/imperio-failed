@@ -1,8 +1,27 @@
 """Speech-only negative evidence. Never suggest an action, target or permission."""
 from base64 import b64decode
 from hashlib import sha256
+import json
 
 import numpy as np
+
+
+RECIPIENT = """Каким объектом человек сейчас просит управлять, когда говорит об изменении размера или сворачивании? Решай по всей речи. Не предполагай, какое приложение открыто.
+A — ровно одно активное окно Windows целиком. Оно подразумевается или на него указывают напрямую без названия. Способ показа содержимого не меняется.
+B — конкретная программа, название, документ, неактивное окно, набор окон или рабочий стол.
+C — элемент внутри, способ просмотра, режим отображения, нет прямого поручения или цель неясна.
+Реплика: """
+
+
+def foreground_only(engine, words, current):
+    """Veto an unbound address. No plan, window title or screen text is supplied."""
+    if not current():
+        raise InterruptedError
+    verdict = engine.ask(RECIPIENT+json.dumps(words, ensure_ascii=False)+'\nОтвет:', 1,
+                         grammar='root ::= "A" | "B" | "C"', current=current, slot=1)
+    if not current():
+        raise InterruptedError
+    return verdict == 'A'
 
 
 def normalized(words):

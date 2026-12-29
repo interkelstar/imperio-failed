@@ -67,6 +67,23 @@ class Outline(unittest.TestCase):
             with self.assertRaises(Refused):
                 require_evidence(frame,row)
 
+    def test_leaf_cannot_release_an_unbound_tail(self):
+        for ops in (('expand','check','check'),('expand','expand','select','check'),
+                    ('expand','press'),('expand','switch')):
+            branch=Branch()
+            s=Session(WIN,None,lambda:(None,None))
+            s.scene=branch.scene
+            s.speech=Speech(1,'Synthetic',True)
+            s.draft=Proposal(s.speech,tuple(map(Order,ops)))
+            s.release()
+            s.flushed.set()
+            with patch('desk_session.sequence',side_effect=lambda e,w,c,*a:c), \
+                    patch('desk_session.corroborate',return_value=True), \
+                    patch.object(s,'_apply') as send:
+                s._decide()
+            self.assertEqual(s.outcome,'error')
+            send.assert_not_called()
+
     def test_next_step_must_come_from_disclosed_subtree(self):
         for target in (ENTRY,OTHER):
             branch=Branch()
