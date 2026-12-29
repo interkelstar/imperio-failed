@@ -1076,7 +1076,9 @@ class Session:
             self._pin_visit(scene, self.scene, current)
             if choice != Action('tab', replace(target, name=scene.selected.name)):
                 raise Changed()
-            self._confirm_visit(bound, scene, scene.selected, current, memory)
+            # The reverse vote must also use the pre-visit active marker.
+            # Our own success cannot turn a new title into a better match.
+            self._confirm_visit(bound, catalog, choice.item, current, memory)
             self._pin_visit(scene, self.scene, current)
         return live, True
 
@@ -1489,6 +1491,7 @@ class Session:
                 # scope but cannot waive the original speech checks. Verify
                 # the user's purpose and the revised proposal before binding.
                 disputed = commands != draft.orders
+                scoped = commands
                 replaced = False
                 if (not completed and not bound.quoted and '?' not in bound.words
                         and freeze(bound.words) and len(commands) == 2):
@@ -1595,16 +1598,28 @@ class Session:
                 self._scope(settled)
                 # Count destinations rather than tools. Appending a read or
                 # movement must never waive a dispute about its source.
-                disputed_name = (sum(c.op == 'tab' for c in commands) == 1 and (
-                    interrupted or replaced or disputed or reduced or bound.quoted
-                    or bound.revised or bound.alternate or freeze(bound.words) or presentation(bound.words)))
+                changed_request = (interrupted or replaced or reduced or bound.quoted
+                                   or bound.revised or bound.alternate or freeze(bound.words)
+                                   or presentation(bound.words))
+                disputed_name = (sum(c.op == 'tab' for c in commands) == 1
+                                 and (changed_request or disputed))
+                # resolve_scope can narrow a proposed operation to a named
+                # resource in this browser. That still requires corroboration
+                # and both bindings before the first dispatch. If the sole
+                # change was scope, the same sealed request may re-prove the
+                # same destination from scratch after a verified retitle.
+                scope_only = (disputed and not changed_request and bound.sealed
+                              and draft.complete and draft.source.same_input(bound)
+                              and commands == scoped and len(commands) == len(draft.orders) == 2
+                              and commands[0] == Order('tab')
+                              and commands[1:] == draft.orders[1:])
                 shared = 0
                 initial_strip = None
                 retitled = False
                 def check_visit(frame, previous=None):
+                    context = original_memory if not disputed_name or scope_only else None
                     return self._visit_strip(first_tab, frame, commands, completed, bound,
-                                             interrupted, current, None if disputed_name else original_memory,
-                                             previous)
+                                             interrupted, current, context, previous)
                 if (first_tab and len(completed) == 1 and commands[0].op in POSITION
                         and (not first_tab[2].same_input(bound) or len(commands) > 1)):
                     initial_strip, retitled = check_visit(settled)

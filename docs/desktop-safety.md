@@ -1,5 +1,30 @@
 # Desktop safety measurements
 
+## Rechecking a narrowed scope · after 0.2.26
+
+The [Gale replay](../bench/gale_replay/README.md) in
+.local/gale-replay-rclx57y2 completed b941, a simple visit, then
+failed b958 twice after selecting the requested tab. The [first
+exposure](../bench/gale_holdout/results.md) remained unchanged.
+Both repeats stopped in desk_session.py at line 1058 in 7f56790,
+before reaching the mirrored frame test. Both had the same active
+document identity. The first proposed scope was switching windows.
+The speech-only scope projection narrowed it to an existing tab.
+The first destination needed additional corroboration. Later, the
+controller withheld the original context from the retitle check
+because it treated the narrower scope as a change of request.
+
+The revised controller distinguishes an unchanged sealed request
+with only a narrower scope from an interrupted, disputed or revised
+utterance. Require the exact scope-projected orders with unchanged
+tail and the initial corroboration. Preserve the active marker from
+before the visit in *both* independent checks of the updated catalog.
+Require unchanged evidence and fresh source identity before the
+following action. A disagreement does not redirect the task. This
+does not add permission for a missing second action. See the
+[inert checks](../bench/revision/retitle.py). Installed validation
+is pending.
+
 ## Status changes after a verified scroll · after 0.2.26
 
 An [independent reproduction](../bench/revision/late_caption.py)

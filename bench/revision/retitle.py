@@ -107,12 +107,14 @@ class Retitle(unittest.TestCase):
         self.assertNotEqual(frame(annotate(ARRIVAL))[1],frame(UPDATED)[1])
 
     def turn(self, *, change_at=1, drift_at=None, replies=(), op='find', veto=False,
-             arrival=ARRIVAL, updated=UPDATED, pending=None):
+             arrival=ARRIVAL, updated=UPDATED, pending=None, scope=None, revised=False):
         engine = Mock()
         s = Session(WIN, None, lambda: (engine, None))
         s.scene = ORIGIN
         s._publish(WORDS if op != 'down' else 'Перейди на Город и прокрути немного вниз', True, 0)
-        s.draft = Proposal(s.speech, ORDERS[:1] if op == 'supplement' else (ORDERS[0], Order(op)))
+        s.speech = replace(s.speech, revised=revised)
+        first = Order(scope) if scope else ORDERS[0]
+        s.draft = Proposal(s.speech, ORDERS[:1] if op == 'supplement' else (first, Order(op)))
         s.release()
         s.flushed.set()
         prompts, effects = [], []
@@ -178,6 +180,23 @@ class Retitle(unittest.TestCase):
                 self.assertIn(ORIGIN.selected.name+' (active)', prompts[1])
                 self.assertNotIn(UPDATED.selected.name+' (active)', prompts[1])
                 self.assertIn(UPDATED.documents[0].name, prompts[3])
+
+    def test_scoped_navigation_must_reprove_both_catalogs(self):
+        for scope in ('switch', 'open'):
+            for revised, final, expected in ((False,'2','done'),(False,'1','error'),(True,None,'error')):
+                with self.subTest(scope=scope,revised=revised,final=final), \
+                        patch('desk_session.resolve_scope', return_value=(Order('tab'), Order('down'))), \
+                        patch('desk_session.reported', return_value=False) as report, \
+                        patch('desk_session.corroborate', return_value=True) as check:
+                    votes = ('2','2','2',final) if final else ('2','2')
+                    result, prompts = self.turn(scope=scope, op='down', revised=revised, replies=votes)
+                    check.assert_called_once()
+                    report.assert_called_once()
+                    self.assertEqual(result, expected)
+                    self.assertNotIn(UPDATED.selected.name, prompts[1])
+                    if not revised:
+                        self.assertIn(UPDATED.selected.name, prompts[3])
+                        self.assertIn('"1": {"name": "'+ORIGIN.selected.name+'", "active": true', prompts[3])
 
     def test_retrieval_cannot_reuse_old_title_or_switch_passages(self):
         for passage, expected in (('1','done'), ('2','error')):
