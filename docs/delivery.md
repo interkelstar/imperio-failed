@@ -28,6 +28,26 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 03:06 local · building 0.2.28
+
+Source 3305264 freezes the parallel loader and browser changes.
+The [position tests](desktop-safety.md) and [two parallel
+starts](desktop-engine.md) in live31d passed, as did 526 inert
+tests in safe31b. Local stage .local/delivery/release-2mx8dga7.
+Verify media, incumbent ownership and preferences before upgrading.
+Run the installed activation, startup and provider checks, then
+the [independent Cirrus trial](../bench/cirrus_holdout/protocol.md).
+The seal at 294e080 preceded the build freeze. Disclosed at 8ed5bdf.
+Keep the desktop exclusively available to one trial at a time.
+
+The [streaming study](../bench/onset/results.md) rejected both
+causal early decisions. The [two-model comparison](../bench/bearing/results.md)
+found a possible response format issue. Follow up on both engines.
+The [responsibility study](../bench/actors/protocol.md) froze at
+42b99a0 before the reserved examples in cda1748. Verify the two CPU
+models in separate processes with the published digest. These
+development experiments are not part of the build.
+
 ### 02:40 local · fresh install and subsequent source work
 
 The [removal and clean install](installation.md) of 0.2.27 passed at

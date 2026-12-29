@@ -1,5 +1,15 @@
 # Desktop inference on the HP laptop
 
+## Address and purpose · 29 December 2026
+
+The [paired Vulkan trial](../bench/bearing/results.md) of QVikhr 3 4B
+and E4B used the signed worker on new Russian requests. Neither passed.
+QVikhr chose no correct destinations. A four-card control indicated
+that a required digit in the first position of the reply can suppress
+a correct response. E4B got 21/24 addresses but only 5/24 stable
+results with the right purpose after reordering and removal.
+Both median times exceeded one second on this two-call workload.
+
 ## Installed 0.2.27 · 29 December 2026
 
 The [Start and EXE checks](../src/check_desktop_install.py) in
