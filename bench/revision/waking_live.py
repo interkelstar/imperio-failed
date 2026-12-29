@@ -22,10 +22,10 @@ def one(runtime,out):
         events = []
         record = trace.log
 
-        def log(name,**data):
-            if name=='prime':
+        def log(event,**data):
+            if event=='prime':
                 events.append(data['slot'])
-            record(name,**data)
+            record(event,**data)
         trace.log = log
 
         def request(load,expect,*,waking=False):
@@ -34,7 +34,8 @@ def one(runtime,out):
             begin = clock()
             pool.request(load,waking=waking)
             guard.wait(pool.ready,70)
-            assert load==pool.available() and pool.worker.proc.poll() is None
+            assert pool.worker is not None and pool.worker.proc.poll() is None
+            assert load==pool.available()
             if load:
                 assert pool.engine.backend=='vulkan'
             assert events==expect, events
