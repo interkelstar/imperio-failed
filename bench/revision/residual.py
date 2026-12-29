@@ -61,6 +61,8 @@ class Residual(unittest.TestCase):
                 patch('desk_session.requests_evidence',
                       side_effect=lambda e,w,c:speaker[int(w!=WORDS)]), \
                 patch('desk_session.research_scope', return_value=False), \
+                patch('desk_session.passive_request', return_value=True), \
+                patch('desk_session.line_permits', return_value=True), \
                 patch('desk_session.source_permits', return_value=True), \
                 patch('desk_session.ground', side_effect=ground), \
                 patch('desk_session.visit_goal', return_value='partial'), \
@@ -134,7 +136,7 @@ class Residual(unittest.TestCase):
                                            suffix=(Order('read'),), unified=unified, here=True)
             expected = unified and other == NOTICE
             self.assertEqual(result, 'done' if expected else 'error')
-            self.assertEqual(effects, ['reveal'] if expected else [])
+            self.assertEqual(effects, ['inspect'] if expected else [])
 
 
 if __name__ == '__main__':

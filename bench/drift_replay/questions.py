@@ -49,6 +49,19 @@ class Questions(replay.Visits):
     def attach(self, stack, record):
         import desk_session
         super().attach(stack, record)
+        original_publish = desk_session.Session._publish
+
+        def publish(instance,*args,**kwargs):
+            result = original_publish(instance,*args,**kwargs)
+            bound = instance.speech
+            if bound.sealed:
+                # Only state bits, no extra speech or UIA work.
+                self.mark('release_flags').update(
+                    changed=bound.revised, question_mark=bound.question_mark_only,
+                    guarded=bound.lost_guard, quoted=bound.quoted, alternate=bool(bound.alternate))
+            return result
+
+        stack.enter_context(patch.object(desk_session.Session, '_publish', publish))
         for name in ('passive_request', 'requests_evidence', 'source_permits', 'line_permits',
                      'research_scope', 'inquiry_conflict', 'reported', 'corroborate',
                      'attribution_conflict', 'withdrawal_conflict', 'indirect'):

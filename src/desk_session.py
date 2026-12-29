@@ -38,6 +38,7 @@ class Speech:
     lost_guard: bool = False
     revised: bool = False
     alternate: str = ''
+    question_mark_only: bool = False
 
     @property
     def key(self):
@@ -46,7 +47,8 @@ class Speech:
         text = self.words
         if text.endswith('.') and len(text)>1 and text[-2].isalpha():
             text = text[:-1]
-        return (self.epoch, text, self.quoted, self.turn, self.lost_guard, self.revised, self.alternate)
+        return (self.epoch, text, self.quoted, self.turn, self.lost_guard, self.revised, self.alternate,
+                self.question_mark_only)
 
     def same_input(self, other):
         # A boundary marker can change while every input to the live
@@ -54,7 +56,8 @@ class Speech:
         return (self.revision == other.revision and self.words == other.words and self.quoted == other.quoted
                 and self.sealed == other.sealed and self.epoch == other.epoch
                 and self.turn == other.turn and self.lost_guard == other.lost_guard
-                and self.revised == other.revised and self.alternate == other.alternate)
+                and self.revised == other.revised and self.alternate == other.alternate
+                and self.question_mark_only == other.question_mark_only)
 
 
 @dataclass(frozen=True)
@@ -456,8 +459,13 @@ class Session:
             other = automatic_text(primary if revised else refinement)
             if normalized(other) != normalized(words):
                 alternate = other
+        # A decoder may supply only a terminal question mark on flush.
+        # Preserve its revision and the full vetoes. Distinguish this case
+        # from a changed word for the non-actuating reader alone.
+        punctuation = (sealed and revised and not (lost or quoted or alternate)
+                       and '?' not in primary and transcript == primary.removesuffix('.')+'?')
         update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed,
-                        lost, revised, alternate)
+                        lost, revised, alternate, punctuation)
         if update == old:
             return
         self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
@@ -1807,7 +1815,10 @@ class Session:
                 # The read tool asks for an answer even if acoustic
                 # punctuation is absent. Never reduce proof requirements
                 # based on a decoder's choice of terminal punctuation.
-                question = (len(commands) == 1 and self.scene.window.browser
+                local_pair = (origin.browser and self.scene.window == origin and not completed
+                              and not (interrupted or reduced or replaced) and commands == scoped
+                              and commands == (Order('find'), Order('read')))
+                question = local_pair or (len(commands) == 1 and self.scene.window.browser
                             and (commands[0].op == 'read'
                                  or commands[0].op == 'find' and '?' in bound.words))
                 if question:
@@ -1827,7 +1838,8 @@ class Session:
                 local_only = (question and not passive and freeze(bound.words)
                               and not (self.count or self.sent or completed or disputed
                                        or interrupted or reduced or replaced or bound.quoted
-                                       or bound.revised or bound.alternate or presentation(bound.words))
+                                       or bound.revised and not bound.question_mark_only
+                                       or bound.alternate or presentation(bound.words))
                               and bound.sealed and source.same_input(bound) and commands == draft.orders
                               and self.flushed.is_set() and self.released.is_set())
                 if local_only:
@@ -1917,6 +1929,8 @@ class Session:
                                   and not replaced and commands[-2:] == (Order('find'), Order('read'))
                                   and all(c.op in POSITION or c.op in SCROLL for c in commands[:-2]))
                 full_request = commands
+                if local_pair and not joint_evidence:
+                    raise Changed()
                 if joint_evidence:
                     commands = commands[:-1]
                 # Count destinations rather than tools. Appending a read or

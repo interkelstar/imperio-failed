@@ -16,11 +16,16 @@ class CurrentFact(unittest.TestCase):
     def run_example(self, *, op='read', punctuation='', alternate='', other=NOTICE,
                     purpose=True, title=True, proof=True, owner=True, swap=None,
                     caution=False, control=True, passive=True, withdrawn=False,
-                    quote=False, reported=False, candidate=NOTICE, scope=False):
+                    quote=False, reported=False, candidate=NOTICE, scope=False,
+                    pair=False, unified=True, refine=False):
         s = Session(WIN, None, lambda: (None, None))
         raw = ('Скажи время начала' if caution else 'Сообщи мне время начала')+punctuation
         s.speech = Speech(1, raw, True, alternate=alternate, revised=bool(alternate), quoted=quote)
-        s.draft = Proposal(s.speech, (Order(op),))
+        if refine:
+            s.speech = Speech()
+            s._publish(raw.removesuffix('?'),True,0,refinement=raw)
+            self.assertTrue(s.speech.revised and s.speech.question_mark_only)
+        s.draft = Proposal(s.speech, (Order('find'),Order('read')) if pair else (Order(op),))
         s.scene = ARRIVAL
         s.release()
         s.flushed.set()
@@ -57,10 +62,29 @@ class CurrentFact(unittest.TestCase):
                                      requests_evidence=purpose, research_scope=scope,
                                      source_permits=title, line_permits=proof,
                                      inquiry_conflict=not owner, attribution_conflict=False,
-                                     withdrawal_conflict=withdrawn).items():
+                                     single_evidence=unified, withdrawal_conflict=withdrawn).items():
                 stack.enter_context(patch('desk_session.'+name, side_effect=observe(name, result)))
             s._decide()
         return s.outcome, queries, checks, displays
+
+    def test_joint_question_cannot_bypass_the_single_read_contract(self):
+        for punctuation in ('','?'):
+            for name in ('purpose','title','proof','owner','unified'):
+                outcome, _, _, displays = self.run_example(pair=True,punctuation=punctuation,**{name:False})
+                self.assertEqual((outcome,displays),('error',[]))
+            result, _, checks, displays = self.run_example(pair=True,punctuation=punctuation)
+            self.assertEqual((result,len(displays)),('done',1))
+            self.assertIn('inquiry_conflict',[name for name,_ in checks])
+
+    def test_question_punctuation_keeps_all_constraints_and_never_grants_input(self):
+        for kwargs in ({},dict(owner=False),dict(withdrawn=True),dict(candidate=OTHER)):
+            result, _, _, displays = self.run_example(
+                punctuation='?',caution=True,control=False,refine=True,**kwargs)
+            self.assertEqual((result,len(displays)),('error',0) if kwargs else ('done',1))
+        for final in ('Earlier words?', 'New word?', 'Same words!', 'Same words. Why?'):
+            s=Session(WIN,None,None)
+            s._publish('Same words',True,0,refinement=final)
+            self.assertFalse(s.speech.question_mark_only)
 
     def test_unpunctuated_read_cannot_skip_a_denial(self):
         for name in ('purpose','title','proof','owner'):
