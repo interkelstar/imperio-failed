@@ -218,6 +218,14 @@ def serve(desktop=False):
         # single BLAS worker independently of Torch's inference threads.
         os.environ['OPENBLAS_NUM_THREADS'] = '1'
     model = load(desktop=desktop)
+    if desktop:
+        from desk_encoder import configured
+        with configured(model):
+            return _serve(model, desktop)
+    return _serve(model, desktop)
+
+
+def _serve(model, desktop):
     def stream():
         return DesktopDecoder(model) if desktop else Decoder(model)
     warm = stream()
