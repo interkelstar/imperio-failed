@@ -114,6 +114,27 @@ selected snapshot of an offscreen row and a stable, unselected hidden
 provider that can safely remain in the branch. This does not establish
 support for a native provider that omits the required state properties.
 
+## Tree33c owner check
+
+The second live fixture passed the initial native oracle and the declined
+review. Withdrawal returned a refusal before the dispatch observer could
+revoke the request. The dispatcher trace at c55b97e points to line 43
+in the first geometry check. The enabled-popup lookup differed from the
+original window. The trace did not record whether it was a null result or
+an actual other HWND. No pattern operation was attempted and no native
+change was observed. This does not test the provider's expansion behavior.
+
+The dispatcher now checks the native lookup and its error separately,
+verifies an enabled visible top-level owner and demands that its last
+active popup is itself. Another HWND still denies the request, including
+a hidden popup. Only a null lookup with no error permits an independent
+owner check. It requires the original HWND in a complete top-level
+enumeration with no other window rooted at the owner and no ambiguous
+root. The scan inspects only ownership, never labels, processes or
+content of unrelated windows. The live fixture now emits dispatch notices
+and, with `--diagnose`, a separate owner sample after the request. This
+later sample is diagnostic only and never grants dispatch permission.
+
 ## Limits
 
 This is deliberately narrow. A changing layout outside the branch,

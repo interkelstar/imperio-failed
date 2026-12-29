@@ -255,12 +255,27 @@ def owned():
 
 
 def exercise(token, window, focused, observe, diagnose):
-    from desk_access import Refused
+    import win32gui
+    from desk_access import Refused, owner, user
     from desk_actions import Action
     from desk_session import Session, Speech
     from desk_expand import expandable
 
     faults, notices, expected, codes = [], [], [], []
+
+    def ownership():
+        # A diagnostic from after the request cannot authorize the earlier operation.
+        require(focused(), 'Lost foreground during owner diagnostics')
+        hwnd = window.hwnd
+        h = win32gui.GetWindow(hwnd, 6)
+        details = dict(root_owner=user.GetAncestor(hwnd, 3) == hwnd,
+                       enabled=bool(win32gui.IsWindowEnabled(hwnd)),
+                       lookup='null' if not h else 'self' if h == hwnd else 'another')
+        if h and h != hwnd and owner(h) == window.pid:
+            details.update(owned=user.GetAncestor(h, 3) == hwnd,
+                           visible=bool(win32gui.IsWindowVisible(h)),
+                           popup_enabled=bool(win32gui.IsWindowEnabled(h)))
+        return details
 
     def report(event, value):
         if event == 'fault':
@@ -370,7 +385,9 @@ def exercise(token, window, focused, observe, diagnose):
                   and attempts == int(success) and session.prompt is None and not session.done.is_set()
                   and not faults and notices[notified:] == ([op] if success or case == 'withdraw' else []))
             emit(case=case, ok=ok, outcome=reason, attempts=attempts, verified=verified,
-                 observed=actual, native_events=events, diagnostics=codes)
+                 observed=actual, native_events=events, diagnostics=codes,
+                 owner_sample=ownership() if diagnose else None,
+                 notices=notices[notified:])
             require(ok, 'Unexpected review result')
     finally:
         session.cancel()

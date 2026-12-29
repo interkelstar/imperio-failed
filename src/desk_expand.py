@@ -1,4 +1,6 @@
 """One reviewed, inline UIA disclosure on the observing apartment."""
+import ctypes as c
+from ctypes import wintypes as w
 from dataclasses import dataclass, replace
 from time import monotonic, sleep
 
@@ -13,6 +15,11 @@ from desk_review import ReviewWatch
 _START = {'expand': 0, 'collapse': 1}
 _FORBIDDEN = {'Edit', 'Document', 'Window', 'Menu', 'MenuBar', 'MenuItem',
               'ComboBox', 'TabItem', 'ToolTip'}
+_windows = c.WinDLL('user32', use_last_error=True)
+_windows.GetWindow.argtypes = w.HWND, w.UINT
+_windows.GetWindow.restype = w.HWND
+_windows.GetLastActivePopup.argtypes = w.HWND,
+_windows.GetLastActivePopup.restype = w.HWND
 
 
 def expandable(item, op):
@@ -37,9 +44,48 @@ def _inside(win, client, row):
     _belongs(win, win32gui.WindowFromPoint(row.center))
 
 
+def _no_popup(win):
+    hwnd = win.hwnd
+    if (user.GetAncestor(hwnd, 3) != hwnd or not win32gui.IsWindowEnabled(hwnd)
+            or not win32gui.IsWindowVisible(hwnd)):
+        raise Changed()
+    c.set_last_error(0)
+    popup = _windows.GetWindow(hwnd, 6)  # GW_ENABLEDPOPUP
+    if not popup and c.get_last_error():
+        raise Changed()
+    if popup and popup != hwnd:
+        if win32gui.IsWindowVisible(popup):
+            raise Changed()
+        raise Changed()
+    if _windows.GetLastActivePopup(hwnd) != hwnd:
+        raise Changed()
+    if not popup:
+        # A null lookup alone does not establish an unobstructed owner.
+        # Check only top-level ownership, never text or other app metadata.
+        found = blocked = False
+
+        def inspect(handle, _):
+            nonlocal found, blocked
+            if handle == hwnd:
+                found = True
+            else:
+                root = user.GetAncestor(handle, 3)  # GA_ROOTOWNER
+                if not root or root == hwnd:
+                    blocked = True
+            return True
+
+        win32gui.EnumWindows(inspect, None)
+        if not found or blocked:
+            raise Changed()
+        _belongs(win, hwnd)
+        if _windows.GetLastActivePopup(hwnd) != hwnd or not win32gui.IsWindowEnabled(hwnd):
+            raise Changed()
+
+
 def _geometry(win, row):
     _belongs(win, win.hwnd)
-    if win32gui.GetWindow(win.hwnd, 6) != win.hwnd:  # GW_ENABLEDPOPUP
+    _no_popup(win)
+    if not win32gui.IsWindowVisible(win.hwnd):
         raise Changed()
     rect = win32gui.GetClientRect(win.hwnd)
     client = (win32gui.ClientToScreen(win.hwnd, rect[:2]) +

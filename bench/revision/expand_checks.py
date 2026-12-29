@@ -115,11 +115,18 @@ class Branch:
 class Disclosure(unittest.TestCase):
     def setUp(self):
         self.focus = self.enterContext(patch.object(Window, 'valid', return_value=True))
-        api = self.enterContext(patch.object(expand, 'user'))
+        self.api = api = self.enterContext(patch.object(expand, 'user'))
         api.GetAncestor.side_effect = lambda h, _: h
         self.enterContext(patch.object(expand, 'owner', return_value=WIN.pid))
         gui = expand.win32gui
-        self.popup = self.enterContext(patch.object(gui, 'GetWindow', return_value=WIN.hwnd))
+        windows = self.enterContext(patch.object(expand, '_windows'))
+        self.popup = windows.GetWindow
+        self.popup.return_value = WIN.hwnd
+        self.active_popup = windows.GetLastActivePopup
+        self.active_popup.return_value = WIN.hwnd
+        self.enumerate = self.enterContext(patch.object(gui, 'EnumWindows'))
+        self.enabled = self.enterContext(patch.object(gui, 'IsWindowEnabled', return_value=True))
+        self.visible = self.enterContext(patch.object(gui, 'IsWindowVisible', return_value=True))
         self.hit = self.enterContext(patch.object(gui, 'WindowFromPoint', return_value=WIN.hwnd))
         self.enterContext(patch.object(gui, 'GetClientRect', return_value=(0, 0, 320, 200)))
         self.enterContext(patch.object(gui, 'ClientToScreen', side_effect=lambda h, xy: xy))
@@ -208,6 +215,41 @@ class Disclosure(unittest.TestCase):
                      replace(ROOT, complete_name=False), replace(ROOT, uid=())):
             self.assertFalse(expand.expandable(item, 'expand'))
         self.assertTrue(expand.expandable(replace(ROOT, role='Group'), 'expand'))
+
+    def test_null_popup_requires_complete_owner_proof(self):
+        self.popup.return_value = None
+        self.enumerate.side_effect = lambda visit, _: [visit(h, None) for h in (123, WIN.hwnd, 456)]
+        self.assertTrue(self.run_request().verified)
+        self.assertGreaterEqual(self.enumerate.call_count, 4)
+
+    def test_api_failure_cannot_be_interpreted_as_empty_popup_set(self):
+        def error(*_):
+            expand.c.set_last_error(1400)
+            return None
+        self.popup.side_effect = error
+        self.no_dispatch()
+        self.enumerate.assert_not_called()
+
+    def test_no_popup_proof_when_owner_or_top_level_scope_changes(self):
+        self.popup.return_value = None
+        self.enumerate.side_effect = lambda visit, _: visit(123, None)
+        self.no_dispatch()
+        self.begin()
+        self.enumerate.side_effect = lambda visit, _: [visit(h, None) for h in (WIN.hwnd, 234)]
+        self.api.GetAncestor.side_effect = lambda h, mode: WIN.hwnd if mode == 3 else h
+        self.no_dispatch()
+        self.begin()
+        self.active_popup.return_value = 456
+        self.no_dispatch()
+        self.begin()
+        self.active_popup.return_value = WIN.hwnd
+        self.popup.return_value = 398
+        self.visible.side_effect = lambda h: h == WIN.hwnd
+        self.no_dispatch()
+        self.begin()
+        self.popup.return_value = WIN.hwnd
+        self.enabled.return_value = False
+        self.no_dispatch()
 
     def test_dispatch_notification_cannot_transfer_consent(self):
         changes = (
