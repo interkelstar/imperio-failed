@@ -284,9 +284,14 @@ def agreement(proposal):
 
 
 class Session:
-    def __init__(self, window, worker, intelligence, mic='', memory=None, report=None):
+    def __init__(self, window, worker, intelligence, mic='', memory=None, report=None, *,
+                 list_observer=None):
         self.window, self.worker = window, worker
         self.intelligence = intelligence
+        # A disclosure needs an independently validated provider contract.
+        # The desktop host has no such integration yet. A model or document
+        # can never enable one by suggesting an invocation.
+        self._list_observer = list_observer
         self.mic = mic
         self.report = report or (lambda *a: None)
         self.memory = replace(memory) if (memory and memory.window == window and
@@ -888,6 +893,12 @@ class Session:
         return self._dispatch(action, before, exact)
 
     def _dispatch(self, action, before, current):
+        if action.list_step:
+            if self._list_observer is None:
+                raise Refused('Не могу проверить выбор из этого списка')
+            from desk_reveal import RevealWatch
+            if self._list_observer is not RevealWatch:
+                raise Changed()
         if (action.op in SCROLL and not action.value
                 and self.checked_strip == (self.speech.identity, before.window, before.tabs)):
             action = replace(action,value='source-check')
@@ -911,10 +922,9 @@ class Session:
                 elif action.list_step:
                     if action.op != 'invoke':
                         raise Changed()
-                    from desk_reveal import RevealWatch
                     # The review event expires after this step. Keep only the
                     # original speech and session predicate through the gap.
-                    access.list_ticket = RevealWatch(access, access.review_watch, valid), current
+                    access.list_ticket = self._list_observer(access, access.review_watch, valid), current
                 guard(valid, now.window)
                 return Result(now, changed=False)
             try:

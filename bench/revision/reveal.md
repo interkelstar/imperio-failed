@@ -72,6 +72,11 @@ fixture initially retried the planner on interruption. It now mirrors
 the production queue's cancellation after a send. All 40 checks in
 republish, reveal_checks and reveal_dispatch passed using doubles.
 
+The first [native WPF trial](../list_provider/README.md) stopped
+before process creation. The desktop host leaves the provider absent
+and refuses the chain before any dispatch. There is no setting, speech
+string, model choice or window property that can enable this capability.
+
 Keep the observer with the original Access on the UIA apartment. Never
 transfer COM references through Result, the coordinator or across gestures.
 Keep the exact reviewed action identity, speech, scope, cancellation and

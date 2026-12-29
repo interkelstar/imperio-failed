@@ -11,6 +11,7 @@ from reveal_checks import Tree, REGION, BUTTON, FIRST, SECOND, OTHER, WIN, yes, 
 from desk_actions import Action, Order, execute
 from desk_access import Changed, Refused, Window
 from desk_session import Session, Proposal, Speech
+from desk_reveal import RevealWatch
 
 
 class Linked(unittest.TestCase):
@@ -31,7 +32,7 @@ class Linked(unittest.TestCase):
         t.two.Select = Mock(side_effect=select)
         old = t.pattern
         t.pattern = lambda r,k: t.button if k=='Invoke' and r == BUTTON else old(r,k)
-        s = self.s = Session(WIN, None, lambda:(None,None))
+        s = self.s = Session(WIN, None, lambda:(None,None), list_observer=RevealWatch)
         s.scene = t.scene
         s.speech = Speech(1, 'Synthetic', True)
         s.draft = Proposal(s.speech, (Order('press'), Order('select')))
@@ -66,6 +67,16 @@ class Linked(unittest.TestCase):
         self.tree.button.Invoke.assert_called_once()
         self.tree.two.Select.assert_called_once()
         self.assertIsNone(self.tree.list_ticket)
+
+    def test_missing_provider_refuses_both_steps_without_prompt(self):
+        production = Session(WIN, None, lambda:(None,None))
+        production._submit = Mock(side_effect=AssertionError('unexpected submission'))
+        for op, row in [('invoke', BUTTON), ('choose', SECOND)]:
+            with self.assertRaises(Refused):
+                production._dispatch(Action(op, row, list_step=True), self.tree.scene, yes)
+        production._submit.assert_not_called()
+        self.assertIsNone(production.prompt)
+        self.assertEqual(production.sent, 0)
 
     def test_idle_apartment_polls_keep_the_read_token(self):
         s, t = self.s, self.tree

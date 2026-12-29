@@ -262,6 +262,7 @@ def dispatch(case, window, title, focused, observe):
     from desk_access import Refused
     from desk_actions import Action
     from desk_session import Session, Speech
+    from desk_reveal import RevealWatch
 
     notices, faults, approvals = [], [], []
 
@@ -271,7 +272,7 @@ def dispatch(case, window, title, focused, observe):
         elif event == 'fault':
             faults.append(value[-1])
 
-    session = Session(window, None, None, report=report)
+    session = Session(window, None, None, report=report, list_observer=RevealWatch)
     speech = session.speech = Speech(1, 'Show samples and select Indigo', True)
     session.release()
     session.flushed.set()

@@ -7,6 +7,21 @@ postconditions. The synthetic actions and prompt answers come from the
 examiner. This cannot establish end-to-end voice accuracy or ordinary
 application coverage.
 
+### Execution on this laptop
+
+The 07:44:16 preflight on 29 December 2026 failed at Windows process
+creation before any WPF window, UIA sampling, request or approval.
+Windows Code Integrity recorded 3077 and 3033 at 07:44:17 for the
+unsigned Paper.exe in .local/list-provider-espfusnp. The controller
+log is .local/independent/wpftest34/listprobe34.txt. Do not retry
+that executable on this host or change Windows protections.
+
+The desktop host leaves the optional relationship observer absent.
+It refuses both steps before a review or send. Only an independently
+verified provider integration should supply the observer. The
+development fixture supplies it explicitly. It still has to meet
+every speech, UIA and approval check applicable to its call site.
+
 ## Procedure
 
 ~~~powershell
