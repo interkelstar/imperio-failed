@@ -65,6 +65,39 @@ class Proposal:
     indirect: bool = False
 
 
+class VisitProbe:
+    """One speech-only opinion while UIA confirms a final selection.
+
+    The decision thread owns both producer and consumer. It must still
+    consume the actual UIA result, even if language inference fails.
+    """
+    def __init__(self, request, check):
+        self.request, self.check = request, check
+        self.started = False
+        self.reply = None
+
+    def prepare(self, engine, current):
+        if self.started:
+            return
+        self.started = True
+        try:
+            if current():
+                reply = self.check(engine, self.request.words, current)
+                if current():
+                    self.reply = reply
+        except Exception:
+            # Do not transfer a traceback or retry a failed vote.
+            self.reply = None
+
+    def read(self, request, check, current):
+        if not current():
+            raise InterruptedError
+        if (not self.started or self.reply is None or self.check is not check
+                or not self.request.same_input(request)):
+            raise Refused('Не удалось проверить продолжение')
+        return self.reply
+
+
 class Reading:
     """A read that must be presented before a subsequent effect."""
     def __init__(self, answer):
@@ -241,6 +274,7 @@ class Session:
         self._checking_tab = self._read_ticket = None
         self.checked_visit = None
         self.checked_position = None
+        self._on_attempt = None
         self.anchor = None
         self.initial_view = self.visible_source = None
         self.arrival = None
@@ -297,6 +331,7 @@ class Session:
         self._checking_tab = self._read_ticket = None
         self.checked_visit = None
         self.checked_position = None
+        self._on_attempt = None
         self.anchor = None
         self.initial_view = self.visible_source = None
         self.arrival = None
@@ -337,6 +372,7 @@ class Session:
             if not self.released.is_set():
                 self._stop_time = clock()
                 self.released.set()
+                self.intent.set()
                 self.wake.set()
 
     def cancel(self, reason=''):
@@ -496,6 +532,7 @@ class Session:
                     prefix = (prefix+' '+final).strip()
                 if pcm is None:
                     self.flushed.set()
+                    self.intent.set()
                     self.wake.set()
                     return
                 decoder = fresh()
@@ -845,6 +882,11 @@ class Session:
             try:
                 result = reply.get(timeout=.025)
             except Empty:
+                # This is the waiting caller, never the observing apartment.
+                # Do not overlap the native preflight, or a verified no-op.
+                if dispatched is not None and dispatched.is_set() and self._on_attempt:
+                    check, self._on_attempt = self._on_attempt, None
+                    check(current)
                 continue
             if dispatched is not None and dispatched.is_set() and (result is None or isinstance(result, Refused)):
                 # A previous no-op can have a verified result without a send.
@@ -867,6 +909,14 @@ class Session:
             self.intent.clear()
             speech = self.speech
             key = speech.key
+            # Draining the recognizer may still publish interim text.
+            # It cannot dispatch after release. Leave the inference lease
+            # free for the full reading and retire any partial witness.
+            if not speech.sealed and self.released.is_set():
+                previous = None
+                if not (self.draft and self.draft.complete and self.draft.source.key == key):
+                    seen = None
+                continue
             if (self.done.is_set() or self._behind() or not self.scene or not speech.words or speech.lost_guard
                     or key == seen or speech.epoch != self.epoch
                     or not speech.sealed and (speech.formed == 0 or len(speech.words) < 5)):
@@ -880,11 +930,17 @@ class Session:
                 turn_start = self.count
                 history = (Order(self.memory.last),) if self.memory.last else ()
                 previous = None
+            elif (speech.sealed and self.released.is_set() and previous
+                    and speech.revision != previous.source.revision+1):
+                # The final text can overtake intervening drain updates
+                # before this worker wakes. Never bridge a skipped revision.
+                previous = None
             seen = key
 
             def compatible():
                 fresh = self.speech
                 return (not self.done.is_set() and not self._behind()
+                        and (speech.sealed or not self.released.is_set())
                         and not fresh.lost_guard and speech.epoch == self.epoch
                         and speech.turn == fresh.turn and
                         (key == fresh.key or (
@@ -1298,18 +1354,19 @@ class Session:
             self.checked_report = check
         return check[1]
 
-    def _after_visit(self, engine, bound, current):
+    def _after_visit(self, engine, bound, current, probe=None):
         # A speech-only judgment. Do not retain a target, a passage or
         # permission to move. The selected tab is checked separately.
         check = self.checked_visit
         if not check or not check[0].same_input(bound):
-            check = bound, visit_goal(engine, bound.words, current)
+            check = bound, (probe.read(bound, visit_goal, current) if probe and probe.started
+                            else visit_goal(engine, bound.words, current))
             if not current():
                 raise InterruptedError
             self.checked_visit = check
         return check[1]
 
-    def _question_after_selection(self, engine, bound, current, allow_lookup):
+    def _question_after_selection(self, engine, bound, current, allow_lookup, probe=None):
         """A speech risk can block a missing step. It cannot prove the step unnecessary."""
         readings = [bound.words]
         if bound.alternate:
@@ -1319,7 +1376,10 @@ class Session:
             if not current():
                 raise InterruptedError
             self._scope(self.scene)
-            pending.append(visit_question(engine, words, current))
+            if not pending and probe and probe.started:
+                pending.append(probe.read(bound, visit_question, current))
+            else:
+                pending.append(visit_question(engine, words, current))
         if not current():
             raise InterruptedError
         self._scope(self.scene)
@@ -1340,7 +1400,7 @@ class Session:
                 raise Refused('Уточни, на какую вкладку перейти')
             confirm_reference(engine, words, scene, target, current, memory or self.memory)
 
-    def _check_travel(self, bound, current, commands, i):
+    def _check_travel(self, bound, current, commands, i, probe=None):
         # A longer decoder suffix cannot erase a veto on the same prefix.
         if (i != 1 or commands[0].op not in POSITION
                 or not self.scene.window.browser or commands[i].op not in TRAVEL):
@@ -1348,19 +1408,37 @@ class Session:
         engine, _ = self.intelligence()
         movement = commands[i].op
         if TRAVEL[movement] == 'partial':
-            agree = self._after_visit(engine, bound, current) == 'partial'
+            agree = self._after_visit(engine, bound, current, probe) == 'partial'
         else:
             # A whole screen or an absolute jump must match direction as
             # well as magnitude. Never use a disagreement to redirect.
             check = self.checked_position
             if not check or not check[0].same_input(bound):
-                check = bound, visit_position(engine, bound.words, current)
+                check = bound, (probe.read(bound, visit_position, current) if probe and probe.started
+                                else visit_position(engine, bound.words, current))
                 if not current():
                     raise InterruptedError
                 self.checked_position = check
             agree = check[1] == movement
         if not agree:
             raise Refused('Уточни, как прокрутить')
+
+    def _visit_probe(self, bound, draft, commands, before, action):
+        if (not self.released.is_set() or not self.flushed.is_set()
+                or not bound.sealed or bound.lost_guard or not draft.complete
+                or not draft.source.same_input(bound) or draft.orders != commands
+                or not before.window.browser or action.op != 'tab' or not action.item
+                or action.item.selected or commands[0].op not in POSITION):
+            return None
+        if len(commands) == 1:
+            return VisitProbe(bound, visit_question)
+        if (len(commands) == 2 and commands[0].op != 'tab'
+                and commands[1].op in TRAVEL):
+            partial = TRAVEL[commands[1].op] == 'partial'
+            cached = self.checked_visit if partial else self.checked_position
+            if not cached or not cached[0].same_input(bound):
+                return VisitProbe(bound, visit_goal if partial else visit_position)
+        return None
 
     def _preview(self, draft, bound, completed, first_tab=None):
         """Perform at most one corroborated reversible operation, outside inference."""
@@ -1465,6 +1543,11 @@ class Session:
             self.wake.wait(.045)
             self.wake.clear()
             bound, draft = self.speech, self.draft
+            if (self.flushed.is_set() and self.speech == bound and bound.words
+                    and not bound.sealed):
+                # The last decoder flush did not confirm the live text.
+                self.cancel('Не расслышал окончание')
+                return
             if self.answer and not self.answer[-1].same_input(bound):
                 # Speech can change while an issued reveal is being
                 # verified, including a revision that drops the question.
@@ -1772,6 +1855,7 @@ class Session:
                                 and not any(freeze(w) or presentation(w)
                                             for w in (bound.words, bound.alternate)))
                 revisit = origin.browser and len(commands) == 1 and commands[0].op in POSITION
+                probe = None
                 for i in range(shared, len(commands)+int(revisit)):
                     if not current():
                         raise InterruptedError
@@ -1782,7 +1866,7 @@ class Session:
                         allow_lookup = bool(allow_lookup and first_tab and self.anchor
                                             and first_tab[2].same_input(bound))
                         self._scope(self.scene)
-                        if not self._question_after_selection(engine, bound, current, allow_lookup):
+                        if not self._question_after_selection(engine, bound, current, allow_lookup, probe):
                             break
                         self._scope(self.scene)
                         commands += (Order('find'),)
@@ -1801,7 +1885,7 @@ class Session:
                         settled = self.scene
                         self._scope(settled)
                         initial_strip, retitled = check_visit(settled)
-                    self._check_travel(bound, current, commands, i)
+                    self._check_travel(bound, current, commands, i, probe)
                     before = self.scene
                     reconfirmed = False
                     movement = order.op in SCROLL
@@ -1967,6 +2051,10 @@ class Session:
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name
                     if disputed_visit:
                         self._confirm_visit(bound, before, action.item, current)
+                    if not i:
+                        probe = self._visit_probe(bound, draft, commands, before, action)
+                        if probe:
+                            self._on_attempt = lambda valid: probe.prepare(engine, valid)
                     try:
                         result = self._apply(action, before, current)
                     except TabAnnotationChanged:
@@ -1992,6 +2080,8 @@ class Session:
                         if disputed_visit:
                             self._confirm_visit(bound, before, action.item, current)
                         result = self._apply(action, before, current)
+                    finally:
+                        self._on_attempt = None
                     self.report('observed', (order.op, result.verified, result.detail))
                     if not result.verified:
                         self.cancel(result.detail)
