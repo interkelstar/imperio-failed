@@ -23,6 +23,15 @@ from desk_ui import Panel
 
 
 class PreferenceTests(unittest.TestCase):
+    def test_missing_and_unreadable_profiles_are_distinct(self):
+        with TemporaryDirectory() as root:
+            path = Path(root) / 'settings.json'
+            self.assertEqual(Choices.load(path), Choices())
+            self.assertRaises(FileNotFoundError, Choices.load, path, required=True)
+            with patch.object(Path, 'exists', return_value=False), \
+                    patch.object(Path, 'read_text', side_effect=PermissionError):
+                self.assertRaises(PermissionError, Choices.load, path)
+
     def test_roundtrip(self):
         with TemporaryDirectory() as root:
             path = Path(root) / 'private' / 'settings.json'
@@ -271,6 +280,51 @@ class SurfaceTests(unittest.TestCase):
         spin(1)
         self.saves.assert_not_called()
         self.reg.assert_not_called()
+
+    def test_failed_profile_never_arms_defaults_or_overwrites_the_store(self):
+        p = self.panel
+        p.persist = True
+        changes = []
+        p.preferences = changes.append
+        with TemporaryDirectory() as root, patch('desk_ui.starts_at_sign_in', return_value=False):
+            store = Path(root) / 'settings.json'
+            with patch('desk_ui.STORE', store):
+                damaged = b'{"activation":'
+                store.write_bytes(damaged)
+                p._read_settings(initial=True, welcome=True)
+                p.ready()
+                self.assertTrue(p.warning)
+                self.assertFalse(p.enabled or p.welcome)
+                self.assertNotIn('F8', p.tray.toolTip())
+                self.assertFalse(p.apply(Choices(autorun=True)))
+                self.assertFalse(p.model_switchable())
+                p.key(F8, True, 1)
+                p.key(F8, False, 2)
+                self.assertFalse(p.keys.listening)
+                self.assertFalse(self.events)
+                p.configure()
+                self.assertIsNone(p.settings)
+                self.assertEqual(store.read_bytes(), damaged)
+                store.unlink()
+                p.configure()
+                self.assertTrue(p.warning)
+                self.assertFalse(store.exists())
+                prior = Choices(((120, 0),), 'hold', 'top', 'Гарнитура', False, 90, False, 'cpu')
+                original = json.dumps(asdict(prior), ensure_ascii=False).encode()
+                store.write_bytes(original)
+                with patch.object(Path, 'read_text', side_effect=PermissionError):
+                    p.configure()
+                self.assertTrue(p.warning)
+                self.assertFalse(changes)
+                p.configure()
+                self.assertFalse(p.warning or p.enabled)
+                self.assertEqual(changes, [prior])
+                self.assertEqual(p.prefs, prior)
+                p.ready()
+                self.assertTrue(p.enabled)
+                self.assertIn('F9', p.tray.toolTip())
+                self.assertEqual(store.read_bytes(), original)
+                self.saves.assert_not_called()
 
     def test_tap_modifier_first_keeps_owner_for_watchdog_and_escape(self):
         p = self.panel

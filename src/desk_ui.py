@@ -94,6 +94,8 @@ def microphones(refresh):
 
 class Panel(Overlay):
     """All public methods run on the GUI thread. Authority stays with the host."""
+    settings_error = 'Настройки недоступны. Запись отключена. Откройте настройки в трее.'
+
     def __init__(self, start, release, cancel, quit_app, focused, *,
                  models=None, inputs=None, preferences=None, native=True, prefs=None, welcome=True):
         super().__init__(native)
@@ -107,15 +109,10 @@ class Panel(Overlay):
         self.keys = Gestures()
         self.state, self.detail = 'loading', ''
         self.persist = native and prefs is None
-        self.welcome = self.persist and welcome and not STORE.exists()
-        self.warning = False
+        self.welcome = self.warning = False
         self.prefs = prefs or Choices()
         if self.persist:
-            try:
-                self.prefs = Choices.load()
-            except (OSError, ValueError, TypeError, KeyError):
-                self.warning = True
-            self.prefs = replace(self.prefs, autorun=starts_at_sign_in())
+            self._read_settings(initial=True, welcome=welcome)
         self.watch = QTimer(self, interval=45)
         self.watch.timeout.connect(self.check)
         self.menu = QMenu(self)
@@ -136,6 +133,26 @@ class Panel(Overlay):
             if ctypes.windll.wtsapi32.WTSRegisterSessionNotification(wintypes.HWND(hwnd), 0):
                 self.lock_sink = hwnd
             self.tray.show()
+            if self.warning:
+                self.present('error', self.settings_error, timeout=6200)
+
+    def _read_settings(self, *, initial=False, welcome=False):
+        # Once a file has failed to load, its disappearance is not permission
+        # to create a new profile. Retrying never writes or registers anything.
+        self.warning = True
+        self.enabled = False
+        self.welcome = False
+        try:
+            saved = Choices.load(STORE, required=True)
+        except FileNotFoundError:
+            if not initial or STORE.is_symlink():
+                return
+            saved = Choices()
+            self.welcome = welcome
+        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            return
+        self.prefs = replace(saved, autorun=starts_at_sign_in())
+        self.warning = False
 
     def nativeEvent(self, kind, message):
         if kind == b'windows_generic_MSG' and getattr(self, 'lock_sink', None):
@@ -150,10 +167,10 @@ class Panel(Overlay):
             self.configure()
 
     def ready(self):
-        self.enabled = True
+        self.enabled = not self.warning
         self.refresh()
         if self.warning:
-            self.present('error', 'Настройки недоступны. Клавиша запуска — F8', timeout=4600)
+            self.present('error', self.settings_error, timeout=4600)
         elif self.welcome:
             self.welcome = False
             shortcut = label(*self.prefs.shortcuts[0])
@@ -168,31 +185,38 @@ class Panel(Overlay):
             self.present('error', 'Сбой запуска. Откройте настройки Imperio в трее', timeout=6200)
 
     def status_name(self):
+        if self.warning:
+            return 'Настройки недоступны · Запись отключена'
         if not self.enabled and self.state != 'error':
             return 'Запуск Imperio'
         return {'loading': 'Загрузка модели', 'off': 'Режим ожидания',
                 'error': 'Ошибка загрузки', 'ready': 'Готов к работе'}.get(self.state, 'Подготовка')
 
     def model_action_name(self):
+        if self.warning:
+            return 'Ожидание настроек'
         return {'ready': 'Выгрузить модель', 'loading': 'Загрузка…',
                 'error': 'Повторить'}.get(self.state, 'Загрузить модель')
 
     def model_switchable(self):
-        return bool(self.models and not self.busy and self.state in ('ready', 'off', 'error'))
+        return bool(self.models and not self.warning and not self.busy
+                    and self.state in ('ready', 'off', 'error'))
 
     def toggle_models(self):
         if self.model_switchable():
             self.models(self.state != 'ready')
 
     def refresh(self):
-        shortcut = label(*self.prefs.shortcuts[0])
-        self.tray.setToolTip(f'Imperio  ·  {self.status_name()}  ·  {shortcut}')
+        hint = '' if self.warning else '  ·  '+label(*self.prefs.shortcuts[0])
+        self.tray.setToolTip(f'Imperio  ·  {self.status_name()}{hint}')
         self.model_action.setText(self.model_action_name())
         self.model_action.setEnabled(self.model_switchable())
         if self.settings is not None:
             self.settings.refresh_models()
 
     def apply(self, prefs):
+        if self.warning:
+            return False
         if self.persist:
             try:
                 prefs.save(previous=self.prefs)
@@ -210,6 +234,18 @@ class Panel(Overlay):
     def configure(self):
         self.interrupt()
         self.clear()
+        if self.warning:
+            self._read_settings()
+            if self.warning:
+                self.present('error', 'Запись отключена. Восстановите файл настроек '
+                             '%LOCALAPPDATA%\\Imperio\\Desktop\\settings.json '
+                             'и снова откройте настройки.', timeout=12000)
+                return
+            if self.native:
+                self.keys.reconcile(self.prefs, _pressed)
+            self.refresh()
+            if self.preferences:
+                self.preferences(self.prefs)
         if self.settings is None:
             self.settings = Settings(self)
         self.settings.showNormal()
@@ -262,7 +298,7 @@ class Panel(Overlay):
                 editor.key(code, down)
             return
         settings_active = self.settings and self.settings.isActiveWindow()
-        enabled = self.enabled and not settings_active and not self.menu.isVisible()
+        enabled = self.enabled and not self.warning and not settings_active and not self.menu.isVisible()
         candidate = (down and code not in self.keys.held and code not in self.keys.unreleased
                      and (code, self.keys.mask()) in self.prefs.shortcuts)
         if (candidate and self.native and enabled and not self.keys.listening
@@ -271,7 +307,7 @@ class Panel(Overlay):
             # A sampled bit may never authorize an unobserved shortcut.
             enabled = False
             self.interrupt()
-        if candidate and not self.enabled and not settings_active and not self.menu.isVisible():
+        if candidate and not self.enabled and not self.warning and not settings_active and not self.menu.isVisible():
             if self.state == 'error':
                 self.present('error', 'Откройте настройки и повторите загрузку моделей', timeout=3200)
             else:

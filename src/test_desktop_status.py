@@ -43,6 +43,22 @@ class Status(unittest.TestCase):
             self.host.pool.status.put((state, ''))
         self.host.refresh()
 
+    def test_locked_profile_defers_models_and_capture_until_recovery(self):
+        panel = Mock(warning=True, prefs=SimpleNamespace(warm=True, backend='auto'))
+        pool = Mock()
+        with patch.dict(self.Host.__init__.__globals__, Panel=Mock(return_value=panel),
+                        Resident=Mock(return_value=pool), QTimer=Mock()):
+            host = self.Host(Mock(), source=Mock())
+            host.models(True)
+            self.assertFalse(host.start())
+            host.source.assert_not_called()
+            pool.request.assert_not_called()
+            panel.warning = False
+            panel.prefs = SimpleNamespace(warm=False, backend='cpu')
+            host.changed(panel.prefs)
+            self.assertFalse(host.awaiting_settings)
+            pool.request.assert_called_once_with(False, 'cpu')
+
     def answer(self):
         s = self.host.session = Mock(outcome='done', message='evidence', feedback='',
                                     arm_answer=Event(), answer_armed=Event(), done=Event(),
@@ -85,6 +101,8 @@ class Status(unittest.TestCase):
         p = self.panel
         p.busy, p.closing, p.prompt, p.scope, p.words = True, False, None, None, ''
         p.isVisible.return_value = True
+        p.windowHandle.return_value.isExposed.return_value = True
+        p.visibleRegion.return_value.isEmpty.return_value = False
         p.reading_ms.return_value = 5000
         p.in_scope.return_value = True
         def display(phase, text, *, scope):
@@ -146,6 +164,39 @@ class Status(unittest.TestCase):
                 self.deliver()
                 self.assertFalse(item.hidden.is_set())
                 s.cancel.assert_called_once()
+
+    def test_intermediate_read_requires_exposure_before_and_through_delivery(self):
+        for stage in ('reading', 'verifying', 'verified'):
+            with self.subTest(stage=stage):
+                self.setUp()
+                s, item, _ = self.intermediate()
+                self.panel.fully_painted = True
+                self.panel.windowHandle.return_value.isExposed.return_value = False
+                self.deliver()
+                self.assertIsNone(item.until)
+                self.assertFalse(item.read.is_set())
+                s.cancel.assert_not_called()
+                self.panel.windowHandle.return_value.isExposed.return_value = True
+                with patch.dict(self.Host.refresh.__globals__, monotonic=lambda: 1.):
+                    self.deliver()
+                    self.assertEqual(item.until, 6.)
+                with patch.dict(self.Host.refresh.__globals__, monotonic=lambda: 6.):
+                    if stage != 'reading':
+                        self.deliver()
+                        self.assertTrue(item.read.is_set())
+                    if stage == 'verified':
+                        item.verified.set()
+                        self.panel.visibleRegion.return_value.isEmpty.return_value = True
+                    elif stage == 'verifying':
+                        self.panel.windowHandle.return_value = None
+                    else:
+                        self.panel.windowHandle.return_value.isExposed.return_value = False
+                    self.deliver()
+                s.cancel.assert_called_once()
+                self.assertFalse(item.hidden.is_set())
+                if stage == 'reading':
+                    self.assertFalse(item.read.is_set())
+                self.assertFalse(self.panel.words)
 
     def test_revoked_answer_has_no_text_or_lingering_scope(self):
         for cancel in (False, True):

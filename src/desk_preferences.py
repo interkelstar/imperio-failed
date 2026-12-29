@@ -106,10 +106,16 @@ class Choices:
             raise ValueError('Duplicate shortcut')
 
     @classmethod
-    def load(cls, path=STORE):
-        if not path.exists():
+    def load(cls, path=STORE, *, required=False):
+        # A failed existence probe must never silently select the default
+        # microphone and activation key. Only a genuinely new store may do so.
+        try:
+            contents = path.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            if required or path.is_symlink():
+                raise
             return cls()
-        data = json.loads(path.read_text(encoding='utf-8'))
+        data = json.loads(contents)
         if not isinstance(data, dict):
             raise ValueError('Unexpected settings')
         # Older desktop settings had no device selector. Retain every other

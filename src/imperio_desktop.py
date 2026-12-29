@@ -29,6 +29,7 @@ class Host:
     # Session verification establishes evidence. Only a scoped GUI frame
     # can establish delivery. Neither status retains the answer text.
     pending_display = delivery = None
+    awaiting_settings = False
 
     def __init__(self, app, event=None, *, source=record, report=None, **options):
         self.app, self.event, self.source, self.report = app, event, source, report
@@ -43,15 +44,24 @@ class Host:
         self.timer = QTimer(interval=25)
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
-        self.models(self.panel.prefs.warm)
+        self.awaiting_settings = self.panel.warning is True
+        if not self.awaiting_settings:
+            self.models(self.panel.prefs.warm)
 
     def models(self, load):
+        if self.awaiting_settings:
+            return
         self.want_loaded = load
         self.last = monotonic()
         self.panel.model_state('loading')
         self.pool.request(load, self.backend)
 
     def changed(self, preferences):
+        if self.awaiting_settings:
+            self.awaiting_settings = False
+            self.backend = preferences.backend
+            self.models(preferences.warm)
+            return
         if self.backend != preferences.backend:
             self.backend = preferences.backend
             if self.panel.state in ('ready', 'error'):
@@ -61,7 +71,7 @@ class Host:
         return not self.closing and (self.session is None or self.session.focused())
 
     def start(self):
-        if self.closing or self.session:
+        if self.closing or self.session or self.awaiting_settings:
             return False
         self._cancel_display()
         worker = self.pool.worker
@@ -232,8 +242,14 @@ class Host:
             panel.clear()
             s.cancel('Не удалось показать ответ')
             return
-        if not panel.fully_painted:
-            transfer.until = None
+        handle = panel.windowHandle()
+        if (not panel.fully_painted or not handle or not handle.isExposed()
+                or panel.visibleRegion().isEmpty()):
+            # Wait for the first complete, exposed frame. Losing that frame
+            # during reading or reverification invalidates the next effect.
+            if transfer.until is not None:
+                panel.clear()
+                s.cancel('Не удалось показать ответ')
             return
         if transfer.until is None:
             transfer.until = monotonic()+panel.reading_ms(s.detail)/1000
