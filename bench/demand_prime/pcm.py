@@ -21,18 +21,18 @@ import startup_trace as obs
 from wake_guard import initial, Watch
 
 
-def stamp():
-    assert Path(sys.executable).resolve()==ROOT/'.local/py/python.exe'
+def stamp(base):
+    assert Path(sys.executable).resolve()==obs.APP/'.local/py/python.exe'
     paths = ['src/'+n+'.py' for n in ('next_giga','next_audio','next_child','next_relevance',
         'desk_resident','desk_encoder','desk_engine','desk_intent','desk_session','desk_access',
         'desk_actions','desk_ground')]
     paths += ['bench/hypotheses/pair31.py','bench/demand_prime/wake_guard.py']
     pins = {}
     for key in paths:
-        path = ROOT/key
+        path = (obs.APP if key.startswith('src/') else ROOT)/key
         assert path.resolve(strict=True)==path
         now = path.read_bytes().replace(b'\r\n',b'\n')
-        original = subprocess.check_output(['git','--no-lazy-fetch','cat-file','blob',BASE+':'+key],cwd=ROOT)
+        original = subprocess.check_output(['git','--no-lazy-fetch','cat-file','blob',base+':'+key],cwd=ROOT)
         assert now == original.replace(b'\r\n',b'\n'), key
         pins[key] = sha256(now).hexdigest()
     return pins
@@ -110,11 +110,11 @@ def serve(h,waves,info,home):
 
     assert not h.BLOCK.intersection(sys.modules)
     assert next_audio.FRAME_SAMPLES==640 and next_audio.MAX_AGE==.85
-    assert all(Path(m.__file__).resolve()==ROOT/'src'/(n+'.py') for n,m in list(sys.modules.items())
+    assert all(Path(m.__file__).resolve()==obs.APP/'src'/(n+'.py') for n,m in list(sys.modules.items())
                if n.startswith(('desk_', 'next_')) and getattr(m,'__file__',None))
     assert desk_engine.keep_child_local is keep_child_local
     server = desk_engine.SERVER
-    assert server.resolve(strict=True)==ROOT/'.local/desk-engine/signed/llama-app.exe'
+    assert server.resolve(strict=True)==obs.APP/'.local/desk-engine/signed/llama-app.exe'
     assert h.digest(server)=='4ba77989e44a6d80b0730e4b2a9289013f5a3d34959afb3f3cddc2e2a8624d7f'
     initial(obs)
     obs.check_idle()
@@ -169,13 +169,30 @@ def serve(h,waves,info,home):
 
 
 def main(args):
+    base = BASE
+    installed = obs.APP==obs.INSTALLED
+    if installed:
+        assert len(args)==5 and args[1]=='--installed'
+        inventory,pin,base = args[2:]
+        inventory = Path(inventory).resolve(strict=True)
+        assert inventory.name=='installed.json' and inventory.parent.parent==ROOT/'.local/delivery'
+        assert inventory.parent.name.startswith('release-')
+        assert len(pin)==64 and len(base)==40 and all(c in '0123456789abcdef' for c in pin+base)
+        args = args[:1]
+    else:
+        assert obs.APP==ROOT
     assert args in (['--check'],['--live'])
-    pins = stamp()
+    pins = stamp(base)
     _,h,_ = pair31.harness()
     sys.addaudithook(h.offline)
     c,suite,info = h.ref.archive()
     assert [h.ref.reference(k,suite) for k in KEYS]==[('independent',['next']),('negative',[])]
-    print(BASE,h.digest(Path(__file__)),[info[k]['duration_ms'] for k in KEYS],flush=True)
+    if installed:
+        assert obs.APP==c.APP and h.digest(inventory)==pin
+        identity = c.inventory(inventory,pin,True)
+        assert identity['version']=='0.2.32'
+        pins['installed'] = pin
+    print(base,h.digest(Path(__file__)),[info[k]['duration_ms'] for k in KEYS],flush=True)
     if args==['--check']:
         return
     with obs.exclusive():
@@ -188,7 +205,9 @@ def main(args):
         same = all(len({r[k] for r in block})==1 for block in (rows[:4],rows[4:])
                    for k in ('wire','speech','pcm'))
         correct = all(r['ops']==['next'] for r in rows[:4]) and not any(r['active'] for r in rows[4:])
-        result = dict(base=BASE,pins=pins,deltas=deltas,same=same,correct=correct,rows=rows,
+        if installed:
+            assert c.inventory(inventory,pin,False)['version']==identity['version']
+        result = dict(base=base,pins=pins,deltas=deltas,same=same,correct=correct,rows=rows,
                       trace=h.digest(home/'trace.jsonl'),script=h.digest(Path(__file__)))
         h.write(home/'summary.json',result)
         print(deltas,same,correct,h.digest(home/'summary.json'))
