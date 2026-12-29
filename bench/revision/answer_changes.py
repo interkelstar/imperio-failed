@@ -263,15 +263,20 @@ class Answers(unittest.TestCase):
         engine.ask.assert_not_called()
 
     def test_control_labels_also_require_support(self):
-        engine = Mock()
-        engine.ask.return_value = 'no'
-        for role in 'Hyperlink','Button','ListItem','Text':
-            row = replace(self.answer,role=role,name='Opening hours')
-            with patch('desk_ground.resolve', return_value=row):
-                with self.assertRaises(Refused):
-                    ground(engine,None,lambda:True,'What time does it open?',Order('find'),
-                           replace(self.native,items=(row,)),Memory())
-        self.assertEqual(engine.ask.call_count,4)
+        for start in self.base, self.native:
+            for role in 'Hyperlink','Button','ListItem','Text':
+                with self.subTest(browser=start.window.browser, role=role):
+                    page = change(start,4,role=role,name='Opening hours')
+                    row = page.items[4]
+                    resolved = (row,None) if page.window.browser else row
+                    engine = Mock()
+                    eligible = page.window.browser or role == 'Text'
+                    # A positive model answer must not rescue a native control.
+                    engine.ask.return_value = 'no' if eligible else 'yes'
+                    with patch('desk_ground.resolve',return_value=resolved), self.assertRaises(Refused):
+                        ground(engine,None,lambda:True,'What time does it open?',Order('find'),
+                               page,Memory())
+                    self.assertEqual(engine.ask.call_count,int(eligible))
 
     def test_post_scroll_rechecks_the_rest_of_the_page(self):
         start = change(self.base,4,visible=False)
@@ -282,15 +287,27 @@ class Answers(unittest.TestCase):
                 execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
             access.pattern.return_value.ScrollIntoView.assert_called_once()
 
-    def test_native_reveal_rechecks_ancestry(self):
+    def test_native_reveal_never_scrolls_for_hidden_evidence(self):
         start = change(self.native,4,visible=False)
+        for op in ('reveal','inspect'):
+            access = Mock()
+            access.snapshot.return_value = start
+            with patch.object(Window,'valid',return_value=True), self.assertRaises(Refused):
+                execute(access,start,Action(op,start.items[4]),lambda:True,lambda:True)
+            access.pattern.assert_not_called()
+
+    def test_visible_native_reveal_still_checks_ancestry(self):
         access = Mock()
-        access.snapshot.side_effect = [start,start,self.native]
+        access.snapshot.return_value = self.native
         with patch.object(Window,'valid',return_value=True):
-            result = execute(access,start,Action('reveal',start.items[4]),lambda:True,lambda:True)
+            result = execute(access,self.native,Action('reveal',self.answer),lambda:True,lambda:True)
+            access.require_document.assert_called_once_with(self.native,self.answer)
+            access.require_document.side_effect = Changed
+            with self.assertRaises(Changed):
+                execute(access,self.native,Action('inspect',self.answer),lambda:True,lambda:True)
         self.assertEqual(result.detail,self.answer.name)
-        self.assertEqual(access.require_document.call_count,3)
-        access.require_document.assert_called_with(self.native,self.answer)
+        self.assertFalse(result.changed)
+        access.pattern.assert_not_called()
 
     def test_provider_cannot_reveal_after_a_competitor_appears(self):
         start = change(self.base,4,visible=False)
