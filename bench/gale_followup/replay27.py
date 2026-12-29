@@ -68,6 +68,37 @@ def request(args):
                 sources=sources, followup=digest(SCRIPT), keys=args.keys, requested=args.backend)
 
 
+def virtual_state(runner, stack):
+    """Keep simulated async state in step with the two delivered virtual keys.
+
+    The historical watchdog supplied a down state only for the duration of a
+    hold. A tap also has a Ctrl make before the primary key and two breaks.
+    No input injection, changes to native focus, or gesture handling here.
+    """
+    import desk_ui
+    panel = runner.host.panel
+    source, callback = desk_ui.user, panel.key
+    state = set()
+
+    class Keyboard:
+        def __getattr__(self, field):
+            return getattr(source, field)
+
+        def GetAsyncKeyState(self, key):
+            if key in (runner.ctrl, runner.F8):
+                return 0x8000 if key in state else 0
+            return source.GetAsyncKeyState(key)
+
+    def deliver(code, down, ms=None):
+        if code in (runner.ctrl, runner.F8):
+            (state.add if down else state.discard)(code)
+        return callback(code, down, ms)
+
+    stack.enter_context(patch.object(desk_ui, 'user', Keyboard()))
+    stack.enter_context(patch.object(panel, 'key', deliver))
+    return state
+
+
 def replay(args, output, suite, reference):
     installed(args, full=False)
     check(read(output/'request.json') == request(args) and read(output/'inventory.json') == args.full)
@@ -92,6 +123,7 @@ def replay(args, output, suite, reference):
             check(clips[key] == original['clip'] and
                   sha256(pcm[key][0]).hexdigest() == original['pcm_sha256'] == clips[key]['sha256'])
         runner = adapter.navigation(h, stack, args.backend, output)
+        state = virtual_state(runner, stack)
         engine = runner.engine
         exclusive(engine)
         meta.update(actual=engine.backend, model=engine.model)
@@ -106,7 +138,7 @@ def replay(args, output, suite, reference):
                 record = Record(cases[key], target, pcm[key])
                 with patch.object(adapter, 'Timeline', d.Checkpoints):
                     row, timing = adapter.measure(record, runner, False, output)
-                check(row['pcm_sha256'] == original['pcm_sha256'])
+                check(not state and row['pcm_sha256'] == original['pcm_sha256'])
                 receipt = dict(index=index, key=key, actual=meta['actual'], gesture=original['gesture'],
                                pcm=row['pcm_sha256'], html=list(checksums.values()),
                                result=d.compact(row), timing=timing)
