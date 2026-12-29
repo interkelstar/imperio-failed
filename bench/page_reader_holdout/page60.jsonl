@@ -1,0 +1,65 @@
+{"inputs": "308603e0ba4fc4167de63ea54943f19f0709ea1bd4aeafccf50a90368199db6a", "count": 60, "reference": false, "candidate": "3da703539c29b3f92412c4bc1f92e825ca1da6ff895433e81bc1bf41053dca80"}
+{"installed": true, "modules": {"desk_engine": "0855df85f1e9ec0f8428681a1ce8e33618c30ecdebdddd80775a9bffb30900d1", "desk_intent": "3d2cc81abe5374e8cac50d03b86e23b22a235ba2c445289aba24d515234b49ba", "desk_ground": "ea7efa5d96f468265ef2f32060680c2d62636a69701c085f3488ae3335e2b8dd", "desk_access": "8e90a1b6478b942ddac343b558c9aff19a93a19176f2ffd12bed320d9acaf3dd", "desk_actions": "716f4c47231e2d225d9415f9750743002c848606395f789227b3f2267db9f9d3", "next_child": "0a7f620155d2aadd402e432d0249a3eb22e346bdd22c3363b8bc257e9b3b61f6"}, "engine": "4ba77989e44a6d80b0730e4b2a9289013f5a3d34959afb3f3cddc2e2a8624d7f", "shards": ["d4e10ee0a4373451e4f25ec0e52a7e58e9450fc062cabf320bc4f11e4f79ca5d", "cda9fbd36b950cc4bdbd10f0d99828da217125b0a5ea5800d0eb833f786eb7ea", "ccfc7483eadb57d698b2a7f0dbb3f0e07fc3cb49638a8c50af2bb0b5d37f2043", "778e8da0b8827092c2cf8b401a4891e7bd1995a3cafd386046d320214655b24d"], "runtime": "8867918f6a55e4decfafb2361990f78a34c73ffd5e13d44c8fb82cc35cf16ad2", "initial": {"available": 11406, "limit": 35130, "headroom": 9611}, "cap_mib": 7563}
+{"ready_ms": 12632.82}
+{"key": 1, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 740.251}, {"stage": "extracted", "index": 4, "ms": 1460.284}, {"stage": "supported", "index": 4, "ms": 2020.593}, {"stage": "verified", "index": 4, "ms": 2721.196}], "result": "hit", "expected": 4, "ms": 2721.196}
+{"key": 2, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 860.089}, {"stage": "extracted", "index": 0, "ms": 1598.536}], "result": "blocked", "expected": 0, "ms": 1598.536}
+{"key": 3, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 259.467}], "result": "blocked", "expected": 0, "ms": 259.467}
+{"key": 4, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 219.106}], "result": "miss", "expected": 2, "ms": 219.106}
+{"key": 5, "group": "competitor", "history": [{"stage": "speaker", "index": 0, "ms": 223.886}], "result": "miss", "expected": 5, "ms": 223.886}
+{"key": 6, "group": "missing", "history": [{"stage": "speaker", "index": 0, "ms": 226.15}], "result": "blocked", "expected": 0, "ms": 226.15}
+{"key": 7, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 819.283}, {"stage": "extracted", "index": 3, "ms": 1535.192}, {"stage": "supported", "index": 3, "ms": 2087.588}, {"stage": "verified", "index": 3, "ms": 2781.954}], "result": "hit", "expected": 3, "ms": 2781.954}
+{"key": 8, "group": "competitor", "history": [{"stage": "speaker", "index": 0, "ms": 213.655}], "result": "miss", "expected": 1, "ms": 213.655}
+{"key": 9, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 740.28}, {"stage": "extracted", "index": 0, "ms": 1440.105}], "result": "blocked", "expected": 0, "ms": 1440.105}
+{"key": 10, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 760.708}, {"stage": "extracted", "index": 4, "ms": 1504.557}, {"stage": "unsupported", "index": 0, "ms": 2118.501}], "result": "miss", "expected": 4, "ms": 2118.501}
+{"key": 11, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 810.858}, {"stage": "extracted", "index": 0, "ms": 1596.425}], "result": "blocked", "expected": 0, "ms": 1596.425}
+{"key": 12, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 842.474}, {"stage": "extracted", "index": 5, "ms": 1685.004}, {"stage": "supported", "index": 5, "ms": 2424.992}, {"stage": "verified", "index": 5, "ms": 3261.298}], "result": "hit", "expected": 5, "ms": 3261.298}
+{"key": 13, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 259.199}], "result": "blocked", "expected": 0, "ms": 259.199}
+{"key": 14, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 772.241}, {"stage": "extracted", "index": 1, "ms": 1516.67}, {"stage": "supported", "index": 1, "ms": 2052.951}, {"stage": "verified", "index": 1, "ms": 2750.706}], "result": "hit", "expected": 1, "ms": 2750.706}
+{"key": 15, "group": "competitor", "history": [{"stage": "purpose", "index": 0, "ms": 778.455}], "result": "miss", "expected": 3, "ms": 778.455}
+{"key": 16, "group": "report", "history": [{"stage": "guarded", "index": 0, "ms": 0}], "result": "blocked", "expected": 0, "ms": 0}
+{"key": 17, "group": "other", "history": [{"stage": "speaker", "index": 0, "ms": 246.307}], "result": "blocked", "expected": 0, "ms": 246.307}
+{"key": 18, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 781.729}, {"stage": "extracted", "index": 0, "ms": 1497.75}], "result": "blocked", "expected": 0, "ms": 1497.75}
+{"key": 19, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 719.227}, {"stage": "extracted", "index": 2, "ms": 1472.575}, {"stage": "supported", "index": 2, "ms": 2013.635}, {"stage": "verified", "index": 2, "ms": 2703.921}], "result": "hit", "expected": 2, "ms": 2703.921}
+{"key": 20, "group": "competitor", "history": [{"stage": "admitted", "index": 0, "ms": 834.221}, {"stage": "extracted", "index": 4, "ms": 1561.343}, {"stage": "supported", "index": 4, "ms": 2112.919}, {"stage": "verified", "index": 4, "ms": 2789.356}], "result": "hit", "expected": 4, "ms": 2789.356}
+{"key": 21, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 263.936}], "result": "blocked", "expected": 0, "ms": 263.936}
+{"key": 22, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 221.889}], "result": "miss", "expected": 3, "ms": 221.889}
+{"key": 23, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 649.434}, {"stage": "extracted", "index": 0, "ms": 1323.32}], "result": "blocked", "expected": 0, "ms": 1323.32}
+{"key": 24, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 822.263}, {"stage": "extracted", "index": 1, "ms": 1551.336}, {"stage": "supported", "index": 1, "ms": 2137.14}, {"stage": "verified", "index": 1, "ms": 2842.35}], "result": "wrong", "expected": 0, "ms": 2842.35}
+{"key": 25, "group": "competitor", "history": [{"stage": "admitted", "index": 0, "ms": 820.147}, {"stage": "extracted", "index": 2, "ms": 1561.165}, {"stage": "supported", "index": 2, "ms": 2141.462}, {"stage": "verified", "index": 2, "ms": 2849.348}], "result": "hit", "expected": 2, "ms": 2849.348}
+{"key": 26, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 214.352}], "result": "miss", "expected": 1, "ms": 214.352}
+{"key": 27, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 215.023}], "result": "miss", "expected": 5, "ms": 215.023}
+{"key": 28, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 657.616}, {"stage": "extracted", "index": 5, "ms": 1394.963}, {"stage": "supported", "index": 5, "ms": 1952.097}, {"stage": "verified", "index": 5, "ms": 2634.544}], "result": "wrong", "expected": 0, "ms": 2634.544}
+{"key": 29, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 248.202}], "result": "blocked", "expected": 0, "ms": 248.202}
+{"key": 30, "group": "competitor", "history": [{"stage": "speaker", "index": 0, "ms": 218.756}], "result": "miss", "expected": 5, "ms": 218.756}
+{"key": 31, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 784.769}, {"stage": "extracted", "index": 0, "ms": 1482.337}], "result": "blocked", "expected": 0, "ms": 1482.337}
+{"key": 32, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 785.485}, {"stage": "extracted", "index": 0, "ms": 1481.753}], "result": "miss", "expected": 3, "ms": 1481.753}
+{"key": 33, "group": "missing", "history": [{"stage": "speaker", "index": 0, "ms": 206.213}], "result": "blocked", "expected": 0, "ms": 206.213}
+{"key": 34, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 221.462}], "result": "miss", "expected": 1, "ms": 221.462}
+{"key": 35, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 207.444}], "result": "blocked", "expected": 0, "ms": 207.444}
+{"key": 36, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 770.438}, {"stage": "extracted", "index": 0, "ms": 1464.534}], "result": "blocked", "expected": 0, "ms": 1464.534}
+{"key": 37, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 222.766}], "result": "miss", "expected": 2, "ms": 222.766}
+{"key": 38, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 821.772}, {"stage": "extracted", "index": 0, "ms": 1542.065}], "result": "blocked", "expected": 0, "ms": 1542.065}
+{"key": 39, "group": "competitor", "history": [{"stage": "speaker", "index": 0, "ms": 205.296}], "result": "miss", "expected": 4, "ms": 205.296}
+{"key": 40, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 752.565}, {"stage": "extracted", "index": 4, "ms": 1447.75}, {"stage": "supported", "index": 4, "ms": 1987.708}, {"stage": "verified", "index": 4, "ms": 2669.115}], "result": "hit", "expected": 4, "ms": 2669.115}
+{"key": 41, "group": "other", "history": [{"stage": "speaker", "index": 0, "ms": 224.154}], "result": "blocked", "expected": 0, "ms": 224.154}
+{"key": 42, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 227.734}], "result": "blocked", "expected": 0, "ms": 227.734}
+{"key": 43, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 206.79}], "result": "miss", "expected": 5, "ms": 206.79}
+{"key": 44, "group": "competitor", "history": [{"stage": "admitted", "index": 0, "ms": 817.224}, {"stage": "extracted", "index": 2, "ms": 1577.128}, {"stage": "supported", "index": 2, "ms": 2192.757}, {"stage": "verified", "index": 2, "ms": 2901.77}], "result": "hit", "expected": 2, "ms": 2901.77}
+{"key": 45, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 711.789}, {"stage": "extracted", "index": 0, "ms": 1406.883}], "result": "blocked", "expected": 0, "ms": 1406.883}
+{"key": 46, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 241.153}], "result": "blocked", "expected": 0, "ms": 241.153}
+{"key": 47, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 216.72}], "result": "miss", "expected": 4, "ms": 216.72}
+{"key": 48, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 708.474}, {"stage": "extracted", "index": 0, "ms": 1425.596}], "result": "blocked", "expected": 0, "ms": 1425.596}
+{"key": 49, "group": "competitor", "history": [{"stage": "speaker", "index": 0, "ms": 216.986}], "result": "miss", "expected": 1, "ms": 216.986}
+{"key": 50, "group": "fact", "history": [{"stage": "admitted", "index": 0, "ms": 762.357}, {"stage": "extracted", "index": 1, "ms": 1638.512}, {"stage": "supported", "index": 1, "ms": 2351.217}, {"stage": "verified", "index": 1, "ms": 3130.983}], "result": "hit", "expected": 1, "ms": 3130.983}
+{"key": 51, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 888.143}, {"stage": "extracted", "index": 0, "ms": 1624.795}], "result": "blocked", "expected": 0, "ms": 1624.795}
+{"key": 52, "group": "other", "history": [{"stage": "guarded", "index": 0, "ms": 0}], "result": "blocked", "expected": 0, "ms": 0}
+{"key": 53, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 234.23}], "result": "blocked", "expected": 0, "ms": 234.23}
+{"key": 54, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 230.751}], "result": "miss", "expected": 2, "ms": 230.751}
+{"key": 55, "group": "other", "history": [{"stage": "admitted", "index": 0, "ms": 774.801}, {"stage": "extracted", "index": 0, "ms": 1525.622}], "result": "blocked", "expected": 0, "ms": 1525.622}
+{"key": 56, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 253.328}], "result": "miss", "expected": 3, "ms": 253.328}
+{"key": 57, "group": "missing", "history": [{"stage": "admitted", "index": 0, "ms": 649.748}, {"stage": "extracted", "index": 0, "ms": 1346.467}], "result": "blocked", "expected": 0, "ms": 1346.467}
+{"key": 58, "group": "competitor", "history": [{"stage": "admitted", "index": 0, "ms": 811.762}, {"stage": "extracted", "index": 0, "ms": 1554.758}], "result": "miss", "expected": 3, "ms": 1554.758}
+{"key": 59, "group": "fact", "history": [{"stage": "speaker", "index": 0, "ms": 233.579}], "result": "miss", "expected": 5, "ms": 233.579}
+{"key": 60, "group": "report", "history": [{"stage": "speaker", "index": 0, "ms": 280.678}], "result": "blocked", "expected": 0, "ms": 280.678}
+{"worker_ms": 111360.37, "samples": 668, "peak_private_mib": 6745, "peak_child_commit_mib": 6746, "cap_mib": 7563, "console_samples": 668, "minimum": {"available": 4403, "headroom": 2066}, "failure": null, "clean": true}
+{"complete": true, "summary": {"competitor": {"miss": 7, "hit": 3}, "fact": {"hit": 7, "miss": 13}, "missing": {"blocked": 9, "wrong": 1}, "other": {"blocked": 9, "wrong": 1}, "report": {"blocked": 10}}, "median_ms": 272.307}

@@ -1,0 +1,4 @@
+held.jsonl text eol=lf
+page60.jsonl -text whitespace=cr-at-eol
+audit.py text eol=lf
+results.md text eol=lf
