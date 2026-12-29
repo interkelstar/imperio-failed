@@ -20,8 +20,9 @@ outside this surface. There is no invocation, pointer or keyboard fallback.
 * The observer notification precedes a second full preflight. Compare native
   root and provider identity, label, geometry, client ownership, current live
   pattern state, all alternatives and the active HWND. A branch to collapse
-  must have visible verified descendants and no selected or focused visible
-  descendant. A branch to expand must have no visible descendants.
+  must have visible verified descendants and no selected or focused raw
+  descendant, including offscreen and unpublished rows. A branch to expand
+  must have no visible descendants.
 * Call the UIA pattern once. After a send the result can be uncertain. Never
   replay or infer a rollback. A successful result requires two consistent
   full observations, the requested state on the same live provider and
@@ -94,6 +95,24 @@ additional in-memory oracle tests passed, including selected but closed,
 previously expanded and partial states, a scrolled viewport, disagreements
 between state reads and a foreign parent. All 13 inert tests passed. A live
 rerun is needed to determine which failure, if any, remains.
+
+## Collapse scope regression
+
+The original visible-row-only check let all eight synthetic counterexamples
+reach the fake Collapse call. A selected or focused descendant can be missing
+from the published rows. Focus can also change during review or a new raw
+provider can reuse an existing identifier. The dispatcher now compares all
+raw descendant providers before and after the notice and again after the
+last review check. It requires explicit, consistent negative focus and
+selection evidence. It also checks the independent focused element against
+the subtree. Unknown state, a selected offscreen row or a changed set of
+providers blocks dispatch. These checks read identities, flags and patterns
+without requesting hidden names or values.
+
+All 18 inert tests passed after this change. The new cases include a stale
+selected snapshot of an offscreen row and a stable, unselected hidden
+provider that can safely remain in the branch. This does not establish
+support for a native provider that omits the required state properties.
 
 ## Limits
 

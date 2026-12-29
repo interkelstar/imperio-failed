@@ -29,6 +29,8 @@ OTHER = row(12, 'Index', 20, 3)
 class Provider:
     CurrentIsPassword = CachedIsPassword = False
     CurrentHasKeyboardFocus = False
+    CurrentIsSelected = False
+    selectable = True
     CachedProcessId = CurrentProcessId = WIN.pid
     CachedControlType = U.UIA_TreeItemControlTypeId
     CachedNativeWindowHandle = CurrentNativeWindowHandle = 0
@@ -39,6 +41,19 @@ class Provider:
 
     def GetCachedPropertyValue(self, prop):
         return self.key
+
+    def GetRuntimeId(self):
+        return self.key
+
+    def GetCurrentPropertyValueEx(self, prop, ignore_default):
+        assert ignore_default
+        return {U.UIA_HasKeyboardFocusPropertyId: self.CurrentHasKeyboardFocus,
+                U.UIA_IsSelectionItemPatternAvailablePropertyId: self.selectable,
+                U.UIA_SelectionItemIsSelectedPropertyId: self.CurrentIsSelected}[prop]
+
+    def GetCurrentPattern(self, prop):
+        assert prop == U.UIA_SelectionItemPatternId
+        return SimpleNamespace(QueryInterface=lambda _: self)
 
     def FindAllBuildCache(self, *args):
         return SimpleNamespace(Length=len(self.nested), GetElement=self.nested.__getitem__)
@@ -56,6 +71,7 @@ class Branch:
         self._native_root = Provider((1,))
         self._native_root.CurrentNativeWindowHandle = WIN.hwnd
         self.branch = Provider(ROOT.uid, self._native_root)
+        self.api.GetFocusedElement.return_value = self.branch
         self.entry = Provider(ENTRY.uid, self.branch)
         self.other = Provider(OTHER.uid, self._native_root)
         self.value = Mock()
@@ -237,6 +253,76 @@ class Disclosure(unittest.TestCase):
         self.no_dispatch()
         self.begin(True)
         self.access.entry.CurrentHasKeyboardFocus = True
+        self.no_dispatch()
+
+    def test_selected_or_focused_descendant_missing_from_scene_blocks_collapse(self):
+        for field in ('CurrentIsSelected', 'CurrentHasKeyboardFocus', 'unsupported', 'focus_ambiguity'):
+            with self.subTest(field=field):
+                self.begin(True)
+                hidden = Provider((14,), self.access.branch)
+                self.access.branch.nested.append(hidden)
+                if field == 'unsupported':
+                    hidden.selectable = None
+                elif field == 'focus_ambiguity':
+                    self.access.api.GetFocusedElement.return_value = hidden
+                else:
+                    setattr(hidden, field, True)
+                self.no_dispatch()
+
+    def test_hidden_selection_or_provider_changes_after_notice(self):
+        for change in ('selected', 'replacement', 'focus'):
+            with self.subTest(change=change):
+                self.begin(True)
+                hidden = Provider((14,), self.access.branch)
+                self.access.branch.nested.append(hidden)
+                def alter():
+                    if change == 'replacement':
+                        self.access.branch.nested[1] = Provider((14,), self.access.branch)
+                    elif change == 'focus':
+                        hidden.CurrentHasKeyboardFocus = True
+                    else:
+                        hidden.CurrentIsSelected = True
+                self.issued.side_effect = alter
+                self.no_dispatch()
+                self.issued.assert_called_once()
+
+    def test_published_offscreen_state_disagrees_with_live_selection(self):
+        self.begin(True)
+        row_hidden = replace(row(14, 'Hidden', 110, 3), visible=False, selected=True)
+        provider = Provider(row_hidden.uid, self.access.branch)
+        self.access.branch.nested.append(provider)
+        self.before = self.access.scene = replace(self.before, items=self.before.items+(row_hidden,))
+        capture = self.access.snapshot
+
+        def snapshot(win):
+            scene = capture(win)
+            self.access.refs[row_hidden.uid] = provider
+            return scene
+
+        self.access.snapshot = snapshot
+        self.watch = ReviewWatch(self.access, self.before, snapshot(WIN), self.action, Event())
+        self.params.update(review_watch=self.watch)
+        self.no_dispatch()
+
+    def test_offscreen_provider_with_positive_proof_of_no_selection(self):
+        self.begin(True)
+        self.access.branch.nested.append(Provider((14,), self.access.branch))
+        result = self.run_request()
+        self.assertTrue(result.verified and result.changed)
+        self.assertEqual(result.disclosed, ())
+        self.access.value.Collapse.assert_called_once_with()
+
+    def test_focus_changes_on_last_review_check(self):
+        self.begin(True)
+        hidden = Provider((14,), self.access.branch)
+        self.access.branch.nested.append(hidden)
+        verify = self.watch.verify
+        self.watch.verify = Mock(wraps=verify)
+        def watch(access, scene):
+            verify(access, scene)
+            if self.watch.verify.call_count == 3:
+                hidden.CurrentHasKeyboardFocus = True
+        self.watch.verify.side_effect = watch
         self.no_dispatch()
 
     def test_nested_request_may_not_move_to_another_parent(self):

@@ -61,9 +61,7 @@ def _below(access, node, parent, key):
     raise Changed()
 
 
-def _children(access, scene, item, parent, client, valid):
-    """Bind visible evidence to this specific provider, including raw UIA parents."""
-    win = scene.window
+def _subtree(access, win, parent, valid):
     meta = access.structure.Clone()
     meta.TreeFilter = access.api.RawViewCondition
     meta.AddProperty(U.UIA_ProcessIdPropertyId)
@@ -82,6 +80,64 @@ def _children(access, scene, item, parent, client, valid):
         if el.CachedNativeWindowHandle:
             _belongs(win, el.CachedNativeWindowHandle)
         nested[uid] = el
+    return nested
+
+
+def _flag(value):
+    # Unsupported properties can yield a reserved COM object. Never interpret
+    # it, a missing value or an arbitrary integer as an unchecked state.
+    if type(value) not in (int, bool) or value not in (0, 1, -1):
+        raise Changed()
+    return bool(value)
+
+
+def _collapse_scope(access, scene, nested, valid):
+    """Include offscreen, unnamed and otherwise unpublished raw descendants."""
+    win = scene.window
+    guard(valid, win)
+    if any(row.uid in nested and row.selected for row in scene.items):
+        raise Changed()
+    scope = {}
+    for uid, el in nested.items():
+        guard(valid, win)
+        read = el.GetCurrentPropertyValueEx
+        if (el.CurrentIsPassword or _flag(read(U.UIA_HasKeyboardFocusPropertyId, True))
+                or _flag(el.CurrentHasKeyboardFocus)):
+            raise Changed()
+        selectable = _flag(read(PROPS['IsSelectionItemPatternAvailable'], True))
+        if selectable:
+            if _flag(read(PROPS['SelectionItemIsSelected'], True)):
+                raise Changed()
+            raw = el.GetCurrentPattern(U.UIA_SelectionItemPatternId)
+            if _flag(raw.QueryInterface(U.IUIAutomationSelectionItemPattern).CurrentIsSelected):
+                raise Changed()
+        elif ROLES.get(el.CachedControlType) in ('TreeItem', 'ListItem', 'DataItem', 'RadioButton'):
+            raise Changed()
+        scope[uid] = (el, selectable)
+    guard(valid, win)
+    focus = access.api.GetFocusedElement()
+    guard(valid, win)
+    if not focus or focus.CurrentProcessId != win.pid or focus.CurrentIsPassword:
+        raise Changed()
+    key = tuple(focus.GetRuntimeId() or ())
+    if not key or key in nested or any(access.api.CompareElements(focus, el) for el in nested.values()):
+        raise Changed()
+    return scope
+
+
+def _same_scope(access, first, last):
+    if first.keys() != last.keys():
+        raise Changed()
+    for uid, (element, selectable) in first.items():
+        current, available = last[uid]
+        if available != selectable or not access.api.CompareElements(element, current):
+            raise Changed()
+
+
+def _children(access, scene, item, parent, client, valid):
+    """Bind visible evidence to this specific provider, including raw UIA parents."""
+    win = scene.window
+    nested = _subtree(access, win, parent, valid)
     shown = []
     for row in scene.items:
         if row.uid not in nested:
@@ -112,6 +168,7 @@ class _Frame:
     root: object
     refs: dict
     pattern: object
+    collapse: dict
 
     def compare(self, access, previous, *, transition=False):
         if (self.client != previous.client or self.outside != previous.outside
@@ -161,17 +218,14 @@ def _read(access, watch, valid, *, before_send):
     nested, shown = _children(access, now, item, parent, client, valid)
     if item.uid in nested or access._native_key in nested:
         raise Changed()
-    if before_send and initial.expanded and any(
-            row.selected or access.refs[row.uid].CurrentHasKeyboardFocus for row in shown):
-        # Hiding a selected or focused row can implicitly select a different item.
-        raise Changed()
+    collapse = _collapse_scope(access, now, nested, valid) if before_send and initial.expanded else {}
     outside = tuple(row for row in now.items if row.uid != item.uid and row.uid not in nested)
     access.revalidate(item, parent)
     pattern = access.pattern(item, 'ExpandCollapse')
     if pattern.CurrentExpandCollapseState != item.expanded:
         raise Changed()
     guard(valid, win)
-    return _Frame(now, item, client, outside, shown, root, dict(access.refs), pattern)
+    return _Frame(now, item, client, outside, shown, root, dict(access.refs), pattern, collapse)
 
 
 def _issue(access, watch, valid, issued, attempting):
@@ -185,11 +239,17 @@ def _issue(access, watch, valid, issued, attempting):
     # The observer is allowed to cancel this exact review or change the scene.
     last = _read(access, watch, valid, before_send=True)
     last.compare(access, first)
+    _same_scope(access, first.collapse, last.collapse)
     if last.shown != first.shown:
         raise Changed()
     send = last.pattern.Expand if action.op == 'expand' else last.pattern.Collapse
     guard(valid, win)
     watch.verify(access, last.scene)
+    if start:
+        parent = access.refs[last.item.uid]
+        nested = _subtree(access, win, parent, valid)
+        _same_scope(access, last.collapse, _collapse_scope(access, last.scene, nested, valid))
+        access.revalidate(last.item, parent)
     if (_geometry(win, last.item) != last.client
             or last.pattern.CurrentExpandCollapseState != start):
         raise Changed()
