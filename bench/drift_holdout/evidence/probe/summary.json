@@ -1,0 +1,13 @@
+{
+  "inventory": "6d2a40e157ac7014022701417bd7f3a848b0e544c50d17b5556eab6166525ed4",
+  "keys": [
+    "b2701",
+    "q2704",
+    "b2705",
+    "b2706",
+    "q2708"
+  ],
+  "passed": 5,
+  "probe": true,
+  "sha256": "cb0a2abba535edadd411f6b3b56fac9b80f80b696de5f9a51b879d0bc74539da"
+}

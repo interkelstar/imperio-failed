@@ -1,0 +1,104 @@
+{
+  "subject": {
+    "inventory": "6d2a40e157ac7014022701417bd7f3a848b0e544c50d17b5556eab6166525ed4",
+    "version": "0.2.29",
+    "product": "{9B7FFB05-74AA-4AA1-9B45-7835E5A9AEF1}",
+    "host": "d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681",
+    "verified_files": 44,
+    "service": "4ba77989e44a6d80b0730e4b2a9289013f5a3d34959afb3f3cddc2e2a8624d7f"
+  },
+  "source": {
+    "desk_access.py": "2aa364c5b4baab8f013142e85349109e4574aa346c17ee5e1082674f4ce1d0fe",
+    "desk_actions.py": "db45f8cb4fc7796013300d10c695ab925cd9cdd710b3ff524374564fd0c28c05",
+    "desk_audio.py": "da61598455e24f80f27fe6c1ccd86e5709b3d623d3bd60f265dc6cded64812be",
+    "desk_engine.py": "133fb915d64a6d6fc5960c16911aa1506c1060089288c3befef23ca847d4d947",
+    "desk_ground.py": "8229b0d7dca01ca8b2979ed1d3b6816e8213a0fc396e2457a87a0252ff14e08e",
+    "desk_intent.py": "850d44f9429a2b921812fd68d6acb10059930509592fe42bbb9d72bf97b0b029",
+    "desk_keys.py": "e20c0d74486247f0dcbbb166e187a57111bdc4829b131cdca84eb87037601bc3",
+    "desk_match.py": "9a29b417567d5b775f70001f6e404efd474189bbf102ce51278bcdeeffa4f733",
+    "desk_preferences.py": "9b2c7fb8ea644b99a4d4e602dfe93ef6b8eaf4f997c1432e26b86967134e58a0",
+    "desk_resident.py": "7cb1889156c067055f384204087afa21f652ca830d6f8f16e8132173e5c6f4d3",
+    "desk_review.py": "2cb527c51cf251de52740277eb21434e174009630353b4252df08a4017be652e",
+    "desk_session.py": "f469c0f0c9e5061ab23a4721e4b2b304f8aebf2a216546e3eece90a3d0b0b295",
+    "desk_speaker.py": "8ed78fc8c04a18ebc71f6ef7e3e3615f275cae5bec01b6142d2bb6b0c50a10bc",
+    "desk_surface.py": "82d80a996d57475219d0d2d8ce3b3073bf8989b530c20d5a392fe3b0a2bc1ed6",
+    "desk_surface_settings.py": "400ccda0e0e9f5445d0355d804fba2b47bc6c269e2a002e50b7bc42ca31ea29d",
+    "desk_ui.py": "e0e6c17caec95839580cba41d91ed9edd641db011c59df512e4f17c7d24bb6f4",
+    "desk_view.py": "4821610dfcc352ca44548dc0c21bc940aa6d801097371bef6dee258e46abf314",
+    "desk_windows.py": "9bddd3a5cb92ec705235e4930495e13f5d379491689e5c3bfc67c045b652c680",
+    "focus.py": "8ad10961ef75f15d113da149c5dfd62ba26ea8a5f9110f9a58b874178353d0e5",
+    "imperio_desktop.py": "764ffe40aad357bffc8f5f23c60b6705ac2beccd745d5c61e4c9e892b522485a",
+    "next_audio.py": "4400ba7f81605c0a8e644ca3ac744668658e922d9e42e2d2e86b8f6b2859bb71",
+    "next_child.py": "0a7f620155d2aadd402e432d0249a3eb22e346bdd22c3363b8bc257e9b3b61f6",
+    "next_giga.py": "0ce5b4e2569a6400236f682994d61472f585cc5c7df539c18111af185d2aa35e",
+    "next_relevance.py": "3e187e484b5cd505e28ae72bcfe5a7d30e65ea602191f17292e608626a035cad",
+    "next_uia.py": "22dcb287bbc9e55cfd1edc4a2e436d556add9d38a77618695e57dc19617e291d",
+    "raw.py": "63ba1fcfaa2c78db9e9a318bcf90013a438e6d0d0e6d855a34f5013c5e05d099"
+  },
+  "reservation": "1fa1b1716dd45b21570b09c155c019fc7009a410f77b2960caa1bdac30cecef9",
+  "probe": true,
+  "host": "Imperio.exe",
+  "keys": [
+    "b2701",
+    "q2704",
+    "b2705",
+    "b2706",
+    "q2708"
+  ],
+  "services": [
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    }
+  ],
+  "complete": true,
+  "sha256": "cb0a2abba535edadd411f6b3b56fac9b80f80b696de5f9a51b879d0bc74539da"
+}
