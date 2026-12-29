@@ -1,5 +1,30 @@
 # Desktop speech recognition experiment
 
+## Desktop CPU geometry · 28f6ca6
+
+A [paired CPU comparison](../bench/rai_giga/int8-results.md) identified
+a redundant computation in the 19-layer streaming encoder. Use the
+model's own geometry table for one CPU chunk with the supported layout.
+The original model code and files are unchanged. The table is private
+to that single call and cleared on exit, including exceptions. The
+older Next entry point keeps its own path. In the repeated component
+trial this saved a median 3.17 ms per active feed and 3.66 ms on the
+feed producing the first text. The 95th percentile of active feeds
+rose from 51.74 to 52.16 ms. No claim about time to visible action.
+
+[Desktop service verification](../bench/rai_giga/desktop.py) used the
+binary protocol, warmup and production CPU decoder on 24 released
+synthetic Estuary requests in both orders. The 3,526 packet responses,
+48 resets and 48 final responses matched the reference including
+the text digests, completion markers and secondary final readings.
+Maximum reported worker call 236.82 ms in the unpaced stream.
+Job peak 1,261 MiB. The local receipt in
+.local/giga-load-asuii_2y/verified.json has SHA-256
+228f3be13d67b3b753a2cb0e6ef07da81133c33803dd1a452f11df689b008de0.
+This trial did not measure audio queuing or semantic quality.
+The [AMD comparison](../bench/giga_device/results.md) changed the
+primary final readings in four clips. Keep the CPU path.
+
 ## Publication identity after 0.2.30 · development
 
 The [installed replay](../bench/hypotheses/results.md) found 68 of

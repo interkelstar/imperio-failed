@@ -27,6 +27,19 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 07:54 local · release work after the speech and accelerator comparisons
+
+0.2.30 remains installed. The [CPU replay](../bench/rai_giga/int8-results.md)
+and [device measurements](../bench/giga_device/results.md) have finished.
+The device changed 4/24 final primary transcripts. Even FP32 on CPU
+changed five. Keep INT8. Desktop service 28f6ca6 now reuses attention
+geometry within a CPU speech chunk. All 3,622 wire responses matched
+the original decoder. All 734 source checks passed in status34c.
+The [WPF trial](../bench/list_provider/README.md) stopped at Code Integrity.
+The linked List experiment stays disabled. Keep protection unchanged.
+No independent grade on .30. Check the public Cirrus foreground probe
+on the next installation before giving an evaluator the Fen task.
+
 ### 07:43 local · device result and open desktop preflight
 
 The [fixed graph](../bench/giga_device/results.md) ran on XDNA. All
