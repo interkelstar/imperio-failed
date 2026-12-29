@@ -36,3 +36,37 @@ on each reading and exact raw PCM digests. The positive must give
 the expected next action. Reject active proposals on the control.
 Check startup memory before rendering and before the service starts.
 Abort below the normal 480 MiB reserve, including while priming.
+
+
+## Outcome with recovery checks · 29 December 2026
+
+The [recovery test](../revision/waking.py) detected a potential gap
+between the wake request and creation of a replacement recognizer.
+401367e binds the waking path to both original speech and retrieval
+objects. Its ten inert tests and 62 other startup checks passed.
+This does not prove a live mid-request recovery.
+
+The [PCM comparison](pcm.py) at dcb1ccc passed. Each row starts
+with the same recognizer, a new language process, and no existing
+gesture. Only two distinct synthetic recordings, four exposures each.
+The end clock includes a complete proposal corresponding to the exact
+sealed speech. It excludes any actual observation, post-plan checks,
+dispatch and display.
+
+| Recording | A ms | B ms | B ms | A ms | Peak packet age ms |
+|---|---:|---:|---:|---:|---:|
+| b2101, positive | 12070 | 8220 | 8297 | 12093 | 61.46 |
+| b2112, control | 12612 | 8448 | 8707 | 11723 | 68.00 |
+
+All 660 frames arrived. The decoder messages and full speech states
+matched for each recording. The correct adjacent proposal was 3,850
+and 3,796 ms earlier on wake. The control had no active proposal.
+Neither is a demonstration of responsiveness during speech.
+Minimum available RAM 1,674 MiB, minimum commit headroom 581 MiB.
+726 samples, no external endpoint observed. One speech and eight
+language processes retired. No surviving descendants.
+
+Local .local/wake-pcm-6thzj1ug/summary.json SHA-256
+0757d688d0934d01600b9818e35e5efbf64c9ca8affce582c97a4823dba4ebaf.
+See the [reading comparison](wake-results.md) for a separate first
+request with a prepared visible line.
