@@ -138,6 +138,47 @@ class FirstUse(unittest.TestCase):
         self.language.return_value.close.assert_called_once()
         self.assertIsNone(self.resident.worker)
 
+    def test_encoder_failure_reaps_both_early_children_without_ready_notification(self):
+        language, speech = Event(), Event()
+        def loaded(event, child):
+            event.set()
+            return child
+        self.language.side_effect = lambda **kw: loaded(language, self.language.return_value)
+        self.voice.side_effect = lambda **kw: loaded(speech, self.voice.return_value)
+        def fail():
+            if not all(event.wait(1) for event in (speech, language)):
+                raise TimeoutError
+            raise RuntimeError
+        self.encoder.side_effect = fail
+        self.resident.request(True)
+        self.assertTrue(self.resident.ready.wait(3))
+        self.assertTrue(speech.is_set() and language.is_set())
+        self.assertIsNone(self.resident.worker)
+        self.assertFalse(self.resident.available())
+        self.assertEqual(self.resident.status.get_nowait()[0], 'error')
+        self.assertTrue(self.resident.status.empty())
+        self.language.return_value.close.assert_called_once()
+        self.voice.return_value.close.assert_called_once()
+
+    def test_encoder_cannot_be_overtaken_by_early_speech_notification(self):
+        entered, release = Event(), Event()
+        def pause():
+            entered.set()
+            if not release.wait(3):
+                raise TimeoutError
+            return object()
+        self.encoder.side_effect = pause
+        self.resident.request(True)
+        try:
+            self.assertTrue(entered.wait(2))
+            self.assertIsNone(self.resident.worker)
+            self.assertTrue(self.resident.status.empty())
+        finally:
+            release.set()
+        self.assertTrue(self.resident.ready.wait(2))
+        self.assertEqual(self.resident.status.get_nowait(), ('asr',''))
+        self.assertEqual(self.resident.status.get_nowait()[0], 'ready')
+
     def test_interrupting_early_loading_joins_both_workers(self):
         received = [Event(), Event()]
         def wait(index, cancelled):

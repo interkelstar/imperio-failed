@@ -1,5 +1,6 @@
 """One owner for cold start, recovery, slot erasure and idle release outside Qt."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 import os
 from queue import Queue
 from threading import Event, Lock, Thread
@@ -99,24 +100,34 @@ class Resident:
         interrupt = Event()
         def cancelled():
             return self.quit.is_set() or interrupt.is_set()
-        with ThreadPoolExecutor(1, thread_name_prefix='Imperio cold start') as pool:
-            pending = pool.submit(self._language, backend, cancelled)
+        with ThreadPoolExecutor(2, thread_name_prefix='Imperio cold start') as pool:
+            pending = []
             try:
+                pending.append(pool.submit(self._language, backend, cancelled))
+                pending.append(pool.submit(Worker, cancelled=cancelled, desktop=True))
                 self.retrieval = screen_models()
-                if self.quit.is_set():
+                if cancelled():
                     raise InterruptedError
-                self.worker = Worker(cancelled=self.quit.is_set, desktop=True)
+                speech = pending[-1].result()
+                if cancelled():
+                    raise InterruptedError
+                self.worker = speech
+                pending.pop()
                 self.status.put(('asr', ''))
             except BaseException:
                 interrupt.set()
-                try:
-                    orphan = pending.result()
-                except Exception:
-                    pass
-                else:
-                    orphan.close()
+                # Both processes may already exist when the encoder fails.
+                # Neither result belongs to the resident until published.
+                with ExitStack() as cleanup:
+                    for future in pending:
+                        try:
+                            orphan = future.result()
+                        except Exception:
+                            continue
+                        cleanup.callback(orphan.close)
                 raise
-            self.engine = pending.result()
+            # Keep the speech-ready tier available on a language failure.
+            self.engine = pending[0].result()
             self.backend = backend
 
     def _run(self):
