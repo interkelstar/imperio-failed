@@ -26,3 +26,17 @@ This is text-only. It cannot grant an action or even select an
 answer. A future passive candidate still requires separate source,
 stable foreground, UIA, complete-line and delivery checks. A veto
 cannot be used to retry a more powerful tool.
+
+## Separate purposes, second method
+
+The original joint classifier failed with 14 admissions, leaving the
+reserve unopened. In [split.py](split.py) the independent Russian
+ownership question runs first, after the vetoes. A negative decision
+terminates the request. A positive decision asks a separate question
+about source identity alone, without supplying any title or candidate
+answer. The model may still refuse. Keep the same development corpus,
+thresholds and independent criteria as above, including the veto on
+any named request downgraded to here. The timing includes E5 and skips
+the second inference on a veto. Use split.py in place of screen.py.
+Record failures before any reserve use. A positive on this comparison
+still cannot enter the application on its own.
