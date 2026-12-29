@@ -1859,6 +1859,25 @@ class Session:
                 proposed = None
                 if not completed or corrected is not None:
                     proposed = bind_tabs(engine, current, bound.words, commands, self.scene, self.memory)
+                if (bound.alternate and origin.browser
+                        and sum(step.op == 'tab' for step in commands) > 1):
+                    # The grammar for assigning destinations forces an array
+                    # of the requested length. First require the other reading
+                    # to request that same sequence without seeing the plan.
+                    # This cannot resolve an interrupted or partly sent visit.
+                    if not current():
+                        raise InterruptedError
+                    if (not proposed or completed or commands != draft.orders
+                            or not draft.source.same_input(bound)
+                            or plan(engine, bound.alternate, history, current,
+                                    context=context_for(settled), location=location) != commands):
+                        raise Refused('Уточни порядок переходов')
+                    other = bind_tabs(engine, current, bound.alternate, commands, settled, original_memory)
+                    if (not other or other.signature != proposed.signature
+                            or other.moves != proposed.moves):
+                        raise Refused('Уточни порядок переходов')
+                    if not current():
+                        raise InterruptedError
                 # Only after an independently verified visit may a second
                 # reading of speech recover a dropped factual question.
                 # Do not change the first target or infer any navigation.

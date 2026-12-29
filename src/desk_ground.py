@@ -422,12 +422,14 @@ def bind_tabs(engine, current, words, commands, scene, memory):
     if (type(ids) is not list or len(ids) != len(steps) or
             any(type(i) is not int or not 0 <= i <= len(entries) for i in ids)):
         raise Changed()
+    # A missing destination has already been reported for this fixed
+    # strip. Do not send the prefix and discover the same gap afterwards.
+    if 0 in ids:
+        raise Refused('Не нашёл однозначного совпадения')
     moves, selected = [], scene.selected.uid
     for step, index in zip(steps, ids):
-        uid = entries[index-1][1].uid if index else None
+        uid = entries[index-1][1].uid
         moves.append((step, selected, uid))
-        if not uid:
-            break
         selected = uid
     return OrderedTabs(signature, tuple(moves), current)
 

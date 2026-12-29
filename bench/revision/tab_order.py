@@ -1,11 +1,12 @@
 """Inert tab identity and stale-work tests with no model or browser."""
 from dataclasses import replace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from desk_access import Refused, Item, Scene, Window
 from desk_actions import Order
 from desk_ground import Memory, bind_tabs
+from desk_session import Proposal, Session
 
 WIN = Window(42, 14, 'chrome.exe', 'Chrome_WidgetWin_1')
 TABS = tuple(Item((i,), 'TabItem', name, (90*i, 1, 90*i+85, 32),
@@ -56,6 +57,53 @@ class OrderTests(unittest.TestCase):
                        replace(ARRIVED, incomplete=True), replace(ARRIVED, window=replace(WIN, pid=15))]:
             with self.subTest(source=source), self.assertRaises(Refused):
                 self.stage().target(source, 2)
+
+    def test_partial_assignment_is_known_before_first_visit(self):
+        for reply in ('[3,0]', '[0,3]', '[0,0]'):
+            with self.subTest(reply=reply), self.assertRaises(Refused):
+                self.stage(reply).target(INITIAL, 0)
+
+    def paired(self, other, *, stop=False, steps=('tab','tab')):
+        engine = Mock()
+        s = Session(WIN, None, lambda: (engine, None))
+        s.scene = INITIAL
+        s._publish('One acoustic reading', True, 0, refinement='Second acoustic reading')
+        self.assertTrue(s.speech.alternate)
+        s.draft = Proposal(s.speech, tuple(map(Order,steps)))
+        s.release()
+        s.flushed.set()
+        calls = []
+        def answer(prompt, *args, **kwargs):
+            self.assertTrue(kwargs['current']())
+            calls.append(prompt)
+            if 'Bind the SelectTab' in prompt:
+                if s.speech.alternate in prompt:
+                    if stop:
+                        s.cancel()
+                    return other
+                return '[3,2]'
+            if 'Available tools:' in prompt:
+                self.assertIn(s.speech.alternate,prompt)
+                return ('["SelectTab"]' if other=='one' else '["SelectTab","SelectTab"]')
+            raise AssertionError('Unexpected model request')
+        engine.ask.side_effect = answer
+        with patch('desk_session.sequence',side_effect=lambda e,w,c,q:c), \
+                patch.object(s,'_apply',side_effect=Refused('boundary')) as submit:
+            s._decide()
+        return [v.args[0].item.uid for v in submit.call_args_list],calls
+
+    def test_second_reading_disputes_later_target_or_count(self):
+        for other in ('[3,0]','[3,1]','[2,3]','one'):
+            with self.subTest(other=other):
+                self.assertEqual(self.paired(other)[0],[])
+
+    def test_second_reading_confirms_entire_order_before_first_visit(self):
+        sends,calls = self.paired('[3,2]')
+        self.assertEqual(sends, [TABS[2].uid])
+        self.assertEqual(sum('Bind the SelectTab' in c for c in calls),2)
+
+    def test_retraction_during_second_binding(self):
+        self.assertEqual(self.paired('[3,2]',stop=True)[0],[])
 
 
 if __name__ == '__main__':
