@@ -165,12 +165,12 @@ def encoders(name):
         if name == 'mini':
             return resume(start(x))
         return module(input_ids=x,attention_mask=x.ne(pad).long()).last_hidden_state
-    return torch,width,tail,batch,start,resume,full
+    return torch,width,tail,batch,start,resume,full,module
 
 
-def fit(rows, name):
+def fit(rows, name, *, export=None):
     begin = time.perf_counter()
-    torch,width,tail,batch,start,resume,full = encoders(name)
+    torch,width,tail,batch,start,resume,full,module = encoders(name)
     torch.manual_seed(SEED)
     from torch import nn
     from torch.nn import functional as f
@@ -224,6 +224,8 @@ def fit(rows, name):
     del optim,cache
     frame.eval().requires_grad_(False)
     tail.requires_grad_(False)
+    if export is not None:
+        export(module,frame,batch)
 
     @torch.inference_mode()
     def predict(text):
