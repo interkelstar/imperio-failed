@@ -2,8 +2,8 @@
 
 ## Install and remove
 
-The installed build is 0.2.32. Its local medium is
-`.local/delivery/release-su3ld_pp/setup/Imperio.msi`. Independent
+The installed build is 0.2.33. Its local medium is
+`.local/delivery/release-53we1y34/setup/Imperio.msi`. Independent
 testing has found unintended actions in this project. See the
 [measured results](desktop-delivery-results.md) before use.
 
@@ -14,6 +14,25 @@ Open **Imperio** in Start or double-click `bin\Imperio.exe` under the install di
 Exit from the tray before replacing or removing the application. Windows Installed apps can uninstall it. A same-version rebuild performs a major upgrade and keeps the sign-in choice. During ordinary removal the MSI asks the app to remove the optional sign-in link only if its target and arguments still match. If that helper is missing or damaged Windows Installer can still remove the application. No recursive deletion is used. Windows retains preferences under `%LOCALAPPDATA%\Imperio\Desktop` and any unrelated files left in the application folder. Alpha and Next trial entry points remain separate.
 
 Opening the same registered MSI again normally enters [WiX maintenance](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/WixUI_Minimal.wxs). Choose Repair or Remove. Keep all original cabinets for repair. The [repair settings](https://github.com/wixtoolset/wix3/blob/wix3141rtm/src/ext/UIExtension/wixlib/VerifyReadyDlg.wxs) use Windows Installer's [ecmus mode](https://learn.microsoft.com/en-us/windows/win32/msi/reinstallmode). Repair does not check every payload SHA-256. A freshly built MSI carries a new ProductCode, so even an older build with the same three-part version can replace the installed application. Use the intended build's inventory to identify it.
+
+## Installed upgrade to 0.2.33
+
+Source d686acb built in 391.5 s. The 31 normalized scripts matched
+the frozen source. Generation verified model assembly and removal.
+The eight setup files total 6,992,546,455 bytes. Unsigned MSI.
+
+* ProductCode `{9C1923F3-3755-4AC6-A81E-75C30838E8B3}`.
+* MSI SHA-256 `aa38c57595c5a0268355d1a131b5c839fa2bd65b0c967ae4488565cdb2e88b6e`.
+* installed.json SHA-256 `b7ab2cf8d23ef4ed8fddcd00cfd9fac3316ee71d2b3aa3356808038a240377bd`.
+
+The MSI and six external cabinets passed a second digest check at
+09:48:11 local on 29 December 2026. The 0.2.32 inventory and tree
+passed at 09:48:24. Quiet per-user upgrade with restart disabled
+at 09:48:27–09:51:07, exit 0. At 09:51:21 all 9,410 installed files
+(6,990,259,729 bytes), the extra owner record, Start link, icon and
+registration passed. Previous ProductCode returned 1605, the new one
+resolved to 0.2.33. Start listed Imperio. Preferences byte-identical.
+Sign-in startup stayed off.
 
 ## Installed upgrade to 0.2.32
 

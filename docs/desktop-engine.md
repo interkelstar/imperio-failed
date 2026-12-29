@@ -1,5 +1,18 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.33 · launch and shutdown
+
+In .local/independent/smoke36 Start reached ready after 23.52 s and
+the ordinary installed EXE after 18.02 s. Idle CPU 0.060% and 0.172%
+of total machine capacity. Peak summed working sets 8,080 and 8,116
+MiB. Last readings 7,719 and 7,721 MiB. Short idle samples, 152 and
+128, only loopback endpoints. Both checked settings and process
+reuse. All four children gone after each exit. No audio or activation.
+In .local/independent/installed36 the [interrupted initialization](../bench/revision/shutdown.py)
+finished 951 ms after quit, with one speech launch and no later
+notifications. No surviving child. 136 samples, zero external
+observations. Local record shutdown-1798534480494701800.jsonl.
+
 ## Installed 0.2.32 · startup, recovery and shutdown
 
 After removal and clean installation the Start and EXE checks in

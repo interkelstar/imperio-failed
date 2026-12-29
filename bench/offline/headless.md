@@ -49,3 +49,20 @@ diagnostic records attempted offers as well as shared drafts. It checks
 accepted offers against actual publications and compares exact live
 input. An active report proposal withheld by this mechanism **still
 fails** the semantic test.
+
+
+## Installed 0.2.33
+
+In .local/independent/installed36, off36 **failed** again (exit 2).
+The positive terminal plan arrived 768 ms after the end of PCM.
+The report ended in abstention after 357 ms. The internal incomplete
+OpenApp for revision 3 recurred, but this time it was rejected.
+There were no published active proposals for the report. Both positive
+offers were published. The change prevents this stale publication
+without curing the mistaken interpretation. No observation or dispatch.
+
+All 165 frames arrived, peak age 25.27 ms. Guards present in both
+interpreters, minimum remaining commit 1,136 MiB, 178 samples with
+zero external observations. Both workers closed. Local folder
+isolated-offline-hhi6hcz3, trace SHA-256
+1404674adfa70deecddb366238b58ae5b7e843589169534c7ec768177f8ab35f.

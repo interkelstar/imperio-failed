@@ -4,7 +4,21 @@
 
 ## Decision
 
-**0.2.32 is installed but unaccepted. Keep it closed outside isolated trials.**
+**0.2.33 is installed but unaccepted. Keep it closed outside isolated trials.**
+
+The [upgrade](installation.md#installed-upgrade-to-0233), [Start
+and EXE launches](desktop-engine.md), interrupted initialization
+and 413 inert checks in 32 suites using the installed interpreter
+passed. The [public preflight](../bench/revision/activation.md)
+stopped before the first presentation. There is no evidence for
+visible effects on this build. The [guarded offline run](../bench/offline/headless.md)
+again detected an unintended internal proposal on reported speech.
+The new check withheld this obsolete revision from the decision
+worker. The terminal decisions matched. No dispatch in that probe.
+
+### Previous clean installation
+
+**0.2.32 was not accepted.**
 The [upgrade](installation.md#installed-upgrade-to-0232), [launches and shutdown](desktop-engine.md)
 and [memory and recovery checks](../bench/revision/mapping.md) passed.
 405 inert checks in 31 suites used the installed interpreter. The

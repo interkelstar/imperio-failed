@@ -1,5 +1,11 @@
 # Isolated test window activation on 29 December 2026
 
+At 09:52:32 on 0.2.33 the same public probe failed again at
+controller.py line 163 in .local/independent/smoke36/fenready36.txt.
+The .local/lantern-trial-fv5zlndy receipt file is empty. No gestures
+presented. Installed inventory SHA-256
+b7ab2cf8d23ef4ed8fddcd00cfd9fac3316ee71d2b3aa3356808038a240377bd.
+
 After removal and clean installation of 0.2.32 at 09:33:19 the same
 setup stopped at controller.py line 163. No presentations. See
 .local/independent/clean35/fenready35.txt and the empty receipt file

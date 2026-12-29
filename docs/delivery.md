@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.32 is installed. No independent pass. Keep it closed outside isolated trials.**
+**0.2.33 is installed. No independent pass. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,20 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 09:56 local · 0.2.33 installed
+
+The [upgrade](installation.md#installed-upgrade-to-0233), both
+[launches](desktop-engine.md) and 413 inert checks using installed
+modules passed. The [browser setup](../bench/revision/activation.md)
+stopped at the foreground guard. Fen remains sealed. The [offline
+test](../bench/offline/headless.md) again detected an internal action
+proposal for reported speech, this time withheld before publication.
+The [paired Folio run](../bench/folio/pair33.py) has exclusive use of
+the installed models until shutdown. Run the separate [contrast
+test](../bench/standing/protocol.md) only after that. The training,
+implementation and protocol were frozen before disclosure at 98ac005.
+fc09808 fixed an import conflict before fitting.
 
 ### 09:46 local · 0.2.33 frozen at d686acb, build in progress
 
