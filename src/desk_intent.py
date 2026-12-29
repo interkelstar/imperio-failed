@@ -602,6 +602,17 @@ none — ни одно из этих изменений не запрошено 
 WINDOW_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices((*WINDOW_STATES, 'none'))
 
 
+def requires_list(engine, words, current):
+    """Negative check on the requested postcondition. No interface data or tool proposal."""
+    prompt = ("Из речи пользователя выдели конечную просьбу. Человек явно поручает тебе "
+              "показать список вариантов и самостоятельно выбрать в нём конкретный пункт? "
+              "Учитывай, кто должен выбирать. Не дополняй поручение предполагаемыми шагами. "
+              "A — оба действия прямо поручены тебе сейчас. B — иной результат, отказ, "
+              "пример, неясная или неполная просьба.\nРечь: "+json.dumps(words, ensure_ascii=False))
+    return engine.ask(prompt+'\nОтвет:', 1, grammar='root ::= "A" | "B"', slot=1,
+                      current=current) == 'A'
+
+
 def window_request(engine, words, current):
     """Negative evidence only. Do not supply the plan, title, labels or current state."""
     prompt = WINDOW_SPEC+json.dumps(words, ensure_ascii=False)+'\nОтвет:'

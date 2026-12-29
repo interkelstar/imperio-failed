@@ -14,7 +14,7 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope, different_distances, resolve_distances,
-                         window_request, WINDOW_STATES,
+                         window_request, requires_list, WINDOW_STATES,
                          withdrawal_conflict,
                          research_scope, scroll_here, sequence, narrow_motion, passive_request,
                          source_permits, line_permits, single_evidence,
@@ -590,6 +590,7 @@ class Session:
                 access.view_watch.invalidate()
             if access is not None:
                 access.review_watch = None
+                access.list_ticket = None
             access = None
             comtypes.CoUninitialize()
 
@@ -686,6 +687,7 @@ class Session:
     def _apartment(self, access):
         misses = 0
         access.review_watch = None
+        access.list_ticket = None
         while not self.done.is_set():
             try:
                 work, reply = self.jobs.get(timeout=.025 if not self.scene else .16)
@@ -709,6 +711,10 @@ class Session:
                         if watch.revoked.is_set():
                             access.review_watch = None
                         del watch
+                    if access.list_ticket is not None:
+                        ticket, valid = access.list_ticket
+                        ticket.observe(access, scene, valid)
+                        del ticket, valid
                     # The normal, active-session UIA observation can catch
                     # a text node edit even when no WinEvent signals it.
                     reading = self.intermediate
@@ -733,6 +739,9 @@ class Session:
                 except (Refused, InterruptedError):
                     raise
                 except Exception:
+                    if access.list_ticket is not None:
+                        access.list_ticket[0].invalidate()
+                        raise Changed() from None
                     if access.review_watch is not None:
                         access.review_watch.revoked.set()
                         access.review_watch = None
@@ -790,6 +799,8 @@ class Session:
             description = f'{text} «{action.item.name}»'
         if action.op == 'pick':
             description += '. Элемент может открыться'
+        if action.list_step and action.op == 'invoke':
+            description += ' и проверить появление списка'
         self.prompt = (self.window.app, description, answers.put)
         try:
             deadline = clock()+11
@@ -873,6 +884,18 @@ class Session:
                     access.review_watch = SizeWatch(access, before, now, action, revoked)
                 else:
                     access.review_watch = ReviewWatch(access, before, now, action, revoked)
+                pending = getattr(access, 'list_ticket', None)
+                if isinstance(pending, tuple):
+                    if not action.list_step or action.op != 'choose' or not pending[1]():
+                        raise Changed()
+                    pending[0].verify_choice(access, now, access.review_watch, valid)
+                elif action.list_step:
+                    if action.op != 'invoke':
+                        raise Changed()
+                    from desk_reveal import RevealWatch
+                    # The review event expires after this step. Keep only the
+                    # original speech and session predicate through the gap.
+                    access.list_ticket = RevealWatch(access, access.review_watch, valid), current
                 guard(valid, now.window)
                 return Result(now, changed=False)
             try:
@@ -910,11 +933,20 @@ class Session:
                 extra['review_watch'] = watch
             if self._checking_tab is not None and self._read_ticket is self._checking_tab:
                 prepared = self.scene
-            return execute(access, before, action, current, lambda: not self.done.is_set(),
-                           approved=action if action.op in ('pick','expand','collapse',*WINDOW_STATES)
-                           else review is not None,
-                           transition=lambda v: setattr(self, 'transitioning', v),
-                           issued=issued, attempting=attempting, prepared=prepared, **extra)
+            exact = action.list_step or action.op in ('pick','expand','collapse',*WINDOW_STATES)
+            keep_list = False
+            try:
+                result = execute(access, before, action, current, lambda: not self.done.is_set(),
+                                 approved=action if exact else review is not None,
+                                 transition=lambda v: setattr(self, 'transitioning', v),
+                                 issued=issued, attempting=attempting, prepared=prepared, **extra)
+                keep_list = (action.list_step and action.op == 'invoke' and result.verified
+                             and result.changed and bool(result.disclosed) and current())
+                return result
+            finally:
+                if action.list_step and not keep_list and access.list_ticket is not None:
+                    access.list_ticket[0].invalidate()
+                    access.list_ticket = None
         return self._submit(work, current, dispatched)
 
     def _submit(self, work, current, dispatched=None):
@@ -2308,20 +2340,47 @@ class Session:
                                 or order.op != action.op or action.window is not None):
                             raise Changed()
                         action = replace(action, window=origin)
-                    if (order.op in ('expand','collapse') or disclosure) and bound.alternate:
+                    # A general Invoke has no verifiable postcondition. The
+                    # only supported continuation is a separately requested
+                    # choice on the very list controlled by this provider.
+                    opens_list = action.op == 'invoke' and i+1 < len(commands) and not before.window.browser
+                    if opens_list:
+                        if (i or order.op != 'press' or commands[i+1:] != (Order('select'),)
+                                or not bound.sealed or bound.quoted or not source.same_input(bound)
+                                or draft.orders != commands or interrupted or reduced or replaced
+                                or disputed or before.window != origin or not self.released.is_set()
+                                or not self.flushed.is_set()):
+                            raise Refused('Не могу проверить результат нажатия')
+                        for reading in (bound.words, bound.alternate):
+                            if reading and (not current() or not requires_list(engine, reading, current)):
+                                raise Refused('Уточни, нужно ли показать список и выбрать пункт')
+                        if bound.alternate and (freeze(bound.alternate)
+                                or plan(engine, bound.alternate, history, current,
+                                        context=context_for(before), location=location) != commands
+                                or not corroborate(engine, bound.alternate, commands, current)):
+                            raise Refused('Уточни, какой список открыть')
+                    if (order.op in ('expand','collapse') or disclosure or opens_list) and bound.alternate:
                         if not current():
                             raise InterruptedError
                         other = ground(engine, retrieval, current, bound.alternate, order,
                                        before, self.memory, commands=commands, index=i)
                         if other != action:
                             raise Refused('Уточни элемент')
+                    if opens_list:
+                        action = replace(action, list_step=True)
                     if disclosure:
                         frame, parent, children, request = disclosure
                         if (not request.same_input(bound) or action.op not in ('choose','toggle','expand')
                                 or not action.review or not action.item or action.item.uid not in children):
                             raise Refused('Не вижу нужный элемент раздела')
                         self._pin_visit(frame, before, current)
-                        action = replace(action, parent=parent)
+                        if parent is None:
+                            if action.op != 'choose' or order.op != 'select' or action.item.selected:
+                                raise Changed()
+                            before = frame
+                            action = replace(action, list_step=True)
+                        else:
+                            action = replace(action, parent=parent)
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name
                     if disputed_visit:
                         self._confirm_visit(bound, before, action.item, current)
@@ -2381,6 +2440,10 @@ class Session:
                         if not result.disclosed or not parent or parent.expanded != 1:
                             raise Changed()
                         disclosure = result.scene, parent, result.disclosed, bound
+                    elif opens_list:
+                        if not result.changed or not result.disclosed:
+                            raise Changed()
+                        disclosure = result.scene, None, result.disclosed, bound
                     self._remember(before, order, result, action, bound)
                     arrival = (result.scene if proposed and order.op == 'tab' and result.changed
                                and action.item and result.scene.selected

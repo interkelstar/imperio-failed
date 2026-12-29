@@ -31,6 +31,9 @@ class Action:
     after_visit: bool = False
     visible_source: Item | None = None
     parent: Item | None = None
+    # A linked list is a postcondition on an already reviewed tool.
+    # The button and the row each require a separate exact approval.
+    list_step: bool = False
 
     @property
     def review(self):
@@ -636,6 +639,18 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
+    ticket = getattr(access, 'list_ticket', None)
+    proof = None
+    if action.list_step or isinstance(ticket, tuple):
+        from desk_reveal import RevealWatch
+        if (not action.list_step or op not in ('invoke','choose') or win.browser
+                or not isinstance(ticket, tuple) or len(ticket) != 2 or type(ticket[0]) is not RevealWatch
+                or approved is not action or review_watch is None or review_watch.before is not before
+                or review_watch.action is not action or not ticket[1]() or not action.item
+                or action.parent or action.window or action.value or action.visible_source or action.after_visit
+                or op == 'choose' and (action.item.selected or action.item.framework == 'Qt')):
+            raise Changed()
+        proof = ticket[0]
     if action.parent is not None and (win.browser or not action.review or review_watch is None
                                       or review_watch.action is not action):
         raise Changed()
@@ -694,6 +709,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if review_watch.action is not action or not approved:
             raise Changed()
         review_watch.verify(access, now)
+        if proof:
+            proof.observe(access, now, valid)
         guard(valid, win)
     if (now.private != before.private or
             relevant(before, action) != relevant(now, action) and not added_status(before, now, action)):
@@ -876,6 +893,11 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             recheck_scroll(access, now, action, item, original, valid, brief, selected)
         elif action.review:
             recheck_control(access, now, action, item, original, valid, review_watch)
+            if proof:
+                if access.list_ticket is not ticket or not ticket[1]():
+                    raise Changed()
+                bind = proof.bind if op == 'invoke' else proof.bind_choice
+                bind(access, access._latest, action, approved, valid)
             if op == 'toggle' and toggle.CurrentToggleState != item.toggle:
                 raise Changed()
     guard(valid, win)
@@ -884,6 +906,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     if op not in ('new', 'pick') and not (op == 'choose' and local_list):
         attempting()
     send()
+    if proof and op == 'invoke':
+        return proof.confirm(access, valid, active)
     deadline = monotonic()+1.45
     while active():
         require_focus(win)
@@ -911,6 +935,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             # Controls without a structured result must never authorize the next step.
             if op == 'invoke':
                 return Result(after, 'Нажал · результат не подтверждён', verified=False)
+            if proof and op == 'choose':
+                return proof.confirm_choice(access, after, lambda: active() and valid() and ticket[1]())
             if op in ('choose', 'pick') and local_list and not qt_focused(access, access.refs[item.uid]):
                 if monotonic() < deadline:
                     sleep(.025)
@@ -918,6 +944,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
                 return Result(after, 'Элемент выделен · фокус не подтверждён', verified=False)
             guard(active, win)
             return Result(after, item.name if op in ('inspect', 'reveal') else '')
+        if proof and op == 'choose':
+            # An intervening transition must not be hidden by a later
+            # matching receipt. Never send another selection on a miss.
+            raise Changed()
         if monotonic() >= deadline:
             raise Refused('Не удалось проверить результат')
         sleep(.025)
