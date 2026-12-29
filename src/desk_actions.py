@@ -9,6 +9,7 @@ from comtypes import COMError
 
 from desk_access import Changed, Refused, Scene, Item, Window, label, owner, require_focus, user, U
 from desk_keys import INPUT_TAG
+from desk_view import caption_boundary as _caption_boundary, confirm_view
 import win32gui
 
 
@@ -28,6 +29,7 @@ class Action:
     value: str = ''
     window: Window | None = None
     after_visit: bool = False
+    visible_source: Item | None = None
 
     @property
     def review(self):
@@ -98,11 +100,6 @@ def caption_visible(scene):
     """Some providers display only the application name in the native frame."""
     titles = (scene.selected, *scene.documents[:1])
     return any(i and i.name and i.complete_name and i.name in scene.title for i in titles)
-
-
-def _caption_boundary(tail):
-    tail = tail.lstrip()
-    return not tail or tail[0] in ',·—–-([|:，'
 
 
 def _names_document(label, name):
@@ -574,6 +571,12 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
+    if action.visible_source is not None:
+        if (op not in ('inspect', 'tab') or action.after_visit or not win.browser
+                or op == 'tab' and action.value
+                or op == 'inspect' and (action.item != action.visible_source
+                                        or action.value != 'visible-only')):
+            raise Changed()
     if action.review and (not approved or not action.item or not action.item.complete_name):
         raise Refused('Нужно разрешение')
     if op == 'pick' and approved is not action:
@@ -584,7 +587,7 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     # Never publish a partial view. A no-op needs a full observation too.
     moves = (op == 'tab' and action.item and not action.item.selected or
              op in SCROLLS and action.item and scroll_at(action.item, op) != action.item.scroll)
-    brief = win.browser and moves and action.value != 'arrival-check'
+    brief = win.browser and moves and action.value != 'arrival-check' and action.visible_source is None
     if (prepared is not None and brief and op == 'tab' and not action.value
             and prepared is access._latest and prepared.window == win
             and not prepared.private and not prepared.incomplete
@@ -599,9 +602,15 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
             raise TabAnnotationChanged()
         raise Changed()
+    if action.visible_source is not None:
+        # A visible-only answer on a fresh page requires direct evidence
+        # from the original providers. It cannot establish an arrival.
+        same_content(before, now)
+        confirm_view(access, now, action.visible_source)
+        guard(valid, win)
     if op in ('new', 'tab'):
         check_departure(before, now)
-    else:
+    elif action.visible_source is None:
         same_content(before, now, dispatch=True)
     scrolled = None
     if (win.browser and op == 'tab' and action.value == 'after-scroll'
@@ -756,6 +765,14 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         access.revalidate(item, original)
         if op == 'tab':
             recheck_strip(access, now, item, original, valid, scrolled=scrolled)
+            if action.visible_source is not None:
+                fresh = access.snapshot(win)
+                guard(valid, win)
+                check_departure(now, fresh)
+                if fresh.surface != now.surface or fresh.tabs != now.tabs:
+                    raise Changed()
+                confirm_view(access, fresh, action.visible_source)
+                recheck_provider(access, win, item, original, valid)
         elif op in (*SCROLLS, 'inspect', 'reveal'):
             recheck_scroll(access, now, action, item, original, valid, brief, selected)
         elif action.review:

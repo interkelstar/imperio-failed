@@ -20,6 +20,7 @@ from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_f
                          TRAVEL, visit_goal, visit_question, visit_position, remaining_motion)
 from desk_match import EvidenceIndex, TabTracker, prefix, rival_source, tail_conflict
 from desk_speaker import indirect, normalized
+from desk_view import ViewWatch, confirm_view, shared_view
 from next_audio import FRAME_SAMPLES, Ingress
 
 
@@ -240,6 +241,7 @@ class Session:
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
+        self.initial_view = self.visible_source = None
         self.arrival = None
         self.answer = None
         self.before_answer = None
@@ -295,6 +297,7 @@ class Session:
         self.checked_visit = None
         self.checked_position = None
         self.anchor = None
+        self.initial_view = self.visible_source = None
         self.arrival = None
         self.answer = None
         self.before_answer = None
@@ -499,6 +502,7 @@ class Session:
 
     def _observe(self):
         comtypes.CoInitializeEx(0)
+        access = None
         try:
             try:
                 access = Access()
@@ -512,6 +516,10 @@ class Session:
                 self.report('fault', ('observation', type(exc).__name__))
                 self.cancel('Окно не отвечает')
         finally:
+            # Drop the original page providers in their observing apartment.
+            if getattr(access, 'view_watch', None) is not None:
+                access.view_watch.invalidate()
+            access = None
             comtypes.CoUninitialize()
 
     def _prepare(self):
@@ -627,8 +635,17 @@ class Session:
                     # a text node edit even when no WinEvent signals it.
                     reading = self.intermediate
                     if reading is not None:
-                        self._answer_item(scene, reading.answer)
+                        item = self._answer_item(scene, reading.answer)
+                        if self.visible_source is not None:
+                            confirm_view(access, scene, item)
                     if self.scene is None:
+                        # Do this before _begin_scope can clear old history.
+                        # An ambiguous arrival can never take the initial-read path.
+                        if self.memory == Memory() and self.before_answer:
+                            view = shared_view(scene)
+                            if view:
+                                access.view_watch = ViewWatch(access, view)
+                                self.initial_view = view
                         self._begin_scope(scene)
                     self.scene = scene
                     self._read_ticket = ticket
@@ -638,6 +655,10 @@ class Session:
                 except (Refused, InterruptedError):
                     raise
                 except Exception:
+                    if getattr(access, 'view_watch', None) is not None:
+                        access.view_watch.invalidate()
+                        if self.intermediate is not None:
+                            raise Changed() from None
                     misses += 1
                     if misses >= 3:
                         raise Refused('Окно не отвечает') from None
@@ -931,7 +952,11 @@ class Session:
                 previous = None
 
     def _remember(self, before, order, result, action, bound=None):
-        self.memory.remember(before, order, result, action)
+        view_read = action.visible_source is not None and action.op == 'inspect'
+        if not view_read:
+            self.memory.remember(before, order, result, action)
+        self.visible_source = action.visible_source if view_read else None
+        self.initial_view = None
         self.feedback = feedback(action, result)
         scene = result.scene
         self.anchor = None
@@ -941,6 +966,11 @@ class Session:
             self.answer = (scene.surface, action.item.uid, action.item.role, evidence_set(scene),
                            bound or self.speech)
         if scene.window.browser and scene.selected:
+            if view_read:
+                # Read only. Never store this ambiguous title as a confirmed
+                # visit, an operand for a repeat, or an earlier destination.
+                self.anchor = scene.window, scene.selected.uid, scene.documents[0].uid
+                return
             # A selected tab can briefly expose the departing page.
             doc = self.memory.document(scene)
             self.anchor = (scene.window, scene.selected.uid, doc)
@@ -1107,6 +1137,10 @@ class Session:
             scene = access.snapshot(surface[0])
             item = self._answer_item(scene, answer)
             access.require_document(scene, item)
+            if self.visible_source is not None:
+                if self.visible_source != item:
+                    raise Changed()
+                confirm_view(access, scene, item)
             guard(current, scene.window)
             return Result(scene, changed=False)
         if arm and self.before_answer:
@@ -1182,6 +1216,17 @@ class Session:
                 raise Changed()
             scene = latest
         raise InterruptedError
+
+    def _initial_read(self, before, bound, draft, commands):
+        """Only an unambiguous reading of the page already exposed at activation."""
+        return (self.initial_view is not None and not self.count and not self.sent
+                and self.before_answer and self.released.is_set() and self.flushed.is_set()
+                and bound.sealed and not bound.quoted and not bound.lost_guard
+                and not bound.revised and not bound.alternate and not freeze(bound.words)
+                and not presentation(bound.words) and draft.complete and draft.source.same_input(bound)
+                and commands == draft.orders and 1 <= len(commands) <= 2 and commands[0] == Order('read')
+                and all(o.op in POSITION - {'tab'} for o in commands[1:])
+                and self.initial_view == shared_view(before))
 
     def _check_source(self, before, bound, valid, *, single=True):
         # A proposed first scroll might omit a required trip to a different
@@ -1733,7 +1778,13 @@ class Session:
                     before = self.scene
                     reconfirmed = False
                     movement = order.op in SCROLL
-                    if movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press'):
+                    view_read = not i and self._initial_read(before, bound, draft, commands)
+                    if not i and order.op == 'read' and self.initial_view is not None:
+                        if not view_read:
+                            raise Changed()
+                        if len(commands) > 1 and not corroborate(engine, bound.words, commands, current):
+                            raise Refused('Уточни продолжение')
+                    if not view_read and (movement or order.op in ('find', 'read', 'check', 'uncheck', 'select', 'press')):
                         before = self._document(before, current, wait=True)
                     self._scope(before)
                     if initial_strip and i <= 1 and strip_signature(before) != initial_strip:
@@ -1857,6 +1908,21 @@ class Session:
                             for reading in (bound.words, bound.alternate):
                                 if reading and not line_permits(engine, reading, title, target.name, current):
                                     raise Refused('Не вижу подтверждения в тексте')
+                    if view_read:
+                        item = action.item
+                        if (not check_page or action.op != 'inspect' or not item or not item.visible
+                                or not item.complete_name or item.role != 'Text' or item not in before.body):
+                            raise Changed()
+                        if not question and not line_permits(engine, bound.words, title, item.name, current):
+                            raise Refused('Не вижу подтверждения в тексте')
+                        action = replace(action, visible_source=item)
+                    elif self.visible_source is not None:
+                        # A previously planned positional move can run only
+                        # after the verified answer was hidden, on that page.
+                        if (self.answer or i != 1 or action.op != 'tab' or order.op not in POSITION - {'tab'}
+                                or commands != draft.orders or not draft.source.same_input(bound)):
+                            raise Changed()
+                        action = replace(action, visible_source=self.visible_source)
                     if initial_strip and i == 1 and action.op in ('inspect', 'reveal'):
                         action = replace(action, after_visit=True)
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name

@@ -339,6 +339,7 @@ class Access:
     """Lifetime is bounded by the calling MTA worker. Never use a global element."""
     cancelled = None
     _latest = None
+    view_watch = None
 
     def __init__(self):
         self.api = automation_client()
@@ -515,6 +516,8 @@ class Access:
                       frozenset(duplicate))
         if not navigation:
             self._latest = scene
+            if self.view_watch is not None:
+                self.view_watch.observe(scene, self)
             if not window.browser:
                 self._native_root = root
                 self._native_key = None if boundary in seen or boundary in hidden else boundary

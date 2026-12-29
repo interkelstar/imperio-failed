@@ -60,12 +60,17 @@ class Pool:
         return SPEECH if pcm is None else ''
 
     def ask(self, prompt, limit, *, current, grammar, **options):
-        from desk_intent import BROWSER_RULE, WITHDRAWAL, BYLINE
+        from desk_intent import BROWSER_RULE, WITHDRAWAL, BYLINE, LINE_PROOF
         require(current() and SPEECH in prompt, 'Unexpected model input')
         if prompt.startswith(BYLINE):
             require(limit == 1 and grammar == 'root ::= "A" | "B"'
                     and not any(line in prompt for line in (FIRST, SECOND, THIRD, CHANGED)),
                     'Passage reached the source-only check')
+            return 'A'
+        if prompt.startswith(LINE_PROOF):
+            require(limit == 1 and grammar == 'root ::= "A" | "B"'
+                    and FIRST in prompt and not any(line in prompt for line in (SECOND, THIRD, CHANGED)),
+                    'Unexpected visible evidence')
             return 'A'
         if options.get('withdrawal') and grammar == 'root ::= "A" | "B"':
             require(prompt.startswith(WITHDRAWAL) and limit==1, 'Unexpected withdrawal check')
@@ -74,6 +79,12 @@ class Pool:
             return 'A'
         if grammar == BROWSER_RULE:
             return '["Read","RightOneTab"]'
+        if grammar == 'root ::= "YES" | "NO"' and prompt.endswith('Should Windows execute?'):
+            require('Proposed: Read, NextTab' in prompt, 'Unexpected corroboration request')
+            return 'YES'
+        if grammar == 'root ::= "TEXT" | "CONTROL" | "OTHER"':
+            require(prompt.startswith('What is the outermost intent'), 'Unexpected intent request')
+            return 'CONTROL'
         if grammar == 'root ::= "HERE" | "SOURCE"':
             return 'HERE'
         quoted = json.dumps(FIRST, ensure_ascii=False)
@@ -115,7 +126,7 @@ def diagnostics(trace, elapsed, window, ids):
 
     stages, refusals, evidence = [], [], []
     trace.update(stages=stages, refusals=refusals, document_checks=evidence)
-    modules = {'desk_actions', 'desk_ground', 'desk_access', 'desk_session', 'desk_intent',
+    modules = {'desk_actions', 'desk_ground', 'desk_access', 'desk_session', 'desk_intent', 'desk_view',
                'imperio_desktop', 'desk_ui', '__main__'}
 
     def location(frame, line):
@@ -191,7 +202,29 @@ def diagnostics(trace, elapsed, window, ids):
             evidence.append(item)
         return result
 
+    eligibility = getattr(desk_session.Session, '_initial_read', None)
+    def initial_read(session, scene, bound, draft, commands):
+        result = eligibility(session, scene, bound, draft, commands)
+        if scene.window == window and scene.selected and scene.documents and not scene.private:
+            doc = scene.documents[0]
+            trace['view'] = dict(result=bool(result), present=bool(session.initial_view),
+                                 available=bool(desk_session.shared_view(scene)),
+                                 same=desk_session.shared_view(scene) == session.initial_view,
+                                 exact=[t.name == doc.name for t in scene.tabs],
+                                 suffixes=[len(t.name)-len(doc.name) for t in scene.tabs],
+                                 count=session.count, sent=session.sent,
+                                 sealed=bound.sealed, flushed=session.flushed.is_set(),
+                                 quoted=bound.quoted, lost=bound.lost_guard, revised=bound.revised,
+                                 alternate=bool(bound.alternate), freeze=desk_session.freeze(bound.words),
+                                 presentation=desk_session.presentation(bound.words),
+                                 complete=draft.complete, equal=commands==draft.orders,
+                                 same_input=draft.source.same_input(bound),
+                                 commands=[o.op for o in commands])
+        return result
+
     with ExitStack() as stack:
+        if eligibility:
+            stack.enter_context(patch.object(desk_session.Session, '_initial_read', initial_read))
         stack.enter_context(patch.object(desk_session.Refused, '__init__', created))
         stack.enter_context(patch.object(desk_ground, 'consistent_document', document))
         for target, names in (
