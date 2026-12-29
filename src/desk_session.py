@@ -300,6 +300,9 @@ class Session:
         # Serialize just packet acceptance and normal release. Never take
         # this lock when cancelling, flushing, decoding or stopping a device.
         self.capture_lock = RLock()
+        # A separate, short exchange between the ASR and planning threads.
+        # No packet callback, model call, report, UIA operation or wait here.
+        self._publication = RLock()
         self.frames = Ingress(self)
         self.jobs, self.wake = Queue(1), Event()
         self.speech, self.scene, self.prompt = Speech(), None, None
@@ -492,7 +495,10 @@ class Session:
                      or not words.startswith(old.words)
                      or words != old.words and (freeze(old.words) or '?' in old.words))):
             update = replace(update, chain=old.chain+1)
-        self.speech = update if update.same_input(old) else replace(update, revision=old.revision+1)
+        if not update.same_input(old):
+            update = replace(update, revision=old.revision+1)
+        with self._publication:
+            self.speech = update
         if (old.epoch, old.turn, old.chain) != (epoch, self.turn, self.speech.chain):
             self.tabs.offer('')
         self._offer_tabs(self.speech)
@@ -1005,6 +1011,18 @@ class Session:
             return result
         raise InterruptedError
 
+    def _offer_draft(self, proposal):
+        """Publish only against the exact live ASR revision, including a flush."""
+        source = proposal.source
+        with self._publication:
+            if (self.done.is_set() or source.epoch != self.epoch or source.lost_guard
+                    or (self.released.is_set() and not source.sealed)
+                    or not source.same_input(self.speech)):
+                return False
+            self.draft = proposal
+        self.wake.set()
+        return True
+
     def _infer(self):
         """One producer. An incomplete JSON stream can never block observation."""
         previous = context = seen = segment = None
@@ -1047,9 +1065,7 @@ class Session:
             finished = self.draft and self.draft.finish_identical(speech)
             if finished:
                 previous = None
-                if speech.same_input(self.speech):
-                    self.draft = finished
-                    self.wake.set()
+                self._offer_draft(finished)
                 continue
             if previous and (previous.source.key == key or previous.source.chain != speech.chain):
                 previous = None
@@ -1102,8 +1118,11 @@ class Session:
             def publish(orders, complete=False, *, denied=False):
                 nonlocal streamed
                 if useful():
-                    streamed = self.draft = Proposal(speech, orders, previous, complete, denied)
-                    self.wake.set()
+                    # A compatible extension can corroborate an operation.
+                    # Keep its older witness on this producer alone. It must
+                    # not become the current plan or wake the decision worker.
+                    streamed = Proposal(speech, orders, previous, complete, denied)
+                    self._offer_draft(streamed)
                     # The grammar already determines an entire tool name.
                     # If the user has said more, spend the next token budget
                     # on the new speech instead of decoding this old tail.
@@ -1141,7 +1160,8 @@ class Session:
             except (ValueError, KeyError):
                 commands = ()
             if useful():
-                self.report('plan', tuple(map(str, commands)))
+                if speech.same_input(self.speech):
+                    self.report('plan', tuple(map(str, commands)))
                 publish(commands, True, denied=veto)
                 previous = None if veto else agreement(Proposal(speech, commands, previous))
             if speech.same_input(self.speech) and not (self.draft and self.draft.complete

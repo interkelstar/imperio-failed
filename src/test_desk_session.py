@@ -760,6 +760,11 @@ class Guards(unittest.TestCase):
                 progress((Order('down'),))
                 observed.append('stale tail')
             else:
+                self.assertIsNone(session.draft)
+                progress((Order('down'),))
+                self.assertEqual(session.draft.source, session.speech)
+                self.assertEqual(session.draft.prior.source.words, observed[0])
+                self.assertFalse(session.draft.prior.complete)
                 observed.append((words, session.draft.complete, session.draft.orders))
                 session.cancel()
             return ()
