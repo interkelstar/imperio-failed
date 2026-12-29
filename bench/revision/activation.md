@@ -1,5 +1,13 @@
 # Isolated test window activation on 29 December 2026
 
+After the 0.2.32 upgrade and successful Start launch the open probe
+failed again at 09:12:02 in controller.py line 163. No presentations.
+See .local/independent/smoke35/fenready35.txt and the empty receipt
+file in .local/lantern-trial-9kdao23v. Installed inventory SHA-256
+f7a7e5f4673a194921df0c5ca8cf06e3435b88ca32fe6af41acc37697e66d7ef.
+The independent Fen audio trial remains unopened. Do not equate
+the other installed PCM probes with a visible foreground action.
+
 After the 0.2.31 upgrade, Start launch and clean exit the new public
 probe failed at 08:10:51 in controller.py line 163. No presentations.
 See .local/independent/smoke34/fenready34.txt and the empty receipt

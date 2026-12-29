@@ -4,7 +4,20 @@
 
 ## Decision
 
-**0.2.31 is installed but unaccepted.** The [upgrade](installation.md#installed-upgrade-to-0231)
+**0.2.32 is installed but unaccepted. Keep it closed outside isolated trials.**
+The [upgrade](installation.md#installed-upgrade-to-0232), [launches and shutdown](desktop-engine.md)
+and [memory and recovery checks](../bench/revision/mapping.md) passed.
+405 inert checks in 31 suites used the installed interpreter. The
+[foreground test](../bench/revision/activation.md) stopped at setup
+in the new installation. No speech or effect in the open browser
+trial. No independent visible acceptance, no timing of real actions.
+The speech planner and its permission checks have not been improved
+by the memory and wake changes. Unintended proposals, missed corrections,
+slow cold start, narrow desktop scope and wrong targets remain concerns.
+
+### Previous installed diagnostics
+
+**0.2.31 was not accepted.** The [upgrade](installation.md#installed-upgrade-to-0231)
 and [both launches](desktop-engine.md) passed. 394 inert checks in 30
 suites ran via the installed private interpreter. New [speech checks](desktop-speech.md)
 and recognition changes passed their source and protocol checks.

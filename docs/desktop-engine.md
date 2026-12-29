@@ -1,5 +1,23 @@
 # Desktop inference on the HP laptop
 
+## Installed 0.2.32 · startup, recovery and shutdown
+
+The [Start and EXE checks](../src/check_desktop_install.py) in
+.local/independent/smoke35 reached ready in 24.75 and 18.33 s.
+Short idle CPU usage 0.121% and 0.112% of the laptop. Peak summed
+working sets 8,127 and 8,189 MiB. Final samples 7,720 and 7,746 MiB.
+The app's own settings were accessible. No duplicate host. Only
+loopback endpoints sampled in 156 and 129 observations. Four children
+retired at each exit. No audio or activation.
+
+The [paired encoder and recovery tests](../bench/revision/mapping.md)
+found a 705 MiB drop in private memory of the loaded encoders.
+An interrupted speech worker triggered full restart, not a shortened
+wake. The independent [shutdown probe](../bench/revision/shutdown.py)
+in .local/shutdown-1798532060811134300.jsonl measured 851 ms from
+quit during initialization, one speech process, no late notification,
+no surviving children and zero external samples out of 110.
+
 ## Installed 0.2.31 · cold launch and shutdown
 
 The [Start and EXE checks](../src/check_desktop_install.py) in

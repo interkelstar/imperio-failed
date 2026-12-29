@@ -70,3 +70,32 @@ Local .local/wake-pcm-6thzj1ug/summary.json SHA-256
 0757d688d0934d01600b9818e35e5efbf64c9ca8affce582c97a4823dba4ebaf.
 See the [reading comparison](wake-results.md) for a separate first
 request with a prepared visible line.
+
+
+## Installed 0.2.32 · 29 December 2026
+
+[Installed comparison](pcm.py) using the private interpreter, verified
+inventory f7a7e5f4673a194921df0c5ca8cf06e3435b88ca32fe6af41acc37697e66d7ef
+and frozen source dd25bf1. As above, A requests full preparation and B
+is speech-triggered wake. The installed model, executable and speech
+path stay fixed. Only listening and planning run. No foreground,
+permission check, UI or dispatch. Two previously published recordings.
+
+| Recording | A ms | B ms | B ms | A ms | Peak packet age ms |
+|---|---:|---:|---:|---:|---:|
+| b2101, positive | 11573 | 8130 | 6391 | 9728 | 37.28 |
+| b2112, control | 9473 | 8323 | 7893 | 11828 | 60.64 |
+
+660/660 frames, maximum delivery lag 8.12 ms. Matching PCM, decoder
+messages and speech states for each recording. The correct adjacent
+proposal arrived 3,443 and 3,337 ms earlier but still 6,150 and 4,411
+ms after speech ended in B. No active proposal on the control.
+These timings cannot measure visible effects. Minimum RAM available
+2,700 MiB, minimum remaining commit **491 MiB**, only 11 MiB over the
+abort threshold. Memory pressure remains a risk. No external endpoint
+seen in 676 samples. All nine children closed.
+
+Records in .local/wake-pcm-hpc0ko3j. Summary SHA-256
+7a0d1fd4b5b84f7a189959ae5775820826e743a8fe7e75388558eaa2436c2ec4,
+trace SHA-256
+53e0bd21b7151a911c0da0d7a210029e63880fe2508d0e9100672e3f6b99d7fe.

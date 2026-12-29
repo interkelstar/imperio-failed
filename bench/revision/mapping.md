@@ -60,3 +60,23 @@ unloads took under 590 ms. 296 samples, no external endpoint and
 no surviving children in .local/wake-recovery-lrcrrfht. No capture,
 speech, screen, action, settings or input. Verify the installed files
 and replay separately. The remaining reserve is still tight.
+
+## Installed 0.2.32
+
+The independent encoder digest in .local/independent/smoke35/ilex35.txt
+matched the baseline above with all four split-file hashes matching.
+After loading the encoders the installed interpreter held 433.48 MiB
+private, 705.18 MiB below the original. Peak commit was 714.64 MiB.
+After the concurrent passes private memory reached 489.86 MiB. Measured
+from imports to the loaded mark, 1,860 ms compared with 1,981 ms on
+the baseline. Including imports it took 3,208 ms versus 2,375 ms on
+the development interpreter. This was one run per configuration.
+
+The installed run in .local/wake-recovery-l5z19jcd used the packaged
+graphs in place without any path adaptation. Speech-ready in 13,857 ms,
+Vulkan wake in 7,715 ms, full restart after an intentional speech
+interruption in 24,336 ms. The two sets of slot IDs and both erasures
+passed. The 363 samples saw no external endpoint and no surviving child.
+The minimum physical reserve was 3,846 MiB and the minimum remaining
+commit 1,447 MiB. Other system loads varied. The change in available
+system commit cannot be attributed entirely to this code.
