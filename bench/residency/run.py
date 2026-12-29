@@ -42,10 +42,20 @@ def verify_launch(transport, size, args, kw):
     assert all(kw[key] == subprocess.DEVNULL for key in ('stdin', 'stdout', 'stderr'))
 
 
-def profile(transport, api, checks):
+def profile(transport, api, checks, reuse=False):
     class Measured(transport.Profile):
         def _check_prefixes(self):
             return checks.copy()
+
+        def _route(self, slot, formatted, limit):
+            # Only the public scope prefix may be displaced. An earlier
+            # request must already have paid for every byte of this one.
+            if (reuse and slot == 2 and 15 in self._used
+                    and not formatted.startswith(self._head+api.ATTRIBUTION)
+                    and not any(formatted.startswith(self._head+s) for s in self._checks.values())
+                    and len(formatted.encode())+limit+32 <= self._reserved[15]):
+                slot = 15
+            return super()._route(slot, formatted, limit)
 
         def prepare(self, prompt):
             self.logical = 1
@@ -72,6 +82,11 @@ def profile(transport, api, checks):
                             if k >= 5 and body['prompt'].startswith(self._head + prefix):
                                 target = k
                                 break
+                    if reuse and target == 2 and slot == 15:
+                        assert self.phase in ('reported', 'proposal', 'purpose')
+                        assert self.logical == 2 and self._reserved[15] > self._static[15]
+                        assert len(body['prompt'].encode())+body['n_predict']+32 <= self._reserved[15]
+                        target = 15
                     row.update(logical=self.logical, target=target, reserve=sum(self._reserved.values()))
                     assert row['reserve'] <= 6144 and (target == slot or slot == 1 and target >= 2)
                     assert slot not in checks or slot in self._used
@@ -113,7 +128,7 @@ def ledger(engine, designs, fixed):
             e._reserved = {k: 64 for k in range(2, 3+len(checks))}
             prompt = e._head + prefix + '"fixture"'
             target = next((k for k,v in checks.items() if v == prefix), 2)
-            assert (target > 2) == (arm in 'CD' or arm == 'B' and name == 'scope')
+            assert (target > 2) == (arm in 'CD' or arm in 'BE' and name == 'scope')
             assert e._route(2, prompt, 84) == target
             before = e._reserved.copy()
             assert e._route(2, prompt, 1) == target and e._reserved == before
@@ -193,7 +208,7 @@ def run_arm(transport, api, directory, arm, checks, tasks):
     try:
         start = clock()
         with patch.object(transport, 'verify', verify), patch.object(
-                transport, 'Profile', profile(transport, api, checks)), transport.worker(record, directory) as (e, guard):
+                transport, 'Profile', profile(transport, api, checks, arm=='E')), transport.worker(record, directory) as (e, guard):
             record['load'] = ms(start)
             assert e._checks == checks and e._public == '' and e._used == set(checks)
             assert set(e._static) == set(range(2, size)) and sum(e._static.values()) <= 6144
@@ -265,7 +280,7 @@ def exercise(transport, api, order, designs, tasks):
         directory.mkdir()
         records.append(run_arm(transport, api, directory, arm, designs[arm], tasks))
     summary = compare(records)
-    mirror = compare(records[4:]) if order == 'ABCDDCBA' else []
+    mirror = compare(records[len(order)//2:]) if order in ('ABCDDCBA','AEEA') else []
     same = all(r['same'] for r in summary)
     write(home/'summary.json', dict(order=order, same=same, delta_vs_first_A=summary, reverse=mirror))
     for row in summary:
@@ -279,7 +294,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--check', action='store_true')
     mode.add_argument('--live', action='store_true')
-    parser.add_argument('--order', choices=('AB','AC','AD','ABC','ABCD','DCBA','ABCDDCBA'), default='ABCD')
+    parser.add_argument('--order', choices=('AB','AC','AD','ABC','ABCD','DCBA','ABCDDCBA','AEEA'), default='ABCD')
     args = parser.parse_args()
     if not (__debug__ and sys.flags.isolated and sys.dont_write_bytecode
             and Path(sys.executable).resolve() == ROOT/'.local/py/python.exe'):
@@ -295,6 +310,8 @@ def main():
         tasks = list(schedules(api))
         fixed = public(api)
         designs = layouts(api, engine.Engine._check_prefixes())
+        designs['E'] = designs['B'].copy()
+        assert designs['E'][15] == api.SCOPE_PRIME
         ledger(engine, designs, fixed)
         assert digest(tasks) == WORKLOAD
         assert [len(t['calls']) for t in tasks] == [15,10,13,2,7,13]
