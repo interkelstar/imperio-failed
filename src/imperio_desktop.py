@@ -155,6 +155,12 @@ class Host:
                 self.armed = None
         if final_answer and not text:
             phase, text = 'error', 'Не удалось показать ответ'
+        if (phase == 'error' and not final_answer and s.feedback
+                and s.feedback != 'Без изменений' and text):
+            # Only the last verified effect's fixed description is
+            # eligible. Neither the title nor a previous fact is safe
+            # to carry into an unscoped failure notice.
+            text = f'{s.feedback} · {text}'
         self.memory = s.memory if phase == 'done' and not final_answer else None
         try:
             self._retire()

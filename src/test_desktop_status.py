@@ -69,6 +69,19 @@ class Status(unittest.TestCase):
         s.arm_answer.set()
         return s
 
+    def test_partial_navigation_reports_only_the_verified_effect_and_failure(self):
+        s = self.answer()
+        s.answer = None
+        s.outcome = 'error'
+        s.message = 'Не удалось прокрутить'
+        s.feedback = 'Переключил вкладку'
+        s.detail = 'Synthetic page title'
+        self.host._finish(s)
+        self.assertEqual(self.panel.update_status.call_args.args,
+                         ('error','Переключил вкладку · Не удалось прокрутить'))
+        self.assertIsNone(self.host.memory)
+        self.assertEqual(self.panel.update_status.call_args.kwargs['feedback'],'')
+
     def test_no_late_registration_on_retired_session(self):
         s = self.answer()
         s.done.set()
