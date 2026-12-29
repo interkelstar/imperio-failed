@@ -1870,10 +1870,22 @@ class Session:
                         if retitled:
                             self._pin_visit(settled, self.scene, current)
                     if initial_strip and i == 1 and action.op in SCROLL:
-                        if retitled:
-                            if (not before.documents or before.documents[0] != action.item
-                                    or before.surface != settled.surface or self.arrival[0] != evidence_set(before)):
-                                raise Changed()
+                        if retitled and (not before.documents or before.documents[0] != action.item
+                                         or before.surface != settled.surface
+                                         or self.arrival[0] != evidence_set(before)):
+                            raise Changed()
+                        if (commands[0].op in POSITION - {'tab'} and len(commands) == 2
+                                and first_tab and first_tab[1].uid == before.selected.uid
+                                and not changed_request and commands == draft.orders and bound.sealed
+                                and self.arrival and self.arrival[1] is None
+                                and self.arrival[0] == evidence_set(before)
+                                and self.anchor == (before.window, before.selected.uid, action.item.uid)
+                                and before.selected.name == action.item.name):
+                            # The page and evidence were observed on arrival.
+                            # An adjacent or absolute position did not use
+                            # the active tab label to choose this document.
+                            action = replace(action, value='position-check')
+                        elif retitled:
                             action = replace(action, value='arrival-check')
                         else:
                             action = replace(action, value='source-check')

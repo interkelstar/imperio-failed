@@ -219,6 +219,9 @@ def relevant(scene, action):
     if action.op == 'new':
         return scene.surface[:3]
     if action.op in SCROLLS:
+        if action.value == 'position-check':
+            return (scene.window, scene.title, scene.tabs, scene.documents, scene.body,
+                    scene.document_ids, scene.duplicates, scene.incomplete)
         if action.value == 'arrival-check':
             return scene.surface, viewport(scene, scene.scrollable), evidence_set(scene), tuple(
                 (t.uid,t.name,t.selected,t.complete_name) for t in scene.tabs)
@@ -527,6 +530,37 @@ def recheck_provider(access, win, item, original, valid):
     access.revalidate(item, fresh)
 
 
+def comparable(s):
+    return ' '.join(''.join(c if c.isalnum() else ' ' for c in s.casefold()).split())
+
+
+def strip_signature(scene):
+    tabs = scene.tabs
+    labels = [comparable(t.name) for t in tabs]
+    if (scene.private or scene.incomplete or not scene.selected or not 2 <= len(tabs) <= 24
+            or not all(labels) or len(set(labels)) != len(tabs)
+            or any(not t.complete_name or not t.uid for t in tabs)
+            or len({t.uid for t in tabs}) != len(tabs)):
+        raise Changed()
+    return scene.window, tuple((t.uid, t.name) for t in tabs)
+
+
+def added_status(before, latest, action):
+    """Only a just-visited position may gain a status during scroll preflight."""
+    if (action.op not in SCROLLS or action.value != 'position-check'
+            or not annotation_changed(before, latest)
+            or len(before.document_ids) != 1 or before.document_ids != latest.document_ids
+            or before.duplicates != latest.duplicates or before.body != latest.body
+            or not before.body or not aligned_document(before, True)):
+        return False
+    strip_signature(before)
+    strip_signature(latest)
+    doc = before.documents[0]
+    return (doc == action.item == before.scrollable == latest.scrollable
+            and before.selected.name == doc.name and latest.selected.name.startswith(doc.name)
+            and latest.selected.name.count(doc.name) == 1)
+
+
 def recheck_scroll(access, now, action, item, original, valid, brief, selected):
     """A retained Scroll or ScrollItem pattern can outlive its active page."""
     win = now.window
@@ -534,11 +568,12 @@ def recheck_scroll(access, now, action, item, original, valid, brief, selected):
     latest = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
     guard(valid, win)
     same_content(now, latest, dispatch=True)
+    annotated = added_status(now, latest, action)
     if (latest.incomplete or latest.by_id(item.uid) != item
-            or relevant(latest, action) != relevant(now, action)):
+            or not annotated and relevant(latest, action) != relevant(now, action)):
         raise Changed()
     if action.op in SCROLLS:
-        if latest.scrollable != item or latest.surface != now.surface:
+        if latest.scrollable != item or not annotated and latest.surface != now.surface:
             raise Changed()
     else:
         require_evidence(latest, item)
@@ -547,6 +582,25 @@ def recheck_scroll(access, now, action, item, original, valid, brief, selected):
         access.require_document(latest, item)
     if win.browser and now.selected:
         check_selection(access, latest, win, now.selected, selected)
+        if action.value == 'position-check':
+            # The current label can gain the status between the full
+            # observation and the final provider refresh. Only the exact
+            # new row on a third complete observation can corroborate it.
+            guard(valid, win)
+            row = access.refreshed(latest.selected, access.refs[latest.selected.uid])
+            if row != latest.selected:
+                if not row or replace(row, name=latest.selected.name) != latest.selected:
+                    raise Changed()
+                # The third read replaces the entire apartment catalog.
+                # Prove this generation of the document before losing it.
+                recheck_provider(access, win, item, original, valid)
+                guard(valid, win)
+                updated = access.snapshot(win)
+                guard(valid, win)
+                if row != updated.selected or not added_status(latest, updated, action):
+                    raise Changed()
+                check_selection(access, updated, win, now.selected, selected)
+                recheck_provider(access, win, row, selected, valid)
     recheck_provider(access, win, item, original, valid)
 
 
@@ -587,7 +641,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     # Never publish a partial view. A no-op needs a full observation too.
     moves = (op == 'tab' and action.item and not action.item.selected or
              op in SCROLLS and action.item and scroll_at(action.item, op) != action.item.scroll)
-    brief = win.browser and moves and action.value != 'arrival-check' and action.visible_source is None
+    brief = (win.browser and moves and action.value not in ('arrival-check', 'position-check')
+             and action.visible_source is None)
     if (prepared is not None and brief and op == 'tab' and not action.value
             and prepared is access._latest and prepared.window == win
             and not prepared.private and not prepared.incomplete
@@ -598,7 +653,8 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         now = prepared
     else:
         now = access.snapshot(win, navigation=True) if brief else access.snapshot(win)
-    if relevant(before, action) != relevant(now, action) or now.private != before.private:
+    if (now.private != before.private or
+            relevant(before, action) != relevant(now, action) and not added_status(before, now, action)):
         if op == 'tab' and not action.value and moves and annotation_changed(before, now):
             raise TabAnnotationChanged()
         raise Changed()

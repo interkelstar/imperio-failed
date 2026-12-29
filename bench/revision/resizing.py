@@ -83,7 +83,7 @@ def visit(change='', first='next'):
 
 class Resize(unittest.TestCase):
     def test_same_document_continuation(self):
-        self.assertEqual(visit(),('done',[('tab',''),('down','arrival-check')]))
+        self.assertEqual(visit(),('done',[('tab',''),('down','position-check')]))
 
     def test_changes_revoke_motion(self):
         for change in ('document','content','competitor','reorder','incomplete','private',
@@ -99,10 +99,12 @@ class Resize(unittest.TestCase):
         scene = replace(page(1),items=(*page(1).items,body))
         access = Mock()
         access.snapshot.return_value = replace(scene,items=(*page(1).items,replace(body,name='Replaced')))
-        action = Action('down',scene.scrollable,'arrival-check')
-        with patch.object(Window,'valid',return_value=True),self.assertRaises(Changed):
-            execute(access,scene,action,lambda:True,lambda:True)
-        access.snapshot.assert_called_once_with(WIN)
+        for check in ('arrival-check','position-check'):
+            access.snapshot.reset_mock()
+            action = Action('down',scene.scrollable,check)
+            with patch.object(Window,'valid',return_value=True),self.assertRaises(Changed):
+                execute(access,scene,action,lambda:True,lambda:True)
+            access.snapshot.assert_called_once_with(WIN)
         access.pattern.assert_not_called()
 
 

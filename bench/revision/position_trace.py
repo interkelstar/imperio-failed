@@ -49,6 +49,9 @@ def describe_rejection(access, before, action, *args, **kwargs):
                     return ['absent']
                 return [f.name for f in fields(a) if getattr(a,f.name) != getattr(b,f.name)]
             print('Observed disagreement', dict(
+                check=action.value, bodies=before.body == frame.body,
+                docs=(len(before.document_ids),len(frame.document_ids)),
+                duplicate=before.duplicates == frame.duplicates,
                 title=before.title != frame.title, private=before.private != frame.private,
                 incomplete=before.incomplete != frame.incomplete,
                 tabs=[differences(a,b) for a,b in zip(before.tabs,frame.tabs)],
@@ -79,6 +82,14 @@ def run(seed, initial, motion):
         assert site.focused() and (win.hwnd, win.pid) == (site.hwnd, site.pid)
         def local(session, action, scene, valid):
             assert scene.window == win and site.focused() and action.op in ('tab', motion)
+            if action.op == motion:
+                evidence = d.evidence_set(scene)
+                print('Basis', action.value, dict(
+                    receipt=bool(session.arrival), rows=len(evidence),
+                    incomplete=sum(not e[3] for e in evidence),
+                    anchor=session.anchor == (win,scene.selected.uid,action.item.uid),
+                    exact=scene.selected.name == action.item.name,
+                    stable=bool(session.arrival and session.arrival[0] == evidence)), flush=True)
             result = apply(session, action, scene, lambda: valid() and site.focused())
             show(action.op, result.scene)
             return result

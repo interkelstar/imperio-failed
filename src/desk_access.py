@@ -524,13 +524,17 @@ class Access:
                 self._unsafe_ancestors = duplicate | hidden
         return scene
 
-    def revalidate(self, item, original):
+    def refreshed(self, item, original):
         """A provider can rebind a live object while resolving its pattern."""
         if original is None or self.refs.get(item.uid) is not original or original.CurrentIsPassword:
             raise Changed()
         fresh = original.BuildUpdatedCache(self.cache)
-        if (not fresh or not self.api.CompareElements(original, fresh)
-                or cached_item(fresh) != item):
+        if not fresh or not self.api.CompareElements(original, fresh):
+            raise Changed()
+        return cached_item(fresh)
+
+    def revalidate(self, item, original):
+        if self.refreshed(item, original) != item:
             raise Changed()
 
     def _require_native(self, scene, item):

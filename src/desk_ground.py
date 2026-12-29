@@ -5,6 +5,7 @@ from time import monotonic
 
 from desk_actions import Action, Order, passages, pickable, require_evidence, scroll_catalog, unique_control
 from desk_actions import aligned_document, caption_visible, consistent_document
+from desk_actions import comparable, strip_signature
 from desk_access import Changed, Refused
 from desk_intent import choices, NAMES, MOVEMENT
 from desk_windows import APPS, ADDRESS, inventory
@@ -97,10 +98,6 @@ class Memory:
             # A request already at its boundary verified a no-op, not
             # another completed movement. It cannot be repeated by reference.
             self.last = ''
-
-
-def comparable(s):
-    return ' '.join(''.join(c if c.isalnum() else ' ' for c in s.casefold()).split())
 
 
 TAB_KIND = 'existing tab in order, by position, history or topic'
@@ -346,17 +343,6 @@ def requested_state(engine, current, words, step):
 
 
 SCROLL = ('down', 'up', 'pageup', 'pagedown', 'top', 'bottom')
-
-
-def strip_signature(scene):
-    tabs = scene.tabs
-    labels = [comparable(t.name) for t in tabs]
-    if (scene.private or scene.incomplete or not scene.selected or not 2 <= len(tabs) <= 24
-            or not all(labels) or len(set(labels)) != len(tabs)
-            or any(not t.complete_name or not t.uid for t in tabs)
-            or len({t.uid for t in tabs}) != len(tabs)):
-        raise Changed()
-    return scene.window, tuple((t.uid, t.name) for t in tabs)
 
 
 def confirm_reference(engine, words, scene, target, current, memory=None):

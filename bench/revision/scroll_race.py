@@ -63,11 +63,13 @@ class Fixture:
         self.effect = lambda target: change(self.live, DOC, scroll=target)
 
     def compare(self, a, b):
+        if a is self.tab and getattr(b, 'source', None) is a:
+            return True
         if a is self.tab or b is self.tab:
             return a is b
         if isinstance(b, ScrollElement):
             self.events.append('compare')
-            return self.same and a is self.elements[0] and b is self.elements[1]
+            return self.same and a is self.elements[0] and b is self.elements[-1]
         self.events.append('validate-original' if a is self.elements[0] else 'validate-fresh')
         return b.source is a
 
@@ -187,6 +189,99 @@ class ScrollRace(unittest.TestCase):
                 f = Fixture()
                 f.observe = lambda: setattr(f, 'live', changed)
                 self.reject(f, 'arrival-check')
+
+    def test_positional_visit_may_gain_status_during_either_full_read(self):
+        tagged = change(START, TAB, name='A - Resource status')
+        for stage in ('before', 'lookup', 'observe'):
+            f = Fixture()
+            f.tab = Element(TAB)
+            def annotate():
+                f.live = tagged
+                f.tab.item = tagged.selected
+            if stage == 'before':
+                annotate()
+            else:
+                setattr(f, stage, annotate)
+            self.assertTrue(f.run('bottom', 'position-check').verified)
+            self.assertEqual(f.reads, [False]*4)
+            self.sent_once(f, 'bottom')
+        for mode in ('source-check', 'arrival-check', ''):
+            f = Fixture()
+            f.observe = lambda: setattr(f, 'live', tagged)
+            self.reject(f, mode)
+
+    def test_status_cannot_mask_changed_content_provider_or_catalog(self):
+        tagged = change(START, TAB, name='A - Resource status')
+        for frame in (change(tagged, TAB, name='Another'), change(tagged, TAB, complete_name=False),
+                      change(tagged, RIVAL, name='New'), change(tagged, RIVAL, name='A'),
+                      change(tagged, OTHER, name='Green'), change(tagged, FACT, visible=False),
+                      replace(tagged,title='Another'), change(tagged, DOC, name='Replaced'),
+                      change(tagged, DOC, scroll=4.), replace(tagged, private=True),
+                      replace(tagged, items=(*tagged.items,replace(DOC, uid=(8,), visible=False)))):
+            f = Fixture()
+            f.tab = Element(frame.selected)
+            f.observe = lambda: setattr(f, 'live', frame)
+            self.reject(f, 'position-check')
+        for same in (True, False):
+            f = Fixture()
+            f.tab = Element(TAB)
+            def swap():
+                f.live = tagged
+                if not same:
+                    f.tab = Element(tagged.selected)
+            f.observe = swap
+            self.reject(f, 'position-check')
+
+    def test_tab_refresh_requires_the_exact_new_row_and_another_full_check(self):
+        tagged = change(START, TAB, name='A - Resource status')
+        for last in (tagged, START, change(tagged, TAB, name='A - Other'),
+                     change(tagged, RIVAL, name='New'), change(tagged, OTHER, visible=False)):
+            f = Fixture()
+            f.tab = Element(TAB)
+            def refresh():
+                f.tab.item = tagged.selected
+                f.live = last
+            f.tab.refresh = refresh
+            if last == tagged:
+                self.assertTrue(f.run('top','position-check').verified)
+                self.assertEqual(f.reads, [False]*5)
+                self.sent_once(f, 'top')
+            else:
+                self.reject(f, 'position-check')
+
+    def test_returning_scroll_provider_does_not_cover_a_replacement(self):
+        tagged = change(START,TAB,name='A - Resource status')
+        f = Fixture()
+        f.tab = Element(TAB)
+        def refresh():
+            f.tab.item = tagged.selected
+            f.live = tagged
+        f.tab.refresh = refresh
+        def compare(a, b):
+            if isinstance(b, ScrollElement) and b is f.elements[1]:
+                return False
+            return f.compare(a,b)
+        f.access.api.CompareElements.side_effect = compare
+        self.reject(f, 'position-check')
+        self.assertEqual(len(f.reads), 2)
+
+    def test_status_collision_after_case_and_punctuation_normalization(self):
+        rival = change(START, RIVAL, name='a resource STATUS')
+        tagged = change(rival, TAB, name='A - Resource status')
+        for stage in ('before', 'observe', 'refresh'):
+            f = Fixture(rival)
+            f.tab = Element(TAB)
+            def annotate():
+                f.tab.item = tagged.selected
+                f.live = tagged
+            if stage == 'before':
+                annotate()
+                with self.assertRaises(Changed):
+                    f.run('down','position-check')
+                self.assertNotIn('attempt', f.events)
+            else:
+                setattr(f.tab if stage == 'refresh' else f, stage, annotate)
+                self.reject(f, 'position-check')
 
     def test_viewport_and_exact_target_are_still_current(self):
         for changed in (change(START, DOC, name='A new document label'),
