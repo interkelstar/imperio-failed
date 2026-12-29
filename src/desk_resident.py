@@ -46,11 +46,11 @@ class Resident:
         self.thread = Thread(target=self._run, name='Imperio models')
         self.thread.start()
 
-    def request(self, active, backend='auto'):
+    def request(self, active, backend='auto', *, waking=False):
         with self.lock:
             self.ready.clear()
             self.desired = object()
-            self.queue.put((self.desired, active, backend))
+            self.queue.put((self.desired, active, backend, waking))
 
     def erase(self):
         # A new capture may start before the old gesture drains. Keep its
@@ -85,10 +85,13 @@ class Resident:
             self.engine.close()
         self.engine = None
 
-    def _language(self, backend, cancelled):
+    def _language(self, backend, cancelled, *, waking=False):
         engine = Engine(backend=backend, cancelled=cancelled)
         try:
-            engine.prime(PRIME)
+            if waking:
+                engine.prime(PRIME, waking=True)
+            else:
+                engine.prime(PRIME)
             return engine
         except BaseException:
             engine.close()
@@ -177,7 +180,7 @@ class Resident:
                             if not self.pending_erase:
                                 self.clean.set()
                     continue
-                token, load, backend = request
+                token, load, backend, waking = request
                 if token is not self.desired:
                     continue
                 try:
@@ -198,8 +201,10 @@ class Resident:
                         state = ('off', '')
                     else:
                         if not self.available() or self.backend != backend:
+                            resume = (waking and self.engine is None and self.worker is not None
+                                      and self.retrieval is not None and self.backend in (None, backend))
                             self._off()
-                            self.engine = self._language(backend, self.quit.is_set)
+                            self.engine = self._language(backend, self.quit.is_set, waking=resume)
                             self.backend = backend
                         state = ('ready', self.engine.backend.upper())
                 except Exception:

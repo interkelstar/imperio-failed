@@ -48,13 +48,16 @@ class Host:
         if not self.awaiting_settings:
             self.models(self.panel.prefs.warm)
 
-    def models(self, load):
+    def models(self, load, *, waking=False):
         if self.awaiting_settings:
             return
         self.want_loaded = load
         self.last = monotonic()
         self.panel.model_state('loading')
-        self.pool.request(load, self.backend)
+        if waking:
+            self.pool.request(load, self.backend, waking=True)
+        else:
+            self.pool.request(load, self.backend)
 
     def changed(self, preferences):
         if self.awaiting_settings:
@@ -91,7 +94,7 @@ class Host:
         # that unload immediately, before the next gesture needs inference.
         if (not self.want_loaded or self.panel.state in ('off', 'error')
                 or self.panel.state == 'ready' and not self.pool.available()):
-            self.models(True)
+            self.models(True, waking=not self.want_loaded or self.panel.state == 'off')
         s = Session(window, worker, lambda: self.pool.need(s.done.is_set),
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
         if self.panel.native:

@@ -493,7 +493,7 @@ class Engine:
             self._epoch += 1
             _interrupt(self._socket)
 
-    def _restore(self, prefix):
+    def _restore(self, prefix, *, waking=False):
         # The pinned server gates /slots/0?action=erase on a disk
         # save directory. Never enable that feature. Replacing the
         # slot by the public instruction trims all dynamic suffixes.
@@ -522,6 +522,18 @@ class Engine:
             if not reuse or 2 in self._changed:
                 restore.append((2, ATTRIBUTION if prefix == PRIME else ''))
             reset = self._checks if self._uncertain or prefix != self._public else self._used
+            # A user can start speaking while the language worker is off.
+            # Only on that fresh worker, populate the other public contexts
+            # on first use. All reservations and subsequent erasures are
+            # unchanged, including after interrupted or failed requests.
+            if (waking and self.backend == 'vulkan' and self._pristine and prefix is PRIME
+                    and self._baseline is None and not self._public and not self._epoch
+                    and not self._uncertain and not self._screen and not self._changed
+                    and self._used == set(self._checks) and self.proc is not None
+                    and self.proc.poll() is None and set(self._checks) == set(range(3, 15))):
+                from desk_intent import WITHDRAWAL
+                if self._checks[5] == WITHDRAWAL:
+                    reset = (5,)
             restore.extend((i, self._checks[i] if prefix == PRIME else '') for i in sorted(reset))
         for slot, instruction in restore:
             keep = bool(instruction)
@@ -544,7 +556,7 @@ class Engine:
             sleep(min(.02, remaining))
         raise InterruptedError('Engine shutdown')
 
-    def prime(self, prefix):
+    def prime(self, prefix, *, waking=False):
         """Replace prior inputs with a static, public instruction and an empty scene."""
         with self._interruptible(), self._lease:
             if not self._closed.is_set():
@@ -561,7 +573,7 @@ class Engine:
                         retry = (prefix is PRIME and self.proc is not None
                                  and self.proc.poll() is None and not self._epoch)
                     try:
-                        self._restore(prefix)
+                        self._restore(prefix, waking=waking)
                     except (ConnectionError, http.client.IncompleteRead):
                         # Only a confirmed child exit during the first static
                         # prefill can retry. Never retry an HTTP rejection,
