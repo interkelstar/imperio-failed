@@ -4,6 +4,26 @@
 
 ## Decision
 
+**0.2.29 failed independent acceptance.** The installed
+[upgrade](installation.md#installed-upgrade-to-0229) and the controlled
+[interrupted shutdown](desktop-engine.md) passed.
+[Drift](../bench/drift_holdout/results.md), cdc4454, scored 4/24.
+Three of 19 presented positives passed. One dependent gesture could
+not start. A neighboring tab, a return and one cross-document answer
+succeeded. Neither current-page answer passed. The two visits with
+changing captions reached the correct document but lost the rest of
+the request. All four abstention scenes stayed unchanged. Only one
+passed the full rule including recognition. The fixture blocked three
+out-of-scope attempts in Qt. No approved change to a native panel.
+Final text matched 12/23 including 11 positives. Nine of those eleven
+still failed. No input or visible effect before speech end despite
+39 early plans. For the three positive successes, median first effect
+3,911 ms from activation and 1,301 ms after speech. For the incomplete
+visits, 7,856 and 7,666 ms after speech. All 2,642 packets arrived,
+peak age 242.48 ms. Keep this release closed outside isolated testing.
+
+### Prior acceptance
+
 **0.2.28 failed independent acceptance.** The [upgrade](installation.md#installed-upgrade-to-0228)
 passed. [Cirrus](../bench/cirrus_holdout/results.md), 203cd5a,
 scored 6/24. Five of 19 presented positive requests succeeded.
@@ -23,8 +43,6 @@ visible change on completed positives 8,619 ms from activation,
 2,439 ms after speech. A controlled [shutdown](desktop-engine.md)
 also reproduced an unnecessary speech process during exit.
 Keep this installation closed outside isolated testing.
-
-### Prior acceptance
 
 **0.2.27 failed independent acceptance.** The installed
 [upgrade](installation.md#installed-upgrade-to-0227) passed its

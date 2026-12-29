@@ -16,7 +16,7 @@ NPU Compute Accelerator Device in OK state and 24,439,604 KiB visible RAM.
 
 ## Current state · 29 December 2026
 
-**0.2.29 is installed for independent evaluation. Keep it closed outside isolated trials.**
+**0.2.29 is installed and failed independent evaluation. Keep it closed outside isolated trials.**
 Start with the
 [delivery record](desktop-delivery-results.md) for the independent
 tests, unexpected actions and capability gaps. [Earlier work log](delivery-history.md)
@@ -26,6 +26,22 @@ Only one host, model stack and input owner at a time. Never use personal
 profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
+
+### 04:49 local · installed 0.2.29 failed Drift
+
+[Drift](../bench/drift_holdout/results.md) 4/24, including 3/19 presented
+positive requests and no early action. [Both ordinary launches and
+interrupted exit](desktop-engine.md) passed. Two dynamic titles lost
+their remaining operation even after exact recognition. Diagnose these
+in a separate replay, leaving the independent verdict intact. Check
+audio disagreement over post-visit operands and actual presentation.
+
+The [structured control](../bench/conjunction/results.md) and
+[title](../bench/provenance/results.md) probes failed their gates.
+Keep the corresponding reserves closed. Complete the timing replay
+in .local/independent/live32x and run the [NPU graph](../bench/rai_motion/protocol.md)
+at 18d59f8 separately. New official D1-2B-NPU2 data under .local/d1-text
+is for the independent text-only diagnostic. No production model change.
 
 ### 04:37 local · installed 0.2.29
 
