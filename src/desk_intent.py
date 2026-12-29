@@ -572,6 +572,29 @@ def requests_evidence(engine, words, current):
     return engine.ask(prompt, 4, grammar='root ::= "YES" | "NO"', current=current, slot=2) == 'YES'
 
 
+WINDOW_STATES = ('minimize', 'maximize', 'restore')
+WINDOW_SPEC = """Определи только запрошенные изменения состояния самого окна Windows. Учитывай реплику целиком, цель и исправления. Не предлагай действие по смыслу текста внутри цитаты или по догадке.
+minimize — убрать всё окно на панель задач
+maximize — увеличить всё окно до размера рабочего стола
+restore — вернуть развёрнутому окну прежний размер
+none — ни одно из этих изменений не запрошено явно. В том числе изменение содержимого внутри приложения, раскрытие и закрытие элементов, масштаб документа, переходы, полноэкранный режим, пересказ, отмена или неоднозначность.
+Верни только массив нужных изменений в их порядке либо массив с одним none.
+Реплика: """
+WINDOW_RULE = GRAMMAR.split('op ::=')[0]+'op ::= '+choices((*WINDOW_STATES, 'none'))
+
+
+def window_request(engine, words, current):
+    """Negative evidence only. Do not supply the plan, title, labels or current state."""
+    prompt = WINDOW_SPEC+json.dumps(words, ensure_ascii=False)+'\nОтвет:'
+    response = engine.ask(prompt, 48, grammar=WINDOW_RULE, current=current, prefix='["', slot=1)
+    if not current():
+        raise InterruptedError
+    try:
+        return tuple(o.op for o in parse(response, dict(zip(WINDOW_STATES, WINDOW_STATES))))
+    except (ValueError, KeyError, TypeError):
+        return ()
+
+
 TARGET_EFFECTS = {'check': 'turn a checkbox on', 'uncheck': 'turn a checkbox off',
                   'select': 'select one item', 'tab': 'move to one existing browser tab'}
 REPAIR = """A user speaks Russian to their computer. How many operations are they requesting now, after all corrections?

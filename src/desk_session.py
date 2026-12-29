@@ -14,6 +14,7 @@ from desk_ground import (Memory, SCROLL, ground, bind_tabs, resolve, tab_rows, T
                          competing_title, strip_signature)
 from desk_intent import (attribution_conflict, inquiry_conflict, plan, context_for, corroborate, remaining, reported,
                          requests_evidence, resolve_scope, different_distances, resolve_distances,
+                         window_request, WINDOW_STATES,
                          withdrawal_conflict,
                          research_scope, scroll_here, sequence, narrow_motion, passive_request,
                          source_permits, line_permits, single_evidence,
@@ -1832,9 +1833,18 @@ class Session:
                     if not current():
                         raise InterruptedError
                 corroborated = None
+                states = tuple(o.op for o in effects if o.op in WINDOW_STATES)
+                if states:
+                    # The target of a requested change can be an element
+                    # inside the window. Never promote it to a window action.
+                    for reading in (bound.words, bound.alternate):
+                        if not current():
+                            raise InterruptedError
+                        if reading and window_request(engine, reading, current) != states:
+                            raise Refused('Уточни, нужно ли изменить само окно')
                 if effects and not local_only and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
-                        or any(o.op in ('new', 'minimize', 'open', 'switch', 'settings')
+                        or states or any(o.op in ('new', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
