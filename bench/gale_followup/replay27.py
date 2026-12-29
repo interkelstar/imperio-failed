@@ -204,7 +204,7 @@ def supervise(args, reference):
     if child.returncode:
         if (output/'error.json').is_file():
             print(read(output/'error.json'))
-        raise RuntimeError('Installed follow-up failed')
+        raise RuntimeError(f'Installed follow-up exited {child.returncode}')
     rows = audit(args, output, reference)
     events = [e for row in rows for e in row['timing']['events']]
     write(output/'aggregate.json', dict(bounds_ms=adapter.BOUNDS, histograms=adapter.summarize(events)))
@@ -242,8 +242,10 @@ def main(argv):
     check(Path(sys.executable).resolve() == (HOST if mode == '--subject' else PYTHON))
     if mode == '--run':
         return supervise(args, reference)
-    check(Path.cwd() == output)
     try:
+        # The installed startup.zip selects the private application root.
+        # All synthetic output locations are separately validated absolute paths.
+        check(Path.cwd() == gale.APP == HOST.parents[1])
         replay(args, output, suite, reference)
     except Exception as exc:
         sites = [(Path(frame.filename).name, frame.lineno)
