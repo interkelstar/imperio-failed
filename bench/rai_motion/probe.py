@@ -87,7 +87,7 @@ def stage(work):
               f'Changed {name}')
 
 
-def session(ort, ep, work):
+def session(ort, ep, work, masked=False):
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 2
     opts.inter_op_num_threads = 1
@@ -106,9 +106,12 @@ def session(ort, ep, work):
     runtime.disable_fallback()
     providers = runtime.get_providers()
     check(providers[0] == ep and set(providers) <= {ep, CPU}, 'Provider fallback')
-    inp, = runtime.get_inputs()
+    inp, *extra = runtime.get_inputs()
     check(inp.name == 'input_ids' and inp.type == 'tensor(int64)' and inp.shape == [1, LENGTH],
           'Expected one fixed input')
+    check([(x.name,x.type,x.shape) for x in extra] ==
+          ([('attention_mask','tensor(float)',[1,1,1,LENGTH])] if masked else []),
+          'Unexpected extra input')
     check([x.name for x in runtime.get_outputs()] == list(HEADS), 'Unexpected output order')
     return runtime, dict(load_ms=elapsed, providers=providers)
 
@@ -136,7 +139,63 @@ def compare(np, ref, values):
     return changes
 
 
-def measure(work):
+def masked_inputs(np, work):
+    with np.load(work/'cases.npz', allow_pickle=False) as data:
+        rows = {k: data[k] for k in data.files}
+    sizes = rows['lengths']
+    n = len(sizes)
+    check(32 < n < 512 and sizes.dtype == np.int64 and sizes.shape == (n,)
+          and sizes.min() == 1 and sizes.max() == LENGTH, 'Bad lengths')
+    indices = rows['input_ids']
+    check(indices.shape == (n,LENGTH) and indices.dtype == np.int64
+          and indices.min() >= 0 and indices.max() < 200000, 'Bad inputs')
+    mask = rows['attention_mask']
+    check(mask.shape == (n,1,1,LENGTH) and mask.dtype == np.float32
+          and np.array_equal(mask[:,0,0], np.where(
+              np.arange(LENGTH)[None,:] < sizes[:,None], 0., -10000.)), 'Wrong padding')
+    kind = rows['kind']
+    check(kind.shape == (n,) and set(kind) == {0,1}
+          and sorted(sizes[kind==0]) == list(range(1, LENGTH+1)), 'Wrong controls')
+    for k, shape in HEADS.items():
+        check(rows[k].shape == (n,*shape[1:]) and rows[k].dtype == np.float32
+              and np.isfinite(rows[k]).all(), 'Bad reference')
+    return rows
+
+
+def masked_comparison(np, rows, sessions):
+    """Every length and causal ASR input. Ignore output tags on padding."""
+    data = []
+    for i, size in enumerate(rows['lengths']):
+        feed = {k:rows[k][i:i+1] for k in ('input_ids', 'attention_mask')}
+        row = dict(index=i, length=int(size), asr=bool(rows['kind'][i]))
+        for ep in ((CPU,VAI) if i%2 == 0 else (VAI,CPU)):
+            start = perf_counter()
+            values = sessions[ep].run(None,feed)
+            measured = {'ms': (perf_counter()-start)*1000}
+            for (name,shape), actual in zip(HEADS.items(), values, strict=True):
+                check(actual.shape == shape and np.isfinite(actual).all()
+                      and actual.dtype == np.float32, 'Bad dynamic output')
+                expected = rows[name][i:i+1]
+                if name == 'p':
+                    actual, expected = actual[:,:size], expected[:,:size]
+                measured[name] = dict(max_abs=float(np.max(np.abs(actual-expected))),
+                    changed=int(np.count_nonzero(actual.argmax(-1)!=expected.argmax(-1))),
+                    total=int(np.prod(expected.shape[:-1])))
+            row[ep] = measured
+        data.append(row)
+    with (Path.cwd()/'cases.json').open('x',encoding='utf8') as stream:
+        json.dump(data, stream, allow_nan=False)
+    def summary(ep, group):
+        samples = sorted(r[ep]['ms'] for r in group)
+        return dict(n=len(samples), median=median(samples), p95=samples[(95*len(samples)-1)//100],
+                    **{k:dict(worst=max(r[ep][k]['max_abs'] for r in group),
+                              changed=sum(r[ep][k]['changed'] for r in group),
+                              total=sum(r[ep][k]['total'] for r in group)) for k in HEADS})
+    return {ep:{'asr':summary(ep,[r for r in data if r['asr']]),
+                'full':summary(ep,data)} for ep in sessions}
+
+
+def measure(work, masked=False):
     # Keep both handles alive until after inference in this process.
     handles = [os.add_dll_directory(str(d)) for d in (CAPI, SDK / 'deployment')]
     import numpy as np
@@ -146,11 +205,14 @@ def measure(work):
           and Path(np.__file__).resolve().parent == RAI / 'site/numpy', 'Unexpected runtime')
     check({CPU, VAI} <= set(ort.get_available_providers()), 'Unavailable Vitis AI or CPU EP')
     feed = {'input_ids': np.arange(1000, 1000 + LENGTH, dtype=np.int64)[None, :]}
+    if masked:
+        rows = masked_inputs(np, work)
+        feed['attention_mask'] = np.zeros((1,1,1,LENGTH),np.float32)
     results = dict(ort=ort.__version__, length=LENGTH)
     sessions = {}
     first = {}
     for ep in (CPU, VAI):
-        runtime, row = session(ort, ep, work)
+        runtime, row = session(ort, ep, work, masked)
         sessions[ep] = runtime
         start = perf_counter()
         first[ep] = runtime.run(None, feed)
@@ -186,6 +248,8 @@ def measure(work):
         results[ep].update(warm_ms=times, median_ms=median(times), p95_ms=sorted(times)[22])
     results['worst_warm_diff'] = {
         h: {key: max(row[h][key] for row in diffs) for key in diffs[0][h]} for h in HEADS}
+    if masked:
+        results['variable'] = masked_comparison(np, rows, sessions)
     (work / 'result.json').write_text(json.dumps(results, indent=2, allow_nan=False) + '\n', 'utf8')
     for handle in handles:
         handle.close()
@@ -214,7 +278,7 @@ def resources(minimum):
     check(shutil.disk_usage(LAB).free >= minimum * GIB, 'Insufficient local disk')
 
 
-def supervise(proc):
+def supervise(proc, seconds):
     import psutil
     k = ct.WinDLL('kernel32', use_last_error=True)
     k.CreateJobObjectW.restype = ct.c_void_p
@@ -226,7 +290,7 @@ def supervise(proc):
               and k.AssignProcessToJobObject(job, ct.c_void_p(int(proc._handle))),
               'Unable to contain child')
         watch = psutil.Process(proc.pid)
-        deadline = perf_counter() + 300
+        deadline = perf_counter() + seconds
         proc.stdin.write(b'go\n')
         proc.stdin.close()
         while proc.poll() is None:
@@ -243,7 +307,7 @@ def supervise(proc):
         k.CloseHandle(job)
 
 
-def run():
+def run(masked=None, extended=False):
     resources(JOB_GIB + RESERVE_GIB)
     win = Path(os.environ['SystemRoot'])
     pci = subprocess.check_output([str(win / 'System32/pnputil.exe'), '/enum-devices', '/bus',
@@ -254,6 +318,16 @@ def run():
     print(work, flush=True)
     (work / 'cache').mkdir()
     stage(work)
+    if masked:
+        name, graph_sha, cases_sha = masked
+        home = LAB/name
+        check(home.parent == LAB and home.resolve(strict=True) == home and name.startswith('rai-mask-')
+              and name[9:].replace('_','').isalnum(), 'Unexpected masked graph path')
+        for source, expected, limit in ((home/'graph/fp32.onnx',graph_sha,4*1024**2),
+                                         (home/'cases.npz',cases_sha,8*1024**2)):
+            check(source.stat().st_size <= limit and sha(source).hex() == expected, 'Changed input')
+            shutil.copyfile(source,work/source.name)
+            check(sha(work/source.name).hex() == expected, 'Changed copy')
     env = {k: os.environ[k] for k in ('SystemRoot', 'WINDIR', 'PROCESSOR_ARCHITECTURE',
                                        'NUMBER_OF_PROCESSORS')}
     env.update({k: str(work) for k in ('TEMP', 'TMP', 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA')})
@@ -264,10 +338,11 @@ def run():
                DO_NOT_TRACK='1', HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1')
     with (work / 'worker.log').open('xb') as log:
         proc = subprocess.Popen([str(PY), '-I', '-B', '-X', 'utf8', str(Path(__file__).resolve()),
-                                 '--worker'], cwd=work, env=env, stdin=subprocess.PIPE, stdout=log,
+                                 '--mask-worker' if masked else '--worker'],
+                                cwd=work, env=env, stdin=subprocess.PIPE, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            supervise(proc)
+            supervise(proc, 1200 if masked or extended else 300)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -279,15 +354,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--live', action='store_true', help='Compile and measure in a private child')
+    mode.add_argument('--extended', action='store_true', help='Same graph with longer compilation time')
+    mode.add_argument('--masked', nargs=3, metavar=('DIRECTORY','ONNX_SHA256','NPZ_SHA256'))
+    mode.add_argument('--mask-worker', action='store_true', help=argparse.SUPPRESS)
     mode.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.live:
+    if args.live or args.masked or args.extended:
         validate()
-        run()
+        run(args.masked, args.extended)
     else:
         cwd = Path.cwd().resolve()
         in_job = ct.c_int()
         check(cwd.parent == LAB and cwd.name.startswith('rai-motion-') and sys.stdin.buffer.readline() == b'go\n'
               and ct.windll.kernel32.IsProcessInJob(ct.c_void_p(-1), None, ct.byref(in_job)) and in_job.value,
               'Expected a supervised launch')
-        measure(cwd)
+        measure(cwd, args.mask_worker)
