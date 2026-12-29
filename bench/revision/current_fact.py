@@ -86,6 +86,22 @@ class CurrentFact(unittest.TestCase):
             s._publish('Same words',True,0,refinement=final)
             self.assertFalse(s.speech.question_mark_only)
 
+    def test_exact_punctuation_in_the_listener_preserves_real_edits(self):
+        # _listen joins the optional earlier segment with one space,
+        # including on the first segment. The second decoder does not.
+        for primary, final, same in (
+                (' First reading','First reading?',True),
+                (' First reading.','First reading?',True),
+                (' First reading','First, reading?',False),
+                (' First reading','First edition?',False),
+                (' Earlier. First reading','First reading?',False),
+                (' One reading','«One reading?»',False),
+                (' First reading?','First reading',False)):
+            with self.subTest(primary=primary,final=final):
+                s=Session(WIN,None,None)
+                s._publish(primary,True,0,refinement=final)
+                self.assertEqual(s.speech.question_mark_only,same)
+
     def test_unpunctuated_read_cannot_skip_a_denial(self):
         for name in ('purpose','title','proof','owner'):
             with self.subTest(name=name):
