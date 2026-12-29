@@ -28,6 +28,26 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 02:40 local · fresh install and subsequent source work
+
+The [removal and clean install](installation.md) of 0.2.27 passed at
+02:31:20. The Start shortcut reached ready in 25.47 s. See eaa7027
+for [controls](desktop-safety.md), [timing](desktop-latency.md) and
+[resident memory](desktop-engine.md). The [speech replay](desktop-speech.md)
+at 7645382 found one early veto among six failures with correct text.
+Do not waive a lost prohibition. The [role study](../bench/arcs/results.md)
+and [independent question veto](../bench/mission/results.md) both failed.
+Do not use these learned components in a build.
+
+Development at 82ac01c recovers the answer handoff on duplicate tab
+titles. Two further changes need regression checks before packaging.
+Confirm the position-only status change with scroll_race.py and
+position_trace.py. Confirm the parallel model startup with cold.py
+and startup_trace.py. The installed version does not include them.
+For the [causal comparison](../bench/onset/protocol.md), use collect.py
+train before opening the reserved data, then freeze the scoring path.
+Only one process group under measurement at a time.
+
 ### 02:06 local · installed trial and retitled visits
 
 The [independent record](../bench/ripple_holdout/results.md) at

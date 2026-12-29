@@ -33,6 +33,30 @@ The first [parallel load comparison](../bench/revision/cold_overlap.py)
 in view31c stopped before launch with 8,660 MiB commit headroom
 against its 8,704 MiB starting guard.
 
+### Overlapping the first decoder load
+
+The later [four-start experiment](../bench/revision/cold_overlap.py)
+in .local/independent/live31b used the same development stack with
+fresh interpreters, no audio and no gesture. The usual cold start
+begins the language process, loads E5 and MiniLM and then starts the
+decoder. The comparison starts both processes while the same owner
+loads the encoders. It still withholds speech readiness until both
+the encoders and speech worker are healthy.
+
+| Order | Decoder s | Last prime s | Ready s | Peak private MiB | Minimum commit headroom MiB |
+|---|---:|---:|---:|---:|---:|
+| Current | 15.97 | 14.41 | 15.98 | 8,950 | 386 |
+| Parallel | 10.36 | 13.91 | 13.91 | 8,912 | 1,081 |
+| Parallel | 10.35 | 13.51 | 13.54 | 8,907 | 490 |
+| Current | 14.09 | 13.21 | 14.09 | 8,933 | 412 |
+
+Both parallel starts finished sooner. Four starts cannot determine
+the variance with other software active, or predict launch after a
+Windows reboot. No image, engine setting or device changed. All used
+Vulkan, with no external connections sampled or remaining descendants.
+System commit was tight in both arms. These are service times, separate
+from Start shortcut and UI readiness.
+
 ## Transport study stopped before its first measurement
 
 The first [worker instrumentation](../bench/engine/transport.py)
