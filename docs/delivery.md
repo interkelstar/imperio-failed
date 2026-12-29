@@ -27,6 +27,29 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 06:33 local · 0.2.30 building
+
+Source 685d5d4e604ef92e13cb1ae9e353d27c244d0a5e. Build since
+06:29:08 under .local/delivery/release-ty_8v1_f. The 29 staged scripts
+matched Git after normalizing line endings. 0.2.29 remains installed.
+Do not install before checking media, existing inventory and preferences.
+The [timing audit](../bench/revision_floor/audit.md) rejects the
+exact-prompt shortcut. 2a30cc2 limits the Vulkan cleanup change to
+public slots with proof of no write on the same live worker.
+New [placement](../src/desk_windows.py) and [paint](../src/desk_surface.py)
+checks require a fresh live test. 681 inert tests in status33b passed
+after updating stale cold and focus doubles. These cannot show a usable
+card or visible action.
+
+The default desktop stopped admitting the test windows after tree33f.
+Tree33g through i and retell33c all failed before permission or action.
+Clocked Chrome replay under .local/drift-dev-g71ff8rh has zero receipts.
+The [non-input desktop](../bench/revision/separate.py) also failed.
+Keep real foreground and receipt checks. See [fixture notes](../bench/revision/activation.md).
+Preserve the independent Fen reservation until the newly installed
+inventory and unscored setup prove ready. Run installed real controls,
+offline and repeated lifecycle tests separately. Do not mix owners.
+
 ### 06:21 local · installed 0.2.29 unchanged
 
 The [address reserve](../bench/window_target_holdout/results.md)

@@ -1,0 +1,40 @@
+# Isolated test window activation on 29 December 2026
+
+At 06:17 the Win32 harness could open the frame. At 06:23 two
+new pairs of test windows under .local/independent/tree33g and
+tree33h failed before a review. There were no attempted effects.
+The trial with the new event loop does not yet resolve the first
+postcondition timeout. The independent blank Qt source in earlycard33
+also failed to become foreground. The separate Chrome preparation
+retell33c failed at controller.py line 163 before speech.
+
+At 06:25 in tree33i, the child itself reported WM_ACTIVATE,
+WM_SETFOCUS, a visible enabled root and no minimization.
+GetActiveWindow identified the new window. GetForegroundWindow
+remained the old window throughout all samples. UIA SetFocus
+returned but the checked [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow)
+request returned zero. See the [fixture](expand_window.py).
+A separate activation of the uniquely identified synthetic frame
+using Computer Use returned "failed to activate captured window"
+twice in tree33j and k. No clicks, key presses or captures of
+other apps. The session later reported connected and unlocked.
+The cause of the Windows refusal is unknown.
+
+[separate.py](separate.py) runs the private test Python via a fixed
+STARTUPINFO desktop, non-inheritable handles and a lifetime job.
+A random [desktop object](https://learn.microsoft.com/en-us/windows/win32/winstation/desktops)
+has no switch rights on the creator handle and is never made visible.
+The runner checks its name in the worker and the fixture. The input
+desktop must remain Default and no desktop setting changes.
+In separate33a, foreground was null on all 80 observations although
+the child reported an active window. In separate33b a single
+native request on that empty desktop failed too. No further work,
+no foreground emulation and no score. This setup cannot measure
+a visible effect on the user's display.
+
+Run one owner per trial. Commands are for a developer on a test
+machine. The separate control is expected to stop at the guard.
+
+```powershell
+& .\.local\py\python.exe -B -I -X utf8 bench\revision\separate.py --test tree --live
+```
