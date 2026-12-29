@@ -27,6 +27,31 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 01:40 local · packaging 0.2.27
+
+The [Gale review](../bench/gale_holdout/results.md) at 29568c8
+gave 12/24 including three strict negatives and three scripted
+approvals. No effect during speech, no retrieved facts after visits.
+The [diagnostic replay](desktop-safety.md) identified a scope
+dispute blocking a retitled visit. See also the [other pair of
+replays](desktop-speech.md) and [the new source ranking trial](../bench/referents/rerank.md).
+The compact model launch and stopped transport study are recorded
+in [desktop-engine](desktop-engine.md).
+
+The 0.2.27 freeze is d231084. Offline staging directory
+.local/delivery/release-7puah8ia. 510 inert tests passed. The
+[activation issue](interface.md#rejected-presses-and-shortcut-editing)
+was reproduced on 0.2.26 with a mock microphone start callback.
+e61bb54 and 247d382 address the event sequence, lost releases
+and stale modifiers. 186f926 and e1b5e2a cover the two separate
+navigation guards. Verify the media and previous tree before upgrade.
+Check the installed activation cases before ordinary launch and the
+new [Ripple reservation](../bench/ripple_holdout/reservation.md).
+Run [the follow-up replay](../bench/gale_followup/replay27.py)
+against a checked inventory. Run the independent installation,
+idle, interruption, controls, offline and recovery checks on 0.2.27.
+Leave the final verified installation in place with startup unchanged.
+
 ### 01:15 local · installed 0.2.26
 
 The [verified upgrade](installation.md#installed-upgrade-to-0226)
