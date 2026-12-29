@@ -2,6 +2,19 @@
 
 ## What survives after the visit · 29 December 2026
 
+The [targeted replay](../bench/estuary_replay/replay.py) on installed
+0.2.26 ran b844, b859, b859 and b844 on Vulkan. All frames arrived,
+peak age 484.00 ms. No early input, extra visit or fault. Both b859
+requests reached the renamed destination and verified its lower
+endpoint. First visible transition 5,356 and 5,432 ms from onset.
+The requested movement arrived at 8,395 and 8,424 ms respectively.
+Both b844 requests changed tabs and failed to deliver the fact.
+The first final text contains the source and question. Both speech
+projections called the question check and both returned negative.
+The session indicated done with the last tab effect. This is a
+failed goal. Adding the missing call in 4a69643 did not repair the
+decision itself. See .local/estuary-replay-sneoz1c7.
+
 In .local/estuary-replay-knh37o2v the installed build received all
 frames on two more presentations each of b844 and b859, ages at most
 239 ms. Each produced only one observed tab change. Both b844 attempts
