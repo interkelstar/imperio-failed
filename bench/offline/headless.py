@@ -44,6 +44,14 @@ def offline_subject(folder,root,long):
     initial(obs)
     assert obs.descendants_clear()
     rows = []
+    offers = []
+    offer = getattr(api.Session,'_offer_draft',None)
+    def observe(session,proposal):
+        accepted = offer(session,proposal)
+        offers.append(dict(accepted=accepted,source=proposal.source.revision,
+                           complete=proposal.complete,ops=[o.op for o in proposal.orders]))
+        return accepted
+
     class Observed(h.Journal):
         def publications(self):
             speech,proposals = super().publications()
@@ -65,6 +73,8 @@ def offline_subject(folder,root,long):
         try:
             with ExitStack() as stack:
                 stack.enter_context(patch.object(h,'Journal',Observed))
+                if offer:
+                    stack.enter_context(patch.object(api.Session,'_offer_draft',observe))
                 for name in ('begin','_observe','_decide','_watch','_prepare','_rank','_dispatch','_apply'):
                     stack.enter_context(patch.object(api.Session,name,h.reject))
                 for name in ('execute','Access','ground'):
@@ -80,6 +90,7 @@ def offline_subject(folder,root,long):
                 assert pool.worker.proc.poll() is None
                 assert len(trace.children)==2
                 for key,(expected,duration,ops) in KEYS.items():
+                    offers.clear()
                     wave = (folder/(key+'.pcm')).read_bytes()
                     assert sha256(wave).hexdigest()==expected
                     guard.deadline = monotonic()+60
@@ -99,10 +110,18 @@ def offline_subject(folder,root,long):
                     # Preserve a failed semantic verdict while still checking
                     # slot erasure, both network guards and child termination.
                     h.write(folder/(key+'.json'),row['proposals'])
+                    withheld = []
+                    if offer:
+                        h.write(folder/(key+'-producer.json'),offers)
+                        actual = [(p['revision'],p['ops'],p['complete']) for p in row['proposals']]
+                        sent = [(p['source'],p['ops'],p['complete']) for p in offers if p['accepted']]
+                        assert actual==sent and all(p['exact'] for p in row['proposals'])
+                        withheld = [p for p in offers if not p['accepted'] and h.ref.active(p['ops'])]
                     age = max(x['age_ms'] for x in row['audio'])
                     assert age<=850
                     rows.append(dict(key=key,frames=frames,age_ms=age,delay_ms=draft['ms']-duration,
-                                     unexpected=len(active) if not ops else 0))
+                                     private_active=len(withheld),published_active=len(active),
+                                     unexpected=len(active)+len(withheld) if not ops else 0))
                     pool.erase()
                     guard.wait(pool.clean,15)
                     assert pool.available()
@@ -120,7 +139,7 @@ def offline_subject(folder,root,long):
     h.write(folder/'completed.json',rows)
 
 
-def controller(run):
+def controller(run,media,pin,version):
     sys.path[:0] = [str(HERE),str(BENCH/'revision'),str(BENCH/'hypotheses')]
     import check as policy
     import startup_trace as obs
@@ -129,8 +148,10 @@ def controller(run):
     assert Path(policy.__file__).resolve()==HERE/'check.py'
     _,h,_ = pair31.harness()
     c,suite,info = h.ref.archive()
-    assert h.APP==c.APP==obs.APP==obs.INSTALLED and h.digest(MEDIA)==PIN
-    assert c.inventory(MEDIA,PIN,True)['version']=='0.2.32'
+    assert media.name=='installed.json' and media.parent.parent==ROOT/'.local/delivery'
+    assert media.resolve(strict=True)==media and media.parent.name.startswith('release-')
+    assert h.APP==c.APP==obs.APP==obs.INSTALLED and h.digest(media)==pin
+    assert c.inventory(media,pin,True)['version']==version
     for k,(sha,duration,ops) in KEYS.items():
         assert info[k]['sha256']==sha and info[k]['duration_ms']==duration
         assert h.ref.reference(k,suite)[1]==ops
@@ -172,7 +193,7 @@ def controller(run):
         host = directory/f'host-{proc.pid}.log'
         worker, = directory.glob('worker-*.log')
         assert all(p.read_text('ascii')=='guarded\n' for p in (host,worker))
-        assert c.inventory(MEDIA,PIN,False)['version']=='0.2.32'
+        assert c.inventory(media,pin,False)['version']==version
         data = (directory/'completed.json').read_text()
         print(data)
         print((directory/'samples.jsonl').read_text().splitlines()[-1])
@@ -185,7 +206,9 @@ if __name__=='__main__':
     assert __debug__ and sys.flags.isolated and sys.flags.utf8_mode and sys.flags.dont_write_bytecode
     args = sys.argv[1:]
     if args in (['--check'],['--live']):
-        controller(args==['--live'])
+        controller(args==['--live'],MEDIA,PIN,'0.2.32')
+    elif len(args)==3 and args[0] in ('--check33','--live33'):
+        controller(args[0]=='--live33',Path(args[1]),args[2],'0.2.33')
     elif len(args)==3 and args[0]=='--host':
         folder,app = map(Path,args[1:])
         assert folder.parent==ROOT/'.local' and folder.name.startswith('isolated-offline-')
