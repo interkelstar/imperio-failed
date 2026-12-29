@@ -1,12 +1,17 @@
 """Inert tab identity and stale-work tests with no model or browser."""
 from dataclasses import replace
+from pathlib import Path
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
 from desk_access import Refused, Item, Scene, Window
 from desk_actions import Order
 from desk_ground import Memory, bind_tabs
-from desk_session import Proposal, Session
+from desk_session import Proposal, Session, Speech
+
+sys.path.insert(0,str(Path(__file__).parent))
+from retitle import ORIGIN, UPDATED, change
 
 WIN = Window(42, 14, 'chrome.exe', 'Chrome_WidgetWin_1')
 TABS = tuple(Item((i,), 'TabItem', name, (90*i, 1, 90*i+85, 32),
@@ -108,6 +113,53 @@ class OrderTests(unittest.TestCase):
 
     def test_retraction_during_second_binding(self):
         self.assertEqual(self.paired('[3,2]',stop=True)[0],[])
+
+    def refresh(self, *, frame=UPDATED, received=UPDATED, votes=('[2,3]','[2,3]'),
+                latest=None, after=None, fresh=lambda: True, **changes):
+        steps = (Order('tab'),)*2
+        original = self.stage('[2,3]', scene=ORIGIN, steps=steps)
+        s = Session(ORIGIN.window, None, None)
+        s.anchor = UPDATED.window,UPDATED.selected.uid,UPDATED.documents[0].uid
+        s.scene = frame if latest is None else latest
+        requests = []
+        engine = Mock()
+        def reply(prompt, *args, **kwargs):
+            requests.append(prompt)
+            if after is not None:
+                s.scene = after
+            return votes[len(requests)-1]
+        engine.ask.side_effect = reply
+        speech = replace(Speech(4,'Original',True,alternate='Other'),**changes)
+        plan,catalog = s._refresh_ordered_tabs(
+            engine,original,ORIGIN,received,frame,steps,1,speech,Memory(),fresh)
+        self.assertEqual(plan.moves,original.moves)
+        self.assertEqual(catalog.selected,ORIGIN.selected)
+        self.assertEqual(plan.target(frame,1),frame.tabs[2])
+        self.assertEqual(len(requests),2)
+        for request in requests:
+            self.assertIn(ORIGIN.selected.name+' (active)',request)
+            self.assertIn(UPDATED.selected.name,request)
+
+    def test_arrival_rebinds_every_destination_from_original_position(self):
+        self.refresh()
+        for votes in (('[2,3]','[2,1]'),('[2,1]',),('[1,3]',),('[2,0]',)):
+            with self.subTest(votes=votes), self.assertRaises(Refused):
+                self.refresh(votes=votes)
+
+    def test_arrival_cannot_hide_a_neighbour_change_or_a_second_edit(self):
+        for frame in (change(UPDATED,0,name='Another'),change(UPDATED,2,uid=(77,)),
+                      change(UPDATED,3,uid=(76,)),change(UPDATED,1,name='Orphan'),
+                      replace(UPDATED,duplicates=frozenset({UPDATED.tabs[2].uid})),
+                      replace(UPDATED,private=True)):
+            with self.assertRaises(Refused):
+                self.refresh(received=frame,frame=frame)
+        for args in (dict(received=None),dict(after=change(UPDATED,-1,name='Replaced')),
+                     dict(latest=change(UPDATED,2,name='Other')),dict(quoted=True),
+                     dict(sealed=False),dict(words='Погоди')):
+            with self.assertRaises(Refused):
+                self.refresh(**args)
+        with self.assertRaises(InterruptedError):
+            self.refresh(fresh=lambda:False)
 
 
 if __name__ == '__main__':

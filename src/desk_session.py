@@ -1149,8 +1149,45 @@ class Session:
             raise InterruptedError
         self._scope(latest)
         if (latest.private or latest.incomplete or latest.window != settled.window
+                or latest.duplicates != settled.duplicates
                 or latest.title != settled.title or latest.items != settled.items):
             raise Changed()
+
+    def _refresh_ordered_tabs(self, engine, proposed, catalog, arrival, scene, commands,
+                              index, bound, memory, current):
+        """A verified selection can expose a newly settled page name.
+
+        Recompute all operands from the original point of view. The only
+        candidate allowed a new name is the one we just reached. Nothing
+        can change between that receipt and the fresh proposal.
+        """
+        if (arrival is None or not index or commands[index-1].op != 'tab'
+                or not bound.words or not bound.sealed or bound.quoted or freeze(bound.words)
+                or not scene.selected or not scene.documents
+                or not self.memory.document(scene)
+                or self.anchor != (scene.window, scene.selected.uid, scene.documents[0].uid)
+                or proposed.signature != strip_signature(catalog)):
+            raise Changed()
+        self._pin_visit(arrival, scene, current)
+        previous = next((uid for at, _, uid in proposed.moves if at == index-1), None)
+        if previous != scene.selected.uid or not catalog.unique(previous):
+            raise Changed()
+        self._same_neighbours(proposed.signature, scene, scene.selected)
+        self._named_source(scene)
+        fresh = replace(catalog, items=tuple(
+            replace(row, name=scene.selected.name) if row.uid == previous else row
+            for row in catalog.items))
+        if strip_signature(fresh) != strip_signature(scene):
+            raise Changed()
+        for words in (bound.words, bound.alternate):
+            if not words:
+                continue
+            self._pin_visit(arrival, self.scene, current)
+            choice = bind_tabs(engine, current, words, commands, fresh, memory)
+            if not choice or choice.moves != proposed.moves:
+                raise Changed()
+        self._pin_visit(arrival, self.scene, current)
+        return choice, fresh
 
     def _visit_strip(self, first_tab, scene, commands, completed, bound, interrupted, current, memory,
                      previous=None):
@@ -1856,9 +1893,11 @@ class Session:
                     # replay any prior effect or roll it back implicitly.
                     if any(c in completed or c.op in ('back', 'repeat') for c in commands[shared:]):
                         raise Refused('Уточни продолжение')
-                proposed = None
+                proposed = arrival = None
+                catalog = self.scene
+                joint_origin = not completed
                 if not completed or corrected is not None:
-                    proposed = bind_tabs(engine, current, bound.words, commands, self.scene, self.memory)
+                    proposed = bind_tabs(engine, current, bound.words, commands, catalog, self.memory)
                 if (bound.alternate and origin.browser
                         and sum(step.op == 'tab' for step in commands) > 1):
                     # The grammar for assigning destinations forces an array
@@ -1959,6 +1998,13 @@ class Session:
                         if not current():
                             raise InterruptedError
                     if proposed is not None and order.op == 'tab':
+                        if i and strip_signature(before) != proposed.signature:
+                            if (not joint_origin or not draft.source.same_input(bound) or commands != draft.orders
+                                    or interrupted or not proposed.current()):
+                                raise Changed()
+                            proposed, catalog = self._refresh_ordered_tabs(
+                                engine, proposed, catalog, arrival, before, commands,
+                                i, bound, original_memory, current)
                         target = proposed.target(before, i)
                         # Reapply duplicate and competitor checks using the current
                         # choice set. A changed origin invalidates the entire tail.
@@ -2134,6 +2180,9 @@ class Session:
                                       'select', 'press', 'check', 'uncheck'):
                         bindings[len(completed)] = bound.words
                     self._remember(before, order, result, action, bound)
+                    arrival = (result.scene if proposed and order.op == 'tab' and result.changed
+                               and action.item and result.scene.selected
+                               and action.item.uid == result.scene.selected.uid else None)
                     self.count += 1
                     completed.append(order)
                     # Do not carry private evidence from one surface onto

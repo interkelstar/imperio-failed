@@ -47,7 +47,7 @@ class Script:
         raise AssertionError('Unexpected model query')
 
 
-def trial(case,seed):
+def trial(case,seed,*,diagnose=False):
     with controller.fixture('b',seed) as site:
         win = d.Window.active()
         assert site.focused() and (win.hwnd,win.pid)==(site.hwnd,site.pid)
@@ -84,11 +84,28 @@ def trial(case,seed):
             s.draft = d.Proposal(s.speech,(d.Order('tab'),)*2)
             s.release()
             s.flushed.set()
-            s._decide()
+            origin = s.scene
+            def trace(frame,event,args):
+                if event=='exception' and issubclass(args[0],d.Refused):
+                    print(Path(frame.f_code.co_filename).name,frame.f_code.co_name,
+                          frame.f_lineno,args[0].__name__,flush=True)
+                return trace
+            if diagnose:
+                sys.settrace(trace)
+            try:
+                s._decide()
+            finally:
+                if diagnose:
+                    sys.settrace(None)
+                    for scene in (origin,s.scene):
+                        print('strip',[(t.uid,t.name,t.selected) for t in scene.tabs],flush=True)
             result = site.observe()
             expected = [site.order[1],site.order[3]] if case=='agree' else []
             print(case,engine.votes,s.outcome,s.sent,s.count,s.message,observed,result['key'],flush=True)
-            assert engine.votes==([False] if case in ('missing','shape','repair') else [False,True])
+            if case=='agree':
+                assert engine.votes in ([False,True],[False,True]*2)
+            else:
+                assert engine.votes==([False] if case in ('missing','shape','repair') else [False,True])
             assert observed==expected and s.sent==s.count==len(expected)
             assert result['key']==(expected[-1] if expected else 'home')
             assert s.outcome==('done' if expected else 'error')
@@ -105,5 +122,8 @@ if __name__=='__main__':
         assert Path(module.__file__).resolve().parent==APP/'src'
     print(APP,flush=True)
     with controller.trial_owner():
+        if sys.argv[1:]==['--diagnose']:
+            trial('agree',703615,diagnose=True)
+            raise SystemExit(0)
         for i,case in enumerate(('missing','lost','shape','dispute','agree','repair')):
             trial(case,703611+i)
