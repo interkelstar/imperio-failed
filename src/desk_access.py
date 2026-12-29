@@ -110,6 +110,7 @@ class Item:
     view: float = 0
     complete_name: bool = True
     framework: str = ''
+    expanded: int = -1
 
     @property
     def center(self):
@@ -223,7 +224,8 @@ ROLES = {getattr(U, n): n[4:-13] for n in dir(U) if n.startswith('UIA_') and n.e
 PATTERNS = ('Invoke', 'Toggle', 'SelectionItem', 'Scroll', 'ScrollItem', 'ExpandCollapse', 'Text')
 PROPS = {key: getattr(U, 'UIA_' + key + 'PropertyId') for key in (
     'Name', 'ControlType', 'IsOffscreen', 'IsEnabled', 'IsPassword', 'BoundingRectangle', 'RuntimeId', 'FrameworkId',
-    'SelectionItemIsSelected', 'ToggleToggleState', 'ScrollVerticalScrollPercent',
+    'SelectionItemIsSelected', 'ToggleToggleState', 'ExpandCollapseExpandCollapseState',
+    'ScrollVerticalScrollPercent',
     'ScrollVerticalViewSize', 'ScrollVerticallyScrollable',
     *('Is'+p+'PatternAvailable' for p in PATTERNS))}
 OPS = [(p, PROPS['Is'+p+'PatternAvailable']) for p in PATTERNS]
@@ -253,7 +255,8 @@ def cached_item(el, uid=None):
                 int(get(PROPS['ToggleToggleState'])) if 'Toggle' in ops else -1,
                 round(float(get(PROPS['ScrollVerticalScrollPercent'])), 4) if scroll else -1,
                 float(get(PROPS['ScrollVerticalViewSize'])) if scroll else 0, complete,
-                (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '')
+                (el.CachedFrameworkId or '')[:64] if role == 'ListItem' else '',
+                int(get(PROPS['ExpandCollapseExpandCollapseState'])) if 'ExpandCollapse' in ops else -1)
 
 
 def check_fields(api, window, target):
@@ -670,7 +673,7 @@ class Access:
         el = self.refs[item.uid]
         if el.CurrentIsPassword:
             raise Changed()
-        if name in ('Toggle', 'Invoke', 'SelectionItem') and (
+        if name in ('Toggle', 'Invoke', 'SelectionItem', 'ExpandCollapse') and (
                 not item.complete_name or label(el.CurrentName, 150) != (item.name, True)):
             raise Changed()
         if (not el.CurrentIsEnabled or
@@ -679,6 +682,6 @@ class Access:
             raise Changed()
         raw = el.GetCurrentPattern(getattr(U, 'UIA_'+name+'PatternId'))
         pattern = raw.QueryInterface(getattr(U, 'IUIAutomation'+name+'Pattern'))
-        if name in ('Toggle', 'Invoke', 'SelectionItem'):
+        if name in ('Toggle', 'Invoke', 'SelectionItem', 'ExpandCollapse'):
             self.revalidate(item, el)
         return pattern

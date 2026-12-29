@@ -30,10 +30,11 @@ class Action:
     window: Window | None = None
     after_visit: bool = False
     visible_source: Item | None = None
+    parent: Item | None = None
 
     @property
     def review(self):
-        return self.op in ('invoke', 'toggle', 'choose', 'pick')
+        return self.op in ('invoke', 'toggle', 'choose', 'pick', 'expand', 'collapse')
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class Result:
     detail: str = ''
     changed: bool = True
     verified: bool = True
+    disclosed: tuple = ()
 
 
 class Key(c.Structure):
@@ -199,9 +201,10 @@ def relevant(scene, action):
                 tuple((d.uid, d.name, d.box) for d in scene.documents),
                 tuple((i.uid, i.role, i.name, i.complete_name, i.visible, i.ops)
                       for i in scene.body if i.name), scene.incomplete)
-    if action.op in ('invoke', 'toggle', 'choose', 'pick', 'reveal', 'inspect', 'check'):
+    if action.op in ('invoke', 'toggle', 'choose', 'pick', 'reveal', 'inspect', 'check',
+                     'expand', 'collapse'):
         return scene.surface, tuple((i.uid, i.name, i.complete_name, i.box, i.visible, i.enabled,
-                                     i.toggle, i.selected, i.role, i.framework, i.ops)
+                                     i.toggle, i.selected, i.role, i.framework, i.ops, i.expanded)
                                     for i in scene.items if i.name)
     if action.op == 'tab' and action.value == 'history':
         # A document can update its own caption during the preceding verified
@@ -256,7 +259,7 @@ def unique_control(scene, target):
         return ' '.join(normalize('NFKC', name).casefold().split())
     name = printed(target.name)
     if not name or sum(1 for row in scene.items if row.visible and row.enabled
-                       and row.ops & {'Invoke', 'Toggle', 'SelectionItem'}
+                       and row.ops & {'Invoke', 'Toggle', 'SelectionItem', 'ExpandCollapse'}
                        and printed(row.name) == name) != 1:
         raise Refused('Несколько элементов с одинаковой подписью')
 
@@ -387,6 +390,11 @@ def require_evidence(scene, item):
         raise Refused('Не могу проверить текст целиком')
     if not item.uid or sum(row.uid == item.uid for row in scene.items) != 1:
         raise Changed()
+    # A native option label is not a document answer. In particular,
+    # treating a request to change a setting as Find must never scroll
+    # an unreviewed tree, list or panel to expose that setting.
+    if not scene.window.browser and (not item.visible or item.role != 'Text'):
+        raise Refused('Не вижу подтверждения в тексте')
 
 
 def painted_document(access, before, active, observed):
@@ -627,6 +635,9 @@ def execute(access, before, action, valid, active, approved=False, transition=No
     """valid binds the exact proposal, active survives later speech for verification only."""
     win, op = before.window, action.op
     guard(valid, win)
+    if action.parent is not None and (win.browser or not action.review or review_watch is None
+                                      or review_watch.action is not action):
+        raise Changed()
     if action.visible_source is not None:
         if (op not in ('inspect', 'tab') or action.after_visit or not win.browser
                 or op == 'tab' and action.value
@@ -637,6 +648,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
         raise Refused('Нужно разрешение')
     if op == 'pick' and approved is not action:
         raise Refused('Нужно разрешение на щелчок')
+    if op in ('expand', 'collapse'):
+        from desk_expand import execute_expand
+        return execute_expand(access, before, action, valid, active, approved=approved,
+                              issued=issued, attempting=attempting, review_watch=review_watch)
     if op in ('switch', 'launch', 'minimize', 'restore', 'maximize'):
         from desk_windows import operate
         return operate(access, before, action, valid, active, transition, issued, attempting)

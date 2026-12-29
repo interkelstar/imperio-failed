@@ -1,5 +1,5 @@
 """Bind a visible review to the actual providers in the observing apartment."""
-from desk_access import Changed, FocusLost
+from desk_access import Changed, FocusLost, PROPS
 from desk_actions import relevant, unique_control, same_content
 
 
@@ -13,6 +13,8 @@ class ReviewWatch:
         self.check_fields(now)
         item = action.item
         scope = [item]
+        if action.parent is not None:
+            scope.append(action.parent)
         if now.selected:
             scope.append(now.selected)
         if now.documents:
@@ -27,6 +29,31 @@ class ReviewWatch:
     def verify_target(self, access, scene):
         item = self.action.item
         access.revalidate(item, access.refs[item.uid])
+        parent = self.action.parent
+        if parent is not None:
+            # A row can retain its label after being moved to a different
+            # section. Match the live provider and walk the raw tree on
+            # every review check, including the final one before dispatch.
+            if (scene.window.browser or parent.expanded != 1 or not parent.visible
+                    or not scene.unique(parent.uid) or scene.by_id(parent.uid) != parent
+                    or parent.uid == item.uid):
+                raise Changed()
+            provider = access.refs[parent.uid]
+            if not access.api.CompareElements(self.providers[parent.uid], provider):
+                raise Changed()
+            access.revalidate(parent, provider)
+            access.require_document(scene, item)
+            node = access.refs[item.uid]
+            for _ in range(32):
+                node = access.api.RawViewWalker.GetParentElementBuildCache(node, access.structure)
+                if not node or node.CachedIsPassword:
+                    raise Changed()
+                if access.api.CompareElements(node, provider):
+                    if tuple(node.GetCachedPropertyValue(PROPS['RuntimeId']) or ()) != parent.uid:
+                        raise Changed()
+                    break
+            else:
+                raise Changed()
         if self.action.op == 'invoke':
             access.require_invoke(scene.window, item)
 

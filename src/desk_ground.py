@@ -273,7 +273,7 @@ def resolve(engine, retriever, current, words, order, kind, entries, *, step='',
             scores.extend(retriever.scores(order.arg or words, [n[:200] for n, _ in batch]))
         keep = sorted(sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:16])
         candidates = [candidates[i] for i in keep]
-    compare = order.op in ('select','press','check','uncheck')
+    compare = order.op in ('select','press','check','uncheck','expand','collapse')
     question = json.dumps(words, ensure_ascii=False)
     if not compare or step != NAMES[order.op]:
         question += '\nStep: '+step
@@ -299,7 +299,8 @@ def resolve(engine, retriever, current, words, order, kind, entries, *, step='',
         name, item = matches[0]
     if sum(1 for n, _ in entries if comparable(n) == comparable(name)) != 1:
         raise Refused('Несколько одинаковых вариантов')
-    if order.op in ('find', 'read', 'tab', 'select', 'press', 'check', 'uncheck') and len(entries) > 1:
+    if order.op in ('find', 'read', 'tab', 'select', 'press', 'check', 'uncheck',
+                    'expand', 'collapse') and len(entries) > 1:
         # Exclude role and geometry from the shared-text detector. A rival
         # must be disambiguated separately, even if the primary rank is high.
         actual = getattr(item, 'name', name)
@@ -513,6 +514,19 @@ def ground(engine, retrieval, current, words, order, s, memory, *, commands=(), 
         if verdict != 'yes':
             raise Refused('Не нашёл подтверждения')
         return Action('inspect' if op == 'read' else 'reveal', item)
+    if op in ('expand', 'collapse'):
+        from desk_expand import expandable
+        if s.window.browser or s.private or s.incomplete or s.duplicates:
+            raise Refused('Не могу проверить элементы')
+        # A match must also win against already expanded/collapsed peers.
+        # The requested state cannot nominate a different target.
+        rows = [i for i in s.items if i.visible and i.name and i.role in ('TreeItem','Group')
+                and 'ExpandCollapse' in i.ops]
+        item = choose('inline section or tree node', positions(rows), False)
+        if not expandable(item, op):
+            raise Refused('Не могу проверить состояние раздела')
+        unique_control(s,item)
+        return Action(op,item)
     if op in ('select', 'press', 'check', 'uncheck'):
         if s.private or s.incomplete:
             raise Refused('Не могу проверить элементы')

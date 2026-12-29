@@ -250,6 +250,8 @@ def feedback(action, result):
         'toggle': 'Включил' if action.value == '1' else 'Выключил',
         'pick': 'Выделил элемент',
         'choose': 'Выбрал элемент',
+        'expand': 'Раскрыл раздел',
+        'collapse': 'Свернул раздел',
     }.get(action.op, '')
 
 
@@ -768,7 +770,8 @@ class Session:
             raise Refused('Не могу проверить подпись целиком')
         answers = Queue()
         text = {'invoke': 'Нажать', 'toggle': 'Включить' if action.value == '1' else 'Выключить',
-                'choose': 'Выбрать', 'pick': 'Щёлкнуть для выбора'}[action.op]
+                'choose': 'Выбрать', 'pick': 'Щёлкнуть для выбора',
+                'expand': 'Раскрыть', 'collapse': 'Свернуть раздел'}[action.op]
         description = f'{text} «{action.item.name}»'
         if action.op == 'pick':
             description += '. Элемент может открыться'
@@ -889,7 +892,7 @@ class Session:
             if self._checking_tab is not None and self._read_ticket is self._checking_tab:
                 prepared = self.scene
             return execute(access, before, action, current, lambda: not self.done.is_set(),
-                           approved=action if action.op == 'pick' else review is not None,
+                           approved=action if action.op in ('pick','expand','collapse') else review is not None,
                            transition=lambda v: setattr(self, 'transitioning', v),
                            issued=issued, attempting=attempting, prepared=prepared, **extra)
         return self._submit(work, current, dispatched)
@@ -1632,7 +1635,7 @@ class Session:
     def _decide(self):
         completed = []
         bindings = {}
-        seen = first_tab = segment = None
+        seen = first_tab = segment = disclosure = None
         final_error = ''
         while not self.done.is_set():
             self.wake.wait(.045)
@@ -1694,6 +1697,7 @@ class Session:
                 self.detail = self.feedback = final_error = ''
                 self.answer = None
                 first_tab = None
+                disclosure = None
             if not bound.sealed or not draft.complete:
                 try:
                     first_tab = self._preview(draft, bound, completed, first_tab) or first_tab
@@ -1834,6 +1838,16 @@ class Session:
                         raise InterruptedError
                 corroborated = None
                 states = tuple(o.op for o in effects if o.op in WINDOW_STATES)
+                sections = any(o.op in ('expand','collapse') for o in effects)
+                if sections and (origin.browser or interrupted or reduced or replaced or disputed
+                                 or bound.quoted or not source.same_input(bound)):
+                    raise Refused('Уточни, какой раздел изменить')
+                if sections and bound.alternate:
+                    if (not current() or freeze(bound.alternate)
+                            or plan(engine, bound.alternate, history, current,
+                                    context='outline', location=location) != commands
+                            or not corroborate(engine, bound.alternate, commands, current)):
+                        raise Refused('Уточни, какой раздел изменить')
                 if states:
                     # The target of a requested change can be an element
                     # inside the window. Never promote it to a window action.
@@ -1844,7 +1858,7 @@ class Session:
                             raise Refused('Уточни, нужно ли изменить само окно')
                 if effects and not local_only and (
                         disputed or interrupted or reduced or freeze(bound.words) or ('?' in bound.words and not question)
-                        or states or any(o.op in ('new', 'open', 'switch', 'settings')
+                        or states or sections or any(o.op in ('new', 'open', 'switch', 'settings')
                                                    for o in effects) or bound.quoted):
                     if not corroborate(engine, bound.words, commands, current,
                                        interrupted=interrupted, replaced=replaced):
@@ -2247,6 +2261,20 @@ class Session:
                         action = replace(action, visible_source=self.visible_source)
                     if initial_strip and i == 1 and action.op in ('inspect', 'reveal'):
                         action = replace(action, after_visit=True)
+                    if (order.op in ('expand','collapse') or disclosure) and bound.alternate:
+                        if not current():
+                            raise InterruptedError
+                        other = ground(engine, retrieval, current, bound.alternate, order,
+                                       before, self.memory, commands=commands, index=i)
+                        if other != action:
+                            raise Refused('Уточни элемент')
+                    if disclosure:
+                        frame, parent, children, request = disclosure
+                        if (not request.same_input(bound) or action.op not in ('choose','toggle','expand')
+                                or not action.review or not action.item or action.item.uid not in children):
+                            raise Refused('Не вижу нужный элемент раздела')
+                        self._pin_visit(frame, before, current)
+                        action = replace(action, parent=parent)
                     disputed_visit = order.op == 'tab' and before.window.browser and disputed_name
                     if disputed_visit:
                         self._confirm_visit(bound, before, action.item, current)
@@ -2298,8 +2326,14 @@ class Session:
                     if order.op in POSITION and not completed:
                         first_tab = before, action.item, bound
                     elif order.op in ('tab', 'switch', 'open', 'settings', 'find', 'read',
-                                      'select', 'press', 'check', 'uncheck'):
+                                      'select', 'press', 'check', 'uncheck', 'expand', 'collapse'):
                         bindings[len(completed)] = bound.words
+                    disclosure = None
+                    if action.op == 'expand':
+                        parent = result.scene.by_id(action.item.uid)
+                        if not result.disclosed or not parent or parent.expanded != 1:
+                            raise Changed()
+                        disclosure = result.scene, parent, result.disclosed, bound
                     self._remember(before, order, result, action, bound)
                     arrival = (result.scene if proposed and order.op == 'tab' and result.changed
                                and action.item and result.scene.selected

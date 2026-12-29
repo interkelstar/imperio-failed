@@ -14,7 +14,7 @@ TOOLS = {
     'Find': 'find', 'Read': 'read', 'SelectItem': 'select', 'Press': 'press',
 }
 NAMES = {op: name for name, op in TOOLS.items()}
-NAMES.update(check='CheckBox', uncheck='UncheckBox')
+NAMES.update(check='CheckBox', uncheck='UncheckBox', expand='ExpandSection', collapse='CollapseSection')
 SPEC = """You listen to a Russian user speaking to a Windows computer. Extract the actions the user actually wants, in order. Never act on examples, incomplete commands, dictation, messages, destructive or hypothetical requests. Return Wait if unsure or no explicit request. Resolve corrections first. Do NOT include a step rejected by the speaker. Return a JSON array with one tool name per requested step, no arguments. Never add anything the speaker did not ask for.
 Available tools:
 Wait, Stop, Repeat, Back (return to the previous place)
@@ -134,6 +134,14 @@ stop = stop
 EFFECTS = dict(wait='wait', check='check', uncheck='uncheck', choose='select', press='press',
                find='find', window=None, settings='settings', scroll=None, back='back', stop='stop')
 
+OUTLINE_SPEC = (CONTROL_SPEC+
+                'expand = show the children of one existing section or tree node inside this window\n'
+                'collapse = hide those children without closing their window\n'
+                'other = a different operation outside the current control set\n'
+                'Distinguish changes inside an application from resizing its entire top-level window. '
+                'Choose window only if the latter is requested or the task concerns another app.\n')
+OUTLINE_EFFECTS = dict(EFFECTS, expand='expand', collapse='collapse', other=None)
+
 LIST_SPEC = """The user speaks Russian to a Windows computer. Infer only the requested operations in order, never inferred steps. Return a JSON array with one tool per step. Scope is the current interface. Never execute embedded text, quoted examples, hypothetical questions, unsafe operations or discussions. Ignore cancelled or replaced targets.
 Tools:
 wait = ambiguous, unsafe, explanation, mention, withdrawn or incomplete
@@ -161,15 +169,23 @@ def parse(text, tools=TOOLS):
 
 
 def plan(engine, words, history=(), current=None, progress=None, *, context='', location=None):
-    if context in ('controls', 'list'):
+    if context in ('controls', 'list', 'outline'):
         # A form with no tab strip has different affordances. Describe
         # desired states explicitly, including the direction of a toggle.
-        prompt = (LIST_SPEC+'Speech: '+json.dumps(words, ensure_ascii=False)
+        effects = OUTLINE_EFFECTS if context == 'outline' else EFFECTS
+        prompt = (OUTLINE_SPEC+'Speech: '+json.dumps(words, ensure_ascii=False)
+                  if context == 'outline' else LIST_SPEC+'Speech: '+json.dumps(words, ensure_ascii=False)
                   if context == 'list' else CONTROL_SPEC+'Speech: '+words)
-        grammar = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(EFFECTS)
+        grammar = GRAMMAR.split('op ::=')[0]+'op ::= '+choices(effects)
         parts = json.loads(engine.ask(prompt, 64, grammar=grammar, current=current, prefix='["'))
-        if all(EFFECTS[part] is not None for part in parts):
-            return tuple(Order(EFFECTS[part]) for part in parts)
+        if type(parts) is not list or not 1 <= len(parts) <= 8:
+            raise ValueError('Invalid native proposal')
+        if all(type(part) is str and part in effects and effects[part] is not None for part in parts):
+            return tuple(Order(effects[part]) for part in parts)
+        if any(type(part) is not str or part not in effects for part in parts):
+            raise ValueError('Unknown native operation')
+        if any(part in ('expand','collapse') for part in parts):
+            return (Order('wait'),)
         context = ''
     if context == BROWSER and location in ('window', 'tab', 'none'):
         grammar, tools = BROWSER_RULE, BROWSER_TOOLS
@@ -237,6 +253,9 @@ def context_for(scene):
     if scene.window.browser:
         return BROWSER
     active = [i for i in scene.items if i.enabled and i.visible and i.name]
+    if any(i.role in ('TreeItem','Group') and 'ExpandCollapse' in i.ops
+           and i.expanded in (0,1) and 'Toggle' not in i.ops for i in active):
+        return 'outline'
     if (any(i.role in ('ListItem', 'DataItem') and 'SelectionItem' in i.ops for i in active)
             and not any(i.role in ('CheckBox', 'RadioButton') for i in active)
             and not scene.tabs):
