@@ -27,6 +27,27 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 08:46 local · speech-triggered wake in development
+
+The independent [Strata study](../bench/strata/results.md) on installed
+0.2.31 found 10/18 exact positive function sequences, 0/6 repairs and
+3/6 active controls. No actuation. The [revision clocks](../bench/first_budget/results.md)
+leave just one exact split scroll opportunity after both speech checks.
+The [development reading](../bench/demand_prime/wake-results.md) and
+[PCM comparison](../bench/demand_prime/wake-pcm.md) cover Vulkan wake
+after speech-only standby. Full suite status35 caught a CPU double
+rejecting the Vulkan wake keyword on a request racing idle unload.
+b93e8ed now selects this call only for the actual Vulkan backend.
+All 745 checks passed in status35b. Test live recovery and installed
+wake separately. No ordinary foreground access regained yet.
+
+The [learned role study](../bench/revision_roles/protocol.md) is a
+separate diagnostic. No production authorization. The 18 generated
+staging copies of unchanged model data in release-a5uv7gci and
+release-ty_8v1_f were verified twice against all three pinned
+inventories including release-w9yz8iiz, then retired individually.
+17,084,127,268 bytes freed. MSI and cabinets intact.
+
 ### 08:27 local · 0.2.31 remains installed
 
 The [paired replay](../bench/hypotheses/pair31-results.md) found the

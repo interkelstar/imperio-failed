@@ -15,6 +15,15 @@ again failed during setup. Zero independent presentations. No credit
 for operation quality, first visible effect or continuous control.
 Do not use this build for everyday work. Keep it closed.
 
+The independent [Strata diagnostic](../bench/strata/results.md) ran
+fresh speech with the installed interpreter and models, synthetic
+scenes and empty history. It measures function names before permissions
+or grounding. 5/6 plain, 5/6 compound and **0/6 corrected** requests
+matched, including zero of four corrections with exact recognition.
+Three of six controls produced an active proposal. No complete suitable
+early plan. Median correct plan 971 ms after speech, 2,563 packets
+delivered and peak age 78.9 ms. There was no actuator or visible test.
+
 The installed [paired PCM replay](../bench/hypotheses/pair31-results.md)
 delivered 2,527 frames, peak age 87.08 ms. Two incomplete proposals
 matched the first requested tool before speech ended. They expired
