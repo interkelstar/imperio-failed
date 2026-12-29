@@ -1,5 +1,9 @@
 # Isolated test window activation on 29 December 2026
 
+The public readiness check on 0.2.33 stopped before any presentation
+again at 10:10:58. See .local/independent/resume37/fenready36.txt
+and the empty .local/lantern-trial-jzo9ual2/receipts.jsonl.
+
 The clean reinstall of 0.2.33 did not resolve the foreground issue.
 After a successful Start launch and shutdown the public setup again
 failed at controller.py line 163 at 10:03:48. No speech or action.

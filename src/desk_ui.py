@@ -45,10 +45,10 @@ def _changed(handle, event, hwnd, obj, child, thread, tick):
         return
     if hwnd != sink.hwnd and _events.GetAncestor(hwnd, 2) != sink.hwnd:
         return
-    # Focus and selection, removal of an accessible object, or a rename
-    # of the active window. Any of these can replace the source document.
-    if event in (0x8001, 0x8003, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009) or (
-            event == 0x800C and hwnd == sink.hwnd and not obj and not child):
+    # A provider may expose a changed passage as an accessible child of
+    # the client, or through its own child HWND, without renaming the root.
+    # Dismiss on any rename within this source instead of rereading it.
+    if event in (0x8001, 0x8003, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009, 0x800C):
         sink.stale = True
 
 
