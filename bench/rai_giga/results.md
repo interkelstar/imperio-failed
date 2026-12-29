@@ -59,7 +59,50 @@ Digests are SHA-256. The ignored files contain synthetic data only.
 | giga-load-ocla8wkk/ipc.json | f2fade16a9b86f4bce8a0255221a32e190d55459015f5bbfaf6bf8aa3cbc4f69 |
 | giga-load-ymdrqlpo/layout.json | 22b2505c40632eb17d190951cd557e3c422ba35e8bd92c24c4e7cb733a703400 |
 
-## Next gate, static FP32 on CPU
+## Fixed FP32 on CPU at 371a9aa
+
+The supervised export completed successfully. The numerical checker passed
+all 44 states with the saved histories and all 44 with actual feedback,
+including the full cache shifts. Both traversals had zero elements outside
+tolerance. The largest absolute differences in each traversal were
+0.0000290759 for encoded and 0.000869751 for both append and history.
+Clearing the first mask broke 3,067 of 3,072 encoded elements, maximum
+absolute error 1.4511. Clearing the last history broke 3,065, maximum
+absolute error 1.2335.
+
+| CPUExecutionProvider | First ms | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| Saved histories, run | 21.939 | 21.943 | 22.539 | 23.083 |
+| Saved histories, shift | 0.470 | 0.595 | 0.688 | 0.694 |
+| Feedback, run | 22.087 | 21.835 | 25.085 | 28.531 |
+| Feedback, shift | 0.439 | 0.595 | 0.881 | 1.223 |
+
+ORT session creation took 605.905 ms. The graph has 892 nodes, 79 MatMul,
+11 Softmax and 57 external matrices. The versions were torch 2.16.0+cpu,
+ONNX 1.20.1, NumPy 2.5.5 and ORT 1.32.0. Export and verification job peaks
+were 2,575 and 644 MiB respectively. The sampled minima of free commit
+and available RAM were 7,525 and 9,626 MiB during export and 8,710 and
+10,171 MiB during verification.
+
+The CPU FP32 graph has a higher median run time than the desktop INT8
+region above. The workloads differ in inputs, history lengths and numeric
+path. This run establishes a reference for placement and accuracy trials.
+It gives no indication that replacing the current worker with FP32 ORT
+would accelerate speech.
+
+Both JSON digests and the source digests were checked independently.
+The three binary records below come from the successful result manifest.
+All five files are under .local/giga-load-39v3smw_.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| result.json | — | 20935d54d1da97a2d50049307f1ce555cca342e1a5fe228a8c9be2b22f429f35 |
+| comparison.json | — | 3147fda2e9731707020e8299f5d329c403c407e377861dc16f7d4099c90c2f36 |
+| fp32.onnx | 555,070 | 9cf8cef9641737c970d83b345b468f69d4260617e238d615d5ad5a125cd2a559 |
+| fp32.bin | 520,093,696 | 7e0ec2c3fd2cef63311c21c746d27871e3bf717746affe7df22982b5c4ace33e |
+| cases.npz | 72,560,678 | e7110a5d6726ccef58515b3f79fb12558745c31f0b9f176a4f4915e4b51e5160 |
+
+### Reproduction
 
 ~~~powershell
 $py = '.\.local\py\python.exe'
