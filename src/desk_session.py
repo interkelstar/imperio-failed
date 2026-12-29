@@ -1870,7 +1870,8 @@ class Session:
                     if (not proposed or completed or commands != draft.orders
                             or not draft.source.same_input(bound)
                             or plan(engine, bound.alternate, history, current,
-                                    context=context_for(settled), location=location) != commands):
+                                    context=context_for(settled), location=location) != commands
+                            or sequence(engine, bound.alternate, commands, current) != commands):
                         raise Refused('Уточни порядок переходов')
                     other = bind_tabs(engine, current, bound.alternate, commands, settled, original_memory)
                     if (not other or other.signature != proposed.signature

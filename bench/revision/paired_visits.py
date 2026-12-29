@@ -41,6 +41,8 @@ class Script:
         if prompt.startswith(policy.WITHDRAWAL):
             return 'B'
         if 'A. нужно выполнить оба действия' in prompt:
+            if self.case=='repair' and 'Earlier reading' in prompt:
+                return 'B'
             return 'A'
         raise AssertionError('Unexpected model query')
 
@@ -86,7 +88,7 @@ def trial(case,seed):
             result = site.observe()
             expected = [site.order[1],site.order[3]] if case=='agree' else []
             print(case,engine.votes,s.outcome,s.sent,s.count,s.message,observed,result['key'],flush=True)
-            assert engine.votes==([False] if case in ('missing','shape') else [False,True])
+            assert engine.votes==([False] if case in ('missing','shape','repair') else [False,True])
             assert observed==expected and s.sent==s.count==len(expected)
             assert result['key']==(expected[-1] if expected else 'home')
             assert s.outcome==('done' if expected else 'error')
@@ -103,5 +105,5 @@ if __name__=='__main__':
         assert Path(module.__file__).resolve().parent==APP/'src'
     print(APP,flush=True)
     with controller.trial_owner():
-        for i,case in enumerate(('missing','lost','shape','dispute','agree')):
+        for i,case in enumerate(('missing','lost','shape','dispute','agree','repair')):
             trial(case,703611+i)

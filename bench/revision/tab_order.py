@@ -80,20 +80,24 @@ class OrderTests(unittest.TestCase):
                 if s.speech.alternate in prompt:
                     if stop:
                         s.cancel()
-                    return other
+                    return '[3,2]' if other=='repair' else other
                 return '[3,2]'
             if 'Available tools:' in prompt:
                 self.assertIn(s.speech.alternate,prompt)
                 return ('["SelectTab"]' if other=='one' else '["SelectTab","SelectTab"]')
             raise AssertionError('Unexpected model request')
         engine.ask.side_effect = answer
-        with patch('desk_session.sequence',side_effect=lambda e,w,c,q:c), \
+        def distinguish(engine, words, commands, current):
+            if words==s.speech.alternate and other=='repair':
+                return commands[1:]
+            return commands
+        with patch('desk_session.sequence',side_effect=distinguish), \
                 patch.object(s,'_apply',side_effect=Refused('boundary')) as submit:
             s._decide()
         return [v.args[0].item.uid for v in submit.call_args_list],calls
 
     def test_second_reading_disputes_later_target_or_count(self):
-        for other in ('[3,0]','[3,1]','[2,3]','one'):
+        for other in ('[3,0]','[3,1]','[2,3]','one','repair'):
             with self.subTest(other=other):
                 self.assertEqual(self.paired(other)[0],[])
 
