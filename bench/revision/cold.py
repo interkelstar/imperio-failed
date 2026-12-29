@@ -3,6 +3,8 @@ from contextlib import ExitStack
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Lock
 from unittest.mock import patch, Mock
+import subprocess
+import threading
 import unittest
 
 import desk_resident as runtime
@@ -65,6 +67,62 @@ class FirstUse(unittest.TestCase):
         self.language.assert_not_called()
         self.assertIsNotNone(self.resident.worker)
         self.assertFalse(self.resident.available())
+
+    def test_quit_with_speech_interrupted_while_waiting_for_language(self):
+        release = Event()
+        def finish(_):
+            if not release.wait(4):
+                raise TimeoutError
+        self.language.return_value.prime.side_effect = finish
+        self.resident.request(True)
+        try:
+            self.assertEqual(self.resident.status.get(timeout=3), ('asr',''))
+            self.voice.return_value.proc.poll.return_value = 1
+            self.resident.interrupt()
+        finally:
+            release.set()
+        self.resident.close()
+        self.voice.assert_called_once()
+        self.voice.return_value.close.assert_called_once()
+        self.language.return_value.close.assert_called_once()
+        self.assertTrue(self.resident.status.empty())
+
+    def test_quit_while_dead_speech_process_is_closing(self):
+        self.resident.request(False)
+        self.assertTrue(self.resident.ready.wait(3))
+        child = self.voice.return_value
+        child.proc.poll.return_value = 1
+        child.close.side_effect = self.resident.interrupt
+        self.resident.request(False)
+        self.resident.thread.join(3)
+        self.assertFalse(self.resident.thread.is_alive())
+        self.voice.assert_called_once()
+        child.close.assert_called_once()
+
+    def test_failed_language_shutdown_still_closes_speech(self):
+        self.resident.request(True)
+        self.assertTrue(self.resident.ready.wait(3))
+        failure = subprocess.TimeoutExpired('language',5)
+        self.language.return_value.close.side_effect = failure
+        with patch.object(threading, 'excepthook') as catcher:
+            self.resident.close()
+        self.voice.return_value.close.assert_called_once()
+        self.language.return_value.close.assert_called_once()
+        if catcher.called:
+            self.assertIs(catcher.call_args.args[0].exc_value, failure)
+        else:
+            self.assertTrue(self.resident.quit.is_set())
+
+    def test_quit_while_restarting_speech_cannot_publish_new_child(self):
+        def finish(**kw):
+            self.resident.interrupt()
+            return self.voice.return_value
+        self.voice.side_effect = finish
+        self.resident.request(False)
+        self.resident.thread.join(3)
+        self.assertFalse(self.resident.thread.is_alive())
+        self.voice.return_value.close.assert_called_once()
+        self.assertTrue(self.resident.status.empty())
 
     def test_need_waits_for_every_retirement_even_with_interleaved_load(self):
         pool = self.resident

@@ -57,9 +57,12 @@ class Host:
         return not self.closing and (self.session is None or self.session.focused())
 
     def start(self):
-        if self.closing or self.session or not self.pool.worker:
+        if self.closing or self.session:
             return False
-        if self.pool.worker.proc.poll() is not None:
+        worker = self.pool.worker
+        if not worker:
+            return False
+        if worker.proc.poll() is not None:
             self.panel.enabled = False
             self.models(True)
             self.panel.present('error', 'Перезапускаю распознавание речи', timeout=2400)
@@ -74,7 +77,7 @@ class Host:
         if (not self.want_loaded or self.panel.state in ('off', 'error')
                 or self.panel.state == 'ready' and not self.pool.available()):
             self.models(True)
-        s = Session(window, self.pool.worker, lambda: self.pool.need(s.done.is_set),
+        s = Session(window, worker, lambda: self.pool.need(s.done.is_set),
                     mic=self.panel.prefs.mic, memory=self.memory, report=self.report)
         if self.panel.native:
             s.before_answer = self._before_answer
@@ -273,10 +276,11 @@ class Host:
         self.cancel()
         self.panel.shutdown()
         if self.draining:
-            if self.pool.worker:
-                self.pool.worker.interrupt()
-            if self.pool.engine:
-                self.pool.engine.cancel()
+            worker, engine = self.pool.worker, self.pool.engine
+            if worker:
+                worker.interrupt()
+            if engine:
+                engine.cancel()
         # A capture device may take time to drain. Let the model owner
         # retire its children independently while the last session exits.
         self.pool.interrupt()

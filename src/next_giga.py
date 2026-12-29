@@ -268,6 +268,8 @@ class Worker:
         self.desktop = desktop
         self.job = None
         self.stopping = False
+        if desktop and cancelled and cancelled():
+            raise InterruptedError
         self.proc = subprocess.Popen(
             [str(LOCAL/'py/python.exe'), '-B', '-X', 'utf8', str(Path(__file__).resolve()),
              '--desktop' if desktop else '--worker'],

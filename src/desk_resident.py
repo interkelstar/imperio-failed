@@ -94,6 +94,35 @@ class Resident:
             engine.close()
             raise
 
+    def _publish_speech(self, worker):
+        # Until publication the cold futures or the recovery path own
+        # the child, including cleanup if shutdown wins this race.
+        with self.lock:
+            if self.quit.is_set():
+                raise InterruptedError
+            self.worker = worker
+            self.status.put(('asr', ''))
+
+    def _retire_speech(self):
+        worker, self.worker = self.worker, None
+        if worker:
+            worker.close()
+
+    def _recover_speech(self):
+        if self.quit.is_set():
+            raise InterruptedError
+        if self.worker and self.worker.proc.poll() is None:
+            return
+        self._retire_speech()
+        if self.quit.is_set():
+            raise InterruptedError
+        worker = Worker(cancelled=self.quit.is_set, desktop=True)
+        try:
+            self._publish_speech(worker)
+        except BaseException:
+            worker.close()
+            raise
+
     def _cold(self, backend):
         # Overlap only disjoint native processes, once. Keep ORT imports on
         # the owner thread before the first capture-enabled notification.
@@ -111,9 +140,8 @@ class Resident:
                 speech = pending[-1].result()
                 if cancelled():
                     raise InterruptedError
-                self.worker = speech
+                self._publish_speech(speech)
                 pending.pop()
-                self.status.put(('asr', ''))
             except BaseException:
                 interrupt.set()
                 # Both processes may already exist when the encoder fails.
@@ -155,16 +183,14 @@ class Resident:
                 try:
                     if load and self.retrieval is None and self.worker is None and self.engine is None:
                         self._cold(backend)
+                    if self.quit.is_set():
+                        break
                     # Encoding sessions are part of the speech-ready tier.
                     # Initializing ORT during a wake can block Python audio
                     # callbacks for close to a second even on another thread.
                     if self.retrieval is None:
                         self.retrieval = screen_models()
-                    if not self.worker or self.worker.proc.poll() is not None:
-                        if self.worker:
-                            self.worker.close()
-                        self.worker = Worker(cancelled=self.quit.is_set, desktop=True)
-                        self.status.put(('asr', ''))
+                    self._recover_speech()
                     if self.quit.is_set():
                         break
                     if not load:
@@ -184,14 +210,16 @@ class Resident:
                         self.status.put(state)
                         self.ready.set()
         finally:
-            self._off()
-            self.retrieval = None
-            if self.worker:
-                self.worker.close()
+            try:
+                self._off()
+            finally:
+                self.retrieval = None
+                self._retire_speech()
 
     def interrupt(self):
-        self.quit.set()
-        self.queue.put(None)
+        with self.lock:
+            self.quit.set()
+            self.queue.put(None)
 
     def close(self):
         self.interrupt()
