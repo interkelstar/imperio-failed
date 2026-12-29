@@ -2,6 +2,15 @@
 
 ## Installed 0.2.32 · startup, recovery and shutdown
 
+After removal and clean installation the Start and EXE checks in
+.local/independent/clean35 reached ready in 20.52 and 19.09 seconds.
+The first idled 325 seconds, unloading the language service after
+300.64 s. The second was a short restart. Idle CPU 0.104% and 0.095%,
+peak summed working sets 8,125 and 8,108 MiB and last readings 1,150
+and 7,719 MiB. Only loopback endpoints in 878 and 133 samples.
+All four children gone after each run. See the [offline speech
+diagnostic](../bench/offline/headless.md) for a separate failed test.
+
 The [Start and EXE checks](../src/check_desktop_install.py) in
 .local/independent/smoke35 reached ready in 24.75 and 18.33 s.
 Short idle CPU usage 0.121% and 0.112% of the laptop. Peak summed

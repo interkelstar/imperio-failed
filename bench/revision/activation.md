@@ -1,5 +1,10 @@
 # Isolated test window activation on 29 December 2026
 
+After removal and clean installation of 0.2.32 at 09:33:19 the same
+setup stopped at controller.py line 163. No presentations. See
+.local/independent/clean35/fenready35.txt and the empty receipt file
+in .local/lantern-trial-xzn6hagy.
+
 After the 0.2.32 upgrade and successful Start launch the open probe
 failed again at 09:12:02 in controller.py line 163. No presentations.
 See .local/independent/smoke35/fenready35.txt and the empty receipt

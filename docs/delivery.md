@@ -27,6 +27,20 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 09:46 local · 0.2.33 frozen at d686acb, build in progress
+
+The [Folio diagnostic](../bench/folio/results.md) finished 4/8 with
+exact primary speech on all eight questions. The post-reinstall
+[foreground check](../bench/revision/activation.md) failed again.
+An [offline diagnostic](../bench/offline/headless.md) found an
+obsolete active proposal on a reported request. The product now
+retains old witnesses privately without publishing stale proposals.
+No change to the model. The same test will count even unpublished
+active proposals. The new [regression test](../bench/revision/stale_draft.py)
+fails in four cases on the previous host and passed on 59236b9.
+745 source checks passed. See [installation](installation.md) for
+the archival of the older 0.2.25 through 0.2.27 cabinets.
+
 ### 09:30 local · installed 0.2.32 after the removal and clean install
 
 The [removal and reinstall](installation.md#removal-and-clean-install-of-0232)

@@ -968,8 +968,16 @@ with identical receipts in .local/independent/media34-verify.jsonl
 and media34-audit.jsonl, SHA-256
 c85776c34e748874489721424358b051f34a7bd1385638bb8c3ef26dcac0dac0.
 The 27,975,064,074 cabinet bytes now require 31,600,647 bytes beyond
-the existing base. The second 0.2.25 kit and all subsequent installation
-media through 0.2.30 are intact. Keep the 0.2.12 reference unchanged.
+the existing base. Keep the 0.2.12 reference unchanged.
+
+On 29 December the second 0.2.25 kit, 0.2.26 and 0.2.27 followed
+the same procedure. 18 cabinets totalling 20,975,905,505 bytes use
+91,163,261 additional bytes. Separate reconstruction runs before
+and after retiring the original cabinets gave identical receipts
+in .local/independent/media36-verify.jsonl and media36-after.jsonl,
+SHA-256 461d9e85502603ab6435e7e1ec8922466d9b7fff9740453a0a6b26ee10e75085.
+The MSI files and hash lists remain. Media from 0.2.28 onward
+are intact.
 
 Automatic approval review also rejected recursive cleanup of an old
 synthetic Brave cache and a disposable Explorer fixture as blocked
