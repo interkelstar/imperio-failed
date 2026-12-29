@@ -1014,8 +1014,20 @@ the same procedure. 18 cabinets totalling 20,975,905,505 bytes use
 and after retiring the original cabinets gave identical receipts
 in .local/independent/media36-verify.jsonl and media36-after.jsonl,
 SHA-256 461d9e85502603ab6435e7e1ec8922466d9b7fff9740453a0a6b26ee10e75085.
-The MSI files and hash lists remain. Media from 0.2.28 onward
-are intact.
+The MSI files and hash lists remain.
+
+The final archival check at 10:09:28 covered 0.2.28 through 0.2.31.
+24 cabinets totalling 27,968,157,878 bytes use an extra 122,031,625
+bytes alongside the 0.2.12 reference. Reconstructing each file
+before and after retiring its original yielded identical receipts
+in .local/independent/media37-verify.jsonl and media37-after.jsonl,
+SHA-256 112ed7d426eec581525eafef591ccff7070797bbd2508c6496508cbe5e01822d.
+The 0.2.32 and 0.2.33 setup media and 0.2.12 reference remain intact.
+In the separate scratch staging trees for 0.2.31 and 0.2.32, 14
+duplicates of the large 0.2.33 model and transport files were
+retired after checking the three inventories and each matching file
+twice. That reclaimed another 15,906,682,508 bytes. This concerned
+only generated build copies and has no effect on installed data.
 
 Automatic approval review also rejected recursive cleanup of an old
 synthetic Brave cache and a disposable Explorer fixture as blocked

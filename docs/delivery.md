@@ -27,6 +27,26 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 10:09 local · delivery assessment B
+
+The requested product is not ready. Installed build 0.2.33 from
+d686acb, media in .local/delivery/release-53we1y34/setup. Both
+ordinary [launch checks](desktop-engine.md) finished after the clean
+install. No host or model process left running, no sign-in startup.
+The [offline run](../bench/offline/headless.md) reproduced the
+internal error and low commit reserve. See [installation](installation.md)
+for the post-removal inventory, archived media and retained reference.
+No source or packaging changes since the build.
+
+The [decision record](desktop-delivery-results.md) separates visible
+observations from disabled-actuator comparisons. Do not mark the
+goal complete or grant the rejected classifiers permission to act.
+Keep the focus guard. Before using the independent Fen reservation
+require an actual successful open Chrome and Qt setup on the
+interactive desktop with synthetic data. The old acceptance, audio,
+input, and UI tests cover different subsets on different releases.
+No microphone, physical key or personal-profile test by the agent.
+
 ### 10:04 local · 0.2.33 removed and cleanly reinstalled
 
 The [clean installation](installation.md#removal-and-clean-install-of-0233)
