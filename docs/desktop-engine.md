@@ -1,5 +1,19 @@
 # Desktop inference on the HP laptop
 
+## Transport study stopped before its first measurement
+
+The first [worker instrumentation](../bench/engine/transport.py)
+launch at 01:26:43 stopped after 4,191 ms. The guard observed
+remaining system commit dropping from 8,762 MiB to 2,023 MiB,
+below its 2,048 MiB limit. Available physical memory was 4,951 MiB.
+Worker private memory reached 6,597 MiB. The guard stopped the child
+before an active prompt after 46 health requests. The parent
+reported backend startup failure. This was an intentional stop by
+the measurement tool. It does not measure transport cost. See
+.local/engine-lab/transport-4xu_io77/result.json. Only repeat
+with enough initial memory for the full 7,808 MiB job and margin.
+Do not lower the guard or change Windows configuration.
+
 ## Installed 0.2.26 · 29 December 2026
 
 The [source and installation](installation.md#installed-upgrade-to-0226)

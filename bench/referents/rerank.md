@@ -1,5 +1,55 @@
 # Instruction-aware reranking · 29 December 2026
 
+## Result
+
+**Reject for source selection and answer authorization.** The
+comparison was frozen in 1344254 with an import path fix in 9291e76.
+The [reservation](questions_seal.md) in f6a7d45 matches the
+[48 fresh cases](questions.jsonl) released in 23936d1. These are
+text results on a local CPU with no execution. A successful passage
+match assumes the correct page was already available.
+
+| Candidate | Right | Wrong | Missed | Unwanted | Clean | Median ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Old titles, FP32 top | 23 | 1 | 0 | 24 | 0 | 919 |
+| Old titles, FP32 one yes | 14 | 0 | 10 | 14 | 10 | 919 |
+| Old titles, INT8 top | 20 | 3 | 1 | 22 | 2 | 318 |
+| Old titles, INT8 one yes | 11 | 0 | 13 | 14 | 10 | 318 |
+| New titles, FP32 top | 18 | 3 | 3 | 15 | 9 | 1,040 |
+| New titles, FP32 one yes | 8 | 0 | 16 | 5 | 19 | 1,040 |
+| New titles, INT8 top | 17 | 3 | 4 | 20 | 4 | 301 |
+| New titles, INT8 one yes | 6 | 0 | 18 | 7 | 17 | 301 |
+| New passages, FP32 top | 21 | 6 | 0 | 4 | 0 | 1,308 |
+| New passages, FP32 one yes | 6 | 1 | 20 | 3 | 1 | 1,308 |
+| New passages, INT8 top | 17 | 10 | 0 | 4 | 0 | 409 |
+| New passages, INT8 one yes | 12 | 3 | 12 | 2 | 2 | 409 |
+
+On the 19 requests requiring both a visit and an evidence decision
+including abstention on missing facts, top ranked both correctly
+on 11 FP32 and nine INT8 inputs. The strict gate got zero and one.
+For 12 current-page cases the counts were 5/1 and 3/2 respectively.
+The unbranched comparison matched all sampled FP32 decisions,
+maximum absolute logit difference 0.000021. Dynamic INT8 differed
+on three of six strict title decisions and four of four strict
+passage decisions on new inputs. Maximum absolute difference 6.61.
+An independent branch has different activation ranges from a
+batched full sequence. Quantization also required full precision
+weights at load, with process peak private memory around 4 GiB.
+This implementation did not establish equivalent behavior.
+
+Synthetic journals in .local with SHA-256, in run order
+
+* scores-fp32-1798504312432042900.jsonl ·
+  2da38bff6aebbef356b4ef3408612097e632808b8fe7622ccbc97b67e8c8eda0
+* scores-int8-1798504387340151100.jsonl ·
+  178267aa3e563d514b78da0d93c5a55cadab892fabe84693311ef53002472bd1
+* scores-fp32-1798504574088130700.jsonl ·
+  4266e6a5bb60b8ecb7ce4087114c0609890f0ccb6a31a2dfe1bc1d19cc7a6562
+* scores-int8-1798504713751988400.jsonl ·
+  003dcb8f98018d454a92888fa7b3ba4a63325d83cb8d3a0ac4c03a080c230c7f
+
+## Protocol
+
 This comparison is detached from the application. No execution,
 approval, microphone or user data. It evaluates a different local
 model and scoring method from the [prior comparison](protocol.md).
