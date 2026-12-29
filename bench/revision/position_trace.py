@@ -31,6 +31,24 @@ def describe_rejection(access, before, action, *args, **kwargs):
     except d.Refused as exc:
         print('Provider rejected', action.op, type(exc).__name__,
               traceback.extract_tb(exc.__traceback__)[-1], flush=True)
+        # Inspect only the immutable fixture scene the executor actually
+        # used. A fresh call here could miss a transient disagreement.
+        tb = exc.__traceback__
+        while tb and tb.tb_frame.f_code is not execute.__code__:
+            tb = tb.tb_next
+        frame = tb.tb_frame.f_locals.get('now') if tb else None
+        if frame is not None and frame.window == before.window:
+            def differences(a,b):
+                if a is None or b is None:
+                    return ['absent']
+                return [k for k in vars(a) if getattr(a,k) != getattr(b,k)]
+            print('Observed disagreement', dict(
+                title=before.title != frame.title, private=before.private != frame.private,
+                incomplete=before.incomplete != frame.incomplete,
+                tabs=[differences(a,b) for a,b in zip(before.tabs,frame.tabs)],
+                counts=[len(before.tabs),len(frame.tabs)],
+                document=differences(before.scrollable,frame.scrollable),
+                annotation=d.annotation_changed(before,frame)),flush=True)
         raise
 
 
