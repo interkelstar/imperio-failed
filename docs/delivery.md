@@ -27,6 +27,27 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 07:10 local · 0.2.30 clean reinstallation, 8c1080a under review
+
+The [removal and reinstall](installation.md#removal-and-clean-install-on-the-same-laptop)
+and both ordinary launches passed. The new open Cirrus probe still
+failed to acquire Chrome foreground. Keep Fen sealed. No live desktop
+credit after the clean install. The [speech replay](../bench/hypotheses/results.md)
+on installed modules found 6/20 correct positive tool shapes, none
+early, and 2,527/2,527 packets delivered. Reject the [effects variant](../bench/effects/results.md).
+Leave the effects, title and bindhold reservations undisclosed.
+The [evidence choice diagnostic](../bench/fact_dispatch/protocol.md)
+started at 07:09:28 with .local/fact-dispatch-1798524568023480500.
+Audit the receipts, including all controls and hidden answers.
+
+The [source correction](desktop-speech.md) needs a full rerun after
+the status34b failure and callback fix. Before rebuilding, archive
+older generated media using [lossless CAB deltas](../packaging/cab_delta.py).
+Preserve the 0.2.12 base and both recent packages. CPU profiling
+of the streaming encoder is pending in bench/rai_giga. Keep isolated
+AMD studies separate from the desktop runtime. No changes to the
+machine's foreground settings, input bindings or security policies.
+
 ### 06:55 local · installed 0.2.30, post-freeze sources
 
 The [Start idle run](desktop-engine.md) unloaded the language model
