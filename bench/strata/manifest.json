@@ -1,0 +1,264 @@
+{
+  "inventory": "b3cf9cab24b2d285e08dc4d9219edc747f7e19a11ea188c68c8af89ef9cf58ae",
+  "source": "d4e3dcd1a7ec3aa44ed49147e1165ef0a8573ad5",
+  "reservation": "3981dd69c1015c2f7efb0593c0a3b769af45809a94b8ae74994141b237142a33",
+  "voice": {
+    "voice.onnx": "4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd",
+    "voice.onnx.json": "f525573fbc96f2f8c07cb4a1299496bd1aee3b807c81a27f408a6a282310491f"
+  },
+  "seed": 941213,
+  "scripts": {
+    "panel.py": "c4fdf1dcf81abc4471d41e40cbfdf2c8e08c606a6e7895d1c963e118356d35ed",
+    "score.py": "7450d699035115313834eb9959ac5180952fda4bbf5eb1b4d5aafaff80f98ec7",
+    "run.py": "9d2500d076ea900c715044dcd7b4c2807790a7be1a3c7d5a4feb0911ee42f639",
+    "checks.py": "a81c26e07a8f902f6e8e5a4fb4b1e8ee4b7d2f0e47edd97b346460ec59f452f0",
+    "protocol.md": "cf907545f0b2f85c803642784458486fcae33fab8092d50fd7d6417718cfb6f8",
+    "reservation.md": "1d6e5b83fddb33dd2c6654d0803b7f0a2fdae7c66749d51e25e5ec7f6c28b32f"
+  },
+  "pair": "b5f821f9e2103cd9c090bbb370f1653a26ef6cd9c492592fc48c00db0b4f3d49",
+  "metrics": "fa20d30eb3d2afded5341885a1c4bed519154d8c217470f6cdab1353c0bebfcd",
+  "startup_trace": "bfb35f398098ac4f4a3cab131f5b42f7f52af791f0127759f64e437ee8cde7b9",
+  "replay": "6666d3fd5870427e50785d8faeed401c491bcf64646ea8224d2349c448609e7f",
+  "references": "adfee785114e350c02b919c09161a0345648c6cd7da2c90dabdda1fac1c76b21",
+  "subject": {
+    "inventory": "b3cf9cab24b2d285e08dc4d9219edc747f7e19a11ea188c68c8af89ef9cf58ae",
+    "version": "0.2.31",
+    "product": "{743292D0-52AE-4856-9A1E-760DEE994587}",
+    "host": "d72294fb338bc2fc8896d25a7395a4db466425427e1559e77185d5135a830681",
+    "service": "4ba77989e44a6d80b0730e4b2a9289013f5a3d34959afb3f3cddc2e2a8624d7f",
+    "verified_files": 9408
+  },
+  "backend": "vulkan",
+  "services": [
+    {
+      "phase": "empty",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "owned",
+      "passed": true
+    },
+    {
+      "phase": "empty",
+      "passed": true
+    }
+  ],
+  "modules": {
+    "next_child": "0a7f620155d2aadd402e432d0249a3eb22e346bdd22c3363b8bc257e9b3b61f6",
+    "desk_engine": "0855df85f1e9ec0f8428681a1ce8e33618c30ecdebdddd80775a9bffb30900d1",
+    "next_uia": "22dcb287bbc9e55cfd1edc4a2e436d556add9d38a77618695e57dc19617e291d",
+    "desk_access": "8e90a1b6478b942ddac343b558c9aff19a93a19176f2ffd12bed320d9acaf3dd",
+    "desk_keys": "e20c0d74486247f0dcbbb166e187a57111bdc4829b131cdca84eb87037601bc3",
+    "desk_view": "4821610dfcc352ca44548dc0c21bc940aa6d801097371bef6dee258e46abf314",
+    "desk_actions": "0d82ffaba3daed0bb5d2101431aa44215a552674bbb3f400a22a57a38441d238",
+    "desk_intent": "498e3121e4f5dbd5f0aa53fb1a968dd4ed9eca21c6020dfe388f4f23d74a159e",
+    "next_giga": "34c32218fb6d90d87bed73409398249528e5e94e22130c3be4408855c2e9892f",
+    "next_relevance": "3e187e484b5cd505e28ae72bcfe5a7d30e65ea602191f17292e608626a035cad",
+    "desk_resident": "7cb1889156c067055f384204087afa21f652ca830d6f8f16e8132173e5c6f4d3",
+    "desk_windows": "fb0660964a08b097c6a9e5f4d2232228f2f220b49be18204271402da8823f31b",
+    "desk_ground": "ea7efa5d96f468265ef2f32060680c2d62636a69701c085f3488ae3335e2b8dd",
+    "desk_match": "9a29b417567d5b775f70001f6e404efd474189bbf102ce51278bcdeeffa4f733",
+    "desk_speaker": "514687250980cb3e7336f3e453b1f1961449dbe7dacd0aab36dd61c4bbfe1feb",
+    "desk_review": "501cbea770dd9b5b89e49afa44c0dacf511b05aaed56843e582741b76fc2fc87",
+    "next_audio": "4400ba7f81605c0a8e644ca3ac744668658e922d9e42e2d2e86b8f6b2859bb71",
+    "desk_session": "7aa50ebac8f06d361040b6e2b0c012b21eed7caff40917cdd3d5215494a89256"
+  },
+  "files": {
+    "audio.json": "6229cb7d20312d78bdfcd98e3700a3dac6a582272da38a0ec979b68f0743357b",
+    "rows.jsonl": "906ec745d1d8c63a276b1907dd5c56b8cbe738c6f71e4472f7f5477ab171ab22",
+    "resources.jsonl": "736aa3cd70b16744e2b43c6751037673e61a4a1bdf56a381daa021653df09199",
+    "summary.json": "192a30e1bafc3333da9aac3fce3650fe5ee46710074a7e3e090a62c20e1f3941"
+  }
+}

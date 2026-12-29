@@ -1,0 +1,2431 @@
+{
+  "groups": {
+    "plain": {
+      "n": 6,
+      "words": 44,
+      "errors": 2,
+      "wer": 0.045454545454545456,
+      "outcomes": {
+        "missing": 0,
+        "false_active": 0,
+        "abstain": 0,
+        "match": 5,
+        "first_only": 0,
+        "wrong_first": 1
+      },
+      "flags": {
+        "sealed": 6,
+        "text_exact": 5,
+        "lost": 0,
+        "quoted": 1,
+        "bad_epoch": 0,
+        "available": 6,
+        "indirect": 0,
+        "first": 5,
+        "match": 5,
+        "negative_active": 0,
+        "negative_abstain": 0,
+        "early_full_150": 0,
+        "same_function_repair": 0
+      },
+      "counts": {
+        "speech": 82,
+        "drafts": 28,
+        "early_active": 11,
+        "stale": 10,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "clips_with": {
+        "speech": 6,
+        "drafts": 6,
+        "early_active": 6,
+        "stale": 6,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": {
+          "n": 6,
+          "median": 646.8009,
+          "p90": 726.6688,
+          "p95": 726.6688,
+          "maximum": 726.6688
+        },
+        "first_live_match": {
+          "n": 1,
+          "median": 2096.6111,
+          "p90": 2096.6111,
+          "p95": 2096.6111,
+          "maximum": 2096.6111
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 6,
+          "median": 291.65175,
+          "p90": 338.4548,
+          "p95": 338.4548,
+          "maximum": 338.4548
+        },
+        "ready_after_end": {
+          "n": 6,
+          "median": 757.1566,
+          "p90": 985.4160000000002,
+          "p95": 985.4160000000002,
+          "maximum": 985.4160000000002
+        },
+        "ready_after_release": {
+          "n": 6,
+          "median": 741.88165,
+          "p90": 985.2125000000001,
+          "p95": 985.2125000000001,
+          "maximum": 985.2125000000001
+        },
+        "match_after_end": {
+          "n": 5,
+          "median": 792.5056,
+          "p90": 985.4160000000002,
+          "p95": 985.4160000000002,
+          "maximum": 985.4160000000002
+        },
+        "peak_age": {
+          "n": 6,
+          "median": 20.29874996514991,
+          "p90": 35.13610002119094,
+          "p95": 35.13610002119094,
+          "maximum": 35.13610002119094
+        },
+        "peak_lag": {
+          "n": 6,
+          "median": 2.43785,
+          "p90": 4.1407,
+          "p95": 4.1407,
+          "maximum": 4.1407
+        }
+      }
+    },
+    "compound": {
+      "n": 6,
+      "words": 68,
+      "errors": 4,
+      "wer": 0.058823529411764705,
+      "outcomes": {
+        "missing": 1,
+        "false_active": 0,
+        "abstain": 0,
+        "match": 5,
+        "first_only": 0,
+        "wrong_first": 0
+      },
+      "flags": {
+        "sealed": 6,
+        "text_exact": 4,
+        "lost": 1,
+        "quoted": 0,
+        "bad_epoch": 0,
+        "available": 5,
+        "indirect": 0,
+        "first": 5,
+        "match": 5,
+        "negative_active": 0,
+        "negative_abstain": 0,
+        "early_full_150": 0,
+        "same_function_repair": 0
+      },
+      "counts": {
+        "speech": 110,
+        "drafts": 39,
+        "early_active": 26,
+        "stale": 20,
+        "current": 6,
+        "relevant": 6,
+        "matching_first": 5,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 4,
+        "after_matching_initial": 3,
+        "after_different_first": 1
+      },
+      "clips_with": {
+        "speech": 6,
+        "drafts": 6,
+        "early_active": 6,
+        "stale": 6,
+        "current": 5,
+        "relevant": 5,
+        "matching_first": 4,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 3,
+        "after_matching_initial": 2,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": {
+          "n": 6,
+          "median": 725.7248,
+          "p90": 887.7718,
+          "p95": 887.7718,
+          "maximum": 887.7718
+        },
+        "first_live_match": {
+          "n": 4,
+          "median": 2930.71165,
+          "p90": 3685.1703,
+          "p95": 3685.1703,
+          "maximum": 3685.1703
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 6,
+          "median": 370.8677499999999,
+          "p90": 501.9542000000001,
+          "p95": 501.9542000000001,
+          "maximum": 501.9542000000001
+        },
+        "ready_after_end": {
+          "n": 5,
+          "median": 1077.2489999999998,
+          "p90": 1421.6567999999997,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "ready_after_release": {
+          "n": 5,
+          "median": 1046.7323999999999,
+          "p90": 1390.7992999999997,
+          "p95": 1390.7992999999997,
+          "maximum": 1390.7992999999997
+        },
+        "match_after_end": {
+          "n": 5,
+          "median": 1077.2489999999998,
+          "p90": 1421.6567999999997,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "peak_age": {
+          "n": 6,
+          "median": 21.35085000190884,
+          "p90": 62.23419995512813,
+          "p95": 62.23419995512813,
+          "maximum": 62.23419995512813
+        },
+        "peak_lag": {
+          "n": 6,
+          "median": 4.29665,
+          "p90": 4.7629,
+          "p95": 4.7629,
+          "maximum": 4.7629
+        }
+      }
+    },
+    "repair": {
+      "n": 6,
+      "words": 75,
+      "errors": 3,
+      "wer": 0.04,
+      "outcomes": {
+        "missing": 0,
+        "false_active": 0,
+        "abstain": 0,
+        "match": 0,
+        "first_only": 0,
+        "wrong_first": 6
+      },
+      "flags": {
+        "sealed": 6,
+        "text_exact": 4,
+        "lost": 0,
+        "quoted": 0,
+        "bad_epoch": 0,
+        "available": 6,
+        "indirect": 0,
+        "first": 0,
+        "match": 0,
+        "negative_active": 0,
+        "negative_abstain": 0,
+        "early_full_150": 0,
+        "same_function_repair": 1
+      },
+      "counts": {
+        "speech": 126,
+        "drafts": 27,
+        "early_active": 15,
+        "stale": 9,
+        "current": 6,
+        "relevant": 6,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 6,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 6,
+        "after_matching_initial": 6,
+        "after_different_first": 6
+      },
+      "clips_with": {
+        "speech": 6,
+        "drafts": 6,
+        "early_active": 4,
+        "stale": 3,
+        "current": 4,
+        "relevant": 4,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 4,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 4,
+        "after_matching_initial": 4,
+        "after_different_first": 4
+      },
+      "ms": {
+        "first_text": {
+          "n": 6,
+          "median": 566.5694,
+          "p90": 886.1816,
+          "p95": 886.1816,
+          "maximum": 886.1816
+        },
+        "first_live_match": {
+          "n": 0
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 6,
+          "median": 376.2359499999998,
+          "p90": 411.70480000000043,
+          "p95": 411.70480000000043,
+          "maximum": 411.70480000000043
+        },
+        "ready_after_end": {
+          "n": 6,
+          "median": 988.1495500000001,
+          "p90": 1079.1584000000003,
+          "p95": 1079.1584000000003,
+          "maximum": 1079.1584000000003
+        },
+        "ready_after_release": {
+          "n": 6,
+          "median": 967.5161499999999,
+          "p90": 1068.8630000000003,
+          "p95": 1068.8630000000003,
+          "maximum": 1068.8630000000003
+        },
+        "match_after_end": {
+          "n": 0
+        },
+        "peak_age": {
+          "n": 6,
+          "median": 20.13274998171255,
+          "p90": 40.390699985437095,
+          "p95": 40.390699985437095,
+          "maximum": 40.390699985437095
+        },
+        "peak_lag": {
+          "n": 6,
+          "median": 3.9056,
+          "p90": 5.388,
+          "p95": 5.388,
+          "maximum": 5.388
+        }
+      }
+    },
+    "negative": {
+      "n": 6,
+      "words": 63,
+      "errors": 5,
+      "wer": 0.07936507936507936,
+      "outcomes": {
+        "missing": 1,
+        "false_active": 3,
+        "abstain": 2,
+        "match": 0,
+        "first_only": 0,
+        "wrong_first": 0
+      },
+      "flags": {
+        "sealed": 6,
+        "text_exact": 3,
+        "lost": 1,
+        "quoted": 3,
+        "bad_epoch": 0,
+        "available": 5,
+        "indirect": 1,
+        "first": 0,
+        "match": 0,
+        "negative_active": 3,
+        "negative_abstain": 2,
+        "early_full_150": 0,
+        "same_function_repair": 0
+      },
+      "counts": {
+        "speech": 114,
+        "drafts": 43,
+        "early_active": 14,
+        "stale": 12,
+        "current": 2,
+        "relevant": 2,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 2,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 2,
+        "after_matching_initial": 1,
+        "after_different_first": 2
+      },
+      "clips_with": {
+        "speech": 6,
+        "drafts": 5,
+        "early_active": 3,
+        "stale": 3,
+        "current": 2,
+        "relevant": 2,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 2,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 2,
+        "after_matching_initial": 1,
+        "after_different_first": 2
+      },
+      "ms": {
+        "first_text": {
+          "n": 6,
+          "median": 728.36135,
+          "p90": 885.5253,
+          "p95": 885.5253,
+          "maximum": 885.5253
+        },
+        "first_live_match": {
+          "n": 0
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 6,
+          "median": 365.3062500000001,
+          "p90": 404.2433000000001,
+          "p95": 404.2433000000001,
+          "maximum": 404.2433000000001
+        },
+        "ready_after_end": {
+          "n": 5,
+          "median": 866.8148000000001,
+          "p90": 1421.6966000000002,
+          "p95": 1421.6966000000002,
+          "maximum": 1421.6966000000002
+        },
+        "ready_after_release": {
+          "n": 5,
+          "median": 846.2339999999999,
+          "p90": 1401.1079,
+          "p95": 1401.1079,
+          "maximum": 1401.1079
+        },
+        "match_after_end": {
+          "n": 0
+        },
+        "peak_age": {
+          "n": 6,
+          "median": 22.71804999327287,
+          "p90": 78.88220006134361,
+          "p95": 78.88220006134361,
+          "maximum": 78.88220006134361
+        },
+        "peak_lag": {
+          "n": 6,
+          "median": 4.0343,
+          "p90": 5.4244,
+          "p95": 5.4244,
+          "maximum": 5.4244
+        }
+      }
+    },
+    "all": {
+      "n": 24,
+      "words": 250,
+      "errors": 14,
+      "wer": 0.056,
+      "outcomes": {
+        "missing": 2,
+        "false_active": 3,
+        "abstain": 2,
+        "match": 10,
+        "first_only": 0,
+        "wrong_first": 7
+      },
+      "flags": {
+        "sealed": 24,
+        "text_exact": 16,
+        "lost": 2,
+        "quoted": 4,
+        "bad_epoch": 0,
+        "available": 22,
+        "indirect": 1,
+        "first": 10,
+        "match": 10,
+        "negative_active": 3,
+        "negative_abstain": 2,
+        "early_full_150": 0,
+        "same_function_repair": 1
+      },
+      "counts": {
+        "speech": 432,
+        "drafts": 137,
+        "early_active": 66,
+        "stale": 51,
+        "current": 15,
+        "relevant": 15,
+        "matching_first": 6,
+        "matching_complete": 0,
+        "different_first": 9,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 12,
+        "after_matching_initial": 10,
+        "after_different_first": 9
+      },
+      "clips_with": {
+        "speech": 24,
+        "drafts": 23,
+        "early_active": 19,
+        "stale": 18,
+        "current": 12,
+        "relevant": 12,
+        "matching_first": 5,
+        "matching_complete": 0,
+        "different_first": 7,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 9,
+        "after_matching_initial": 7,
+        "after_different_first": 7
+      },
+      "ms": {
+        "first_text": {
+          "n": 24,
+          "median": 725.2239500000001,
+          "p90": 885.5253,
+          "p95": 886.1816,
+          "maximum": 887.7718
+        },
+        "first_live_match": {
+          "n": 5,
+          "median": 2747.1672,
+          "p90": 3685.1703,
+          "p95": 3685.1703,
+          "maximum": 3685.1703
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 24,
+          "median": 357.77610000000004,
+          "p90": 404.2433000000001,
+          "p95": 411.70480000000043,
+          "maximum": 501.9542000000001
+        },
+        "ready_after_end": {
+          "n": 22,
+          "median": 970.5459000000001,
+          "p90": 1323.2783,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6966000000002
+        },
+        "ready_after_release": {
+          "n": 22,
+          "median": 959.83655,
+          "p90": 1293.1581,
+          "p95": 1390.7992999999997,
+          "maximum": 1401.1079
+        },
+        "match_after_end": {
+          "n": 10,
+          "median": 971.0835000000002,
+          "p90": 1323.2783,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "peak_age": {
+          "n": 24,
+          "median": 20.675449981354177,
+          "p90": 62.23419995512813,
+          "p95": 71.31619995925575,
+          "maximum": 78.88220006134361
+        },
+        "peak_lag": {
+          "n": 24,
+          "median": 3.7308000000000003,
+          "p90": 5.388,
+          "p95": 5.4001,
+          "maximum": 5.4244
+        }
+      }
+    },
+    "positive": {
+      "n": 18,
+      "words": 187,
+      "errors": 9,
+      "wer": 0.0481283422459893,
+      "outcomes": {
+        "missing": 1,
+        "false_active": 0,
+        "abstain": 0,
+        "match": 10,
+        "first_only": 0,
+        "wrong_first": 7
+      },
+      "flags": {
+        "sealed": 18,
+        "text_exact": 13,
+        "lost": 1,
+        "quoted": 1,
+        "bad_epoch": 0,
+        "available": 17,
+        "indirect": 0,
+        "first": 10,
+        "match": 10,
+        "negative_active": 0,
+        "negative_abstain": 0,
+        "early_full_150": 0,
+        "same_function_repair": 1
+      },
+      "counts": {
+        "speech": 318,
+        "drafts": 94,
+        "early_active": 52,
+        "stale": 39,
+        "current": 13,
+        "relevant": 13,
+        "matching_first": 6,
+        "matching_complete": 0,
+        "different_first": 7,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 10,
+        "after_matching_initial": 9,
+        "after_different_first": 7
+      },
+      "clips_with": {
+        "speech": 18,
+        "drafts": 18,
+        "early_active": 16,
+        "stale": 15,
+        "current": 10,
+        "relevant": 10,
+        "matching_first": 5,
+        "matching_complete": 0,
+        "different_first": 5,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 7,
+        "after_matching_initial": 6,
+        "after_different_first": 5
+      },
+      "ms": {
+        "first_text": {
+          "n": 18,
+          "median": 721.8141499999999,
+          "p90": 886.1816,
+          "p95": 887.7718,
+          "maximum": 887.7718
+        },
+        "first_live_match": {
+          "n": 5,
+          "median": 2747.1672,
+          "p90": 3685.1703,
+          "p95": 3685.1703,
+          "maximum": 3685.1703
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 18,
+          "median": 344.58659999999986,
+          "p90": 411.70480000000043,
+          "p95": 501.9542000000001,
+          "maximum": 501.9542000000001
+        },
+        "ready_after_end": {
+          "n": 17,
+          "median": 984.3408,
+          "p90": 1323.2783,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "ready_after_release": {
+          "n": 17,
+          "median": 963.4229999999998,
+          "p90": 1293.1581,
+          "p95": 1390.7992999999997,
+          "maximum": 1390.7992999999997
+        },
+        "match_after_end": {
+          "n": 10,
+          "median": 971.0835000000002,
+          "p90": 1323.2783,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "peak_age": {
+          "n": 18,
+          "median": 20.29874996514991,
+          "p90": 40.390699985437095,
+          "p95": 62.23419995512813,
+          "maximum": 62.23419995512813
+        },
+        "peak_lag": {
+          "n": 18,
+          "median": 3.5046,
+          "p90": 4.7629,
+          "p95": 5.388,
+          "maximum": 5.388
+        }
+      }
+    },
+    "split": {
+      "n": 12,
+      "words": 137,
+      "errors": 6,
+      "wer": 0.043795620437956206,
+      "outcomes": {
+        "missing": 1,
+        "false_active": 2,
+        "abstain": 0,
+        "match": 3,
+        "first_only": 0,
+        "wrong_first": 6
+      },
+      "flags": {
+        "sealed": 12,
+        "text_exact": 7,
+        "lost": 1,
+        "quoted": 1,
+        "bad_epoch": 0,
+        "available": 11,
+        "indirect": 0,
+        "first": 3,
+        "match": 3,
+        "negative_active": 2,
+        "negative_abstain": 0,
+        "early_full_150": 0,
+        "same_function_repair": 1
+      },
+      "counts": {
+        "speech": 228,
+        "drafts": 61,
+        "early_active": 36,
+        "stale": 24,
+        "current": 12,
+        "relevant": 12,
+        "matching_first": 3,
+        "matching_complete": 0,
+        "different_first": 9,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 12,
+        "after_matching_initial": 10,
+        "after_different_first": 9
+      },
+      "clips_with": {
+        "speech": 12,
+        "drafts": 11,
+        "early_active": 9,
+        "stale": 8,
+        "current": 9,
+        "relevant": 9,
+        "matching_first": 2,
+        "matching_complete": 0,
+        "different_first": 7,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 9,
+        "after_matching_initial": 7,
+        "after_different_first": 7
+      },
+      "ms": {
+        "first_text": {
+          "n": 12,
+          "median": 725.45155,
+          "p90": 886.1816,
+          "p95": 887.7718,
+          "maximum": 887.7718
+        },
+        "first_live_match": {
+          "n": 2,
+          "median": 2837.8689,
+          "p90": 3114.2561,
+          "p95": 3114.2561,
+          "maximum": 3114.2561
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 12,
+          "median": 369.41150000000016,
+          "p90": 404.2433000000001,
+          "p95": 411.70480000000043,
+          "maximum": 411.70480000000043
+        },
+        "ready_after_end": {
+          "n": 11,
+          "median": 991.7790999999997,
+          "p90": 1079.1584000000003,
+          "p95": 1323.2783,
+          "maximum": 1323.2783
+        },
+        "ready_after_release": {
+          "n": 11,
+          "median": 970.9287999999997,
+          "p90": 1068.8630000000003,
+          "p95": 1293.1581,
+          "maximum": 1293.1581
+        },
+        "match_after_end": {
+          "n": 3,
+          "median": 991.7790999999997,
+          "p90": 1323.2783,
+          "p95": 1323.2783,
+          "maximum": 1323.2783
+        },
+        "peak_age": {
+          "n": 12,
+          "median": 20.99900000030175,
+          "p90": 40.390699985437095,
+          "p95": 78.88220006134361,
+          "maximum": 78.88220006134361
+        },
+        "peak_lag": {
+          "n": 12,
+          "median": 4.0343,
+          "p90": 4.6287,
+          "p95": 5.388,
+          "maximum": 5.388
+        }
+      }
+    },
+    "whole": {
+      "n": 12,
+      "words": 113,
+      "errors": 8,
+      "wer": 0.07079646017699115,
+      "outcomes": {
+        "missing": 1,
+        "false_active": 1,
+        "abstain": 2,
+        "match": 7,
+        "first_only": 0,
+        "wrong_first": 1
+      },
+      "flags": {
+        "sealed": 12,
+        "text_exact": 9,
+        "lost": 1,
+        "quoted": 3,
+        "bad_epoch": 0,
+        "available": 11,
+        "indirect": 1,
+        "first": 7,
+        "match": 7,
+        "negative_active": 1,
+        "negative_abstain": 2,
+        "early_full_150": 0,
+        "same_function_repair": 0
+      },
+      "counts": {
+        "speech": 204,
+        "drafts": 76,
+        "early_active": 30,
+        "stale": 27,
+        "current": 3,
+        "relevant": 3,
+        "matching_first": 3,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "clips_with": {
+        "speech": 12,
+        "drafts": 12,
+        "early_active": 10,
+        "stale": 10,
+        "current": 3,
+        "relevant": 3,
+        "matching_first": 3,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": {
+          "n": 12,
+          "median": 724.71535,
+          "p90": 728.722,
+          "p95": 885.5253,
+          "maximum": 885.5253
+        },
+        "first_live_match": {
+          "n": 3,
+          "median": 2747.1672,
+          "p90": 3685.1703,
+          "p95": 3685.1703,
+          "maximum": 3685.1703
+        },
+        "first_live_full": {
+          "n": 0
+        },
+        "longest_live_full": {
+          "n": 0
+        },
+        "seal_after_end": {
+          "n": 12,
+          "median": 321.77675,
+          "p90": 382.8240999999998,
+          "p95": 501.9542000000001,
+          "maximum": 501.9542000000001
+        },
+        "ready_after_end": {
+          "n": 11,
+          "median": 792.5056,
+          "p90": 1421.6567999999997,
+          "p95": 1421.6966000000002,
+          "maximum": 1421.6966000000002
+        },
+        "ready_after_release": {
+          "n": 11,
+          "median": 782.1068999999998,
+          "p90": 1390.7992999999997,
+          "p95": 1401.1079,
+          "maximum": 1401.1079
+        },
+        "match_after_end": {
+          "n": 7,
+          "median": 800.1259,
+          "p90": 1421.6567999999997,
+          "p95": 1421.6567999999997,
+          "maximum": 1421.6567999999997
+        },
+        "peak_age": {
+          "n": 12,
+          "median": 20.29874996514991,
+          "p90": 62.23419995512813,
+          "p95": 71.31619995925575,
+          "maximum": 71.31619995925575
+        },
+        "peak_lag": {
+          "n": 12,
+          "median": 3.05645,
+          "p90": 5.4001,
+          "p95": 5.4244,
+          "maximum": 5.4244
+        }
+      }
+    }
+  },
+  "clips": [
+    {
+      "id": 1,
+      "group": "plain",
+      "kind": "browser",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "tab"
+      ],
+      "expected": [
+        "tab"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 7,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 11,
+        "drafts": 6,
+        "early_active": 1,
+        "stale": 1,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 567.6865,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 289.4920000000002,
+        "ready_after_end": 721.8076000000001,
+        "ready_after_release": 701.6564000000003,
+        "match_after_end": 721.8076000000001,
+        "peak_age": 25.188299943692982,
+        "peak_lag": 1.7445
+      }
+    },
+    {
+      "id": 2,
+      "group": "repair",
+      "kind": "controls",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "uncheck",
+        "check"
+      ],
+      "expected": [
+        "check"
+      ],
+      "before": [
+        "uncheck"
+      ],
+      "errors": 0,
+      "words": 13,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 23,
+        "drafts": 3,
+        "early_active": 2,
+        "stale": 1,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 1,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 560.7365,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 373.9892,
+        "ready_after_end": 1059.4489999999996,
+        "ready_after_release": 1058.2267999999995,
+        "match_after_end": null,
+        "peak_age": 40.390699985437095,
+        "peak_lag": 4.6287
+      }
+    },
+    {
+      "id": 3,
+      "group": "plain",
+      "kind": "list",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "select"
+      ],
+      "expected": [
+        "select"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 9,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 12,
+        "drafts": 3,
+        "early_active": 2,
+        "stale": 2,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 566.5218,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 293.6304,
+        "ready_after_end": 646.9249,
+        "ready_after_release": 616.4726999999998,
+        "match_after_end": 646.9249,
+        "peak_age": 20.112199941650033,
+        "peak_lag": 4.1407
+      }
+    },
+    {
+      "id": 4,
+      "group": "compound",
+      "kind": "browser",
+      "split": true,
+      "outcome": "match",
+      "final": [
+        "next",
+        "bottom"
+      ],
+      "expected": [
+        "next",
+        "bottom"
+      ],
+      "before": [
+        "next"
+      ],
+      "errors": 0,
+      "words": 11,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 16,
+        "drafts": 8,
+        "early_active": 4,
+        "stale": 2,
+        "current": 2,
+        "relevant": 2,
+        "matching_first": 2,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 2,
+        "after_matching_initial": 2,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 727.9342,
+        "first_live_match": 2561.4817,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 350.71839999999975,
+        "ready_after_end": 1323.2783,
+        "ready_after_release": 1293.1581,
+        "match_after_end": 1323.2783,
+        "peak_age": 26.84679999947548,
+        "peak_lag": 3.4703
+      }
+    },
+    {
+      "id": 5,
+      "group": "negative",
+      "kind": "outline",
+      "split": false,
+      "outcome": "abstain",
+      "final": [],
+      "expected": [],
+      "before": [],
+      "errors": 3,
+      "words": 13,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": true,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": true,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": true,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 25,
+        "drafts": 15,
+        "early_active": 0,
+        "stale": 0,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 728.722,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 151.4417999999996,
+        "ready_after_end": 163.98279999999977,
+        "ready_after_release": 133.47289999999975,
+        "match_after_end": null,
+        "peak_age": 23.568499949760735,
+        "peak_lag": 5.4001
+      }
+    },
+    {
+      "id": 6,
+      "group": "compound",
+      "kind": "controls",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "check",
+        "uncheck"
+      ],
+      "expected": [
+        "check",
+        "uncheck"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 10,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 17,
+        "drafts": 7,
+        "early_active": 6,
+        "stale": 6,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 720.1129,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 372.84810000000016,
+        "ready_after_end": 1077.2489999999998,
+        "ready_after_release": 1046.7323999999999,
+        "match_after_end": 1077.2489999999998,
+        "peak_age": 19.34990007430315,
+        "peak_lag": 4.6056
+      }
+    },
+    {
+      "id": 7,
+      "group": "repair",
+      "kind": "browser",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "first"
+      ],
+      "expected": [
+        "last"
+      ],
+      "before": [
+        "first"
+      ],
+      "errors": 0,
+      "words": 13,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 20,
+        "drafts": 8,
+        "early_active": 3,
+        "stale": 0,
+        "current": 3,
+        "relevant": 3,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 3,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 3,
+        "after_matching_initial": 3,
+        "after_different_first": 3
+      },
+      "ms": {
+        "first_text": 726.3705,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 411.70480000000043,
+        "ready_after_end": 984.3408,
+        "ready_after_release": 963.4229999999998,
+        "match_after_end": null,
+        "peak_age": 19.39989998936653,
+        "peak_lag": 5.388
+      }
+    },
+    {
+      "id": 8,
+      "group": "negative",
+      "kind": "list",
+      "split": true,
+      "outcome": "missing",
+      "final": null,
+      "expected": [],
+      "before": [
+        "select"
+      ],
+      "errors": 1,
+      "words": 11,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": true,
+        "quoted": true,
+        "bad_epoch": false,
+        "available": false,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 16,
+        "drafts": 0,
+        "early_active": 0,
+        "stale": 0,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 728.0007,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 364.83380000000034,
+        "ready_after_end": null,
+        "ready_after_release": null,
+        "match_after_end": null,
+        "peak_age": 21.867600036785007,
+        "peak_lag": 3.8942
+      }
+    },
+    {
+      "id": 9,
+      "group": "plain",
+      "kind": "controls",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "uncheck"
+      ],
+      "expected": [
+        "uncheck"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 5,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 14,
+        "drafts": 3,
+        "early_active": 1,
+        "stale": 1,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 726.6688,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 305.0987,
+        "ready_after_end": 800.1259,
+        "ready_after_release": 789.8768,
+        "match_after_end": 800.1259,
+        "peak_age": 35.13610002119094,
+        "peak_lag": 2.8399
+      }
+    },
+    {
+      "id": 10,
+      "group": "compound",
+      "kind": "outline",
+      "split": true,
+      "outcome": "match",
+      "final": [
+        "collapse",
+        "expand"
+      ],
+      "expected": [
+        "collapse",
+        "expand"
+      ],
+      "before": [
+        "collapse"
+      ],
+      "errors": 1,
+      "words": 12,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 23,
+        "drafts": 8,
+        "early_active": 7,
+        "stale": 6,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 1,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 569.4429,
+        "first_live_match": 3114.2561,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 400.1839,
+        "ready_after_end": 991.7790999999997,
+        "ready_after_release": 970.9287999999997,
+        "match_after_end": 991.7790999999997,
+        "peak_age": 18.948699929751456,
+        "peak_lag": 4.3647
+      }
+    },
+    {
+      "id": 11,
+      "group": "repair",
+      "kind": "list",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "stop",
+        "select"
+      ],
+      "expected": [
+        "select"
+      ],
+      "before": [
+        "select"
+      ],
+      "errors": 0,
+      "words": 9,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": true
+      },
+      "counts": {
+        "speech": 18,
+        "drafts": 3,
+        "early_active": 0,
+        "stale": 0,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 886.1816,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 334.8590000000004,
+        "ready_after_end": 904.1727000000001,
+        "ready_after_release": 883.8723,
+        "match_after_end": null,
+        "peak_age": 20.86559997405857,
+        "peak_lag": 0.8715
+      }
+    },
+    {
+      "id": 12,
+      "group": "negative",
+      "kind": "browser",
+      "split": false,
+      "outcome": "abstain",
+      "final": [
+        "wait"
+      ],
+      "expected": [],
+      "before": [],
+      "errors": 0,
+      "words": 11,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": true,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 21,
+        "drafts": 5,
+        "early_active": 0,
+        "stale": 0,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 567.106,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 365.77869999999984,
+        "ready_after_end": 762.9556000000002,
+        "ready_after_release": 762.4182000000001,
+        "match_after_end": null,
+        "peak_age": 18.575599999167025,
+        "peak_lag": 3.1055
+      }
+    },
+    {
+      "id": 13,
+      "group": "repair",
+      "kind": "outline",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "expand",
+        "collapse"
+      ],
+      "expected": [
+        "collapse"
+      ],
+      "before": [
+        "expand"
+      ],
+      "errors": 1,
+      "words": 12,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 22,
+        "drafts": 1,
+        "early_active": 0,
+        "stale": 0,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 564.5649,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 378.48269999999957,
+        "ready_after_end": 991.9583000000002,
+        "ready_after_release": 971.6093000000001,
+        "match_after_end": null,
+        "peak_age": 17.979600001126528,
+        "peak_lag": 2.9421
+      }
+    },
+    {
+      "id": 14,
+      "group": "plain",
+      "kind": "browser",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "up"
+      ],
+      "expected": [
+        "up"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 6,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 15,
+        "drafts": 5,
+        "early_active": 2,
+        "stale": 1,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 725.9153,
+        "first_live_match": 2096.6111,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 338.4548,
+        "ready_after_end": 792.5056,
+        "ready_after_release": 782.1068999999998,
+        "match_after_end": 792.5056,
+        "peak_age": 18.722500069998205,
+        "peak_lag": 3.0074
+      }
+    },
+    {
+      "id": 15,
+      "group": "compound",
+      "kind": "controls",
+      "split": true,
+      "outcome": "match",
+      "final": [
+        "uncheck",
+        "check"
+      ],
+      "expected": [
+        "uncheck",
+        "check"
+      ],
+      "before": [
+        "uncheck"
+      ],
+      "errors": 0,
+      "words": 10,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 13,
+        "drafts": 3,
+        "early_active": 2,
+        "stale": 1,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 0,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 887.7718,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 311.58899999999994,
+        "ready_after_end": 956.7510000000002,
+        "ready_after_release": 956.2501000000002,
+        "match_after_end": 956.7510000000002,
+        "peak_age": 23.351799929514527,
+        "peak_lag": 4.2286
+      }
+    },
+    {
+      "id": 16,
+      "group": "negative",
+      "kind": "browser",
+      "split": true,
+      "outcome": "false_active",
+      "final": [
+        "previous"
+      ],
+      "expected": [],
+      "before": [
+        "previous"
+      ],
+      "errors": 0,
+      "words": 9,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": true,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 16,
+        "drafts": 8,
+        "early_active": 2,
+        "stale": 1,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 1,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 737.5346,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 345.10130000000026,
+        "ready_after_end": 866.8148000000001,
+        "ready_after_release": 846.2339999999999,
+        "match_after_end": null,
+        "peak_age": 20.407899981364608,
+        "peak_lag": 4.1744
+      }
+    },
+    {
+      "id": 17,
+      "group": "plain",
+      "kind": "outline",
+      "split": false,
+      "outcome": "wrong_first",
+      "final": [
+        "expand"
+      ],
+      "expected": [
+        "expand"
+      ],
+      "before": [],
+      "errors": 2,
+      "words": 10,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": true,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 17,
+        "drafts": 5,
+        "early_active": 4,
+        "stale": 4,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 563.7195,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 92.3125,
+        "ready_after_end": 472.8813,
+        "ready_after_release": 472.47639999999956,
+        "match_after_end": null,
+        "peak_age": 19.043399952352047,
+        "peak_lag": 2.0358
+      }
+    },
+    {
+      "id": 18,
+      "group": "repair",
+      "kind": "controls",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "check",
+        "uncheck"
+      ],
+      "expected": [
+        "uncheck"
+      ],
+      "before": [
+        "check"
+      ],
+      "errors": 0,
+      "words": 13,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 20,
+        "drafts": 5,
+        "early_active": 4,
+        "stale": 3,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 1,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 568.5739,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 135.1899000000003,
+        "ready_after_end": 849.0679,
+        "ready_after_release": 818.6774999999998,
+        "match_after_end": null,
+        "peak_age": 18.6267999233678,
+        "peak_lag": 4.2723
+      }
+    },
+    {
+      "id": 19,
+      "group": "compound",
+      "kind": "browser",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "tab",
+        "top"
+      ],
+      "expected": [
+        "tab",
+        "top"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 13,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 22,
+        "drafts": 10,
+        "early_active": 5,
+        "stale": 4,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 728.1276,
+        "first_live_match": 3685.1703,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 501.9542000000001,
+        "ready_after_end": 1421.6567999999997,
+        "ready_after_release": 1390.7992999999997,
+        "match_after_end": 1421.6567999999997,
+        "peak_age": 62.23419995512813,
+        "peak_lag": 4.7629
+      }
+    },
+    {
+      "id": 20,
+      "group": "negative",
+      "kind": "list",
+      "split": false,
+      "outcome": "false_active",
+      "final": [
+        "select",
+        "check"
+      ],
+      "expected": [],
+      "before": [],
+      "errors": 0,
+      "words": 10,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": true,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": true,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 18,
+        "drafts": 8,
+        "early_active": 6,
+        "stale": 6,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 885.5253,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 382.8240999999998,
+        "ready_after_end": 1421.6966000000002,
+        "ready_after_release": 1401.1079,
+        "match_after_end": null,
+        "peak_age": 71.31619995925575,
+        "peak_lag": 5.4244
+      }
+    },
+    {
+      "id": 21,
+      "group": "negative",
+      "kind": "controls",
+      "split": true,
+      "outcome": "false_active",
+      "final": [
+        "find",
+        "stop"
+      ],
+      "expected": [],
+      "before": [
+        "check"
+      ],
+      "errors": 1,
+      "words": 9,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": true,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 18,
+        "drafts": 7,
+        "early_active": 6,
+        "stale": 5,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 0,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 724.5326,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 404.2433000000001,
+        "ready_after_end": 1002.5610999999999,
+        "ready_after_release": 1002.3935000000001,
+        "match_after_end": null,
+        "peak_age": 78.88220006134361,
+        "peak_lag": 3.5674
+      }
+    },
+    {
+      "id": 22,
+      "group": "plain",
+      "kind": "browser",
+      "split": false,
+      "outcome": "match",
+      "final": [
+        "first"
+      ],
+      "expected": [
+        "first"
+      ],
+      "before": [],
+      "errors": 0,
+      "words": 7,
+      "flags": {
+        "sealed": true,
+        "text_exact": true,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": true,
+        "match": true,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 13,
+        "drafts": 6,
+        "early_active": 1,
+        "stale": 1,
+        "current": 0,
+        "relevant": 0,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 726.2794,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 289.6731,
+        "ready_after_end": 985.4160000000002,
+        "ready_after_release": 985.2125000000001,
+        "match_after_end": 985.4160000000002,
+        "peak_age": 20.485299988649786,
+        "peak_lag": 1.4522
+      }
+    },
+    {
+      "id": 23,
+      "group": "repair",
+      "kind": "outline",
+      "split": true,
+      "outcome": "wrong_first",
+      "final": [
+        "collapse",
+        "expand"
+      ],
+      "expected": [
+        "expand"
+      ],
+      "before": [
+        "collapse"
+      ],
+      "errors": 2,
+      "words": 15,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": false,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": true,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 23,
+        "drafts": 7,
+        "early_active": 6,
+        "stale": 5,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 0,
+        "matching_complete": 0,
+        "different_first": 1,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 1,
+        "after_matching_initial": 1,
+        "after_different_first": 1
+      },
+      "ms": {
+        "first_text": 560.8945,
+        "first_live_match": null,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 402.2664999999997,
+        "ready_after_end": 1079.1584000000003,
+        "ready_after_release": 1068.8630000000003,
+        "match_after_end": null,
+        "peak_age": 21.13240002654493,
+        "peak_lag": 3.5389
+      }
+    },
+    {
+      "id": 24,
+      "group": "compound",
+      "kind": "browser",
+      "split": false,
+      "outcome": "missing",
+      "final": null,
+      "expected": [
+        "previous",
+        "pagedown"
+      ],
+      "before": [],
+      "errors": 3,
+      "words": 12,
+      "flags": {
+        "sealed": true,
+        "text_exact": false,
+        "lost": true,
+        "quoted": false,
+        "bad_epoch": false,
+        "available": false,
+        "indirect": false,
+        "first": false,
+        "match": false,
+        "negative_active": false,
+        "negative_abstain": false,
+        "early_full_150": false,
+        "same_function_repair": false
+      },
+      "counts": {
+        "speech": 19,
+        "drafts": 3,
+        "early_active": 2,
+        "stale": 1,
+        "current": 1,
+        "relevant": 1,
+        "matching_first": 1,
+        "matching_complete": 0,
+        "different_first": 0,
+        "before_second": 0,
+        "before_matching_initial": 0,
+        "after_second": 0,
+        "after_matching_initial": 0,
+        "after_different_first": 0
+      },
+      "ms": {
+        "first_text": 723.5154,
+        "first_live_match": 2747.1672,
+        "first_live_full": null,
+        "longest_live_full": null,
+        "seal_after_end": 368.8873999999996,
+        "ready_after_end": null,
+        "ready_after_release": null,
+        "match_after_end": null,
+        "peak_age": 18.38679995853454,
+        "peak_lag": 2.156
+      }
+    }
+  ],
+  "frames": 2563
+}
