@@ -1,5 +1,57 @@
 # Desktop speech recognition experiment
 
+## Which Ripple refusals start in speech recognition? · Installed 0.2.27
+
+Only **one of six failed positive requests with correct final words**
+reproduced a veto before semantic inference on the final revision. In the
+[scored trial](../bench/ripple_holdout/results.md), 11/17 played requests
+matched the normalized reference. Eight of those were positive and two
+met the full goal. The [speech replay](../bench/revision/ripple_speech.py)
+in ca87166 leaves the frozen score at **4/20**.
+
+| Failed positives with matching words | Replayed final revision |
+|---|---|
+| b972 | The last live text lost a guard word at the flush. The request to return was blocked. |
+| q974, b976, b982, b983, b986 | Current acoustic epoch, no lost guard and no reconciliation conflict. The speech check alone cannot explain these failures. |
+
+For **b972**, the archived release came at 3,405.66 ms and the last
+live publication at 3,457.22 ms. On packet 85 the decoder marked the
+text through “что” complete, leaving “бы” unfinished. The final “были”
+matched the request. Comparing just the complete prefix would miss the
+loss. This was the second acoustic epoch and no extra final window ran.
+In 10/17 requests only the last group of letters differed between the
+last live and primary final readings. Only b972 lost a guard this way.
+
+**Keep the veto.** In [b203](../bench/lost_guard/README.md), the synthetic
+prohibition “не листай” yielded “Не” 75.06 ms after speech ended, then
+“Нелистый.” An unwanted tab change followed. Both cases exhibit prefix
+growth at the flush. The historical ledger lacks the decoder boundary
+for b203. Neither growth nor a late partial establishes that discarding
+a possible prohibition is safe.
+
+The other veto, **q978**, failed the text match. Both readings retained
+“хотя нет”. The primary contained “названия” and the refinement matched
+the requested “названий”. The lexical disagreement alongside correction
+markers triggered `reconcile` even though neither reading dropped a guard.
+Across the 14 calls to `finish_window`, six refinements changed words.
+Five were adopted, bringing exact matches from 9/17 to 11/17 by fixing
+b971 and q974. No guard disappeared in any of the 56 padding hypotheses.
+The calls took 142.3–340.9 ms, median 202.8 ms, including worker transport.
+b972, b986 and b990 had no such call.
+
+The local synthetic trace `.local/independent/diag30/ispeech30.txt`
+records a run with the installed interpreter and unchanged speech sources.
+The original synthesizer recreated all 20 clips with matching SHA-256.
+The worker received 1,715 packets across the 17 played clips. The three
+blocked dependencies stayed unplayed. All 302 speech publications matched
+the ledger in order, text and seal status. Eleven clips had live updates
+after release. Replaying `Session._publish` at the logged release boundary
+or releasing just before the seal blocked the same two final revisions.
+The callback time approximates when the listener saw release. This
+accelerated replay reconstructs decoder state without running the planner,
+desktop or actions. It cannot measure end-to-end latency, recover the
+original thread schedule or show that removing a veto would complete a task.
+
 ## What survives after the visit · 29 December 2026
 
 The [targeted replay](../bench/estuary_replay/replay.py) on installed
