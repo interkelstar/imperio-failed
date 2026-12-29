@@ -463,7 +463,7 @@ class Session:
         # Preserve its revision and the full vetoes. Distinguish this case
         # from a changed word for the non-actuating reader alone.
         punctuation = (sealed and revised and not (lost or quoted or alternate)
-                       and '?' not in primary and transcript == primary.removesuffix('.')+'?')
+                       and '?' not in primary and words == automatic_text(primary).removesuffix('.')+'?')
         update = Speech(old.revision, words, sealed, epoch, quoted, self.turn, formed,
                         lost, revised, alternate, punctuation)
         if update == old:
