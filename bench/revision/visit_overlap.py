@@ -132,6 +132,42 @@ class Overlap(unittest.TestCase):
         self.assertIn(('second',1),events)
         self.assertEqual(self.s.outcome,'done')
 
+    def test_ui_failure_interrupts_vote_and_preserves_original_error(self):
+        for outcome in (None,Refused('Provider refused'),Result(self.before,verified=False)):
+            with self.subTest(outcome=outcome):
+                s = d.Session(WIN,None,None)
+                started = Event()
+                attempted = Event()
+                interrupted = Event()
+                def vote(current):
+                    started.set()
+                    until = time.monotonic()+1
+                    while current() and time.monotonic()<until:
+                        time.sleep(.005)
+                    if not current():
+                        interrupted.set()
+                def respond():
+                    _,reply = s.jobs.get(timeout=1)
+                    attempted.set()
+                    started.wait(.5)
+                    reply.put(outcome)
+                worker = Thread(target=respond)
+                worker.start()
+                s._on_attempt = vote
+                try:
+                    if isinstance(outcome,Result):
+                        self.assertIs(s._submit(None,lambda:True,attempted),outcome)
+                    else:
+                        with self.assertRaises(InterruptedError):
+                            s._submit(None,lambda:True,attempted)
+                        self.assertTrue(s.done.is_set())
+                        if outcome is not None:
+                            self.assertEqual(s.message,'Provider refused')
+                    self.assertTrue(started.is_set() and interrupted.is_set())
+                finally:
+                    worker.join(2)
+                    s.cancel()
+
     def test_unverified_selection_even_with_positive_vote(self):
         self.assertEqual(self.drive('bottom',verified=False)[0],['tab'])
         self.assertNotEqual(self.s.outcome,'done')

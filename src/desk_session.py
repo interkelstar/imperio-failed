@@ -65,6 +65,18 @@ class Proposal:
     indirect: bool = False
 
 
+class ObservationReply(Queue):
+    """Make terminal UIA failures visible during a speech-only computation."""
+    def __init__(self):
+        super().__init__()
+        self.failed = Event()
+
+    def put(self, result, *args, **kwargs):
+        if not isinstance(result, Result) or not result.verified:
+            self.failed.set()
+        return super().put(result, *args, **kwargs)
+
+
 class VisitProbe:
     """One speech-only opinion while UIA confirms a final selection.
 
@@ -876,7 +888,7 @@ class Session:
     def _submit(self, work, current, dispatched=None):
         if not current():
             raise InterruptedError
-        reply = Queue()
+        reply = ObservationReply()
         self.jobs.put((work, reply))
         while not self.done.is_set():
             try:
@@ -886,7 +898,7 @@ class Session:
                 # Do not overlap the native preflight, or a verified no-op.
                 if dispatched is not None and dispatched.is_set() and self._on_attempt:
                     check, self._on_attempt = self._on_attempt, None
-                    check(current)
+                    check(lambda: not reply.failed.is_set() and current())
                 continue
             if dispatched is not None and dispatched.is_set() and (result is None or isinstance(result, Refused)):
                 # A previous no-op can have a verified result without a send.
