@@ -138,12 +138,39 @@ signed b13219 executable and all four Q4_0 shards by SHA-256. Require
 the private interpreter, local module origins, authenticated loopback,
 offline Vulkan, the ordinary job handle and at most one worker launch.
 No fallback or reissue. Require at least 9500 MiB available and 8500 MiB
-commit headroom at entry. Cap worker private memory at the minimum of
-7808 MiB, initial available less 3072 and initial headroom less 2048.
-Sample every 350 ms and abort on a non-loopback child endpoint, child
-descendants, either system margin below 1024 MiB, a failed sample or
-the 30 minute budget. Sampling cannot exclude transient activity.
+commit headroom at entry and before launch. Apply the
+[residency](../residency/protocol.md) hard limit to the worker's existing
+kill-on-close Job. Require a single active process and read back the
+limit and flags. The cap in MiB is the minimum of 7808, available RAM
+less 3072 and headroom less 2048. Refuse a cap below 6912 to leave
+margin over the observed language-only peaks. Sample every 120 ms plus
+query time and stop below 3072 MiB available RAM or 2048 MiB headroom.
+Also stop on a private-byte overrun, non-loopback endpoint, unexpected
+child, failed sample or the 30 minute budget. As in the
+[startup audit](../revision/startup_trace.py), account for a Windows
+console host outside the worker Job. Allow at most one direct child at
+the exact System32 conhost.exe path with no descendants. Check cleanup
+after the engine closes. Sampling cannot exclude transient activity.
 Erase after each arm. Print only opaque digests, synthetic IDs and
 group, outcomes, timings, resource counters and stripped error locations.
 Require clean worker teardown and a final complete record. Completion
 means the measurement finished, independently of its scientific outcome.
+
+### Startup instrumentation amendment
+
+The first installed smoke at 889c5ef aborted before readiness and any
+scored request. The recorded 7559 MiB cap and interruption did not
+identify which check triggered it. The two
+[installed 0.2.30 startup traces](../../docs/desktop-engine.md) reported
+8945 and 8943 MiB summed private memory across host, language and speech.
+The sampled maxima for language0 alone were 6695 and 6694 MiB. Treat
+these separately. The earlier guard also rejected every observed child,
+including a possible console host. No data establishes which event
+occurred in the interrupted attempt.
+
+The amended monitor records the first failure phase and category, error
+type and Windows code if available, aggregate system minima, sampled
+private peak, peak pagefile counter, console count and cap even on failed
+startup. It records no exception text or process details. This amendment
+changes only worker supervision. The inputs, prompts, methods, wall
+clock boundaries and scoring remain frozen at 889c5ef.

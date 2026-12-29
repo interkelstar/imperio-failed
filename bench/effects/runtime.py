@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import perf_counter as clock
 from unittest.mock import patch
 
@@ -55,36 +55,120 @@ class Budget:
         self.abort, self.stop = Event(), Event()
         self.child = None
         self.start = clock()
-        self.minimum = checks.memory()
-        require(self.minimum['available'] >= 9500 and self.minimum['headroom'] >= 8500)
-        self.cap = min(7808, self.minimum['available']-3072, self.minimum['headroom']-2048)
+        self.lock = Lock()
+        self.minimum = {}
+        self.phase, self.failure = 'preflight', None
+        self.cap = self.consoles = self.peak_commit = 0
         self.samples, self.peak = 0, 0
 
+    def fail(self, cause, error=None):
+        if self.failure is None:
+            self.failure = dict(phase=self.phase, cause=cause,
+                                error=type(error).__name__ if error else None,
+                                winerror=getattr(error, 'winerror', None))
+        self.abort.set()
+        raise RuntimeError('Worker guard') from None
+
+    def margins(self, launch=False):
+        values = self.checks.memory()
+        for key in ('available', 'headroom'):
+            self.minimum[key] = min(self.minimum.get(key, values[key]), values[key])
+        if values['available'] < (9500 if launch else 3072):
+            self.fail('ram_reserve')
+        if values['headroom'] < (8500 if launch else 2048):
+            self.fail('commit_reserve')
+        if launch:
+            self.cap = min(7808, values['available']-3072, values['headroom']-2048)
+            if self.cap < 6912:
+                self.fail('job_capacity')
+        return values
+
     def current(self):
-        if self.abort.is_set() or clock()-self.start > 1800:
+        if clock()-self.start > 1800:
+            self.fail('deadline')
+        if self.abort.is_set():
             raise InterruptedError('Run guard')
         return True
 
+    def bind(self, job, api):
+        # Apply the residency study's hard limits to this private job alone.
+        key = api.JobObjectExtendedLimitInformation
+        info = api.QueryInformationJobObject(job, key)
+        flags = (api.JOB_OBJECT_LIMIT_JOB_MEMORY | api.JOB_OBJECT_LIMIT_ACTIVE_PROCESS |
+                 api.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
+        limits = info['BasicLimitInformation']
+        limits['ActiveProcessLimit'] = 1
+        limits['LimitFlags'] |= flags
+        info['JobMemoryLimit'] = self.cap << 20
+        api.SetInformationJobObject(job, key, info)
+        read = api.QueryInformationJobObject(job, key)
+        verified = read['BasicLimitInformation']
+        if (read.get('JobMemoryLimit') != self.cap << 20 or verified.get('ActiveProcessLimit') != 1
+                or verified.get('LimitFlags', 0) & flags != flags):
+            self.fail('job_readback')
+
     def sample(self):
-        self.current()
-        values = self.checks.memory()
-        for key in ('available', 'headroom'):
-            self.minimum[key] = min(self.minimum[key], values[key])
-            require(values[key] >= 1024)
-        if self.child is not None:
-            self.peak = max(self.peak, self.child.memory_info().private >> 20)
-            require(self.peak <= self.cap and not self.child.children())
-            for conn in self.child.net_connections('inet'):
-                require(all(not endpoint or endpoint.ip in ('127.0.0.1', '::1')
-                            for endpoint in (conn.laddr, conn.raddr)))
-            self.samples += 1
+        with self.lock:
+            self.current()
+            check = 'system_memory'
+            try:
+                if not self.cap:
+                    self.margins(launch=True)
+                self.margins()
+                if self.child is None:
+                    return
+                check = 'child_memory'
+                info = self.child.memory_info()
+                self.peak = max(self.peak, info.private >> 20)
+                self.peak_commit = max(self.peak_commit, getattr(info, 'peak_pagefile', 0) >> 20)
+                if self.peak > self.cap:
+                    self.fail('private_cap')
+                check = 'child_tree'
+                children = self.child.children()
+                for child in children:
+                    console = Path(os.environ['SystemRoot'])/'System32/conhost.exe'
+                    if len(children) != 1 or Path(child.exe()) != console or child.children():
+                        self.fail('unexpected_child')
+                    self.consoles += 1
+                check = 'child_endpoints'
+                for conn in self.child.net_connections('inet'):
+                    if any(a and a.ip not in ('127.0.0.1', '::1') for a in (conn.laddr, conn.raddr)):
+                        self.fail('external_endpoint')
+                self.samples += 1
+            except Exception as error:
+                self.fail(check, error)
 
     def monitor(self):
         try:
-            while not self.stop.wait(.35):
+            while not self.stop.wait(.12):
                 self.sample()
-        except Exception:
-            self.abort.set()
+        except Exception as error:
+            if not self.abort.is_set():
+                self.failure = dict(phase=self.phase, cause='monitor', error=type(error).__name__)
+                self.abort.set()
+
+
+@contextmanager
+def audit(checks):
+    budget = Budget(checks)
+    clean = False
+    try:
+        budget.margins(launch=True)
+        yield budget
+        budget.current()
+        require(budget.samples > 0)
+        clean = True
+    except BaseException as error:
+        if budget.failure is None:
+            budget.failure = dict(phase=budget.phase, cause='worker', error=type(error).__name__,
+                                  winerror=getattr(error, 'winerror', None))
+        raise
+    finally:
+        print(json.dumps(dict(worker_ms=round(1000*(clock()-budget.start), 2),
+                              samples=budget.samples, peak_private_mib=budget.peak,
+                              peak_child_commit_mib=budget.peak_commit, cap_mib=budget.cap,
+                              console_samples=budget.consoles, minimum=budget.minimum,
+                              failure=budget.failure, clean=clean)), flush=True)
 
 
 @contextmanager
@@ -102,15 +186,15 @@ def worker(installed):
     finally:
         sys.path.pop(0)
     require(Path(checks.__file__).resolve() == HERE.parent/'revision/startup_trace.py')
-    with checks.exclusive():
+    with checks.exclusive(), audit(checks) as budget:
         require(checks.descendants_clear())
-        budget = Budget(checks)
         modules = {}
         for name in ('desk_engine', 'desk_intent', 'desk_ground', 'desk_access', 'desk_actions', 'next_child'):
             path = root/'src'/(name+'.py')
             require(Path(importlib.import_module(name).__file__).resolve() == path)
             modules[name] = digest(path)
         import desk_engine
+        import win32job
         from desk_intent import PRIME
         base = root/'.local/desk-engine'
         exe = base/'signed/llama-app.exe'
@@ -120,36 +204,50 @@ def worker(installed):
             require(digest(base/'models'/f'gemma-4-E4B_q4_0-it-{i:05d}-of-00004.gguf') == pin)
             budget.sample()
         checks.check_idle()
-        print(json.dumps(dict(installed=installed, modules=modules, engine=WORKER, shards=SHARDS,
-                              runtime=digest(Path(__file__)), initial=checks.memory(),
-                              cap_mib=budget.cap)), flush=True)
         original = subprocess.Popen
+        keep = desk_engine.keep_child_local
         launched = []
 
         def guarded(args, **kw):
             require(not launched)
             launch(args, kw, exe, model)
+            with budget.lock:
+                budget.current()
+                initial = budget.margins(launch=True)
+            print(json.dumps(dict(installed=installed, modules=modules, engine=WORKER, shards=SHARDS,
+                                  runtime=digest(Path(__file__)), initial=initial,
+                                  cap_mib=budget.cap)), flush=True)
             process = original(args, **kw)
             launched.append(process)
-            try:
-                budget.child = checks.psutil.Process(process.pid)
-            except Exception:
-                # Return the handle to Engine so that its normal reaper owns it.
-                budget.abort.set()
             return process
 
+        def own(process):
+            require(launched == [process])
+            job = keep(process)
+            try:
+                budget.bind(job, win32job)
+                budget.child = checks.psutil.Process(process.pid)
+            except BaseException as error:
+                job.Close()
+                budget.fail('job_setup', error)
+            return job
+
+        budget.phase = 'launch'
         monitor = Thread(target=budget.monitor, daemon=True)
         monitor.start()
         try:
-            with patch.object(subprocess, 'Popen', guarded), desk_engine.Engine(
+            with patch.object(subprocess, 'Popen', guarded), patch.object(
+                    desk_engine, 'keep_child_local', own), desk_engine.Engine(
                     backend='vulkan', model='e4', cancelled=budget.abort.is_set) as engine:
                 try:
                     require(launched == [engine.proc] and engine._job and engine.backend == 'vulkan')
                     child = budget.child
                     require(child.ppid() == os.getpid() and Path(child.exe()) == exe)
                     budget.sample()
+                    budget.phase = 'prime'
                     engine.prime(PRIME)
                     print(json.dumps(dict(ready_ms=round(1000*(clock()-budget.start), 2))), flush=True)
+                    budget.phase = 'measure'
                     yield engine, budget.current
                     budget.sample()
                 finally:
@@ -158,9 +256,6 @@ def worker(installed):
         finally:
             budget.stop.set()
             monitor.join()
-            require(checks.descendants_clear())
-        budget.current()
-        require(budget.samples > 0)
-        print(json.dumps(dict(worker_ms=round(1000*(clock()-budget.start), 2),
-                              samples=budget.samples, peak_private_mib=budget.peak,
-                              minimum=budget.minimum, clean=True)), flush=True)
+            if not checks.descendants_clear():
+                budget.fail('descendant_survived')
+        budget.phase = 'closed'
