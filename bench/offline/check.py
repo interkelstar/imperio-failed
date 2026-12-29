@@ -75,7 +75,7 @@ def guard(path):
     return deny
 
 
-def instrument(role, folder, root):
+def instrument(role, folder, root, *, subject=None):
     """Keep installed entry modules and arguments. Only wrap the speech interpreter."""
     mark = folder / f'{role}-{os.getpid()}.log'
     deny = guard(mark)
@@ -112,7 +112,9 @@ def instrument(role, folder, root):
         sys.argv = [str(path), '--desktop']
         runpy.run_path(str(path), run_name='__main__')
     else:
-        runpy.run_path(str(CHECK))['subject'](folder, root, False)
+        if subject is None:
+            subject = runpy.run_path(str(CHECK))['subject']
+        subject(folder, root, False)
 
 
 def watch(process, browser, root, folder):
