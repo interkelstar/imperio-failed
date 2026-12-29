@@ -1,5 +1,28 @@
 # Desktop safety measurements
 
+## Reviewing changes to the foreground window
+
+One [scope experiment](../bench/window_scope/results.md) still proposed
+two unwanted size changes after the other checks. On an independent
+[recipient test](../bench/window_target_holdout/results.md) the added
+foreground test left five unwanted requests, including one addressed
+to an inactive window. None was executed. The agent must now show a
+separate review before minimizing, maximizing or restoring the current
+window. This extra friction is specific to these requests. A mistaken
+proposal remains an error even if the user declines it.
+
+At e390456 with 03987e7, [size_window.py](../bench/revision/size_window.py)
+in .local/independent/tree33f used an isolated Win32 frame, the
+development dispatcher and real UIA. A scripted refusal, withdrawal
+on dispatch notification, approval, refusal and approval produced
+exactly one maximize and one restore. The harness independently read
+the rectangle and zoom state and observed the original bounds on
+return. Old approval callbacks could not apply to a new request.
+No microphone, planning, real user confirmation, or minimize trial.
+A successful [ShowWindowAsync](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindowasync)
+only acknowledges a started request. Verify the resulting state
+after dispatch and never issue a second change on a missing receipt.
+
 ## Working-tree replay of three browser visits · 29 December 2026
 
 Source 449115f, [development controller](../bench/drift_replay/working.py)

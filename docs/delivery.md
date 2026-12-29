@@ -27,6 +27,33 @@ profiles, documents, microphones or real user keys for development.
 The [interface](interface.md) describes the tray, gestures, settings
 and the owner-only physical checks.
 
+### 06:21 local · installed 0.2.29 unchanged
+
+The [address reserve](../bench/window_target_holdout/results.md)
+exposed five wrong recipient decisions on 42 controls even with a
+second speech check. e390456 and 03987e7 require an explicit review
+of these three whole-window operations. The isolated scripted frame
+trial under .local/independent/tree33f passed both real transitions
+and three revocations or denials. Verify again after pinning the
+placement through dispatch and after revising the synthetic message
+pump. In the same directory the Win32 tree actually opened but failed
+verification in the traced run. Repeat without tracing, then run both
+tests on installed imports. No changes to the timeout or permission.
+
+The [public prefix comparison](../bench/residency/results.md) and
+[catalog timing](../bench/prewarm_only/results.md) rejected all new
+allocations. The [retirement trial](../bench/retire_slots/results.md)
+supports testing a narrower cleanup on Vulkan only. Check retire_clean
+and all integration tests after the frozen [serial timing trial](../bench/revision_floor/protocol.md)
+in .local/engine-lab/revision-floor-taa116an. Keep Fen sealed.
+
+The prior repeat on dc91850 in .local/drift-dev-8k6tmq68 still missed
+both current-page answers. All 211 packets, peak 158 ms. The equality
+test for the added question mark was sensitive to the leading space
+at the decoder boundary. 12f5398 compares the same normalized fields.
+Replay both with questions.py on the frozen development runtime,
+then verify the actual installed EXE and reserve independently.
+
 ### 05:57 local · development, installed 0.2.29 unchanged
 
 The [source reserve](../bench/fact_owner/results.md) failed on 60
