@@ -1799,8 +1799,12 @@ class Session:
                     if not movement:
                         raise Refused('Уточни, как прокрутить')
                     commands = (movement,)
-                question = (len(commands) == 1 and commands[0].op in ('read', 'find')
-                            and (passive or '?' in bound.words) and self.scene.window.browser)
+                # The read tool asks for an answer even if acoustic
+                # punctuation is absent. Never reduce proof requirements
+                # based on a decoder's choice of terminal punctuation.
+                question = (len(commands) == 1 and self.scene.window.browser
+                            and (commands[0].op == 'read'
+                                 or commands[0].op == 'find' and '?' in bound.words))
                 if question:
                     if not requests_evidence(engine, bound.words, current):
                         raise Refused('Уточни вопрос')
@@ -2119,15 +2123,17 @@ class Session:
                             before = latest
                         if retitled:
                             self._pin_visit(settled, self.scene, current)
-                    if ((i or joint_evidence) and bound.alternate and before.window.browser
+                    if (bound.alternate and before.window.browser
                             and order.op in ('read', 'find') and action.op in ('inspect', 'reveal')):
-                        # Agreement about a visit says nothing about which
-                        # fact was requested. Ask again from the entire
-                        # candidate set without providing the first answer.
+                        # Neither the source nor the tool determines the
+                        # requested fact, even on the first visible page.
+                        # A single local question already passed both
+                        # purpose checks above. A supplement has not.
                         self._pin_visit(before, self.scene, current)
-                        for reading in (bound.words, bound.alternate):
-                            if not requests_evidence(engine, reading, current):
-                                raise Refused('Уточни вопрос')
+                        if i or not question:
+                            for reading in (bound.words, bound.alternate):
+                                if not requests_evidence(engine, reading, current):
+                                    raise Refused('Уточни вопрос')
                         other = ground(engine, retrieval, current, bound.alternate, order,
                                        before, self.memory, commands=commands, index=i)
                         self._pin_visit(before, self.scene, current)

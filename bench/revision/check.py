@@ -236,6 +236,8 @@ class Effects(unittest.TestCase):
                 access = Mock()
                 access.snapshot.return_value = after
                 with patch.object(Window, 'valid', return_value=True), \
+                        patch('desk_session.requests_evidence', return_value=True), \
+                        patch('desk_session.line_permits', return_value=True), \
                         patch('desk_session.research_scope', return_value=False), \
                         patch('desk_session.source_permits', return_value=True), \
                         patch('desk_session.ground', return_value=Action('inspect', item)), \
