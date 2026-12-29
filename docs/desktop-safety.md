@@ -1,5 +1,47 @@
 # Desktop safety measurements
 
+## Positional visits with late provider updates · after 0.2.27
+
+The [instrumented replay](../bench/revision/position_trace.py)
+in controls30 switched tabs but declined a requested scroll at
+the first preflight. In diag30 both movements passed. The first
+diagnostic in view31a tried vars() on slotted records, masking a
+second preflight failure. After 314f67b the fixture showed one
+change to the selected tab name only. The title, document and
+other tabs matched. The browser displayed resource annotations.
+The first approach in live31a completed 5/8 movements. In live31b
+both next/bottom requests showed that the page had already changed
+its title once on arrival. It still had all nine original evidence
+items and the same document. The controller used the strict arrival
+check and refused both times. Both last/down requests passed.
+In live31c a further change completed 7/8. One provider refresh
+still raised Changed with no difference between the cached frames.
+The precise live field behind that last refusal was not recorded.
+
+At 0b82ed1 only a sealed positional selection with a verified arrival
+and unchanged evidence can use the special check. It requires two
+complete observations of the document and its contents. A single
+new status on an originally plain active label must preserve the
+entire strip, complete title boundaries, normalized distinctness,
+document, frame, viewport and body. A discrepancy on the final tab
+refresh can require a third full observation of exactly that row.
+The old provider is checked before and after the additional read.
+There is never a second Scroll call. Named visits, requests for
+information and direct scrolls cannot use this permission.
+
+All 16 requests across eight isolated runs in live31d reached the
+correct tab and independently observed amount, eight each for an
+endpoint and a bounded relative change. This is a fixed synthetic
+proposal test, without speech recognition or inference. The new
+[inert races](../bench/revision/scroll_race.py) explicitly exercise
+both snapshots, the last refresh, changed rivals, collisions and
+transient provider replacement. Of 42 inert programs in safe31a, two
+failed. The capture-only fixture imported a real UI dependency and
+the resizing test asserted the previous mode name. Isolate that
+dependency, check both modes against evidence changes and require
+the new mode for the verified positional case. All 526 tests in
+safe31b passed.
+
 ## Installed 0.2.27 and duplicate tab titles
 
 The eight prelaunch programs in .local/independent/smoke30 passed.

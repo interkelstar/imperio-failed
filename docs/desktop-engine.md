@@ -57,6 +57,24 @@ Vulkan, with no external connections sampled or remaining descendants.
 System commit was tight in both arms. These are service times, separate
 from Start shortcut and UI readiness.
 
+Source at 497eb75 uses the parallel load. [Failure and race
+controls](../bench/revision/cold.py) include a failure in the encoder
+after both child launches and a delayed encoder. The actual source
+in live31d reached readiness in 13.72 and 14.22 seconds on Vulkan,
+with 8,933 and 8,916 MiB peak summed private memory and minimum
+remaining commit 1,217 and 1,045 MiB. No external connection sampled
+or descendant left. Logs .local/startup-trace-1798508631477853700.jsonl
+and startup-trace-1798508646983769800.jsonl.
+
+The **installed 0.2.27** uses the earlier loading order. After the
+clean install live31a observed readiness via Start in 25.47 s, 0.06%
+normalized idle CPU over 15 s, peak summed RSS 8,825 MiB and final
+8,418 MiB. In clean30 another shortcut launch took 22.48 s. During
+325 s idle CPU was 0.089%, the large model unloaded after 300.72 s
+and summed RSS fell from a peak of 8,801 MiB to 1,841 MiB. Only
+loopback listener and connected states were observed. Both exits
+retired four children.
+
 ## Transport study stopped before its first measurement
 
 The first [worker instrumentation](../bench/engine/transport.py)
