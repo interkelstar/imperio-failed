@@ -2,11 +2,13 @@
 
 ## Windows desktop
 
-**Daily use has not passed independent acceptance.** Version 0.2.24
-interrupted a normal utterance and completed only six of eighteen
-positive requests. An earlier installation showed an answer from
-the wrong source even with accurate transcription. Keep the application
-away from personal data and consequential work.
+**Daily use has not passed independent acceptance.** Installed 0.2.33
+stopped at the foreground guard in browser setup. The [last five
+scored installations](bench/revision/last_five.md) completed 23 of 88
+presented positive requests, six with scripted approval. No early
+visible effects in those trials. An earlier installation showed
+an answer from the wrong source even with accurate transcription.
+Keep the application closed outside isolated trials.
 See the [delivery record](docs/desktop-delivery-results.md) for
 complete requests, false actions and timing.
 

@@ -1,5 +1,13 @@
 # Desktop inference on the HP laptop
 
+The installed engine is the [signed b13219 runtime](#signed-b13219-runtime-in-0225)
+with the local Gemma 4 E4B QAT Q4_0 weights. The MSI itself is unsigned.
+[engine.json](../packaging/engine.json) pins the files. See
+[desk_engine.py](../src/desk_engine.py) for current context allocation
+and [wake behavior](../bench/demand_prime/wake-pcm.md) for what
+changes when speech arrives during standby. Historical sections below
+include earlier attempts with separate libraries.
+
 ## Installed 0.2.33 · launch and shutdown
 
 In .local/independent/smoke36 Start reached ready after 23.52 s and
@@ -945,6 +953,10 @@ achieved 18/20 and 8/15 with 14/25 abstentions. None qualifies for direct
 unverified execution. See also the [separate NLI study](desktop-safety.md).
 
 ## Installed payload
+
+Historical b13368 configuration and behavior, superseded by the
+[single signed worker](#signed-b13219-runtime-in-0225) and a different
+allocation of volatile contexts.
 
 The desktop engine uses a private [llama.cpp b13368 Windows x64 Vulkan release](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) and the [official Google Gemma 4 E4B IT QAT Q4_0 GGUF](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/tree/4b4a2c1d584be7264f87aac328a1bc739ce81b6c). The text model's 5,154,941,280 bytes matched the published SHA-256. The multimodal projector is excluded. Four GGUF shards load directly from the application directory. One tensor alone needs a 2,312,110,272-byte shard, which exceeds the Windows Installer file limit. Packaging must restore this shard before launch. The runner reads installed assets only.
 
