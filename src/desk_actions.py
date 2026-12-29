@@ -829,6 +829,10 @@ def execute(access, before, action, valid, active, approved=False, transition=No
             el = access.refs[item.uid]
             local_list = (item.role == 'ListItem' and el.CurrentFrameworkId == 'Qt'
                           and not win.browser)
+            if proof and local_list:
+                # This chain authorizes only SelectionItem.Select. Never
+                # enter the separate Qt helper which may also move focus.
+                raise Changed()
             if op == 'pick':
                 if not local_list:
                     raise Changed()

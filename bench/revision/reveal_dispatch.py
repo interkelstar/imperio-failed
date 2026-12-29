@@ -129,6 +129,18 @@ class Linked(unittest.TestCase):
         self.assertEqual(self.approve.call_count,1)
         self.tree.two.Select.assert_not_called()
 
+    def test_conflicting_live_framework_cannot_authorize_focus(self):
+        t = self.tree
+        t.two.CurrentFrameworkId = 'Qt'
+        t.two.CurrentIsKeyboardFocusable = True
+        t.two.SetFocus = Mock()
+        self.s._decide()
+        self.assertEqual(self.s.outcome, 'error')
+        self.approve.assert_not_called()
+        t.button.Invoke.assert_not_called()
+        t.two.Select.assert_not_called()
+        t.two.SetFocus.assert_not_called()
+
     def test_cannot_infer_show(self):
         self.gate.return_value = False
         self.s._decide()

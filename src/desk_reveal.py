@@ -151,9 +151,10 @@ def _read(access, scene, button, valid, *, choice=None):
         uid = tuple(parent.GetCachedPropertyValue(PROPS['RuntimeId']) or ())
         _require(uid in providers and uid != r.uid)
         _identical(access, providers[uid], parent, uid)
+        framework = node.CurrentFrameworkId or ''
         if r.role == 'ListItem':
             _require(uid == listing.uid and r.enabled and 'SelectionItem' in r.ops
-                     and r.visible == listing.visible)
+                     and r.visible == listing.visible and r.framework == framework and framework != 'Qt')
             if r.visible:
                 _container(listing.box, r)
                 unique_control(scene, r)
@@ -161,7 +162,7 @@ def _read(access, scene, button, valid, *, choice=None):
         else:
             _require(uid == key or scene.by_id(uid).role in _LAYOUT)
         parents[r.uid] = uid
-        states.append((r.uid, uid, handle, node.CurrentFrameworkId,
+        states.append((r.uid, uid, handle, framework,
                        node.CurrentClassName, node.CurrentAutomationId))
         access.revalidate(r, node)
     for uid in parents:

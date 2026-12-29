@@ -22,7 +22,8 @@ def element(i, role, y, *ops, selected=False, toggle=-1):
     elif role == 'List':
         box = (8, y, 155, y+90)
     return Item((i,), role, 'Item '+str(i), box, role not in ('List','ListItem'),
-                True, frozenset(ops), selected=selected, toggle=toggle)
+                True, frozenset(ops), selected=selected, toggle=toggle,
+                framework='Fixture' if role == 'ListItem' else '')
 
 
 GROUP = element(1, 'Group', 0)
