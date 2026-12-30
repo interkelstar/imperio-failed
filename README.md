@@ -1,47 +1,38 @@
-# Imperio
+# Imperio Failed
 
-## Windows desktop
+**Одна кнопка, голос и компьютер, который начинает действовать, пока ты ещё говоришь.** Так звучал заказ. В итоге у Влада появилось установленное приложение для Windows 11 с локальными моделями, горячими клавишами и оранжевой капсулой. Пользоваться им каждый день так и не получилось.
 
-**Daily use has not passed independent acceptance.** Installed 0.2.33
-stopped at the foreground guard in browser setup. The [last five
-scored installations](bench/revision/last_five.md) completed 23 of 88
-presented positive requests, six with scripted approval. No early
-visible effects in those trials. An earlier installation showed
-an answer from the wrong source even with accurate transcription.
-Keep the application closed outside isolated trials.
-See the [delivery record](docs/desktop-delivery-results.md) for
-complete requests, false actions and timing.
+17–29 декабря 2026 года · HP OmniBook X Flip · Ryzen AI 7 445 · 24 ГБ · Windows 11 Pro
 
-The current application uses a private, per-user MSI. Keep the adjacent cabinet files with **Imperio.msi**. After installation, open **Imperio** in Start. The app runs in the Windows notification area. Click the orange waveform to choose input, gesture, overlay, acceleration and sign-in preferences. Russian is the default. Hold **F8** while speaking, or tap twice to start and stop. **Esc** cancels pending work. Existing key assignments still apply and completed actions remain in place.
+[**Читать полную историю проекта →**](story/CHRONICLE.md)
 
-The desktop application works with the active Windows interface. It does not need a developer browser, an IDE or a separate model service. Model loading can take time. After startup, only an activation starts audio and foreground observation. Ordinary navigation can run without review. For controlled testing, verify the proposed control before permitting a change. See [delivery status and limitations](docs/delivery.md).
+![Согласованные положения Imperio](design/Imperio-Overlay.png)
 
-[Installation](docs/installation.md) · [Interface](docs/interface.md) · [Local inference](docs/desktop-engine.md) · [Independent results](docs/desktop-delivery-results.md)
+*На изображении согласованная концепция. Снимки реальных сборок находятся в [галерее](design/README.md).*
 
-## Preserved Next trial
+## Три части архива
 
-On the local prototype branch, open **Try-Next.cmd** for the [isolated voice navigation trial](docs/next.md). It loads GigaAM, multilingual MiniLM, multilingual E5 and local Qwen, then opens two Russian guides in temporary Chrome. Wait for the ready capsule, hold F8 and ask for a topic in your own words. Try linking two navigation requests in one sentence. A matching tab, a section and a passage are separate results. Esc cancels pending work. Close the trial window to quit before starting Alpha. The [trial log](docs/next-results.md) covers observed delays and limitations. On a previously configured Next checkout, run `./Prepare-Relevance.ps1` once if the E5 files are missing.
+| Что нужно | Куда идти |
+|---|---|
+| Понять, чего хотел владелец | [Техническое задание](brief/PRODUCT.md) · [оригинальные материалы](brief/originals/) · [разбор интерфейса](design/README.md) |
+| Проверить, что написала модель | [Полный снимок исходного проекта](code/) · [исходники](code/src/) · [тестовые материалы](code/bench/) · [история до архивирования](evidence/commits.tsv) |
+| Прочитать историю без чтения кода | [Хроника в 27 главах](story/CHRONICLE.md) · [прямая речь Влада](story/VOICE.md) · [ответы Codex и остановка](evidence/CODEX.md) · [проверка фактов](evidence/README.md) |
 
-## Preserved 0.1 Alpha
+## На чём закончилась разработка
 
-Offline Windows voice assistant for the configured HP OmniBook X Flip. Open **Imperio.lnk** or **Run.cmd**. Wait for readiness. Check the keyboard and microphone separately in Settings. Focus a safe window, hold F8, speak and release. Esc cancels pending work. Esc cannot undo actions already delivered. Closing the dashboard leaves a tray icon. Open the shortcut again to restore the window.
+Влад сформулировал идею, выбрал интерфейс, пробовал продукт и принимал решение о продолжении. Astra в основном чате предлагала архитектуру, ставила задачи и оценивала результат. Рабочие сессии Work и Codex писали программу и проводили испытания. По оценке владельца архитектуру и реализацию он делегировал одной и той же модели. Тезис этой истории — провал конкретной разработки при таком делегировании.
 
-Live now routes system requests, UI Automation, local planning and visual questions. See [streaming execution](docs/streaming.md) for the two policies. Guarded mode automates corroborated navigation. Direct mode can invoke buttons or change controls during a hold without confirmation. F8 can also reach the focused app. Keep Copilot unchanged until physically verified. Historical modes are available for diagnosis only.
+- В раннем Next одна цельная синтетическая фраза действительно вызвала переключение вкладки за 233 мс до последнего звука. Добавление «потом» при отдельной проверке оставило обе виртуальные вкладки без изменений.
+- В пяти последних измеренных сериях Desktop **23 из 88** положительных задач достигли цели. Из них **17 без программного подтверждения**. В 107 предъявлениях с учётом отрицательных проверок **ни одного раннего видимого эффекта**.
+- Это измерения выпусков 0.2.25–0.2.29 с изолированными окнами Chrome и Qt. Более поздние проверки в настоящих окнах остановились при подготовке. Последняя проверенная установка — 0.2.33 из [d686acb](https://github.com/interkelstar/imperio-failed/tree/d686acb9485e01077a74772030eaf66642351b95).
+- Около 34 часов 27 минут между передачей последнего задания и просьбой остановиться. 1 055 коммитов за этап после Next, **1 111 до архивирования**. В служебном каталоге проекта обнаружено [252 ГБ файлов](evidence/DISK.md).
 
-Start with the [18-minute hands-on check](docs/hands-on.md) and [Alpha screenshots, controls and measurements](docs/alpha.md). Try-Live.cmd and Try-Vision.cmd open disposable local examples.
+**Итог B.** Цель не достигнута. Материалы не доказывают невозможность идеи или превосходство другой модели в сопоставимых условиях. Они показывают, что случилось с этим заказом, на этой машине и при этих проверках.
 
-[Architecture](docs/architecture.md) · [Live evidence](docs/journeys.md) · [AMD experiments](docs/rai.md) · [Benchmarks](docs/benchmarks.md)
+После проверки архива программу удалили. [Контрольный замер](evidence/DISK.md) показал прирост свободного места на **254,55 ГБ**. Исходники сохранились.
 
-## Alpha development setup and removal
+## Версии и сохранность
 
-This checkout already has local dependencies. On a clean x64 Windows checkout run `.\Setup.ps1 -Tests` and then `.\Setup-Agent.ps1 -Lab` in PowerShell. The latter downloads large research models. Omit -Lab to skip CPU visual grounding and AMD/Sico experiments. The agent expects the existing Lemonade FastFlowLM NPU installation and qwen3.5:4b weights at the paths used in src/local_ai.py. Check the model with FLM list before going offline. A different hardware installation needs a compatible engine. Combined clean installation has not been validated on another host.
+Исходный проект находится под [code/](code/) без изменений дерева Git. Отдельные ветки [archive/alpha](https://github.com/interkelstar/imperio-failed/tree/archive/alpha) и [prototype/next](https://github.com/interkelstar/imperio-failed/tree/prototype/next) сохраняют прежние пути. Последняя ревизия разработки — `557d6c2`. Ветка main добавляет материалы архива. Внутренние README, инструкции агентов и ссылки на папку ноутбука в старых материалах описывают прошлое состояние.
 
-Normal inference uses local files, a private loopback port and no external API. Exit before removing generated .local and bin directories. The pre-existing FastFlowLM installation and model store are separate. To diagnose startup use `.local\py\python.exe -X utf8 src\imperio.py`.
-
-[Vision](docs/product-vision.md) · [Architecture](docs/architecture.md) · [Hardware](docs/hardware.md) · [Research](docs/research.md) · [Benchmarks](docs/benchmarks.md) · [Roadmap](docs/roadmap.md)
-
-### Optional speech revision
-
-Setup-Agent.ps1 installs the pinned [multilingual label encoder](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) and the [Argos Russian to English model](https://argos-net.com/v1/translate-ru_en-1_9.argosmodel) for checkbox labels. Add `-FollowUpSpeech` to install [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) and pymorphy3 for disputed Russian words. Small loads on first use. Unload AI models releases it.
-
-If **Possible negation** appears, read the proposed control carefully. Press Esc and repeat if the action is wrong. A late cancellation can leave previously approved navigation in place. See [repeated timing and negation checks](docs/latency.md).
+Это архив инженерной работы. Запускать код с доступом к личным окнам не рекомендуется. Установочные пакеты, модели, зависимости, приватные данные и вся служебная папка .local целиком в репозиторий не входят. Для чтения истории ничего устанавливать не нужно.

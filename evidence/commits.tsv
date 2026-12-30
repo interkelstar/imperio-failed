@@ -1,0 +1,1112 @@
+object	local_time	message
+61769d248b83b78e641063f1bd696c316473b3c5	2026-12-17T20:43:36+01:00	Document local constraints, hardware and primary design evidence
+f00a99fea8d20ed86568d0a6420c21e619ed1cc9	2026-12-17T20:52:06+01:00	Build offline tray assistant, streamed commands, safe PDF corrections and replay tests
+a3ed905c78064223f99c4eb0743e1eec90addee6	2026-12-17T20:57:25+01:00	Open Downloads during speech and validate a real Explorer replay with corrections
+fc3e8b15c32b9d193e0c2cf70f5a8aa72acade71	2026-12-17T20:59:00+01:00	Record startup, interaction boundaries, measured latency and accelerator comparisons
+964f51e3eccae5430fd57414102602c80d88a842	2026-12-17T21:20:36+01:00	Add local UI Automation agent, open speech, visual inference and isolated interaction tests
+b8178acf6a7ea3330c9d2d2f06999cabc570ce15	2026-12-17T21:23:17+01:00	Gate screenshot fallback and verify visual proposals on bitmap-only windows
+194cc0a081f0d70ea9a13d8988167300b267c305	2026-12-17T21:23:18+01:00	Set the general computer use direction and record measured outcomes and limits
+3cb85eccfd33058b2e25827b16d8d3f158daf97c	2026-12-17T21:46:20+01:00	Reuse local models and overlap provisional UI targeting with speech
+cc94fe6d1e0f1b5072f3a357f361b41097f220cb	2026-12-17T21:47:04+01:00	Document latency, standby cost and per-run timing evidence
+5c8510e20fad7424b63db2f418435cd3fc50d227	2026-12-17T22:35:33+01:00	Trim Whisper padding and overlap confirmed UI navigation with speech
+fd8dbedb3c9a80a5af90f44479ea7b067f8bd4c7	2026-12-17T22:36:41+01:00	Record paired recognition accuracy and verified navigation latency across speech variants
+afdb605cf344f395f5e87d8724b852ece661f7d2	2026-12-17T23:00:32+01:00	Rank unfamiliar UI labels locally and test paired speech across Windows providers
+d8fb627ec6ebd4f420b6e0bc70b2c929df5c8f99	2026-12-17T23:02:20+01:00	Document 56 paired and repeated Windows trials, speech accuracy and focus failures
+e9c1a5d42376d781265f138297df052395f9d315	2026-12-17T23:17:51+01:00	Track foreground roots, preserve the model across interruption and decouple UI work from inference
+56f04dfd9f9a22900fc3d823aee785a0af4100f9	2026-12-17T23:18:10+01:00	Document focus traces, interrupted replays and separate desktop measurements
+b7cae73d3726c6ae851fb9b83e65fdf1733ed219	2026-12-17T23:32:51+01:00	Preserve speech vetoes, review split Russian nouns and accelerate approved control matching
+b26a0d758ec497f6ca7cf5acd90dc036cf2c15db	2026-12-17T23:37:42+01:00	Measure seven Windows replay passes, vetoes, release timing and five decoder configurations
+bd3601457e7905c42ebbf7864975ffa174c74a0c	2026-12-18T02:01:22+01:00	Isolate Ryzen AI 1.9 vision workers, verify provider placement and compare FLM
+cbf13b992b60558d218eac905d4299f549012439	2026-12-18T02:04:21+01:00	Observe active sessions continuously, verify native tabs and redirect spoken plans
+328849f11d15fb44e273df750b73e7af5e6365ba	2026-12-18T02:48:53+01:00	Extend Live with verified UIA operations and real browser and Explorer trials
+193481d8ec816ec836c3003e11f94457d20411cd	2026-12-18T02:48:54+01:00	Add desktop readiness dashboard, local settings, tray activation and audio ribbon
+ef970e9b7fed419c338f607dbd2bdbefcaa4447f	2026-12-18T02:48:59+01:00	Normalize test file endings
+4222c8da767cbc19a0e428bfb58cb0bc305a7bf8	2026-12-18T10:59:28+01:00	Unify streaming Live planning, reviewed tasks, visual answers and window handoff
+a3f73c334c8b254a10300b16fee85cc729c28005	2026-12-18T10:59:34+01:00	Document Live policy and add isolated journey demos, state checks and event timeline
+f404d52cd2ce09f546f4640bb1434e0f1b2257de	2026-12-18T13:04:36+01:00	Integrate Alpha configuration, activation, speech checks and unified Live controls
+ed3daf9d9fa9f9db8d367e286c06779cccb3361e	2026-12-18T13:05:28+01:00	Document Alpha measurements, product boundaries and first hands-on session
+5e36d19d993e44ef5e0f4864a04057dc770c475c	2026-12-18T13:46:39+01:00	Keep Windows focus through overlay clicks and verify reviewed tab creation without idle waits
+a5842281bc5cb0820096fd04c9be71002ffe15ec	2026-12-18T17:13:20+01:00	Stream corroborated UI actions during speech and add a direct hold policy
+f1119c4b96a15edeb3062daddf838890aebb6562	2026-12-18T17:13:24+01:00	Document hold boundaries, Russian decoding and real provider trials
+9906993409a006c1e81fee65b814760305434ca0	2026-12-27T00:30:27+01:00	Build isolated Imperio Next with streaming Russian navigation and real Windows acceptance checks
+15081e064feebf84b82eb31cd52be98e419de505	2026-12-27T04:59:41+01:00	Ground Next voice navigation in local semantic choices and verified Chrome scenes
+fb3a7a239acd2fd2e3e06f70ca97491baed89efe	2026-12-27T05:10:27+01:00	Corroborate weak title matches with a screen-blind topic and bound sustained motion
+702b08d61bb3ff73bc1ece6afd94f2a2acab2d65	2026-12-27T21:05:13+01:00	Record Next baseline trials and synthetic evidence before retrieval changes
+194bc77153d39d2ee42ba954bb79e69fdd86be96	2026-12-27T21:44:44+01:00	Keep complete speech across hesitations and corroborate open-set tab choices with local E5
+b8dad5d48381e450b3a35eee5d4260fc065ee7ce	2026-12-27T23:11:55+01:00	Keep Next motion responsive during stale inference and bind FLM lifetime to the host
+672deccd2d1fb42c164734269cf0a04d1895c4fa	2026-12-27T23:40:17+01:00	Observe bounded document passages and verify reveals in the isolated browser
+c76440e2acb7c5b52fd9222ff437edbe062c3e9a	2026-12-27T23:43:59+01:00	Measure NPU prompt reuse, missed snapshots and an exact cache control on synthetic text
+5e3a928d81d1698c32020768f7ad8b05d5334271	2026-12-27T23:44:10+01:00	Prepare scene embeddings during speech and verify coordinated clauses and passages
+818861efb2862f0ea3e95158661d23b53b2f59c3	2026-12-27T23:44:35+01:00	Remove the reproduced win32ui startup race from Next and drain host workers
+2ea1a275eb45017c9043f5511817c5b2b5cc279a	2026-12-27T23:50:21+01:00	Gate speculative work on decoded speech and revalidate coordinated actions at dispatch
+e2786b4e649fce6595cb82ba7f06a56f4e21f25c	2026-12-27T23:50:22+01:00	Measure uninterrupted speech with trimmed PCM, independent timing and exact passage evidence
+c89b9e33b92236ba3d0fa7a1240a507999a54e09	2026-12-27T23:50:59+01:00	Freeze independent Russian passage, tab and continuous speech trials after 2ea1a27
+930e519e41db9489fc640887bc0f89ee200b93a2	2026-12-27T23:52:45+01:00	Require exact passage evidence and independent early UI observation in scoring controls
+5d714b2d9c79be8189b9830c058a4e3daf2a30e9	2026-12-27T23:52:52+01:00	Document the Next streaming pipeline, evidence levels and isolated trial
+b3e034f41f50494182f3d9ca3220611c7f506258	2026-12-28T00:06:17+01:00	Distinguish source selection from answer evidence and veto unsupported activities
+88b48f70005ef96556a243d0cb92742632dcb5a5	2026-12-28T00:06:56+01:00	Add independent post-freeze passage, paraphrase and steering trials
+6f70bfcfbef60902127a46e0fb5c8631f73c4a23	2026-12-28T00:07:16+01:00	Report independent clocks for continuous speech and include post-freeze field cases
+e21ea0c77f1f5660c791463f2595fce3d3fe84b9	2026-12-28T00:14:51+01:00	Defer incomplete complements and keep unrelated prose out of source selection
+6219b4638f674db070583f3925641b1205ae39ff	2026-12-28T00:15:22+01:00	Reserve five independent browser cases after the e21ea0c runtime freeze
+4aba982254d0f17f041aae6a83081687dfaf1daa	2026-12-28T00:15:33+01:00	Include the final independent suite in PCM replay and evidence reports
+4af957d25b899ede73c8b2fbe49240e66af2ec01	2026-12-28T00:24:45+01:00	Unblock a stalled decoder before joining replaced sessions on host exit
+e928fcfe70127fdac55a87cf511287f3baddbbd8	2026-12-28T00:24:46+01:00	Retain verified steps across release and compare quantized title vectors in one batch
+60927f332dde72ff72bc4cbb6242a61849e23764	2026-12-28T00:24:48+01:00	Check exact passage support on the two ordinary launcher documents
+a33e23e79e456ec28981cdf6df5042ee43dec57e	2026-12-28T00:27:48+01:00	Document source corroboration, decoder interruption and the new guide trials
+85b7ad1de3ddc22fd94230f71138d119b1e4a8cd	2026-12-28T00:45:46+01:00	Reacquire a missing initial UIA strip once and stop on pending or changed state
+a9d1f611b5ee5abe481928b98bab9cd33e65470f	2026-12-28T00:54:25+01:00	Record startup, first exposure, passage, continuity and UIA recovery results
+8851f6f06aa27bfda39bbdf5589e802dc48a57fe	2026-12-28T02:41:32+01:00	Add the Imperio voice mark and multi-resolution Windows icon
+cc32532f46856bff8729b8ab2ec055292b04327e	2026-12-28T02:45:16+01:00	Record the desktop delivery scope and continuity checklist
+b4d8474e5e10d8dbc0f80e35fec99df0eaf80771	2026-12-28T02:50:13+01:00	Add scoped desktop observation, verified UIA tools and isolated Chrome exercises
+782688e1a7a447e2fd864adf417d602d9c397002	2026-12-28T02:54:23+01:00	Build tray settings, physical gestures and a non-activating animated speech surface
+1d0b101a67255bd080d8bdc38288eb33faa50d82	2026-12-28T02:58:12+01:00	Revoke completed conversation context on interruption and indicate speech startup
+76c7b955c47a0d6282ba594c9c2fcb50432acc96	2026-12-28T03:00:58+01:00	Integrate the tray host, continuous speech proposals and independently verified desktop transitions
+984c60db9a0f367ff345b8d75735922221810888	2026-12-28T03:03:43+01:00	Stream local GGUF decisions and isolate speech and screen contexts in volatile slots
+66acb77cbb1e9121a5061e280334e478a285b5b2	2026-12-28T03:03:43+01:00	Build and verify a private Windows desktop MSI with the offline model stack
+ad4b0616df06853c24989247acb596b99e3815d4	2026-12-28T03:07:40+01:00	Bind proposals to acoustic onset, verify requested state and isolate desktop speech decoding
+a5b4248858fc1c7932bd11cb39e5ca142bdbddeb	2026-12-28T03:12:21+01:00	Bind Windows launches to verified app identities and check active Settings resources
+bb3d5b60f2e1d1b34078cf4e611562f3c4fec35e	2026-12-28T03:12:57+01:00	Preserve independent desktop acceptance, isolated package reruns and baseline failures
+3c9640091373917eddb4faff38c9b16c8f972fc3	2026-12-28T03:14:04+01:00	Use local Gemma 4 E4B with interruptible startup and a CPU fallback
+adfb478abf5f522d06d87b92a76245cf3726f48e	2026-12-28T03:16:51+01:00	Ship Gemma GGUF shards with verified installer assembly and owned removal
+6ea1e108d71c8b300614a571f25bb0bd0b642098	2026-12-28T03:17:58+01:00	Use observed capabilities for effect proposals, stream stable choices and verify windowed lifecycles
+eed92ca459e2f1b04c1bbc490fa0794074fc41a2	2026-12-28T03:18:13+01:00	Choose model acceleration in settings and preserve existing desktop preferences
+8a1add309480a8b3e9ef7239499dcae45661fcad	2026-12-28T03:19:13+01:00	Verify installed registration, shortcut and files against the extracted MSI payload
+6cc50d1c0d8adf371bae3631e03980aad92900d2	2026-12-28T03:21:10+01:00	Record the first verified desktop installer build and payload size
+357b24bcb6bb48aaf63d9dc72ce5bc11f0e4e707	2026-12-28T03:22:33+01:00	Prepare transient screen catalogs without evicting speech context
+c2c33bcd4538f6f945da80fc1efb1aebf4649fdd	2026-12-28T03:23:05+01:00	Avoid the reserved AUX path in MSI and check every folder and file alias
+d7e3d3cc700c56dfc6045f0ae867993845cf99d5	2026-12-28T03:23:24+01:00	Warm the foreground tab catalog and corroborate stable targets across speech revisions
+6768f0daf7dcfe93bf15e4d5a06ade838d5ef3e8	2026-12-28T03:24:58+01:00	Document desktop entry and exercise revocation, unload and error recovery in the package host
+d2491a05ec6c4f90c0091ecef93501313b44ce3e	2026-12-28T03:27:46+01:00	Add a cross-application PCM check and record installed acceptance procedures
+4c28fc271a505ca8157c401e2e8f25bcf5a59f82	2026-12-28T03:37:12+01:00	Prepare retrieval before interaction and drain transient state after all owners retire
+e547ab74ee11ef89cdf1f255fff03acf946c83a8	2026-12-28T03:40:11+01:00	Compare provider selection, keyboard focus and the independently signalled Qt list item
+f28da39e5c1f62623b5d57bac907680911d8de90	2026-12-28T03:40:18+01:00	Track fresh tab matches across growing speech in a bounded encoder worker
+8a9bfb26d66ff0bb4ee5c9b5951310748a6b5277	2026-12-28T03:40:58+01:00	Instrument an isolated installed desktop trial for loopback-only operation
+d9c60f9dc619dd66b71151512d299e596c851ec9	2026-12-28T03:44:40+01:00	Stream bounded proposals independently of binding and verify native current selection
+2760e8aa3f409fbdc365821a90da94059d9bbbf7	2026-12-28T03:45:48+01:00	Record installed regression failures and compare grounded decisions and speech vetoes
+92b66c8e5bddac02621f478f7d06be46ddbdf043	2026-12-28T03:47:22+01:00	Track owned Windows console hosts in the installed offline trial
+6eb8dd5bef34308078edd927a37cd625342e7f82	2026-12-28T03:48:03+01:00	Separate source navigation from evidence and keep both screen encoders speech-ready
+c729930a2f8a5eab8407d799b287396a5a32ddfb	2026-12-28T03:49:41+01:00	Compare shared GigaAM streaming heads with full-context continuation decoding
+efb954fa1991cc4157e529e66728154c9d0d5450	2026-12-28T03:50:16+01:00	Add independent timing checks for continuous speech and current-row binding
+ff0c7d95dcd0308f2b2dcca816fdc2a70e06529c	2026-12-28T03:52:09+01:00	Reject truncated control identities and bind scaled client points without lossy round trips
+7ca763208ab7bf01e11df20102724b0e1e040b90	2026-12-28T03:53:42+01:00	Bind consent to one completed pointer gesture and keep microphone status visible
+fe7f324bf1d77f7442d060ad88912f3c524e76b4	2026-12-28T03:53:57+01:00	Keep overlapping revisions together and retire confirmed turns on the next acoustic onset
+176e0a0489242982763087794ad9909826cfde39	2026-12-28T03:59:07+01:00	Measure false support for early navigation across Russian speech prefixes
+fdac84263bd9f728a58cf4ce81cb96a2e522016e	2026-12-28T04:00:09+01:00	Recover a missing model without overwriting an unrecognized receipt
+054c83e318a7c710c0c587687ce24b25a98c1992	2026-12-28T04:03:34+01:00	Compare constrained planning, indirect speech, reference resolution and larger local models
+8f2c6051ef6bae5d5eb7ff213ef96d43a224df61	2026-12-28T04:06:26+01:00	Verify registered and Start menu artwork and distinguish updated package version
+824acde3d6819bd6b68b779d62863a6db4ecdc41	2026-12-28T04:06:27+01:00	Reuse speech proposals on acoustic final punctuation and retire stop-only utterances
+54bec9764b95a775f488c11507ce374feef5dc70	2026-12-28T04:08:13+01:00	Measure local NLI veto errors on Russian dictation and corrected requests
+729f10273eb06d8eee42e3828afefa71e0bcae29	2026-12-28T04:12:03+01:00	Check ambiguous tab relationships and deny embedded dictation before navigation
+78049d42fd681ff933c488534ec7a78cba16335a	2026-12-28T04:16:02+01:00	Exercise interruption during actual outstanding inference in the installed host
+c9d6f3c31280db5c3c5d60743a3299336577c8a2	2026-12-28T04:18:11+01:00	Verify visible evidence and missing answers through the installed interpreter
+11cc476fdd5427c541cc857279d99d1aaa23250d	2026-12-28T04:19:25+01:00	Record verified Windows Installer removal and the new installed acceptance baseline
+83ee25ac08475fdb99e87a2d00f584178a636770	2026-12-28T04:21:12+01:00	Recheck dispatch, retain revised targets and wake cancelled or unloading workers
+4c0493b03757fc4593bbcfcc5f863484e23d7c8f	2026-12-28T04:21:46+01:00	Exercise desktop cancellation, corrections and standby transitions with inert providers
+7d985f498afb81731869608e22a41022bd69c824	2026-12-28T04:23:02+01:00	Record blind Brave transfer and visibility evidence from installed 0.2.1
+f6cc29d263a7e60e5e7d7edad1aef0f8186504f7	2026-12-28T04:24:03+01:00	Bind page evidence to the newly selected document across asynchronous browser updates
+1804befa679ec5ba0ad3f873d14e8b6120ac0941	2026-12-28T04:24:30+01:00	Measure disposable WinRT OCR on synthetic Russian and English RGB buffers
+8e17d55117e5f5d353f0cb16e788a52cb2d04a94	2026-12-28T04:25:28+01:00	Cover interruption inside the focus check and late changes to addressed operations
+cdc6a06c1362f62da5429ef790d0c4956840ce3e	2026-12-28T04:25:46+01:00	Invalidate stale evidence and authorization when a target changes during verification
+483105c290f7adfa71324102027bf03418cb65b8	2026-12-28T04:26:02+01:00	Keep reading results in scope and reject clipped confirmations
+7621a526836d25c8f614277f77ded88471025ebe	2026-12-28T04:26:10+01:00	Retain the originating foreground check while the answer remains visible
+c7a71ce050133d76a28e41785ea0f3f4204deff8	2026-12-28T04:28:01+01:00	Quantify the accuracy cost of shortening streamed tool names
+86a23956f73f9905b8a2efd89810c2c2d494af3e	2026-12-28T04:29:03+01:00	Measure dynamic INT8 GigaAM against FP32 on paired 160 and 320 ms streams
+a372180304eed33498ff01f9719621ef26d77de9	2026-12-28T04:29:36+01:00	Advance streaming speech with INT8 recognition and yield obsolete plan tails
+181e726b1ebb5b06c55387dc3bc1db3fc47a2b98	2026-12-28T04:30:14+01:00	Record installed browser transfer, recovery and continuous-speech evidence
+53f7727d228aeb8fa0bbb7f8de0599c62e58d799	2026-12-28T04:31:01+01:00	Prepare 0.2.2 upgrade and verify per-user registration independently
+4f5b023cc806fe053856351b0756cecc2b2baf5f	2026-12-28T04:33:09+01:00	Freeze unseen Russian reference cases and expected identity traces before inference
+b07a6d998e65df247629d3383fe0bd40caef8e0c	2026-12-28T04:33:26+01:00	Prepare exact page embeddings during speech without persisting user data
+8a5a5b63f7c439815a7c2dd780d40b1e2491076f	2026-12-28T04:34:20+01:00	Compare positional tool labels and independent reference projection on inert scenes
+cb987ca503edcf78145bc5a8e7d7b1857563a98a	2026-12-28T04:35:43+01:00	Resolve conflicting tab relations against the original selection before continuing
+f23e14f91862dc5f818e7e4f5491278c43427b5a	2026-12-28T04:36:09+01:00	Report temporal and positional reference accuracy and failure modes
+f32a07cfa69dbc902e456daf82b609133a70b71f	2026-12-28T04:36:27+01:00	Freeze follow-up reference and refusal diagnostics before comparing tool descriptions
+bc8378c59aa6042c7bd9e71cdbd6dc655a238d75	2026-12-28T04:39:06+01:00	Keep the original tab identity across bounded history eviction
+52a0f18399c4de3ef2ab423ae492342d03a0a8be	2026-12-28T04:39:06+01:00	Sample independent scroll positions and verify native result privacy
+56d612cf943dcaba6d896f4b6cf0e65210fda5c3	2026-12-28T04:40:22+01:00	Scope an installed PCM selection trial to a synthetic Explorer list
+6732b95ce5dbcf7937dc5fce68648ab30155de10	2026-12-28T04:43:52+01:00	Freeze paired offline speech-act training data, calibration and unseen neutral controls
+cb892462ffc6b7266a3d3184dc610c1a53dbcee6	2026-12-28T04:44:04+01:00	Describe spatial and historical navigation separately and verify a painted scroll
+20f1ec4f281333e78f14cd9b5392c627ba61c284	2026-12-28T04:44:05+01:00	Explain gesture-scoped evidence caching and measure tab-title sensitivity
+2fe9f4777a45a5fa746d52f725189c8b4f9607f2	2026-12-28T04:44:37+01:00	Record installed offline checks and source acceptance with faster ASR
+dc1059fdc85859e7ed0d1adc81c9a75cbd8703c0	2026-12-28T04:44:57+01:00	Evaluate independent speech-act vetoes without training on desktop examples
+79aa448d80a4ac65ccad2515a32c693a263639d6	2026-12-28T04:46:03+01:00	Document supervised speech veto errors, correction losses and prefix timing
+cb314b5f218a07c5e3e553e2bb5456de3e40d2be	2026-12-28T04:46:14+01:00	Identify browser scroll targets independently from a page-generated caption
+f980524edac178ffa48691e8677f28c20b9ff4da	2026-12-28T04:47:36+01:00	Publish only uniquely determined tool prefixes while retaining full final parsing
+3eebe419b639dfc697d6eddf9fcdfba631709062	2026-12-28T04:47:53+01:00	Record limits of isolated speech act and post-interruption inference
+445500c81507a3d82581c61e15fa2689701e0386	2026-12-28T04:58:26+01:00	Record verified per-user upgrade and frozen runtime for installed acceptance
+53739e47d36d64a719748dd155e02057a7ea61f9	2026-12-28T05:01:24+01:00	Record blind Qt history, correction and false activation trials on installed 0.2.2
+a45819174e1ba61b429a87776df98ded884f3789	2026-12-28T05:02:58+01:00	Invalidate provisional dispatch on any new speech, refusal or interruption and refresh ranking after navigation
+2c16249ec1a4b9a15b6f045f6f4f441f0d52e4f1	2026-12-28T05:04:57+01:00	Expose desktop lexical frame position and confirmed word boundaries without delaying partial speech
+ccaef4d9775385b2451c50f3e31d97f06f6da98f	2026-12-28T05:06:00+01:00	Bind UIA results to their original scope and remove implicit Qt clicks
+1d4054ab1aa75819492cc52cba183f23ea8b2a91	2026-12-28T05:06:34+01:00	Bind resumed speech to lexical frames on the PCM timeline before accepting new work
+dc4c4de6322c14809a77dda93c88cc147ed16e57	2026-12-28T05:07:55+01:00	Record installed failure on new speech and separate continuity from task completion
+91f7a43f9c392eeeb1d17e623be13a8aab12eb17	2026-12-28T05:13:05+01:00	Require separate Qt click consent and keep positional navigation scoped after scrolling
+007b27ca5e6446b84feec043292c38b983727a37	2026-12-28T05:16:04+01:00	Diagnose Explorer selection failures in an exact three-file shell view
+4fe0e9e409c61fb108bbe26b61311e826d43ff1d	2026-12-28T05:16:47+01:00	Disclose item activation on Qt clicks, distinguish list affordances and retire stale decoder tails
+3579b68be6800cc658283ca72ab79901110cd86b	2026-12-28T05:17:59+01:00	Record timing of growing Russian speech and audit prior-target resolution failures
+42ad7c68371735b8ebcee1c46527fddf654e84d1	2026-12-28T05:18:32+01:00	Freeze adversarial Russian passage, list and control retrieval fixtures
+8b80ff20e5f429c7ed326d255a35d4cac2fd03d0	2026-12-28T05:19:16+01:00	Compare pinned CPU pair ranking, shortlist reranking and independent embedding scores
+96af06a4985e5d113a3bb9bafe91a65048c469c1	2026-12-28T05:20:45+01:00	Report CPU reranking accuracy, false confidence and exact-label controls
+b26eaa35042e7e8d8a35a3e8b154b6f1202a95b1	2026-12-28T05:23:55+01:00	Overlap a corroborated pre-release step with generation of the remaining plan and test negative paths
+cdf6f93606bf13ae25f2b2b6083486bb5e6b8434	2026-12-28T05:24:56+01:00	Compare scoped Russian target matching and execution latency across CPU and Vulkan
+301069ce256cc4c20cd01f5b7643690e31583264	2026-12-28T05:27:37+01:00	Ground explicit item attributes before choosing and keep prior identity separate from UI labels
+50688559a6a5428c4fdfab1e5af490d08376e8fe	2026-12-28T05:27:38+01:00	Prioritize completed acoustic boundaries, preserve live vetoes and validate post-interruption requests
+f4eab59ef7f1ef6300329ad2276822c90bd1c7db	2026-12-28T05:33:07+01:00	Bound stalled desktop speech exchanges with an idle-sleeping watchdog
+515861028e94f18c1e80b7d96f8f226c6335c83e	2026-12-28T05:35:37+01:00	Require independent live agreement and evaluate interruptions apart from quoted text
+a4e9e09ae9b7a825f48ef93a637bbb2b55794ade	2026-12-28T05:35:38+01:00	Version the installed desktop with revised speech and reviewed selection as 0.2.3
+7a5f9badf44a38d7742c38396f5e052ed281df0a	2026-12-28T05:39:25+01:00	Prove the Explorer shell namespace before focus and observation
+a7347b494619671357f78c1f572180ddadfd1f27	2026-12-28T05:39:26+01:00	Record interrupted speech experiments and the fifth installation baseline
+967149f61e3527aa0d37821a799fe0604592c0d2	2026-12-28T05:39:51+01:00	Recheck the reviewed UIA target after resolving patterns and before dispatch
+69215ca3d0931b4d2af2d3a63944016e185078e0	2026-12-28T05:40:27+01:00	Measure first tool choices with one-letter Gemma outputs and paired speech revisions
+353d5e02542fd366d217f22685f1515ea7b88902	2026-12-28T05:42:02+01:00	Keep selection requests out of the invocation candidate set
+5980fba70d429b26bfad768eb32296d6c0664343	2026-12-28T05:42:41+01:00	Probe E4B sliding-window cache reuse across long and short revisions
+26646c4c003096a58eb69d4ba4c90478e5b11d99	2026-12-28T05:43:06+01:00	Withhold Invoke on opaque editable forms using UIA metadata only
+e5d56ed1ed176220c2e615ef0f81af57fd841d58	2026-12-28T05:43:45+01:00	Validate editable context before offering a native invocation for approval
+563b2c525b33417174fddc268b2fd27c724c326e	2026-12-28T05:43:49+01:00	Record the audited 0.2.3 upgrade and separate later scope protections
+c0fe979211963010869d3e482fa9d825f317218a	2026-12-28T05:44:38+01:00	Compare speech and menu contention independently of page request classification
+d0d26250483f9fd403f502d20ed346b85718e177	2026-12-28T05:45:14+01:00	Retain exact proposals on alignment-only frames without counting them as corroboration
+b4e4b8bf32b638453a21392da1aa442ca17b1088	2026-12-28T05:46:48+01:00	Compare unpaced Desktop decoder flushes on paired synthetic endings
+b8d4618fa6c5cce69ee450c9cc5e63176ae63fd6	2026-12-28T05:47:23+01:00	Measure blind matched-speech continuity and refusal safety on installed 0.2.3
+6894529364c9c1295906bd600c3e478419433f8f	2026-12-28T05:47:54+01:00	Freeze three speech-only correction checks before evaluation on withheld utterances
+4388fc66aaee59792150b7ed00fb80666a860bf6	2026-12-28T05:48:16+01:00	Freeze independent speech-repair and multi-step intent holdout
+fd408b14ccb29cd4595eef0967bd029180ccc17b	2026-12-28T05:50:20+01:00	Quantify sliding window context reuse on short and long speech revisions
+758b3ec1d482195de6f592fbfec7ad65495b070e	2026-12-28T05:53:18+01:00	Retain the full speech prefix on Vulkan and isolate cold process timing
+298b479618967756529ce348c05ff36524302101	2026-12-28T05:53:51+01:00	Exercise live approval and post-pattern form races in one owned Qt fixture
+35bcef4b58eba5ba4f1d1cf85baafc9fc60923f2	2026-12-28T05:56:40+01:00	Separate visible evidence questions from authority to navigate or manipulate controls
+28f0e96083ca6a3269f1acbc210bd5426c805908	2026-12-28T05:57:34+01:00	Use the owned single-tab Explorer fixture and assert complete cross-window effects
+d8bbb5e23893db995e3ffbf007707bd098fb8f54	2026-12-28T05:59:07+01:00	Complete acoustic right context after release without extending speech authority
+dc2505e5c58b55e28c95caf9597e82a6b1b4b4bc	2026-12-28T05:59:08+01:00	Record the mixed blind suite and live 0.2.3 shell and control results
+0c8747ab2369f1086622c615cc9100ebd7442440	2026-12-28T06:00:55+01:00	Overlap independent cold process startup and join failed or cancelled loads
+6f49b7dacb8482027dee886fc302387f1ab8b301	2026-12-28T06:02:21+01:00	Keep a continuous corroborating movement across agreeing subwords while checking each live revision
+070540803df6a5482fadcf1bad3536f52e2e35e3	2026-12-28T06:04:46+01:00	Separate spatial grounding errors from agreement and speaker purpose on corrected requests
+d6c1ac2e5606a67453065f41919f28ae446f5887	2026-12-28T06:06:06+01:00	Document held-out replacement decisions and visible question scope
+f12c1507309da85a62a2787f2483a2fe7a81ae76	2026-12-28T06:07:35+01:00	Save installed lifecycle checks and measured early response tradeoffs
+31bd29bbba2e150d2d714da1ef8aa70baed9c899	2026-12-28T06:10:19+01:00	Distinguish a changed target from two requested operations without replaying a stopped step
+7b4599dc113d99bccd1aabd63cd66c4ccba997c4	2026-12-28T06:10:20+01:00	Carry the alternative positional schemas into controlled audio replays
+4ca83627e8201f88e31957ad91863e9df82abb48	2026-12-28T06:15:29+01:00	Record early token and replacement accuracy including unsafe agreements
+cdb9a3b28c98a0ec311ce7c5b3ded378a8740a97	2026-12-28T06:17:23+01:00	Bind continuation to the observed tab and recheck focus after sampling physical modifiers
+9174cae889e1b02306702eb4ba2a81d584030056	2026-12-28T06:18:08+01:00	Check full switch destination before and after activation and reproduce four interruption failures
+df5f3b6951ea3c2ac4d719616056957dff3561f4	2026-12-28T06:18:09+01:00	Prioritize the current speech revision and distinguish absolute edges from neighboring tabs early
+80e99c32553e5d68f8874d59f886cdf60eb64434	2026-12-28T06:18:58+01:00	Project fresh browser navigation checks without decoding unrelated page text
+78cf349c9defadf5a80928d2dc7aeedf79dedf3c	2026-12-28T06:19:51+01:00	Freeze the fourth desktop upgrade for independent installed evaluation
+c9cbc820f01b4da12efc938b1ad7b0fbafb7e7e1	2026-12-28T06:21:06+01:00	Document scheduling tradeoffs and the remaining lost resumption
+6879de025c09432a9af46fe5e3e5302639cf756f	2026-12-28T06:25:09+01:00	Verify and summarize synthetic desktop runs separately from held-out journals
+39c1d90744b6779e841dbb1a14a1de55fb3668ac	2026-12-28T06:26:19+01:00	Test synthetic Esc on both sides of a real browser selection with the installed host
+af42e0f200997b2d3407c83a0ebecaa48bad4bb4	2026-12-28T06:28:36+01:00	Record the Windows Installer upgrade, destination verification and resumption state
+bcb30b192105f61a836c59857b939d02138f2ba5	2026-12-28T06:29:56+01:00	Compare status and contrastive intent checks for resumption after interruption
+780f28c7bbed10fd415cb6f93e99928708f7c469	2026-12-28T06:30:12+01:00	Freeze balanced speech resumption cases after interruptions
+94105217132e2233e821f740b9cd5e5057863bd7	2026-12-28T06:32:22+01:00	Document blind installed 0.2.4 browser tests with uncut synthetic speech
+76eb47c5e04dbda0192afa0743bc947b5e3eb71b	2026-12-28T06:33:52+01:00	Freeze introductory speech veto views before independent control collection
+fe47963c3d3b5d8a81f0e35b933e7c8d1b96a73e	2026-12-28T06:33:56+01:00	Compare application boundaries in local speech proposals across held and known groups
+5ece5e3c17a9995bf82b4dea93bed69adfcd06a9	2026-12-28T06:34:45+01:00	Add independent held-out framing data without changing the frozen test
+5134e2bf944c5ea1e4f29bd3803584c18db1fed1	2026-12-28T06:35:46+01:00	Measure agreement across synthetic title representations and pin the fifth blind result
+1f7b50534bb012ddec105753a7e6bafeb233bc3b	2026-12-28T06:36:48+01:00	Distinguish existing tabs from blank pages and reveal verified text for explicit page searches
+a14dc519c2eba4edf09b9cc271dcaa89e3c881ec	2026-12-28T06:39:23+01:00	Separate quotation, resumption and application boundary failures from recognition errors
+153f77f389d9d29efad72f16eeb2ba92896db89f	2026-12-28T06:42:48+01:00	Veto reported instructions and resolve competing browser scopes without adding steps
+3d31a725b9ab668dfbe0d72979e938c5563efc8c	2026-12-28T06:47:31+01:00	Package speech attribution checks for desktop 0.2.5 and verify pre-dispatch vetoes
+e007d79856ac8f69b1d8cf2b27b088d431211d1c	2026-12-28T06:50:29+01:00	Recheck cancellation and foreground after preparing Windows activation
+3864e5ee196961ca8b799f9ad726ac3fc0947f5c	2026-12-28T06:51:25+01:00	Block reviewed invokes across sibling groups and offscreen editable fields
+e8406eb8d5365e8b2c0021d6aeea6396a8cedbbf	2026-12-28T06:52:25+01:00	Compare sequential policy and UI cache reuse in two versus three Vulkan slots
+336d14d573995fcafe2eb65cf5827ea612955b7f	2026-12-28T06:55:21+01:00	Keep target identity checks after the switch dispatch callback
+0f0eda99f73bfbb4ffa391d505ab65cc32fb6c70	2026-12-28T06:55:22+01:00	Revalidate held answers at release and clear transient text on source changes
+ec2b71a56be84ac9ea8db09f882f9564c1782a01	2026-12-28T06:56:25+01:00	Record speech attribution results and withhold the intermediate installer after review
+7a97c2a647907c4c13ec75f16ee45bbc80167d2e	2026-12-28T07:00:49+01:00	Isolate Vulkan policy checks from live tab context and restore all volatile slots
+a04c00681d6fd39bb85330237e28b033ead830cb	2026-12-28T07:01:49+01:00	Compare sequential and joint tab grounding on fixed synthetic plans
+f7bce6e7c15d353b45efa19292d82a2bc4960277	2026-12-28T07:02:14+01:00	Measure UIA cancellation and recovery against a disposable stalled provider
+75c55c2609e100b3b187f3d67dcc68f879eb4110	2026-12-28T07:05:03+01:00	Stop cancelled UI observation at queue boundaries and bound provider waits
+05070ffa84d5bfd1fc500bd455a7f63acbfa3c69	2026-12-28T07:08:39+01:00	Bind multiple named tab operands to observed identities and revalidate each step
+6a3d2b2255c80bc6eea6409956c7852694c1bd86	2026-12-28T07:08:48+01:00	Build desktop 0.2.6 with scoped evidence and bounded provider waits
+2555c7eb06b86efc11e19a68cb88561fb81207c9	2026-12-28T07:09:55+01:00	Track the installed acceptance plan and transient answer controls
+5d160ec94b612361c3f3a39d13f5395456f38b35	2026-12-28T07:12:55+01:00	Observe native answer display and retirement in a disposable browser with installed tap activation
+c740c17d2b255ba72edcfcb0fb06a702dd4f039f	2026-12-28T07:13:14+01:00	Measure retrospective ASR timing and unchanged transcript intervals on three pinned trials
+2e5d1a72e47c025e0f9f89c985735886b4501368	2026-12-28T07:18:51+01:00	Separate fresh desktop acceptance from known regressions and report timing opportunities
+bc1ad430a2ba25f58bdf39e6e235b16add931721	2026-12-28T07:20:39+01:00	Measure speech-only topic vetoes against synthetic ASR revision windows
+0442f8a9d7e43995d8770989d1d9d9d8cd0831fd	2026-12-28T07:20:57+01:00	Record verified Windows Installer upgrade and installed inventory for desktop 0.2.6
+806b3a4e0628d1b6951cae661f1ac1852df37e7a	2026-12-28T07:24:38+01:00	Audit blind installed 0.2.6 actions and distinguish deliberate refusal messages
+0ec6e559c21a94206332d22257202cc8664dbe66	2026-12-28T07:27:15+01:00	Separate acoustic repair arrival from title agreement deadlines
+d53fe2bf9bc8277ab28d514642f1c8d233805b46	2026-12-28T07:28:04+01:00	Distinguish a disappearing overlay from a retrieval error and compare page-scoped evidence
+98cb06436eeb9cca14bfa19ec83a13360ae909c7	2026-12-28T07:28:11+01:00	Reserve independent Russian page evidence and missing-answer examples
+fe664d86ccf4ad3dafe797c648839c00e600e469	2026-12-28T07:29:04+01:00	Record sixth installed evaluation and distinguish visible evidence from display lifetime
+8479c34a052563cec85a8699f78b5261441c076e	2026-12-28T07:33:25+01:00	Evaluate paired MiniLM CLS vetoes across evolving synthetic repairs
+98923a45a5a4a237a7bae51d51b0cf850c3da3fb	2026-12-28T07:34:09+01:00	Isolate the browser caption race and estimate concurrent binding cost on frozen synthetic tasks
+b31ac1d35c2c5ca16d64ec3d2d8ffff6e0e9b7ec	2026-12-28T07:39:08+01:00	Measure concurrent decoding and unsafe intermediate passes of a trained revision veto
+5381cb9c9bbf33beba891cdc4df06c289d7e3464	2026-12-28T07:41:27+01:00	Separate installed regression, cancellation and overlay evidence from planning diagnostics
+24106ab16019734843bedd14ff071d32efe97be7	2026-12-28T07:42:31+01:00	Document post-scroll observation failure and measured costs of a separate topic veto
+e48a8364bab4436bb3a84374e2e566624f082659	2026-12-28T07:42:49+01:00	Replay late token interaction on synthetic tab catalog variants
+70b33a06b7b32651a06168e9669dca665da73a45	2026-12-28T07:43:50+01:00	Reconcile the native caption and document after revealing an offscreen answer
+ab2fad483b6ed05d35e4ae49c141770074e95bf2	2026-12-28T07:51:46+01:00	Prefer the document name over annotated browser tab captions during answer verification
+af16002ba371fe5fe5f89c3000aea352b2d9930e	2026-12-28T07:51:47+01:00	Verify a chosen passage against the active page and the full request in a shared model context
+68ad27a710a7560fdeb7aae955a807b3f0c036ac	2026-12-28T07:58:27+01:00	Retain tab evidence only through uninterrupted full-text agreement and reject clipped revisions
+ed258d71e15c98771a972b2a98d756e0bbdc7f16	2026-12-28T07:59:05+01:00	Reconcile synthetic tab ranking windows with live proposal timers
+aeb26062ca566758e45037badbc34c8e0284a0be	2026-12-28T07:59:34+01:00	Keep listening across speech changes before the first native call and block replay after it
+1c7603ed293575f073b2eb88424a287102db81af	2026-12-28T08:00:04+01:00	Verify browser evidence against its nearest live UI Automation document
+398b60c26af09c328e735cf00e31403c20a20bc4	2026-12-28T08:00:48+01:00	Bind visible and offscreen browser answers to the owning document through final presentation
+c47a4f0a872d209a1b378af38050eec52354b1cc	2026-12-28T08:01:14+01:00	Break tab corroboration on disagreement and preempt obsolete prefill when both rankings are ready
+14cc6fe74b3c8f4a6f6d56ab9790034207d9b4bd	2026-12-28T08:03:20+01:00	Record evidence attribution gains, timing limits and verified interruption boundaries
+b83335bb467a9f0d2339ff43d449d9ace6350724	2026-12-28T08:03:32+01:00	Compare primed browser and scope streaming on matched witness revisions
+5347d77161b66c71fc47809648634386d2dd52ad	2026-12-28T08:04:25+01:00	Reserve independent Russian judgments on intent after interruption
+5bedecbf9164f2e08301943c96891b984edb82c9	2026-12-28T08:05:17+01:00	Probe post-interruption destination recovery independently of a suggested operation
+10c4e0d25c9114700f0c9b2b715cf0d9cee8f381	2026-12-28T08:09:30+01:00	Experiment with interruptible first-tool scope projection during browser speech
+5a1bdc529aa477a736ad192d877666cd1f1e1bfa	2026-12-28T08:10:49+01:00	Keep the earlier live scheduler after scope projection failed to improve visible execution
+513a0185209b37cf0ab108bf65633ecfb445d523	2026-12-28T08:11:00+01:00	Freeze desktop 0.2.7 with full document checks and measured speech scheduling
+50891468edea8fee231d51382f0d9c9c4b671abc	2026-12-28T08:14:59+01:00	Exercise real parent and nested document boundaries on a disposable Chrome page
+970289578102d3c91cc53689a4b92c12ddd7ab10	2026-12-28T08:24:21+01:00	Record the audited Windows upgrade and reserve first use for independent evaluation
+7789cedc20e327d7bb6420e1cd1cdb7d3135b601	2026-12-28T08:29:55+01:00	Measure installed native overlay, reading and timing on fifteen blind utterances
+3a9de0ad89126a58f66760cea99f675d99b104d8	2026-12-28T08:33:19+01:00	Freeze single-effect coverage vetoes and prior ASR controls before transfer
+704dbccbbf93ba1fc78d0ba4d64698734d97af32	2026-12-28T08:33:53+01:00	Score all seventh-run browser ASR finals with frozen coverage rules
+f40c1b7981c679febfeb9d4d24e6b8c2811dc431	2026-12-28T08:37:02+01:00	Reserve independent source selection checks before browser scrolling
+06a638de01a6e7a1345779ed97edbf712384e07e	2026-12-28T08:37:06+01:00	Compare speech-only vetoes for scrolling a different source without leaving the active page
+86aaf3de906527b7f04397b8fbb15baa920618fd	2026-12-28T08:42:18+01:00	Report independent native acceptance and limits of whole-goal speech vetoes
+6bb010c4c826fc857d00b0369167dfe6028baba9	2026-12-28T08:47:59+01:00	Veto disputed scroll sources and describe the observed effect without claiming whole-task success
+08af539be4e1f388554af4a36522c45e98b9cc11	2026-12-28T08:48:00+01:00	Freeze 0.2.8 for an independent installed speech and lifecycle check
+b8c73ece545606ea974191c8bb9b7b7edc8ef2a5	2026-12-28T08:48:54+01:00	Track the release freeze, native failures and the next sealed installed evaluation
+61eaa80f9e3cf76fe8a8c0411e89485508927585	2026-12-28T08:56:03+01:00	Keep speech failure visible across late model and standby notifications
+929b94012415518972a7fcb65a58c87aec0a9809	2026-12-28T08:56:14+01:00	Preserve a rejected scroll source through plan growth and resolve repeated motion before dispatch
+3961f13bfaba3c55994b718883a1c7fbba3e913b	2026-12-28T08:58:54+01:00	Record 0.2.8 inventory and separate post-freeze lifecycle fixes from acceptance
+9888317179f14f8f0bd88cb9ec83c08b6d819248	2026-12-28T09:02:26+01:00	Quantify pre-end windows and occupied inference time in installed synthetic studies
+eb2a19d4430d67a2049194d63da74078d0af22c9	2026-12-28T09:02:35+01:00	Audit the installed host on sixteen blind requests with independent motion timing
+27659804d96053434faf2f617a98d516a8628403	2026-12-28T09:04:31+01:00	Freeze a speech-only comparison of navigation goals and information requests
+d29502e8b04f028d0adc50834473b003a2141922	2026-12-28T09:04:52+01:00	Reserve 48 independent browser requests across four balanced routing goals
+e2ae05b981ed19e4ba5a920493fcea80a3e6a964	2026-12-28T09:06:44+01:00	Replay synthetic speech revisions and time successive E4B cancellations
+43593f642c7bbb7273ab23d92ee263b4e435589d	2026-12-28T09:09:19+01:00	Bind navigation to the painted document and reconfirm a changed active tab annotation before sending
+0ebae9104499564709d6c1305b870b545ce61352	2026-12-28T09:15:20+01:00	Measure cancellation handoff and reject unconditional preemption after two live PCM trials
+4b853d8403af21e8ba7092f0cc86071b0cb71df8	2026-12-28T09:15:30+01:00	Freeze 0.2.9 for installed verification of source, recovery and browser transition fixes
+98ff4c04500064e055455bfc459c5aa8d2bd5878	2026-12-28T09:19:27+01:00	Record 0.2.9 freeze and the ninth reserved installed study
+0717a463969dc0c2624bc6338cfbf97129c9702d	2026-12-28T09:24:37+01:00	Record installed 0.2.9 media, per-user upgrade and verified inventory
+95cbec026375db57413981ff2fe0437425ca4c76	2026-12-28T09:30:28+01:00	Archive the ninth installed host evaluation and verify independent speech and UI receipts
+f47dd7013cc6a772ffc00146c830ff79a4e9bb22	2026-12-28T09:30:34+01:00	Freeze offline catalog veto and source attribution measurement before labels
+e22840d7322d09b6809c430f5c2b1528906fd467	2026-12-28T09:31:41+01:00	Add 48 independent scroll-source contrasts with labeled active tab catalogs
+4010ec206bd6d6a4d33cab3a9b6142c9dae399e5	2026-12-28T09:32:00+01:00	Retain speech safeguards after scope disagreement and record ninth installed assessment
+7a76243f66e401ce89d804e18a9654af9404875f	2026-12-28T09:32:16+01:00	Replay the published b137 source mistake separately after the diagnostic freeze
+846a0689c4e8ea18343e02640cb5c3c236e503ae	2026-12-28T09:32:38+01:00	Freeze speech-only reported veto comparison and fresh controls
+bdb82ccc8ba5763160962581aa3bb96985a8c978	2026-12-28T09:33:29+01:00	Pin eighth and ninth installed synthetic studies for the frozen speech veto
+4f2b07afb7be7e1a411b07afa71fffb97ac27bac	2026-12-28T09:35:13+01:00	Document ordinary windowed startup, five-minute standby and the unresolved safety findings
+868437a31e9dfc174eebd7ceda3980e07b1bb0cb	2026-12-28T09:44:00+01:00	Withhold disputed browser scrolling and bind active label updates before input
+f9da8c6cd1ab0a60112aa9c9b9a4bf3fd70a7a0d	2026-12-28T09:44:02+01:00	Freeze 0.2.10 for an independent installed session after safety review
+428627102c666aa9a4e8f4ea226877bd16895e3a	2026-12-28T09:46:31+01:00	Track safety findings and the sealed desktop release validation schedule
+4dd56d13844f62308727db4335f5f1f707be1fa2	2026-12-28T09:51:40+01:00	Record the 0.2.10 MSI identity, upgraded desktop state and inventory
+8ef6733d21bc167ab72697097b67ecfdd0827aed	2026-12-28T09:56:26+01:00	Archive tenth blind installed study of follow-ups and spoken corrections
+48f621cf1e2cd1474a31281c0f5d2861f224f42e	2026-12-28T10:00:03+01:00	Recheck every evidence candidate at reveal and release and require support for native labels
+c5d3ae8545776b2b4b10a4cc03549e7d30ec21c5	2026-12-28T10:03:07+01:00	Freeze local token-level topic span experiment and independent training corpus
+3254e25c05d8cfc2b6c5f3dcf9220ed547353bbb	2026-12-28T10:03:15+01:00	Exclude native edit descendants and verify evidence up to the owning window
+b4bfe9caebac8440b656ac3718db20bdefd3d55c	2026-12-28T10:03:39+01:00	Record the tenth installed assessment and three native host regressions
+e29f8e8099aa901061b573780919d7df9d5eec28	2026-12-28T10:03:50+01:00	Release independently sealed Russian first-request span evaluation
+a9d4c02ecfa3f0004219111c9ef6811acfde06d4	2026-12-28T10:04:45+01:00	Reproduce contradictory text in real Chrome and verify native window ancestry
+440d60155d8a88747704dfd4e304893ffac65e88	2026-12-28T10:07:19+01:00	Measure speculative ASR endings and require an exact live match before any use
+2fcae72df15b66927d4530d5450ff62bd74d40ec	2026-12-28T10:08:04+01:00	Freeze a state-aware reference comparison for subsequent native requests
+8610306a59fdf7b973d2ffe395d3c52ec5719129	2026-12-28T10:08:39+01:00	Preserve a provisional ending across identical intervening PCM updates
+29bba3a7935b51f907f5ff460859e31033028d0f	2026-12-28T10:08:51+01:00	Add 32 blind checkbox reference cases with prior state and ambiguity
+e8e6f69fa31d31b83031fa29a00672417eee0365	2026-12-28T10:10:12+01:00	Scope the initial gesture and repeat history to the observed browser tab and document
+05c7475cee466f3b5c8ac20e42909052090a905d	2026-12-28T10:11:50+01:00	Compare explicit observed history with the tool metadata for follow-up speech
+a724047580b8c884977be7fe95b9368c1c24a798	2026-12-28T10:12:08+01:00	Add 32 blind browser continuations and withdrawal controls
+868906d7f2ea4914385ed3ec35021c5152309ae8	2026-12-28T10:13:10+01:00	Measure speculative computation across growing subwords with exact consumption only
+8c0d5a8213b08fd42bde5a770afcd2aee85e6a38	2026-12-28T10:13:51+01:00	Report held-out token prediction and the cost of speculative acoustic endings
+459409be007877152319ff332c37f49f421702b9	2026-12-28T10:14:15+01:00	Shed optional forecasts when the CPU decoder falls behind the PCM stream
+d6a742ecab3a9c04f549f7de246cb2c9aa3b8836	2026-12-28T10:16:00+01:00	Record evidence fixes, ongoing selection trials and the next sealed assessment
+398c60a2c089b3da32ee25f8debc20d9af774dfe	2026-12-28T10:19:53+01:00	Distinguish correct continuation proposals from actual control selection
+c87b958ad81b2b8eb25fd41d9c4298e3f3ae7d18	2026-12-28T10:21:38+01:00	Keep the original history-only trial reproducible after planner updates
+54856ed3183f83371c5c56b44279b010cda303ca	2026-12-28T10:22:50+01:00	Carry the observed movement into the next utterance without reusing a no-op
+f719c1254145877506fd09dfa7a29aec7c7a826f	2026-12-28T10:23:10+01:00	Record two live forecast schedules and the scope of gesture history
+dc4c05284ec5895dbf319fe9f9b9f54186ccab43	2026-12-28T10:23:29+01:00	Freeze 0.2.11 with native evidence checks and scoped browser history
+f6c508b9f7894a799fe5622bc78e5f0e1e96c455	2026-12-28T10:31:58+01:00	Verify Windows removal and a clean per-user installation of 0.2.11
+c3289fe24626c3634e3e7d24b882aa77bd3eaf4f	2026-12-28T10:33:50+01:00	Exercise operand replacement, speech boundaries and live decline before the next repair
+9651a840560f9870c33354d845293e80ff739453	2026-12-28T10:35:31+01:00	Distinguish lost foreground authority from a changed UI element
+8c29e729a4994b84bdc1aa81d28a5df78d8a48d9	2026-12-28T10:35:47+01:00	Archive eleventh blind installed study of short speech and source selection
+b2337191333b50d519e5bd8b38113e08ba2e9421	2026-12-28T10:37:10+01:00	Measure independent projections of final view and signed movement without actuation
+f5e53f264d73d8b677fe1a967dbe9c58b184727a	2026-12-28T10:37:23+01:00	Freeze independent movement and correction judgments in Russian
+ee3949b448b5654602aa39d01c9b05f3b82d6dae	2026-12-28T10:37:45+01:00	Compare a source identity veto to a relative wrong-page judgment
+d30e81ea0f7ddd05a3081f086b5f70ab736f5b84	2026-12-28T10:37:47+01:00	Revoke a stale preview across operand changes, reported speech and focus loss
+8044de02f7fd2cd2fd6712a4c19df1514ea0d395	2026-12-28T10:37:48+01:00	End capture on explicit decline and release model ownership before joining capture
+4d13a014611a0d88d66b5380db0d979de8c7942e	2026-12-28T10:39:05+01:00	Record two wrong installed motions and separate scope and consent reproductions
+e7d183a330e77c6bca45c6acc0c0ffa72bc01edd	2026-12-28T10:39:51+01:00	Check explicit decline with native Qt and record the installed follow-up replay
+4ec400091cb3aa2fc9e168a835b7764591704835	2026-12-28T10:41:03+01:00	Benchmark causal draft verification and isolated source batches on pinned b13368
+b1e041a2e19c1d6fd4bc5bee54a05a08384a1d84	2026-12-28T10:42:30+01:00	Separate requested document identity from movement and compare named viewport outcomes
+a8b63dc4a7f68370957fdfa3a2871d50c438a9f0	2026-12-28T10:43:51+01:00	Freeze independent page scope judgments for scroll requests
+f96163a383a7e4dc327630d8e0fd08b85bf3af95	2026-12-28T10:44:11+01:00	Keep named operands bound across repeated words and verify shutdown ordering
+f6e361faf1ff6565c99edac3f449f89966770285	2026-12-28T10:45:04+01:00	Keep reference sequences serial and expose causal batch timing
+940bbde78d01d219e3df00ba05a6d70a98ff031c	2026-12-28T10:45:40+01:00	Assess speech-only references to the last verified form control
+7d678ab150dde868cd6ddd057126edcf41554420	2026-12-28T10:46:03+01:00	Allow a separately reserved set of anaphora and withdrawal cases
+5bec5fec5babc6e566bc6e453cf9fd32619b2308	2026-12-28T10:46:36+01:00	Freeze independent checkbox referent and abstention cases
+ad1dc95032ba66aee68e5bb51a8ada8348d78ec1	2026-12-28T10:46:45+01:00	Document the scope of non-actuating movement and source comparisons
+59c9ba33e104273debb5b4e65fcd415822ea4983	2026-12-28T10:47:44+01:00	Compare the upstream greedy singleton test with full grammar fallback
+26f4ead9f5f2d400c51e75dd2dd8844549fa6df7	2026-12-28T10:51:28+01:00	Seal batch and singleton timings with the serial control correction and offline audit
+09c6fd177011ff720dcbc532cfe4b162bf5c24e8	2026-12-28T10:53:44+01:00	Recheck an inferred scroll destination and bound the extent of corrected motion
+3f550f385e5f5ad169ea4691c2f749de4d670a11	2026-12-28T10:54:52+01:00	Report causal decoding, movement bounds and independent operand checks
+f47b78ea3983a84dc87dea77f5137ad7e078071c	2026-12-28T10:57:12+01:00	Exercise protected PCM sessions through an isolated direct greedy worker
+f8ef20fdfb7e98c9ebe7e2864cec13a8757bd112	2026-12-28T10:59:00+01:00	Require the independent coordinator before starting a native worker trial
+cc80553ecba2bbf12dfe28ae1f3f0b4f082d9ff5	2026-12-28T11:09:55+01:00	Reproduce unsafe scope and movement reuse across resumptions and tab histories
+22c54e0fd5e8fff700a99576c7df5db096ed0bd5	2026-12-28T11:12:16+01:00	Isolate resumed steps and tab history and verify the actual scroll distance
+920f0f9f85bbc2a6f97463417e8bbc12920236ee	2026-12-28T11:12:17+01:00	Freeze 0.2.12 with corrected movement and preview checks
+9965c24b09a1ca90eac5cbf2f11b09ed61a69201	2026-12-28T11:13:37+01:00	Record live native transport trials and evidence for the resumption fixes
+85509907e6782b0a234f2a2f74a2c980190151ff	2026-12-28T11:19:37+01:00	Reconstruct early operation windows from five published desktop timelines
+4e0f8cbdeb0134ac727c88e1beab8efb2cfffd80	2026-12-28T11:21:26+01:00	Record the installed 0.2.12 inventory and upgrade checks
+5b9dbc3c8c1de7a9b2baac05543553e3b9a75ee0	2026-12-28T11:23:15+01:00	Measure partial intent, cancellation and tab binding within the installed browser regression
+24a1db39154c7bd52ac798ea914b219f59765b0a	2026-12-28T11:26:20+01:00	Archive twelfth blind installed study with independent page motion checks
+dbf0ca18a5c57c20cd6da59d5494496d68f7350f	2026-12-28T11:28:06+01:00	Freeze short contrasting speech clips for partial word ambiguity
+744646b011e2284a9a42dbf9594c963cc6bd5ef5	2026-12-28T11:28:46+01:00	Measure disappearing lexical vetoes across eleven disclosed ASR series
+a63d967c80b5f7d8ed14e80145cf7b623e28966a	2026-12-28T11:29:29+01:00	Compare streaming and full-context veto evidence on paired synthetic heads
+c835681a8c5e172ea02de3d63ee5f92144f4de2e	2026-12-28T11:30:39+01:00	Compare speech-only evidence and source checks before extending a browser request
+2a40314874ce0b6b063a290f2b88a50a3123fc66	2026-12-28T11:31:05+01:00	Freeze browser information and navigation scope judgments
+131ba5a404c6e37d0242b7bac8552a1eb35bf350	2026-12-28T11:32:59+01:00	Match only the runtime files of the independent observer at preflight
+7687e06f01b4822fa2a596f49c5ee0ecbc82b94b	2026-12-28T11:35:03+01:00	Evaluate full-context recognition on eight pinned installed speech studies
+9d005a46dc0caa93b88dee2c25d3dff93f0c25a4	2026-12-28T11:37:44+01:00	Carry the last live veto through acoustic flush and corroborate every inferred tab expansion
+c38e9c9a6c4c34bb35ca6e2e4e04c1a7d454cbd3	2026-12-28T11:41:29+01:00	Document the lost acoustic veto and partial tool timing in installed 0.2.12
+637ebbcec21f397a1aa5f4ae0903b1daee53fcc6	2026-12-28T11:51:55+01:00	Verify sealed speech against full context and allow evidence without granting input
+29e2a5b619bfcc413b48fa849a97e0d3f8cebd4a	2026-12-28T11:51:56+01:00	Freeze 0.2.13 with release-time speech revalidation
+7a1781f8e7c80ea99bae01888f05564fa5ba2fa9	2026-12-28T11:53:18+01:00	Record full-context speech costs and the limits of passive reading
+3010d440ea76845a36570f8cf209ca22368874b2	2026-12-28T11:56:32+01:00	Exercise passive evidence on visible and offscreen rows in isolated Chrome
+3a30e109bfdf49f39577825a23bcba74c48916a0	2026-12-28T11:58:27+01:00	Assess Russian acoustic decisions against measured revision deadlines
+bcdb7c064d273002024968de146b528214c2ab92	2026-12-28T12:05:15+01:00	Freeze direct Russian audio decisions on AMD against an independent held partition
+6b9d05ae1028cf73293a548343268a5a1773912d	2026-12-28T12:05:39+01:00	Record the verified 0.2.13 installation and pending independent evaluation
+b67ad3e56fc528570a4454f71a75dda32188da2e	2026-12-28T12:05:55+01:00	Freeze causal tab intent probe on live GigaAM states and independent speech
+78a71cd677da9193d83fa49183694994c30c329a	2026-12-28T12:06:19+01:00	Release the reserved 72-utterance acoustic holdout
+eedbfcfade6a4149360bc8f718fbf2bd4ef506c4	2026-12-28T12:09:27+01:00	Distinguish source, selection and viewport drift in the passive Chrome observer
+8e4fdf50adcf4f536c56e9b3b85a401917cdd4d2	2026-12-28T12:09:42+01:00	Archive thirteenth blind installed study of retrieval, corrections and continuations
+f3f6a0f95451fbd51870329a135f2397bdd4ef5a	2026-12-28T12:11:08+01:00	Freeze a goal projection for the request remaining after navigation
+37e0cdd8b782aa7d3f3988931eb013073ce5694f	2026-12-28T12:12:06+01:00	Release independent post-navigation movement and fact judgments
+9e5ab55568b068ed1b19d8e3009afbc5ecfc67df	2026-12-28T12:15:55+01:00	Retain the refusal reason before the synthetic recovery subject discards a turn
+9c42e5183784f98d20ed159d0997d59e5479d458	2026-12-28T12:17:25+01:00	Separate initial Chrome annotation drift from post-read drift without relaxing comparisons
+e42a161c4108e25324e09dabe4c3623deeeb8eaa	2026-12-28T12:19:51+01:00	Stress repeated model relaunches in the installed synthetic recovery test
+5709e4038b11ca69fa57659d0008df2be2fcae6f	2026-12-28T12:23:33+01:00	Compare separate extent and evidence judgments on a second withheld transfer set
+16ba9b13f3d9bd5700bc31f4f9f7b29d4a1fcd18	2026-12-28T12:24:10+01:00	Release the reserved 48-request postcondition holdout
+0f3db3aece7ba8249b1b3767ab8b6db1a746321d	2026-12-28T12:24:29+01:00	Record thirteenth installed acceptance, failure evidence and post-visit tradeoffs
+f72318de870303baaf632eb7362f56c4fa921c03	2026-12-28T12:26:24+01:00	Preserve installed recovery outcomes and the status of both acoustic comparisons
+4167c3430fc16187d33d67e00996e83e7410665d	2026-12-28T12:31:42+01:00	Distinguish unplayed dependent gestures in historical acoustic replay
+9bbbed7d460bef2ba82c14289d01e756081e4c1d	2026-12-28T12:33:21+01:00	Measure direct speech decisions, repair failures and actual XDNA activity on Windows
+ffb3bd987adf74f2245e02f15c6ea9bf7d6c4855	2026-12-28T12:36:26+01:00	Measure D1 acoustic tab selection on five recorded browser catalogs
+16bc19da02169f7c2bfd9d077764a3fa2830f960	2026-12-28T12:37:16+01:00	Report causal speech head retraining, false pairs and transfer failures
+aa1c565c7e38bc3c11ac00ce575e4471fd26c13a	2026-12-28T12:45:06+01:00	Report D1 tab selection and failed corroboration on changing speech
+825b53aa578cbe15353998cf4a2899c454225056	2026-12-28T12:48:18+01:00	Validate travel and recover specific evidence only after a verified tab visit
+069759a88a630663ac73a8200412c3abf61b7c27	2026-12-28T12:48:40+01:00	Release paired real-time Chrome checks for post-selection goals
+a7d9879b4addf71693ab79ea0b97e971c4a9600a	2026-12-28T12:49:23+01:00	Record independent post-visit distance and question tradeoffs before GUI replay
+8b47b381b7e108344847509abbcf959c8ab8be27	2026-12-28T12:50:20+01:00	Publish the post-selection scene in the controlled annotation regression
+458dee75bca43d9a11f7b491b5204b9544571641	2026-12-28T12:51:30+01:00	Establish active Chrome viewport geometry before paired synthetic gestures
+bf60d7f5f76ec1fb72225973990845b88fbde5d4	2026-12-28T12:54:58+01:00	Measure competing tab choices against a separate reordered catalog and preserve replays
+ff1e7ac36751cae63ff11d8a2f1c77854e4dfa7e	2026-12-28T12:55:39+01:00	Track competing operand failure and remaining installed checks
+5bb90486e3a4d755c1182c596ae6f6fa108d826c	2026-12-28T12:57:28+01:00	Open the reserved Russian tab competition set after freezing the evaluator
+957cb716353aa991f058aa011de2691127ec1b58	2026-12-28T12:58:26+01:00	Keep navigation feedback when an inferred question is unconfirmed
+d3ce556a9385ee6ceac6aed98faf0dd6153dce3f	2026-12-28T12:59:33+01:00	Replay bounded D1 hints against fresh CPU tab intent and operand evidence
+11f16b9fb92a8e648eb98ce69aa5a9600fdd6550	2026-12-28T13:00:35+01:00	Archive local release cabinets with verified lossless sidecars
+35c1ef5640ca19b4f68398364dd24f586e5dbc89	2026-12-28T13:02:20+01:00	Freeze live semantic witness timing and document the paired Chrome regression
+5008ed875728aacd4125a2e22beef77f91bd591a	2026-12-28T13:02:54+01:00	Preserve WiX file aliases while indexing each cabinet extent once
+2c8fac85de5d340f4c027df426b53a646dab0a06	2026-12-28T13:04:22+01:00	Measure CPU evidence on unassisted synthetic ASR pairs with and without observed tabs
+90b73e8ff265482bb5294d46cd4f666a7405389e	2026-12-28T13:04:45+01:00	Open the reserved Russian early tab proposal cases after freezing both methods
+f3d2f54149833f9b7159e38116f971415f0e0d26	2026-12-28T13:04:46+01:00	Withhold competing tab proposals unless a separate ordering confirms the same identity
+ab544b4ce01293de06479e91e60b33772345b73f	2026-12-28T13:05:04+01:00	Document held intent and named tab overlap protocols
+08bdb50e4ee81e618342e3351f6c3e707f8d82ca	2026-12-28T13:07:25+01:00	Disclose coverage and latency tradeoffs of competing destination checks
+31c854df1fac486f1c5eba94e852089a0dd4efae	2026-12-28T13:09:47+01:00	Document recoverable setup archives and next live evidence checks
+e970c68638ed9d194526752e4cb7636ca87c7573	2026-12-28T13:12:53+01:00	Handle missing alignment and bound live opportunities by acoustic and planner vetoes
+e55bbb61e5b95f71cc8fe5de2c48f99d5d659c70	2026-12-28T13:14:36+01:00	Pin corrected tab identity through rebinding and reject a changed source strip
+73c74c811fc601ff2c7e91f2c4495c878cbde4ff	2026-12-28T13:15:17+01:00	Exercise agreement and disagreement across two real tab bindings
+311719698c36fc46bcd0228d7febe74ff10636e3	2026-12-28T13:24:23+01:00	Commit a corrected selection only after verification and guard positional continuations
+19442c86842f170dde2f9a2e22bcd2c8994c25ec	2026-12-28T13:26:05+01:00	Report fresh CPU pair timing, missed repairs and false intent matches
+f0e915672b5a452f5ebcf13bcd4f6f5cc399084e	2026-12-28T13:26:29+01:00	Subscribe to source changes before the final read and retain the same watch through display
+81923fa991c2610972211a25cd28cfb15808c4b7	2026-12-28T13:26:56+01:00	Measure current-revision interactions under concurrent acoustic and semantic load
+f2290f025be473b61d6b99750998a50147b9112f	2026-12-28T13:28:31+01:00	Expose the new GUI scope dependency to the isolated standby fixture
+69fb3c5156f0e887c74e3f23bf01e3dbba5aeebd	2026-12-28T13:28:42+01:00	Exercise native answer handoff during a same-caption Chrome tab change
+17a4053e1892b89dde8bff71704b6a440a606aa6	2026-12-28T13:30:00+01:00	Release the retired Qt input filter and verify actual process registrations
+51acaa9290408037795cbc10742b6dba0e65a34c	2026-12-28T13:30:21+01:00	Freeze 0.2.14 with verified post-visit goals and protected answer handoff
+e685b6240140630d0f6de26f0c21c0158c38dbe2	2026-12-28T13:31:36+01:00	Record guarded visit outcomes and native evidence handoff checks
+6e99b2a565dbdcd297af750bee0ad6825fb6be9b	2026-12-28T13:35:41+01:00	Record the verified per-user 0.2.14 upgrade and exclusive audit handoff
+21dbc14fa684af28ed2c6a233c67e5f299ef87b4	2026-12-28T13:37:20+01:00	Add paired spoken visit and abstention examples for browser tab training
+2ca2379e4fe0d085883b5f282766fd3efa924847	2026-12-28T13:38:42+01:00	Freeze a joint CPU ranking study with speech-only abstention before independent cases
+03bbf12be1a8339dd22c2b6549f8e62ffd7af6a9	2026-12-28T13:39:36+01:00	Separate model-only final predictions from guarded causal choices
+4e9b31cc95a7650cc71a9660bcf65ac481fc6daa	2026-12-28T13:40:16+01:00	Add 220 authored Russian utterances for first destination training
+b7e2c2f1cc1cb26a4eabd4b1ace27854dc7d8eb2	2026-12-28T13:41:16+01:00	Release the sealed 72-case tab-selection holdout with stable bytes
+0b5d7e3ab05e18dd46361c843fdd528e2ee7d955	2026-12-28T13:41:55+01:00	Archive fourteenth blind installed study of source changes and window handoffs
+e42acf2df58aec47bcd44fa8bb82a95117fdc5fa	2026-12-28T13:43:26+01:00	Report first exposure of the installed 0.2.14 host and separate native controls
+d637a8cdac0516fe0f1b6c9da262d89a1b0513fd	2026-12-28T13:45:33+01:00	Trace paired foreground vetoes against the installed window handoff
+c51397c4e1c42904d81b7e199689ac4387e2d402	2026-12-28T13:48:46+01:00	Record installed recovery and offline results with the next transfer study
+f32929d5dded0eb954e3854bb91f67982f1e0e34	2026-12-28T13:51:52+01:00	Trace the remaining information request on disclosed native speech journals
+a8234239758cb7c08c5dc49cf5e118371c5ff499	2026-12-28T13:53:12+01:00	Separate foreground transition failures in the external adapter from host verification
+a34908662ad9e7ac487cabb29d75c906b103a69c	2026-12-28T13:56:06+01:00	Initialize the development interpreter Windows extension path before acquiring the study lock
+af18667bd44f6c6bf16d36b18fd00fde2fc049f8	2026-12-28T13:56:21+01:00	Verify ordinary installed launches and five minute standby on 0.2.14
+30bf084aa135632c8eb7cce34950fe6e3fc2a72e	2026-12-28T13:57:30+01:00	Confirm paired foreground veto results on an uninterrupted repetition
+a94493f7c17ad7a5e10fa01e916f36746686191e	2026-12-28T14:01:37+01:00	Resolve the held set by pinned path without importing a different study
+4cafc6daa643d1e7b41cd0e951743535b6bc9d67	2026-12-28T14:04:57+01:00	Remove an annotation space artifact and count legacy target replacements
+fc58798c2dee797e2ad28fe14b2f04c06a8d16fe	2026-12-28T14:16:07+01:00	Probe self-repair by extracting only an original speech span and trace verified document changes
+fd9317a17f17832d0c1d822801c2731833de0521	2026-12-28T14:17:22+01:00	Record the installed short speech regression and isolate retitling from content replacement
+5d7c7190fc73c7caed3fcaf55c34947cc1504231	2026-12-28T14:18:11+01:00	Release the sealed 72-case correction and withdrawal holdout
+17380ec36539f4a9c7b0ae1ed1218c94867f8ef7	2026-12-28T14:19:48+01:00	Document attempted low-latency joint selection and its corrected training comparison
+22edd769f77addd521002906424f01517f83cefd	2026-12-28T14:24:32+01:00	Separate intent to read local evidence from successful visits and predefine source checks
+3d2a008476a4164816b8c554c1d689f44e39a3ad	2026-12-28T14:25:40+01:00	Compare independent estimates of intended viewport after absolute and relative visits
+abd11baa4c616410cd17da7d30cf4dc7ef8559c6	2026-12-28T14:26:16+01:00	Release the sealed 72-utterance study of information requests after a visit
+aade756e8c5160149c2ae2b76c5420a09568c0c1	2026-12-28T14:26:42+01:00	Release the sealed 72-request post-selection movement holdout
+d7c0ef963b13965b736e77ef9302f8f682175cff	2026-12-28T14:27:10+01:00	Bind a retitled positional destination to its verified document and unchanged alternatives
+d8f3bb73762bf302428854bab8605b8ee43dff73	2026-12-28T14:28:00+01:00	Correct historical question counts and distinguish missing evidence from missing intent
+9adbb73ddecdc424a41e25e361777795473f9634	2026-12-28T14:28:23+01:00	Compare E4B policy slots on paired synthetic chains including resets
+926abf0a7aa723620f92aa364ff15e3140e94c67	2026-12-28T14:31:22+01:00	Check selective withdrawal of uncertain choices on alternate active titles
+fd466d049fa82cbbcefa43b76f706d8873fda77f	2026-12-28T14:31:50+01:00	Record the limits of extractive tab correction and repeated agreement
+d218ba3e354fa1dbde3ec8eb38bf20d71c087774	2026-12-28T14:35:21+01:00	Distinguish a page description from a request for evidence before the goal check
+93d28a3f65a224e06191ae3c77d19e6e666c2e36	2026-12-28T14:37:26+01:00	Recheck whole-screen and absolute movement estimates on prior speech
+8d3792cb4bfb9224654d1fe70305e03715570a74	2026-12-28T14:38:11+01:00	Keep the annotation preflight test independent of the catalog decoder
+bac20ac2ae9c29dd289865a98f5f0d82e41e9a09	2026-12-28T14:41:33+01:00	Keep source and post-visit policy prefixes in separate volatile GPU contexts
+b15a4525ae92c73b0a49b67780465e7fbfad2e9d	2026-12-28T14:48:44+01:00	Fence model admission behind all outstanding gesture retirements
+8b1078048527ffb014b1606c3435ac18dcbbcc91	2026-12-28T14:49:47+01:00	Check intended viewport and direction before long moves after navigation
+a542c291dd848fde590e52d754876b6eac845347	2026-12-28T14:51:14+01:00	Retry the first public prefill on CPU after a confirmed Vulkan worker exit
+445947d8fc651acf81d89bcebbe34e258bef8c3d	2026-12-28T14:51:38+01:00	Exercise CPU recovery by interrupting a private GPU child in initial prefill
+d44df3ace8bcad36acc69e36ec396a85f67eabce	2026-12-28T14:53:15+01:00	Record controlled Chrome replay and initial Windows recovery failure
+0f18be373b9cd6036b7d5aabd3e1c28215f87334	2026-12-28T14:53:45+01:00	Bound the Windows worker exit check after a first-prefill disconnect
+e2c98b457b96419e923b6fb3522df4e9c02696ac	2026-12-28T14:54:11+01:00	Freeze 0.2.15 with visit checks, context isolation and prefill recovery
+52a131190f32725965c0a2bc4f9517a2ad5b657a	2026-12-28T14:58:25+01:00	Separate incomplete attempts from the frozen short speech replay
+c6392a08ab6b8d1a6026fca5a70366b04c39811d	2026-12-28T15:03:47+01:00	Record verified Windows Installer upgrade and independent handoff for 0.2.15
+39ac304b7d762dbdbaeda09e80f5cb6970a2d347	2026-12-28T15:08:07+01:00	Freeze a speech-span goal editor and verified-history comparison without actuation
+da069e5a1fc1d6800ac3d5b77b433a7377b5cef2	2026-12-28T15:08:36+01:00	Release the sealed 48-case incremental edit holdout
+4d51f90251b63c44f934e2f5035d333fa59c45b4	2026-12-28T15:09:55+01:00	Archive fifteenth blind installed study and independent window activation receipts
+1e086acb4b2815dccd957a45700eacfc406edc36	2026-12-28T15:11:17+01:00	Predeclare motion count and endpoint vetoes after conflicting requests
+441bb80863a730b16ec654946b872dbab9734592	2026-12-28T15:11:36+01:00	Compare bounded RNN-T alternatives on shared streaming encoder frames
+8197de336c59af834973a0b97311161e320373ea	2026-12-28T15:12:03+01:00	Open independent single-document motion edit cases after method freeze
+6cbce62ed926e106f5e0dc27a2078a65c45982ee	2026-12-28T15:13:49+01:00	Record independent 0.2.15 goal failures and separate verified native effects
+f4be2104c220c97ce6aca19e2783ab9815c178ff	2026-12-28T15:18:28+01:00	Observe intermediate viewport shifts and replay the extra movement with identical PCM
+69ebf829e73e859eb130cceec60975d946b25ea6	2026-12-28T15:18:59+01:00	Freeze UIA relation and exact cell comparison before opening the holdout
+5f8fc9c8b4ae342e0540cb3fd9a6ab83d84854d5	2026-12-28T15:19:08+01:00	Measure corrections using only new speech as the source for remaining operations
+2c252b0c69ef6e971ad5f768180730aacf73d31b	2026-12-28T15:19:30+01:00	Open sixteen reserved table and card questions after structure method freeze
+ced5c56531d698ea6a600dab2be5e34736157a26	2026-12-28T15:21:16+01:00	Reconcile unissued movements and recheck the final request before scrolling
+f6f0a197cf7f91b6af709a0a0c7a140f60a84ae0	2026-12-28T15:22:24+01:00	Report installed recovery and failed full-turn editor comparison
+768f2fd0b6867614a30f400edf3153054dcec23b	2026-12-28T15:24:38+01:00	Record shared-frame replay and reject the additional lexical veto
+68069df72fb447a50a7ce02b184be8fd41747d2b	2026-12-28T15:25:04+01:00	Track competing decoder results and reserve the next independent trial
+31e30c055b98b47177a93e9dadb6afa2085064d2	2026-12-28T15:25:57+01:00	Recognize observed Chrome DataItem cells and let tab annotations settle before observation
+51ba5630a8033c53dc018ecae63ec0042c81d23e	2026-12-28T15:31:23+01:00	Record the independent Chrome record-reading trial, stale probes and audit
+eaa4f6c19a0beda90a586a880bd53a4945a4336a	2026-12-28T15:33:07+01:00	Measure independent field projection and bounded conjunctive queries without row leakage
+598b036b664be32749a614215a43084886e5d99c	2026-12-28T15:34:00+01:00	Update the test viewport marker on resize before locking the initial catalog
+1e521ca356f35b73c5e9895794cbe78627762226	2026-12-28T15:34:31+01:00	Open the independent table question reserve after method freeze
+461dba584597d57b6b9e08991fad0314f746b542	2026-12-28T15:34:49+01:00	Add the sealed transfer set switch without changing projection or filtering
+9750f36da714e813efc78cfba05a146cac1ca661	2026-12-28T15:36:01+01:00	Reject tail-only editing after it lost the remaining questions
+4bc05d7538e74932406d2515cae3ed5bd5eb6073	2026-12-28T15:40:08+01:00	Report independent projection and constraint failures across permutations
+61d54f71d40fc75827a566487be9a594f8d76bf7	2026-12-28T15:41:07+01:00	Freeze paired record selection with independent projection and duplicate vetoes
+8c9b94dd513fe1f8a3446d36f970b124fcaebced	2026-12-28T15:50:10+01:00	Score independent document trajectories including intermediate movements and refusals
+d838998ad5c4aa6bbe4fd181bf75afade7eeebe2	2026-12-28T15:50:42+01:00	Record failed correction recovery and the two independent reservations
+f78183bced42fd9463760866d87089bf6392e995	2026-12-28T15:52:39+01:00	Document retrospective field agreement, ambiguity failures and lost answers
+06d45bd075957b43bdcfa714d7d0053ec0c6d337	2026-12-28T15:54:10+01:00	Freeze 0.2.16 with whole-turn checks for conflicting movements
+cf84c926391a83e4513bc8a20cd1da9dd4670666	2026-12-28T15:55:03+01:00	Separate early results on known PCM from the new installed trial
+f7da10ba0232448fb7a3318ad029c72389d182cf	2026-12-28T15:56:21+01:00	Revoke a partial scroll when a second movement arrives during preflight
+90c99052f0cbd2dce73ff3630fa649c494ed22b4	2026-12-28T15:57:36+01:00	Record preflight race reproductions and withdraw the uninstalled media
+c3fa502ba1940d941decbf91223f0b4e08080602	2026-12-28T16:00:48+01:00	Separate current delivery state from historical queues and identify the replacement build
+28856cf4b349a2d9288d060cdf60a6725c42f4e3	2026-12-28T16:05:58+01:00	Check a perfect second forecast against actual first-tool expiry
+9e2649167b73495b208e1ce2f2a3b5ecbda59cc0	2026-12-28T16:07:48+01:00	Identify installed 0.2.16 by source, MSI and full inventory digest
+33e59c7f7a19b1290a57ec9ec7d024f7231a2726	2026-12-28T16:13:21+01:00	Bind repeated navigation to turn history before validating scrolls and visits
+0b6f10cf8b5c1561f8d1c4e20548383c91864085	2026-12-28T16:15:17+01:00	Archive sixteenth installed voice study with paired evidence and disclosed speech timing exception
+bc27069ca81506243c3d298f8ac11514888ba26d	2026-12-28T16:17:03+01:00	Present and revalidate intermediate evidence before advancing to a later effect
+00967b94e26914f8c59e79fec78879e9f132dbf0	2026-12-28T16:17:13+01:00	Keep a disputed information request open after verified navigation
+c7ecd7a144cc4525dbe5596a39c8f4e455c8739f	2026-12-28T16:17:33+01:00	Report first-exposure 0.2.16 outcomes with the out-of-range clip retained
+c2fcb7b6fe3d7b21a9f3ab055046c38181148b6f	2026-12-28T16:18:28+01:00	Document repeated motion and the display barrier for intermediate evidence
+f80a2361c4d7f523482dd3cc4ec139701408267e	2026-12-28T16:18:39+01:00	Audit the installed 0.2.16 Chrome transfer trial with a second synthetic voice
+b84e1e26694c7bfa814f2fe675d37da04fadde50	2026-12-28T16:19:13+01:00	Probe protected intermediate answer display before a native browser effect
+c6e05d6ddce88b8c8dba32c9411c6ac8e816ec0e	2026-12-28T16:20:05+01:00	Separate second-voice acceptance and the later short speech replay
+abb3ba2ada97eec442f0a52aca2635f50b070a2c	2026-12-28T16:21:37+01:00	Revoke a visible intermediate answer on live evidence edits
+a53388e84212e2e15d80b9e48a7b6a13a02d0041	2026-12-28T16:22:06+01:00	Track latest independent outcomes and reclaim only verified model duplicates
+53ea0ace814d099046ce83ca212f84e3e574ff69	2026-12-28T16:22:59+01:00	Freeze 0.2.17 with verified intermediate answers and early repetition checks
+abaa36380b5288fe4b810422c49e5915c437aeeb	2026-12-28T16:23:09+01:00	Compare observed answer revocation before and after the live UIA evidence check
+0e0aacaf4ffd1b767045ee80c63ddd79324cf433	2026-12-28T16:29:18+01:00	Pin 0.2.17 installation media and Windows verification results
+2bd3112aeecb3f2bd1c78ca4805c68218d716b71	2026-12-28T16:33:23+01:00	Freeze speaker attribution comparisons before seeing the independent utterances
+b8ed66f95482a7700b27b0540868b61fe608150e	2026-12-28T16:34:10+01:00	Open the independent attribution cases after the comparison freeze
+390b0b08e0eb7d3d34599f6b4cd2a6409af65d08	2026-12-28T16:34:43+01:00	Record native intermediate answer and revocation checks on installed 0.2.17
+9288592a01318f8cad6d361ffa1a813f8d63c82e	2026-12-28T16:34:46+01:00	Archive seventeenth installed voice study with pre-departure evidence and an unintended scroll
+9f1dc22a44d67017532435bd7fa9f8c88e26f76d	2026-12-28T16:40:49+01:00	Add paired household requests and reported instructions for attribution training
+08c07578e921eb7c8ff2818794061efb90556b1c	2026-12-28T16:41:45+01:00	Define out-of-domain attribution heads and historical transcript evaluation before scoring
+8541312ff439e5ce3341c2f90e9a873e4cccc1ae	2026-12-28T16:41:46+01:00	Distinguish verified presentation from an unauthorized movement in installed 0.2.17
+1253ede4875b3b848ee19e095f1864a09cb64da0	2026-12-28T16:43:07+01:00	Trace disagreements between acoustic flush and final interpretation on five synthetic studies
+bf68ed5df61f8283cc2ae803ff239a5125775b16	2026-12-28T16:44:47+01:00	Pair the installed 0.2.17 Dusk replay with the identical Denis PCM
+76f9a79ee4e90c25a5506c8deeb7405a4102b710	2026-12-28T16:44:52+01:00	Compare E5 false refusals under fixed calibration quantiles
+cbf8f4d2bace5dc087c24b8da30e0eda6b515957	2026-12-28T16:45:35+01:00	Compare corroborating a corrected motion before or after pruning obsolete steps
+09e628839b89586201bf6abf0fb628b6b87193a8	2026-12-28T16:46:36+01:00	Release the reserved 40 single-page motion repair and sequence cases
+eb84724aeec958c360782c758e5406675b732ea4	2026-12-28T16:47:54+01:00	Freeze independent validation of a four-view E5 veto at the calibration 95th percentile
+412211b4e5f2a9c9ab8e806fee109e1b2f497a85	2026-12-28T16:48:58+01:00	Veto indirect requests before proposing any action on each spoken revision
+17e1f52a4fb74376ded21fe3d55ef9351f97976e	2026-12-28T16:49:26+01:00	Open the independent indirect speech reserve after the veto freeze
+7772b53a97be2c823c8b8cdd74014e99ef2c7242	2026-12-28T16:50:16+01:00	Separate recognition conflicts from post-correction verification failures
+436a65f2bf23ecc7c907eadfdfed2b9e3321ed7b	2026-12-28T16:51:27+01:00	Freeze 0.2.18 with revision-scoped local speech attribution
+962c2aafad3efeaa36912114d0074dbde48214f0	2026-12-28T16:53:29+01:00	Record false refusals, preserved Dusk outcomes and the 0.2.18 development replay
+0c3ef4f41fd50d16a990bd9e1836e77fdb28c6aa	2026-12-28T16:56:43+01:00	Bind both final readings and break title continuity across a speech veto
+b746ee03dd16431be1f236bfb014033466729e44	2026-12-28T16:59:49+01:00	Scale relative scrolling to the actual viewport and verify exact document endpoints
+da2ced45e19570706bb81804a420ecd19e6d57cc	2026-12-28T17:00:10+01:00	Do not transfer navigation history across an unresolved document identity
+c45f4a76f485b2a2dc81af37ea0acc69d803513e	2026-12-28T17:00:36+01:00	Explain two-reading vetoes, document identity and verified scroll boundaries
+73ff2a7045ce26af2161ad187c65df1ad06574f1	2026-12-28T17:01:09+01:00	Withdraw the uninstalled 436a65f media and record release safety fixes
+fb3bed9014ebf4fb3250d6585cf60949c560d7ea	2026-12-28T17:02:42+01:00	Check UIA scroll distances and exact endpoints on a tall isolated Chrome page
+a2e30418757214a9ee928d63c7bea40d1f8c1992	2026-12-28T17:05:08+01:00	Record independent two-million-pixel scrolling and final source replay before upgrade
+ab43479d5e40421746196a6881e232d9242a84bd	2026-12-28T17:11:55+01:00	Identify the audited 0.2.18 installation and withdrawn build
+aecbd57b1865af9f5fb7acbd4a9fcc3c4d50ba1a	2026-12-28T17:12:51+01:00	Check replay PCM, installed source and changed outcomes independently of frozen judges
+1d659204f1443bade1b70853ba36b6c295bec72e	2026-12-28T17:16:38+01:00	Freeze paired class log odds and offline calibration before the next attribution test
+79dd9cff0f18917743f1b2aefde4ee3616634117	2026-12-28T17:16:55+01:00	Archive eighteenth installed trial distinguishing reported speech from direct requests
+984637bf609708606af3670f9436e05898bfd83e	2026-12-28T17:17:14+01:00	Hold the operating point fixed when expanding speech-act training coverage
+c7fddeadbd63be82051a369aa415ee9d1566986b	2026-12-28T17:17:39+01:00	Pair everyday physical requests with indirect speech and recollections
+b2af37b6bed59a95ca6b70fe53e97c555d1a9f90	2026-12-28T17:17:44+01:00	Open the independent testimony sample after both calibration freezes
+140eb7bee1c514bcdc205dafab89f82241bcf42a	2026-12-28T17:18:14+01:00	Record failed installed attribution and continuity acceptance on the Crust study
+3945d05be24f4c22049a7a4f980e2145d2e7fa82	2026-12-28T17:29:10+01:00	Replay calibrated speech attribution through the streaming grammar on local Vulkan
+eb34631109b85be8b271b146f5ab5350631dbdba	2026-12-28T17:30:39+01:00	Exclude browser edit descendants before publishing observations and warming the passage index
+3720d8a68f5178eca6dda13198c784749a271295	2026-12-28T17:32:52+01:00	Veto high confidence reported requests before native dispatch and passive answers
+993c7602243880181fa20a458a28e89c6913121c	2026-12-28T17:32:53+01:00	Match browser editor children to visible UIA control identities across raw layout groups
+3d5ad9d27b235408ca5ac7a8911c29f8ee362840	2026-12-28T17:35:35+01:00	Reuse the Vulkan policy cache for the public attribution prefix and verify retirement
+72cf7be50d7f689d6c0cf8ba808d276b54478b85	2026-12-28T17:36:33+01:00	Document browser editor isolation, speech attribution calibration and paired failures
+1b96f1352a0d353b63a86d27b84dc29ddf6cb538	2026-12-28T17:36:41+01:00	Freeze 0.2.19 with speech attribution and browser field safeguards
+9ec19c5cb112e6129d0b491ee8596f6fb313bac9	2026-12-28T17:37:37+01:00	Exercise the new attribution stage in isolated browser component fixtures
+e6d6ff0e0a6550c32d5df226535f980d31b89262	2026-12-28T17:40:14+01:00	Record the cost of the new veto and reserve the installed comparison
+5c66820fc8d82820b2132a4455e60825f5076c44	2026-12-28T17:42:06+01:00	Measure one causally verified ambiguous token on the five-slot desktop stack
+81f1d4d10c81cc6bbec0013771d2f152578fa4a9	2026-12-28T17:46:09+01:00	Record the verified upgrade to the frozen 0.2.19 package
+5eaaabe689ded9974a8fa2079a34cde9ea47b607	2026-12-28T17:51:47+01:00	Archive nineteenth installed trial with independent abstention and fact checks
+3738eaf169e2b2d2e72e3930d38a76a2fe5d7c98	2026-12-28T17:54:09+01:00	Freeze a joint answer and action speech attribution comparison before new inquiry cases
+a2e7ff0328f6cda405ceac4f1e74e14e153a67c3	2026-12-28T17:56:53+01:00	Freeze CPU MiniLMv2 speech attribution study before independent inquiries
+67acfe7894e3b76702a659058fdb860e37562d7f	2026-12-28T17:57:44+01:00	Release the reserved in-interface question and attribution comparisons
+1503a4122ba46a3e2a99bb9db826e274a8bfe502	2026-12-28T18:02:00+01:00	Allow setup focus only between the disposable browser and a new verified Explorer view
+039d5350318c345fafb083434d434c415bfc120f	2026-12-28T18:03:24+01:00	Record MiniLMv2 veto latency and disqualifying misses on the frozen speech cohort
+c03b87e71a1c25f275bb4de57c7ba27f65cfaedf	2026-12-28T18:03:45+01:00	Record the failed Slopes acceptance, passive refusal and installed lifecycle probes
+6fedb186c8c7f193521d16d2415480ea5422e802	2026-12-28T18:08:23+01:00	Compare ownership judgments restricted to an already visible answer
+23e3b3a0a8232e582f25cf9be6363848ebaf44f5	2026-12-28T18:10:03+01:00	Reject an overbroad question exception and document the supervised CPU tradeoff
+c17b5dc096762aa3184f1de403e3bb01e887b49e	2026-12-28T18:14:33+01:00	Document one-token lookahead timings and an incomplete speech disagreement
+e202c970a69b48bc011ef999006c46d169e5987d	2026-12-28T18:15:35+01:00	Distinguish a direct question from authority to scroll or operate a window
+dfd993f99b3dffc8b52d2a03cbc7f09b6d66b8fc	2026-12-28T18:16:58+01:00	Record the limits and live evidence of the passive question decision
+6c4e6a9d344510c06309f91297407eddcd16dc15	2026-12-28T18:16:58+01:00	Freeze 0.2.20 for installed factual question acceptance
+cea2d9147659b1ece741c76ecae81e1f5899b6d7	2026-12-28T18:19:48+01:00	Track the 0.2.20 media and timing comparison after the visible answer change
+6e472afc1c00a5448d5b4c8a59ee166818012c1d	2026-12-28T18:29:15+01:00	Record the audited 0.2.20 installation and confirm the evaluation handoff
+ebfde9fb8a01e8baede23e42c84ef9a303a8a35b	2026-12-28T18:33:54+01:00	Archive twentieth installed trial with paired direct and reported questions
+f71d9776b1ea1c042b433a909bc56aebc3b410f5	2026-12-28T18:34:29+01:00	Freeze an isolated comparison of page questions and corrected tab identities
+0169ed94ba5ab0438a36ba12434d59eb82d9bbe5	2026-12-28T18:35:17+01:00	Document the incorrect destination and missed visible facts in installed 0.2.20
+06be22efc76a68b3ddb07333a8a88d790c8db4fb	2026-12-28T18:36:07+01:00	Compare concurrent planner and speaker logits in one isolated five-context decode
+f1dd39ba20b68f8a654f52c17369eca3b23061e1	2026-12-28T18:36:37+01:00	Preserve independently written question and reference challenges after f71d977
+289579c301a9d5aeda408a2855f9502a1f37f06b	2026-12-28T18:37:08+01:00	Separate caption and reorder sensitivity on the disclosed correction from new cases
+e5dc8bb39403f412f6195fb9082b9c2a4ea18434	2026-12-28T18:42:21+01:00	Record 0.2.20 cross-application effects, offline execution and recovery
+579e43a8b6a5a0d285e4d1f840df94ce8e4ed830	2026-12-28T18:47:02+01:00	Isolate external information requirements from evidence already on the screen
+84e760456de3e14a3af7ffc10a310d8f97f1e5ad	2026-12-28T18:47:26+01:00	Release the second independent page scope sample after freezing the veto comparison
+f944403db9b873e6ad05b299e2177b2709bdc8e7	2026-12-28T18:47:43+01:00	Measure suffix agreement as a veto on recorded single-tab choices
+6b0c15aa4a077790a7a1abdc16628d342a5e9b18	2026-12-28T18:50:49+01:00	Recheck a disputed single visit against a reversed tab strip before input
+415237fdd9a0df0e8e9e657040c558842ca3136f	2026-12-28T18:52:06+01:00	Compare corrected tab identities and the Russian T-lite backend against E4B
+cb0edcea12e0ad1a7069aa7a8c8e1d84c8174832	2026-12-28T18:58:47+01:00	Withhold a disputed tab if both local encoders identify a rival in a speech suffix
+da2bec0974cf25761086880bae8993259e0287f4	2026-12-28T19:03:03+01:00	Reject the source-only heuristic and freeze a document-grounded answer comparison
+cd55f2dce59076a284d4e6bc6d80b6dfb7d2e4d1	2026-12-28T19:04:43+01:00	Release 48 independent source and evidence fixtures after da2bec0
+9e046b7f14e3c372327dffae7b3c40ec4e3aa43b	2026-12-28T19:07:00+01:00	Archive joint speech inference traces and report expired first batches
+95c68604f1b0c5714d72f73ebfc707b16c5083d0	2026-12-28T19:12:43+01:00	Reject additional document answers that substituted the wrong source
+c086aff7a823507d92a34972c69148d50992f793	2026-12-28T19:16:25+01:00	Recheck the tab strip and provider identity after SelectionItem lookup
+071d38e5ee7765667b4075d10fc979f1f9954ebe	2026-12-28T19:17:02+01:00	Preserve physical tab positions and corroborate disputed sources across follow-up operations
+03dcaf026ab1be913385cc3449e1517b82b234e4	2026-12-28T19:21:19+01:00	Reconcile late window captions with verified tab selections before continuing
+7c42d33a2224b7a05768097c0cd61626acff55f1	2026-12-28T19:22:10+01:00	Freeze 0.2.21 for corrected tab references and final provider checks
+3059c24464130f0d54e5fa14f7c7f54bfeb4e55f	2026-12-28T19:23:46+01:00	Document the development replay and the independent window caption lag
+716dcfd7b22b8ec107ed8e951b67d7422127a136	2026-12-28T19:27:16+01:00	Bound the timing benefit and correction risk of retaining a speech witness
+bcf06b4cec692bfd5c7338a4ab5e3fa29a9b326f	2026-12-28T19:31:45+01:00	Record fresh installation of 0.2.21 after verified Windows Installer removal
+5d65c502e17e9cfe54ee92fd46f08cb89532d04c	2026-12-28T19:36:04+01:00	Freeze speech-only withdrawal diagnostics after a revoked selection
+8cb7a03447f7ab7a3fa4f855a399ca1d156b6c58	2026-12-28T19:37:14+01:00	Archive twenty-first installed trial and document failures after cancellation and correction
+1af8bcb0e85c9653b67a31e956cff14c89de62c4	2026-12-28T19:37:25+01:00	Release 96 independent withdrawal controls after 5d65c50
+3141b2735c4041c586adae70541d27008cf484ba	2026-12-28T19:38:44+01:00	Freeze the disputed scroll magnitude and intermediate stop comparison
+ace658b5a675c197439c7b73482cea27516a298e	2026-12-28T19:38:51+01:00	Compare bounded retention of completed tab witnesses on archived speech clocks
+8f3f8f8c0f6e3c6f651cba0b72c39c18101146a9	2026-12-28T19:40:17+01:00	Reject broad vetoes and freeze an independent cross-model withdrawal experiment
+6668c547d9e713ee1f68083dd4d28956e91bd246	2026-12-28T19:40:30+01:00	Release 36 independent movement pairs after the check was frozen
+8852c736b49439a3e649baf8f9e31b77bab40bfd	2026-12-28T19:40:59+01:00	Record two late unintended actions in the twenty-first installed evaluation
+1640eb7abd2d4097f2341a6ca2748ec9f7b721d2	2026-12-28T19:41:21+01:00	Open the second withdrawal reservation after the cascade freeze
+d7bb22d830098a27ee26306b8795b434409eb0c2	2026-12-28T19:43:09+01:00	Archive retained witness replay and report the two expiring tab proposals
+67ff8b149995f09fff57f9603b08dac178b9766f	2026-12-28T19:45:15+01:00	Test intermediate stops independently of final viewport projection
+808fe42a0fa91d6803ed10e503ac53237f02f7d2	2026-12-28T19:45:32+01:00	Add 40 original everyday speech families for withdrawal calibration
+2ff5e2e19c8cefefe85b96e769d0ccc2ef4b9e5f	2026-12-28T19:47:06+01:00	Add everyday contrasts between withdrawal, repair and restriction
+235900bbab6b1e7ccc456ee46169535c99c3f423	2026-12-28T19:47:07+01:00	Freeze family-calibrated E5 withdrawal projection and open the distance retest
+50eaddf0199cf5dfeb36e6bb3fc5f001ddca1ab2	2026-12-28T19:49:07+01:00	Release 75 unseen gesture texts after freezing the family calibration
+a6e960ac410189f24d1511dce53e62bc58493d0c	2026-12-28T19:51:56+01:00	Freeze the isolated speech and double-read study before opening matched reversals
+d9be64e95ae99e022648823ee815671517c7b040	2026-12-28T19:53:24+01:00	Open the independent matched speech reversals after the protocol freeze
+902caea63a97052960dacb840b3448c8dccf7566	2026-12-28T19:58:49+01:00	Preserve the unscored first dry run and its failed post-trial scene check
+145650687fff3b1d89abab6619a45f5619019933	2026-12-28T19:59:18+01:00	Allow Chrome fixture startup before capture and diagnose changed scene fields
+d5bf3c607cf4eb09e883da3fcb17f1f7762efa35	2026-12-28T20:02:41+01:00	Freeze speech-only cancellation odds before opening the final text set
+8da094c58f1bc633894d448372fa4f4609309457	2026-12-28T20:02:56+01:00	Open reserved cancellation, replacement and continuing request examples
+5c45032cc03506c4e6cffb4822622f3e32e04805	2026-12-28T20:03:15+01:00	Preserve cancellation odds reservation bytes on Windows
+1ddf9b13e8b35416d3c39256f0df642e285229f1	2026-12-28T20:03:39+01:00	Record installed regressions and the unconfirmed second tab switch
+7168a2723b3282b0c400b99bd75879458e23bbad	2026-12-28T20:04:15+01:00	Recheck the settled catalog after a delayed tab caption
+86ef06b16d232dcf62296c26ab5bdbee97bdbd18	2026-12-28T20:05:59+01:00	Isolate required source from evidence during passive answer validation
+4b26daf80fff7e27d5a4c187f68690622ad427d0	2026-12-28T20:06:30+01:00	Reconcile competing scroll distances before any unissued movement
+9493894eb5dce835990803cd9c87cf90ca9c24d8	2026-12-28T20:07:34+01:00	Update delivery status after replaying three prior failures
+28c35c36a27d34705717661f5f470918e1d21d9a	2026-12-28T20:07:47+01:00	Release sixty isolated reading tasks after the provenance protocol freeze
+7d7807bee5f236f1b1c39085db723f72d9b81c20	2026-12-28T20:10:16+01:00	Report zero qualified tab witnesses on matched live speech and preserve preflight timings
+7614fcc03aec7bc6594745bfb95e6f47a2066c36	2026-12-28T20:11:01+01:00	Exercise stale scroll patterns with inert catalog, viewport and evidence races
+13e3a121f725944230a6b5ae11c44174b234f64b	2026-12-28T20:11:50+01:00	Require agreement on direction as well as movement count
+a9b4963a166002fa8d24d266b6c80b905ebe3462	2026-12-28T20:12:14+01:00	Bind scroll patterns and sealed continuations to a freshly observed source
+5297eaaf7c5b380a5b50cfe8d7f74347131d489d	2026-12-28T20:13:56+01:00	Refuse an approved control when its alternatives change during dispatch
+711330563d40fd9f5dae194ebe5e835dc172b491	2026-12-28T20:14:46+01:00	Test the existing speaker margin as an independent withdrawal veto
+eef1cc13941b9e2f7e1d06cccb24068d5f59eba3	2026-12-28T20:15:02+01:00	Release ninety unseen final-intent examples for the fixed margin test
+ac170a21ef0388cdb0cba1bdf7bfdc33d64854a7	2026-12-28T20:16:22+01:00	Document the confirmed control race and provider checks
+483291b138840bad69c44517cab9522674e06d3c	2026-12-28T20:19:22+01:00	Separate passive source verification from the proposed answer line
+5b2cf4ec2c8ac62a712290da05f1a5d2362bd748	2026-12-28T20:19:38+01:00	Record strict veto outcomes including lost affirmative corrections
+c208ed7321f2da4ae2081e62f9d30308e62c1f14	2026-12-28T20:20:56+01:00	Apply the same provenance checks to explicit current-page questions
+4309c2c26a6db33342346625d5ca4e8d4e608a08	2026-12-28T20:22:24+01:00	Exercise explicit questions with observed tabs and independent source judgments
+fa00cdcaae31513a398cb51c8ff67b857e5a5d83	2026-12-28T20:22:25+01:00	Freeze 0.2.22 for withdrawal, movement and reading verification
+1f058d94b7e43b6f103d3a2f21c93005f8f16cb6	2026-12-28T20:22:51+01:00	Report verified Chrome circuits, passive refusals and slower development speech
+58d94168b35f2d46177f51a96886a2e3888f15af	2026-12-28T20:23:37+01:00	Track frozen media and outstanding installed acceptance requirements
+a0e863809be0b8900dab25987d92458065ddf075	2026-12-28T20:33:26+01:00	Record the verified upgrade and transfer the installed host to acceptance
+01cb57772a19a363053d7b5f7d0fb548503a916e	2026-12-28T20:34:13+01:00	Keep scripted UIA probes separate from live withdrawal and source judgments
+80b46acc191cb5400658c9ab1372d96a8d08e7fd	2026-12-28T20:36:57+01:00	Review tray UX and chord release order against existing renders
+47858a88304a4052ffb0b56b5bd264e98548c298	2026-12-28T20:38:36+01:00	Archive twenty-second installed trial covering withdrawals and retained requests
+6c5062fdde64ceb1aef2713680d247dfc2d1d2ab	2026-12-28T20:38:58+01:00	Keep explicit tap shortcuts active when modifiers lift first
+93aaea0bafe226d44857272b37ff99d1adfdb884	2026-12-28T20:47:50+01:00	Separate fresh and paired 0.2.22 outcomes and record missed answers
+7e1041a96be5fde5b35928cf5437c6a70cf18a66	2026-12-28T20:48:01+01:00	Pin visible browser lookups to inspection and validate declarative sources
+dcf3cb60f510426bdd94919bae241c8428a17f39	2026-12-28T20:48:38+01:00	Record the failed installed trial and the new offline verification scope
+3e5a3bff21f685ba71b92316667cf5c1514b7035	2026-12-28T20:49:18+01:00	Freeze 0.2.23 with narrower document reads and corrected tap chords
+10c53fb47d36d62fe9d46397536b3a0e0591d258	2026-12-28T20:51:43+01:00	Record 0.2.23 source freeze and real-time capture results
+2844f2c7000e7c93f2ca5248843a89672894a790	2026-12-28T20:51:45+01:00	Pair disclosed cross-tab questions with and without instrumented Chrome titles
+f0de9bf7abd42c44f4a038cf9b84bbc8c77af370	2026-12-28T21:07:14+01:00	Verify 0.2.23 per-user upgrade, uninstallation and fresh deployment
+6f73f0043184fe7796956f6d5c7b9ec3b385f6a2	2026-12-28T21:10:50+01:00	Predeclare independent negative checks for ungrounded source substitutions
+fdcd43221d6c8ef4338f1e8fcdb49375242179cf	2026-12-28T21:11:24+01:00	Preserve the spoken question with a reconstructed synthetic browser title
+06f06eaa8dd09583308804798a8b22fa6932f98a	2026-12-28T21:11:36+01:00	Preserve the synthetic source incident digest on Windows
+13dd399dbea1b29852389cf7dc3028f38783cadb	2026-12-28T21:12:20+01:00	Count the false answer and missing movements against installed acceptance
+97dd20a0c081bae0c98afe45f77660f9b6b1e6a8	2026-12-28T21:12:24+01:00	Open independent source attribution cases after the protocol freeze
+8ec3c196e9ae7d53b7d8765351e8da08db7a70ff	2026-12-28T21:14:15+01:00	Archive the independent Marina trial on installed 0.2.23 and verify gesture and source receipts
+d7ccfc2f9e469dc6804caaef6f716f8487cacc00	2026-12-28T21:15:29+01:00	Document matched title-instrumentation replays on installed Imperio 0.2.23
+b7e92c8016f4f1a0e54aa21e7c6330b13a0bce77	2026-12-28T21:16:03+01:00	Test the existing refusal margin on synthetic provenance decisions
+7df430b6cbfbfec5af4a4f40ccdf919b984d209f	2026-12-28T21:18:03+01:00	Record controlled title comparisons and bound source confidence discrimination
+4413cb68df67733f0b9c75afd9127d9343d05a2b	2026-12-28T21:19:43+01:00	Document installed observer limits and verified duplicate staging cleanup
+85288adf0f9f5f526a7478732beffbda0f7d162d	2026-12-28T21:20:59+01:00	Measure the source separation ceiling and freeze a one-nat transfer test
+975dc9b9ab2d2fe05303d27506cfbd4f60cc6a12	2026-12-28T21:21:47+01:00	Supply the scripted byline vote before intermediate answer painting
+f395bf691fcfb360c2fedf3cd52481aadca09d94	2026-12-28T21:22:11+01:00	Identify provider refusals inside the isolated positional trace
+9ae98d7c60431a70d9af8dd1115b18f58a6af3dd	2026-12-28T21:24:03+01:00	Test cancellation before, during and after the provider recheck
+59fa98c07c788c24cc41166a3dbd5a0f6c64964f	2026-12-28T21:24:08+01:00	Open 64 source transfer cases after freezing the threshold
+c5dd5e837e7822a9154df22821c920660026354e	2026-12-28T21:33:01+01:00	Report rejection on unseen titles and deployed lifecycle, UI and cancellation checks
+642c4f18435b897c1baad282fc98a13af424ca58	2026-12-28T21:43:14+01:00	Verify ordinary desktop launch, resource use in standby and repeated recovery
+ef5135835170cf4c01545fd28bffbb2e11298473	2026-12-28T22:13:46+01:00	Report 183 installed PCM regressions and losses from stricter checks
+df6d0456335d0c82e23bcec9810927d428b1233f	2026-12-28T22:16:58+01:00	Record the paired results and active installed checks
+c1b03d8841520ba52ed1bfebbe37e50cae5e6917	2026-12-28T22:19:18+01:00	Measure time for preserving a visit after matched requests diverge
+956d1300f561b98bc558f56e994ffd75434fd389	2026-12-28T22:20:18+01:00	Distinguish installed inference slots and bounds on revision checks
+f03fe2cbfd8cbf64b45ea3ddd27b89f13aaf3627	2026-12-28T22:21:39+01:00	State the failed acceptance decision and link alternative implementations to measurements
+2dafdb8209f4944adf026dadc84ecf43ca7d3cc8	2026-12-28T22:25:42+01:00	Separate six installed speech control groups from independent acceptance
+730a294b92793e26c2eb3e82e55222c97fa85e87	2026-12-28T22:27:33+01:00	Record final installation audit and preserve signed-off Windows evidence line endings
+21e64c78dbcc65e9422e313e0f6c13de1483c23e	2026-12-28T22:31:17+01:00	Pin the installed outcome and explain why daily use failed acceptance
+13e2248facece3db5c35011161b02112db26c696	2026-12-28T22:35:30+01:00	Document reversible cabinet storage, final verification and remaining test files
+953c017b351aa5a3a7c54b67f62e1a57e8d8c9ce	2026-12-28T22:41:36+01:00	Compare volatile shared contexts and independent three-way source checks on synthetic inputs
+d1f7e05a96e3b32e954d1c5fbe754a35fed827a9	2026-12-28T22:43:31+01:00	Add 36 matched publication controls for source calibration
+41db24a7b3b7dbd23e9ca169c2a011f66e8b4870	2026-12-28T22:45:07+01:00	Freeze installed Estuary acceptance with observer-only measurements and verified returns
+dbc8a68fe50db22ad20f56a48752dbe9cb2c15c8	2026-12-28T22:45:46+01:00	Reconfirm a named arrival and its pending operand after a caption change
+ebca10265a6c18a495aa2e42d42bfcff9d06160b	2026-12-28T22:47:32+01:00	Compare unforced source judgments and byline ablations on paired controls
+800666958e3b9bd802d5e1aea23d00fcb07b23a7	2026-12-28T22:49:31+01:00	Reuse public instructions in a bounded shared Vulkan context pool
+1842f38906523cc98789f1479672ea232d2f47d1	2026-12-28T22:51:54+01:00	Freeze desktop 0.2.24 for installed context and arrival checks
+729600203c7db340715365304ba223d1127466f5	2026-12-28T22:53:10+01:00	Probe contextual agreement between spoken restrictions and publication titles
+28f2c79df70bff12e3ae4a7a17c68ca7f85ae295	2026-12-28T22:54:00+01:00	Record the fixed-memory context measurements and installed evaluation boundaries
+907753cde1addcc336012c8b15625ffe81b5f727	2026-12-28T22:54:34+01:00	Project unqueued speech rechecks and overlapping observation on archived synthetic clocks
+f7f3bd3b650f0881b4480fe67096005f21445d85	2026-12-28T22:55:13+01:00	Report incorrect sources surviving three-way and ablated title checks
+f76817f661048173fb7981389eaeca9f8285ad23	2026-12-28T22:55:45+01:00	Add 60 publication training groups with paired source constraints
+c41bd6d69149b76cbe8b2fb0ed6be72061613726	2026-12-28T22:58:57+01:00	Pin the installed 0.2.24 payload and publication data line endings
+78965c75dbbc617d18c8f4417004c33afae0d4d0	2026-12-28T23:00:12+01:00	Compare frozen CPU paired representations with retained byline approvals
+6b29ab8aeded645ccef4c33d7ad33f5347dc1cc8	2026-12-28T23:01:13+01:00	Isolate simultaneous speech vetoes and planner latency on authenticated slots
+74704de1775ff50cd5c4a0f8f70a1a0ff4d26ff9	2026-12-28T23:01:16+01:00	Preserve the preactivation failure and freeze an acoustic-only fallback for outlying takes
+ee735a90826b5674c9cbbfb18264f3da2dcc547f	2026-12-28T23:01:43+01:00	Pin all 24 qualifying Estuary waveforms before the first Host activation
+ad80e885761ef0dae9057046e1e6f0ee676c5ff5	2026-12-28T23:03:38+01:00	Instrument exact three-way Vulkan speech checks with isolated historical replay
+19f3a2cc8d89c1867f053b78ad40a0190e2e277c	2026-12-28T23:05:02+01:00	Overlap the first tab read with exact speech checks and refresh again before Select
+5fb4e7bc3f8b09111a21376d176d568e9d57b1d2	2026-12-28T23:06:30+01:00	Recognize a fully quoted active caption while preserving browser annotations
+a28c8fddeef473dc35e6a2ac1ab6808941ce7a75	2026-12-28T23:07:51+01:00	Freeze title vetoes calibrated on disjoint publication topics
+95fb1d0ab53a06b16961828b4ef8831dba27f170	2026-12-28T23:07:52+01:00	Verify Chrome memory decoration on the same tab and preserve failed observer receipts
+9d5342589e83bbb192f4398b1c195bae35e59a6b	2026-12-28T23:10:47+01:00	Pin every departing browser document through selection and new-tab dispatch
+3b3bd433eaacec2c0e993cc7bea0fe3f8cc66389	2026-12-28T23:10:48+01:00	Measure overlapping observations and final UIA reads on real-time speech replay
+c88ffe6b7fa09098d6f1676c283337d111d151f2	2026-12-28T23:11:52+01:00	Separate installed exposure failures from subsequent browser and timing changes
+da24a36feb67d2e40301553bc82dea2e3075f69e	2026-12-28T23:15:03+01:00	Publish sealed Estuary requests and audit installed 0.2.24 including the stale block
+c8c8cad6b1adaaaec364e44740436182f5f34bd2	2026-12-28T23:17:24+01:00	Require terminal slot receipts and handle unassigned intermediate tokens
+8ad27cb128afbedcb19bdc3a0567520c4ebe8d7a	2026-12-28T23:18:36+01:00	Measure desktop recognizer throughput under sustained local CPU planning
+ea12124d6013ab0a4f856ddc86222a249875a9e8	2026-12-28T23:20:43+01:00	Trace automatic engine startup, public slot failures and Windows commit headroom
+ca5bcd6327a74f349a3e3071b91f57f9c1abbd59	2026-12-28T23:21:08+01:00	Record failed conditional source transfer and a changed concurrent speaker decision
+db33a8a8015e9db1c4a4bddaf2507887e22fa6b8	2026-12-28T23:22:19+01:00	Trace installed Estuary replays across explicit language backends
+7ad880cf6375b923ca35233384eff82c7df461ed	2026-12-28T23:22:21+01:00	Reproduce release during final capture and failed PortAudio refresh without devices
+22dd7002bad66714521479065234dd0a0eb39bdb	2026-12-28T23:23:00+01:00	Serialize the last packet with normal release and recover PortAudio initialization
+36a59d6183927d4ff6608eb7af27bcde5e6cf529	2026-12-28T23:24:32+01:00	Compare bounded CPU prompt reuse with GPU and CPU response digests
+1e2cd2c28b5c1214210fd55b2c95b7a88d6ce029	2026-12-28T23:24:32+01:00	Share the trace supervisor console and bound waits for owned console hosts
+cfba04157aa9bee44277ecbb2506a49271fafa57	2026-12-28T23:27:51+01:00	Isolate CPU development replay and optional prewarmer controls
+daba97e796fcefed177ca001d07521b4930b0c89	2026-12-28T23:28:54+01:00	Reuse bounded policy contexts on CPU and defer cold policy prefill until first use
+d54bc4af1a67f5d605e19625f3c496e2abbb1600	2026-12-28T23:28:55+01:00	Reserve more CPU capacity for live recognition alongside ranking and planning
+86aee8033847e5973a5678b753a3f862b6876a12	2026-12-28T23:30:40+01:00	Gate the signed serve command on exact requests, cache restoration and GPU observations
+3ea4bd6e81ef098248d718cea443f27b6b4dcf2f	2026-12-28T23:31:48+01:00	Document the installed provider rejection, confirmed decoder backlog and Estuary outcome
+0269514d38b0a6098c99b460ff883891785c2b44	2026-12-28T23:31:51+01:00	Verify signed Windows Vulkan artifacts and foreground service compatibility
+ef01fff2aa2932104b78cd00a4d5acc69d3021bd	2026-12-28T23:34:16+01:00	Yield speculative screen, title and planning work to a delayed acoustic stream
+88ea4f17ac6d036716aa6326dc636eb8931f3695	2026-12-28T23:36:17+01:00	Stage the signed Vulkan server with its embedded and supplemental license notices
+f5a02c4cb91ed4bf14e4839b6796b4b063e7455e	2026-12-28T23:36:41+01:00	Ship the verified signed standalone Vulkan server with private foreground execution in 0.2.25
+bf36a2813e7dbce8ca7ad69f0fbc0819299e7aea	2026-12-28T23:38:40+01:00	Record signed engine parity, cold memory pressure and matched CPU replay
+979dacc7bc68b7107f06415e03b5074e3b06290c	2026-12-28T23:40:13+01:00	Track the 0.2.25 freeze and the admission rules for speech and model workers
+802ad3887ac4a29f02fe83ff435f35dd49d02e1c	2026-12-28T23:44:01+01:00	Measure AMD Gemma text execution under guarded Windows jobs
+d24605fa79da348e4e493d00fd4f741a5f28fe95	2026-12-28T23:44:31+01:00	Reserve a mixed desktop and browser trial for installed 0.2.25
+f106c4105452b4a24d1c37004f2bca4095a3df0f	2026-12-28T23:45:13+01:00	Reuse the empty OGA cache allocation between independent requests
+80182be238613def80557db4e64b7f9f97ba2da9	2026-12-28T23:45:17+01:00	Reproduce stale document handoffs and ambiguous tab receipts without real input
+d98162ea8d1a093a4968bdf296b2753808d70deb	2026-12-28T23:50:57+01:00	Reject the initial 0.2.25 package on unsafe tab handoff evidence
+c65795a28ccd655a61b371bec16b1f3301c737d9	2026-12-28T23:52:36+01:00	Trace E4B placement and cancellation and isolate a failed generator reuse
+809a348bacbac3d5efc4463b12d1572c0e53cd11	2026-12-28T23:53:03+01:00	Compare measured AMD E4B placement and fault isolation with the desktop runtime
+aa6aa6df1a26ba945ef24a6b69f7e783d1c6baeb	2026-12-28T23:54:07+01:00	Tie tab receipts to the selected provider and require an independent document handoff
+c12441318ddcc441adf88f26dfa54f4131c9ae06	2026-12-28T23:56:33+01:00	Reconcile a simultaneous frame and tab annotation only on the unique arrival
+9e243f2e84d4a8368cfc8cf2535ed0bb22eed314	2026-12-28T23:56:42+01:00	Estimate timing for explicit source dependencies in continuing synthetic speech
+20a1e60481901d5710adcc8447f9e179692949c5	2026-12-28T23:57:00+01:00	Observe document readiness independently before the settled-browser control
+3d30fb7261ce725ca338ff3e347060cf27c567cb	2026-12-28T23:59:13+01:00	Record failed handoffs, independent positions and end-to-end overlap timings
+209f96178b186bd4b283a8803be3d2a3c3403666	2026-12-29T00:04:22+01:00	Freeze a speech-only dependency trial with independent title scoring and no actuator
+a6dff65ac17b3caa09ffc45475da635fc6eab26b	2026-12-29T00:04:45+01:00	Open the independent contrastive horizon evaluation after method freeze
+eedeb39a352768995f11ffb54baab5580d73588f	2026-12-29T00:05:26+01:00	Identify and verify the installed 0.2.25 upgrade by its inventory
+ebd99e8f17b2e8f57ec090622839fa7263b17458	2026-12-29T00:08:56+01:00	Reject early dependency confirmation after unwanted visits on independent text
+f575e377ada882bc29387cd211973c1dc6260dd9	2026-12-29T00:11:31+01:00	Report installed GPU parity, commit pressure and independent dependency errors
+dc03b723a4f8300da32b07fb6a58dd5e2cbedcce	2026-12-29T00:16:35+01:00	Guard signed worker memory trials and compare full slot workloads
+77e377b4efa4eb9a04bd47d7160f87b3dc66f840	2026-12-29T00:18:45+01:00	Separate missing visit evidence and declined goals in the isolated replay
+f4067babbf68eaeada3cbccea97c745bc68cf4c4	2026-12-29T00:19:18+01:00	Distinguish installed application controls from the next blind acceptance
+4ba789b5658bcf9435516f8bb656b3be087a7cc5	2026-12-29T00:20:21+01:00	Archive Lantern preactivation gate and freeze one take continuation
+9d36740048cab4452634c1024931b2a5c47ab240	2026-12-29T00:22:17+01:00	Diagnose changing desktop receipts with field counts and speech flags
+f103504a9a56390da068087027a1d7f341fedadf	2026-12-29T00:22:23+01:00	Pin first eligible Lantern clip before any speech presentation
+8dff7f79ebddb6ee0ac93b786b48756ad5296a30	2026-12-29T00:22:53+01:00	Record matched recovery on installed CPU and Vulkan and the two unfinished visits
+de64eba1ae60219d727d15dae7c391255d7c1350	2026-12-29T00:24:33+01:00	Pin Lantern to the sole language service in the verified installation
+ed2d54a3279c88caed2efa67292d017e590341e9	2026-12-29T00:26:36+01:00	Reproduce stale scroll recipients across tab chains and subsequent gestures
+20cfb936b037333cae760a2cbf72eb746af1de02	2026-12-29T00:30:55+01:00	Document all twenty installed Lantern outcomes and limits
+8abcd6bebe048c27f5d4b8a40ae3ccaf227e756c	2026-12-29T00:31:44+01:00	Evaluate requested source separately from the downstream operation
+419728215336709d76f982a1448ee8fdcebb59e1	2026-12-29T00:33:05+01:00	Record failed Lantern transfer and the new destination hazards
+158c946df12459302a6e5f3a71267a31674452df	2026-12-29T00:33:10+01:00	Pin the independent browser referent sample before disclosure
+5655296fd59aff936ef7e32f16488d4c4c7a8007	2026-12-29T00:33:20+01:00	Disclose 48 independent browser source and goal judgments
+adcd93c143a708dfc997318f79e740eb691232ff	2026-12-29T00:34:28+01:00	Pin scroll recipients to the active document across gestures and tab chains
+4af1ee189e9371796765e5f78186830e9a38ee13	2026-12-29T00:34:46+01:00	Document full signed cache trials and failed low-memory starts
+b2b84658b20a3fc06acb96bc8401aac558fe4c91	2026-12-29T00:38:43+01:00	Isolate the compact runtime two-window check from desktop imports
+94ca545d07bb8ac554851fcf667ff54e75736851	2026-12-29T00:39:24+01:00	Trace short synthetic utterances through the isolated desktop listener
+b88292932c518ea84030777fbdd1b5e054886980	2026-12-29T00:40:02+01:00	Reserve exact public prefixes with a smaller shared KV pool and full dynamic windows
+99bd06243bfabeb82ab67dd8a4f8afd45f280ebe	2026-12-29T00:40:03+01:00	Constrain NumPy allocation in the desktop host and its private decoder
+f1072370d25eb87a0440390a28b52e3f7e8af3e9	2026-12-29T00:40:04+01:00	Measure title propagation on disclosed browser surfaces without recording labels
+b5228062519ea569cff30e70a4948b14ee0c6bab	2026-12-29T00:45:43+01:00	Recognize a mirrored native browser caption while rebinding a verified visit
+ee61264cbc4f38ba0e7facf04f57beacd1650b34	2026-12-29T00:45:44+01:00	Account for public token measurements in the startup observer
+4a696438e70a529492ca3db99af076af65e43024	2026-12-29T00:46:45+01:00	Distinguish a missing answer or undecodable utterance from a successful visit
+6259bb8ceb074b1336a5784292ebaa6cc1c63d0a	2026-12-29T00:47:20+01:00	Reject automatic source promotion on incorrect and withdrawn requests
+95cda205cf6a4fe62f44b773bd350e69bac3be4a	2026-12-29T00:49:20+01:00	Record allocator pressure, title projection, stale recipient and speech findings
+9c0ab0d11a61fec31c25ef169d3e5e8f44af2cf1	2026-12-29T00:51:20+01:00	Pair staged GigaAM packing with exact tensor and streaming transcript checks
+0fb8462637bf476b55cccfdb1bfa7e8563854623	2026-12-29T00:52:31+01:00	Separate installed recovery and repeated short speech results from Lantern
+cd1d5decc1578b152eee8034371964043ddf2ed2	2026-12-29T00:52:56+01:00	Refresh the handoff for memory and page identity changes
+311f47f3385c16fe82a136e3dc8c87f17a23e441	2026-12-29T00:56:15+01:00	Reserve Gale for an independent installed 0.2.26 presentation
+a95a42708797dc06d0536822b15184a9e3d2bdec	2026-12-29T00:58:06+01:00	Validate shared FP32 scratch packing and document the independent CPU replay
+7e3bc6dea17463828135326a5a5c9e4278b5e3c3	2026-12-29T01:02:08+01:00	Reject contradictory first views and check for unanswered positional visits
+893f02ed85228868759f48a1667ad64ae6b72157	2026-12-29T01:03:04+01:00	Pack the desktop speech encoder through one reused CPU matrix
+d70b5e1fb6533770b6c6ce94a29bac7f6c522d58	2026-12-29T01:04:11+01:00	Record combined memory and inconsistent Chrome walks before packaging
+7f567901b7ed048a82ef4e20877a34e2f4cc54a5	2026-12-29T01:04:12+01:00	Prepare the compact desktop runtime as version 0.2.26
+d40768be0eb1da0bc220c7ff4c626be16ca52397	2026-12-29T01:05:03+01:00	Check production and installed GigaAM loading against the stock CPU fingerprint
+83b8970a16dfcc9715bc061549a56b32e242aef9	2026-12-29T01:07:27+01:00	Exercise a late active caption during grounded post-scroll tab selection
+6de3fe2966408efe8c1a74098b749cc03aabda84	2026-12-29T01:12:54+01:00	Instrument authenticated signed worker timing and cancellation on synthetic text
+d96b1e3b9146202f3b6cf63bf69235d55ad28216	2026-12-29T01:16:01+01:00	Record the verified compact installation and ordinary launch checks
+c78ccb607fd538bceeb24eb1b6feaf115fcf8a98	2026-12-29T01:17:11+01:00	Open the sealed Gale study for installed 0.2.26
+0cf0e42738e7ef0c1c9b3d50ff38dca6bf5e73dd	2026-12-29T01:18:02+01:00	Pin the two-voice Gale bank before first presentation
+f6a7d45eac42488839375dc7310657d1e46956d7	2026-12-29T01:19:08+01:00	Seal the independent browser question holdout
+29568c8512305ce6ef6eed0cb5e4e3fc21cab7f1	2026-12-29T01:24:35+01:00	Archive all installed Gale outcomes and separate partial visits
+96a7f87f024a145016bd86cdd9b46aa6d6ae77a0	2026-12-29T01:25:25+01:00	Record installed 0.2.26 speech parity, memory reduction and slower readiness
+e61bb54f8baadaed3f53b01b7d9d464a4d2d27c6	2026-12-29T01:28:16+01:00	Keep rejected presses and editor repeats from acquiring microphone access
+2bf3674b7ed4440615451ca02110f377504efac1	2026-12-29T01:28:16+01:00	Separate Gale failures from timing and memory checks on the installed host
+186f926d7c752f63d71c58be3ac9ee334819d55d	2026-12-29T01:29:06+01:00	Verify late active tab status changes on grounded post-scroll transitions
+13442540c14247a5aa5975eea0bb64ac3a673383	2026-12-29T01:29:24+01:00	Freeze an instruction-aware comparison of separate title and passage retrieval
+4875a3141a792effc7b944f919f79f67dbd15f1a	2026-12-29T01:29:26+01:00	Compare cold speech startup schedules independently of microphone and UI
+31c03b9122304b8039924bf8aafe0980a18fc418	2026-12-29T01:32:46+01:00	Audit activation cancellation and recovery after missing keyboard releases
+9291e7600783a81cfb58aac3b8bc683876a3ba23	2026-12-29T01:33:10+01:00	Keep synthetic timing helpers out of Transformers module lookup
+4ccc309024e22537d5182cdba07487ca8e63bac2	2026-12-29T01:33:20+01:00	Trace retitle and source freshness checks in isolated Gale replays
+23936d1ae13814737bf2c65fa52cb790249b5026	2026-12-29T01:33:34+01:00	Reveal the sealed independent browser questions after scoring freeze
+247d382e70573ee9b47765e9c24cc5a872030d66	2026-12-29T01:34:04+01:00	Keep physical input authoritative after a lost shortcut or modifier release
+bf019aa98bb35834dc1fdd394c03143ec0f8a287	2026-12-29T01:34:05+01:00	Record the remaining information failure after two verified retitled scrolls
+e1b5e2af92a325904a697306e69939fdadfa61d2	2026-12-29T01:38:16+01:00	Reprove narrowed browser scope against the original active marker after retitling
+55f7957cba400f193cf7b02bca3539784607cff9	2026-12-29T01:39:42+01:00	Reserve Ripple before the installed 0.2.27 trial
+c382d1065d5bee4b70acd53724ed8ce9a363792d	2026-12-29T01:39:57+01:00	Reject instruction-aware reranking on missing sources and document the transport guard
+215db3e29a7870206b82efc202576a926065753a	2026-12-29T01:39:58+01:00	Replay two disclosed Gale retitles on a separately pinned installed 0.2.27
+d231084fb3034c99d5cbadbca8b62a569b93c3ef	2026-12-29T01:39:58+01:00	Prepare 0.2.27 with activation and post-navigation safeguards
+533b4c047775f1b3375c5311c34869b18e36e273	2026-12-29T01:40:49+01:00	Pin the activation fix and remaining installed checks for resumption
+e4d63031d922e96677dd8d0b45448ac02624ed28	2026-12-29T01:55:00+01:00	Verify the installed 0.2.27 payload and activation event boundaries
+8738d2b0be00e1121f67168c2964f6560e2ece47	2026-12-29T01:56:21+01:00	Open the sealed Ripple study and pin the first qualifying waveform bank
+a8237fe6f10868d0728a62c3a831e4bd0b834666	2026-12-29T01:58:10+01:00	Archive Ripple probes and an activation failure before the first PCM packet
+b9e71424829beac5642d04cb3044901c2691be38	2026-12-29T01:58:25+01:00	Expose both synthetic key transitions to the installed modifier check
+a27f1115f0c42995863cd374994cd6873fc920bd	2026-12-29T01:59:29+01:00	Pair the Ripple synthetic tap events with their sampled down bits
+8d6060fe4ffd45082eb0e991341a652542575461	2026-12-29T02:00:12+01:00	Add 144 independent Russian training utterances with source and goal spans
+48c093a28394d9fc31692606881aed6c2b23c443	2026-12-29T02:00:23+01:00	Annotate 144 original Russian requests with sources, exclusions and pending goals
+71ae653eb526f621e78ec93220d5f8abe662e14c	2026-12-29T02:01:57+01:00	Measure unresolved speech roles and source relations before a separate evaluation
+e42ddf7fabcd03ea749d1f86ecf6cc9f6d339367	2026-12-29T02:04:03+01:00	Require the installed launcher working directory in the Gale follow-up
+48186018dc0c66535efb308f147324363d5c1399	2026-12-29T02:05:08+01:00	Report installed Ripple outcomes, timing and original interruption
+035aa66c642f6e3e099e1844d3daf11b25f550ae	2026-12-29T02:05:56+01:00	Reserve independent Russian tab and evidence holdout by SHA-256
+2f96802d21f5c37a9b1c819f24d5e2a363783f7d	2026-12-29T02:06:21+01:00	Release the reserved Russian tab and evidence holdout after freeze
+4a427e807916253c82cb104af9c4e3e69c4de69e	2026-12-29T02:07:19+01:00	Record Ripple failures and independent installed retitle and startup results
+f0f4c8bf643117b9a58b34dd1cc3a0eeed858de2	2026-12-29T02:07:47+01:00	Bound speech veto ordering gains on three recorded short PCM clocks
+96ff41eac36d25ddf9aa188a06123893a04ce44d	2026-12-29T02:10:38+01:00	Trace refusal sites and document consistency in the isolated answer handoff probe
+11e75d2fb1d9292f203f04ef1ea1599d4a7aaf11	2026-12-29T02:10:51+01:00	Locate a failed final handoff without retaining window or speech content
+0e2c31e8a956715a9093536ce90f02bcbbaa80fa	2026-12-29T02:11:55+01:00	Reject unsafe relation-based source choices and separate missed questions
+ca871662c62d80e50f52cdf2c9a1509fa5141c9c	2026-12-29T02:12:18+01:00	Trace sealed Ripple speech and guard transitions without a desktop session
+67267664020e2b54565154c5fd35f5aff51ae99c	2026-12-29T02:12:46+01:00	Identify the exact preflight disagreement on positional movements
+7645382ee86aabec8f3600354b9925936658c613	2026-12-29T02:24:51+01:00	Document Ripple speech vetoes and final decoding costs on installed 0.2.27
+41b8175783ef63eea1a11c53f29930c296cfdf73	2026-12-29T02:26:26+01:00	Predeclare a negative-only test for outstanding questions after visits
+55193275b7681ff7ea48c80588c821f80151b329	2026-12-29T02:28:01+01:00	Export speech question heads and check their NumPy agreement against training predictions
+7661e5935902dce76bcacab2d079db2058614abb	2026-12-29T02:28:31+01:00	Reserve independent Russian test of remaining work after tab navigation
+db8415c7b788f68447ed8322e8ef8a5e3d2950d7	2026-12-29T02:29:12+01:00	Freeze paired CPU evaluation before disclosing the evidence requests
+33fc3ffbb4bb52fb3271dd0866c999c83e7fdfe8	2026-12-29T02:29:23+01:00	Disclose independent switch-only, personal motivation and evidence requests
+82ac01c74b1bfe6b344927623e489febfb79704c	2026-12-29T02:29:44+01:00	Pin visible answers to the original page and providers across duplicate tab captions
+314f67b7c001d64c8908dc829531fe790f6f6fd2	2026-12-29T02:29:45+01:00	Identify late strip changes inside the scroll guard using slotted provider fields
+eaa7027533c8e9748a72fa589129fb6430ec4be5	2026-12-29T02:33:54+01:00	Record installed 0.2.27 recovery, timing, failed controls and clean setup checks
+57d45e08a9dddd1cd816803fd1cda7a5b1092d37	2026-12-29T02:37:43+01:00	Reject evidence veto that confuses personal motivation with delegated work
+1df11156e2c5ae3a485399f3ae0d14ea304e3734	2026-12-29T02:38:11+01:00	Reserve independent Russian holdout for tab requests and speech continuations
+d4273ff7fe183751a08b4068f832d9b8638a2898	2026-12-29T02:38:11+01:00	Add 24 hand-authored speech contrasts for early tab selection
+d17f65923edc7d5231de154323445039a99366bc	2026-12-29T02:38:52+01:00	Add 24 hand-written Russian speech branches for onset training
+ccfbbc71c612a2d423ac14ac4ee64a21f53e1bb9	2026-12-29T02:40:07+01:00	Define causal audio and language comparison with identical onset until withdrawal
+5c4ba4f31090bc2082c6d0070d514abca6b7f4f2	2026-12-29T02:40:47+01:00	Log the cold-start crossover and outstanding source checks
+e591ad6eb661f252b7008a9f3abd18a914f66a27	2026-12-29T02:44:17+01:00	Initialize the UIA helper independently and isolate the inert capture fixture
+0b82ed1b2835a73a209d3d4ca5a1cb0791e42d8e	2026-12-29T02:44:18+01:00	Reprove complete positional arrivals when the selected tab gains a late status
+497eb750ac4172804b309fc78e97b8f25993aff5	2026-12-29T02:44:31+01:00	Overlap the first speech worker with screen encoders and reap unclaimed services
+76db24c19b59b35986420df1d2a072aee26e326c	2026-12-29T02:50:34+01:00	Pin Russian QVikhr and freeze a paired goal and address comparison
+40d3f8f146623ff6de4293842b2f0f51d18aab2d	2026-12-29T02:50:57+01:00	Reserve independent Russian test of tab selection and answer intent
+60d37da523e8c1b8b5328c8a0392e5071beaf462	2026-12-29T02:51:17+01:00	Freeze per-emission speech role, withdrawal and open candidate ranking checks
+b4a1761bf92db9f2b62317293685c1cbc2611949	2026-12-29T02:51:26+01:00	Disclose independent bearing material after freezing the comparison
+99aeee8449286052abecb9bcd49a8ae699cfa3b5	2026-12-29T02:51:59+01:00	Document the positional race, parallel startup and standby of the clean installation
+5163a6301ff765cabf36006865ad9d2f952ccd52	2026-12-29T02:52:51+01:00	Disclose independent onset material after freezing the comparison
+b6e617895c6f8010ae00528f888fdd6e8504d85d	2026-12-29T03:00:08+01:00	Reject early title rankings that survive target removal or a spoken repair
+294e0804585cc6a6076e44b116602b37e2399b85	2026-12-29T03:01:25+01:00	Reserve 24 independent Cirrus gestures and pin the installed acceptance harness
+c5c32f7556611678791c06402e120918599036e8	2026-12-29T03:02:10+01:00	Contrast speaker and agent responsibilities in 36 independent Russian speech groups
+2a6c13ce63545b809cdc0595fd4d7b640417b8fd	2026-12-29T03:03:36+01:00	Add 36 Russian actor and source annotation groups for local training
+330526406260391db724c0b8312b7006ac70907d	2026-12-29T03:03:43+01:00	Prepare 0.2.28 with parallel startup and revalidated browser handoff
+4d161d4e13eb9953e0bd2bc27b107878ecffa316	2026-12-29T03:04:26+01:00	Reserve independent matched speaker role cases
+42b99a07a6e48be17ebebc93e00459a48a47b261	2026-12-29T03:05:08+01:00	Train joint source spans and responsibility for unfinished work without screen context
+8ed5bdfc716967238a07cf69543166295b7ffce3	2026-12-29T03:05:17+01:00	Disclose the unchanged Cirrus inputs for 0.2.28 frozen at 3305264
+cda1748aa9863d3108b37496c933091b84e722cf	2026-12-29T03:05:30+01:00	Disclose independent source and responsibility contrasts after scoring freeze
+46c2e69d794e0ffce5a94c01e95d2b8c04208052	2026-12-29T03:05:31+01:00	Separate constrained first-token selection from copying a source number
+b4743e0e960313ffdd4dd6b11a295ad2844de122	2026-12-29T03:12:21+01:00	Record response format bias, unsafe sources and the 0.2.28 freeze
+7d546c08ffee94393aa79516f61b017782bfbf2c	2026-12-29T03:12:23+01:00	Stop speech recovery during shutdown and reap both children after failures
+0e28f1636a488a5eff46205e7f46489eed32cd3e	2026-12-29T03:20:16+01:00	Record the installed 0.2.28 inventory and probe real process retirement at handoff
+35c39602788077b525ba096878305e4e10767172	2026-12-29T03:20:28+01:00	Reserve independent paired speech data for the recognition agreement study
+b2334c9375ee0be980b59c52c7803db4d791012f	2026-12-29T03:24:24+01:00	Freeze a no-action agreement test for conflicting spoken corrections
+5d13a40033dbd83dfeea2bd872ef22efa0f49d80	2026-12-29T03:24:31+01:00	Expose the reserved 36 pairs for checkbox assignment and refusal
+203cd5aa3066ec04d17e0e444e772963b9ff6ed7	2026-12-29T03:26:28+01:00	Archive first Cirrus presentations and six complete outcomes on installed 0.2.28
+d06e1c5ab0b3cc0ab15ed9aecd6fcf4c689df821	2026-12-29T03:29:14+01:00	Reserve independent scenes for ordered checkbox changes
+28086e2682da292d027bfd1131ae68a7ccf48e58	2026-12-29T03:29:49+01:00	Measure joint and serial native assignments against a fixed operation sequence
+20f677604c73b9037440535f5e97ea45ef2ec144	2026-12-29T03:30:37+01:00	Disclose independent checkbox lists with ambiguous and missing targets
+f7483a63f47543a23b814f0db48c0eaec89c0eaf	2026-12-29T03:32:03+01:00	Reserve independent Russian speech prompts for assessing work after navigation
+8380efc03854e4ee7f4e826cd6d5ef076fd9f54e	2026-12-29T03:33:01+01:00	Freeze whole-utterance PCM recovery and obligation scoring on the installed decoder
+a26461d09545f5b2c368f79681834cf18a586423	2026-12-29T03:33:20+01:00	Reveal paired responsibility categories for a new synthetic speech trial
+561ad6015ac2fd7173178ea6b0c1559e6b4e4a16	2026-12-29T03:34:27+01:00	Export the local actor model to dynamic FP32 and INT8 CPU graphs and compare raw logits
+7ed7d0bedd28b0dcc1ffbf3c6783c05a9677f371	2026-12-29T03:40:18+01:00	Record failed Cirrus acceptance and measure role prediction and provider shutdown
+cb1382b322ca338bd213d7bccdace7681b205ffe	2026-12-29T03:42:03+01:00	Exercise review lifetime through a private Qt toggle fixture and independent signals
+dee38c3999b048068062cf8afe7992201d56e9e6	2026-12-29T03:42:18+01:00	Reserve paired Russian checkbox assignments and a second-step holdout protocol
+3b67ad9b91d1bce4598556f1ed511357373022c8	2026-12-29T03:44:38+01:00	Reserve independent Drift goals and verify requested roles for 0.2.29
+0cd5fe18fa8016f3cb912d25cafeb0ea6723c5d7	2026-12-29T03:45:17+01:00	Pair 48 everyday spoken requests with ordered choices and final states
+dd8970500781dbe0822698753a35a60b4a09a5c9	2026-12-29T03:46:41+01:00	Add 48 independent Russian requests for offline household and travel choices
+097078f04394a1da6f26ed20a9e2b2c58e4a4f9e	2026-12-29T03:47:17+01:00	Revoke a pending review on observed provider or control changes
+ff64afc84526c7aa823491a48de2f2095c78362c	2026-12-29T03:47:17+01:00	Separate candidate alignment from state hints and compare post-visit obligations
+da3dcd9a638175ed6a5f77a67e47b0ec10e60688	2026-12-29T03:52:48+01:00	Add 128 Russian navigation utterances with first complete request boundaries
+63248b1f06d60a4aee1b2a7df41bb9d969f206b8	2026-12-29T03:55:29+01:00	Add 160 contrasting Russian utterances outside immediate navigation scope
+16e99741ed94c60dc57170184530cf21ac2ac6c1	2026-12-29T03:57:27+01:00	Pair planner admission at release with verified synthetic PCM and external observations
+f7258d75d6aaa11b82f412c6295a45fe93ac8b0b	2026-12-29T03:59:11+01:00	Retire live planning on release and overlap final speech checks with tab verification
+4ca52c704e026f7870ba5f503e116ec2a1a9ff5b	2026-12-29T03:59:12+01:00	Record live review revocation and retrospective failures of conditional speech checks
+6aa8a331157f6d054e4b658f2a1182cbc99741c7	2026-12-29T03:59:31+01:00	Mark complete first requests in 128 original Russian speech examples
+f76dfa82353acecc490a9e0d7c1cebfcacb3d7c8	2026-12-29T04:01:04+01:00	Reserve 48 independent Russian motion and correction cases
+89e59eb90aa8bcae3f57812dc173e347830639ac	2026-12-29T04:01:39+01:00	Add 160 contrasting requests beyond the initial motion classes
+e8cdb67d7b2b3877cd4cd6285f1e00079089875f	2026-12-29T04:03:48+01:00	Freeze live CPU movement and endpoint assessment on growing speech
+ab968fd072a3c5e8939b9860a9c43cf4bf6aa8d3	2026-12-29T04:03:55+01:00	Release the reserved first-movement evaluation and record installed 0.2.28 timing
+23bdc9aae48bedc6e9461dfed16fddac1c79e945	2026-12-29T04:05:50+01:00	Record each initial motion before a held correction
+3f13282845bf0090e412ffa531cdd83fa7f10ed0	2026-12-29T04:10:58+01:00	Stop the overlapping vote on an unverified UIA reply and retain the original failure
+2cc29c0468c61384bdd4340034a55a70e8f1ce44	2026-12-29T04:10:59+01:00	Measure the online delay and retractions of complete speech prefixes
+3031babdea17f21a755cf502f70fd30f701bb369	2026-12-29T04:15:04+01:00	Freeze a supervised Russian paired-title veto and public CPU evaluation
+8f777c95ceaf1e37c8d90eb9b03db1e3b152bae7	2026-12-29T04:16:43+01:00	Reject incomplete or acoustically disputed ordered tab assignments before visiting
+4741879d9cdf99d64c3210ad61a583e9458fc400	2026-12-29T04:16:43+01:00	Record the live review fixes and 0.2.29 release checks in progress
+bb21b9ba87280ed4dcf6fdbf4c560c5a75b0f669	2026-12-29T04:16:50+01:00	Version the shutdown, revocation and release scheduling changes as 0.2.29
+191293c6933f530504b0313da17709aac9f55fbb	2026-12-29T04:18:33+01:00	Require agreement on self-corrections before accepting a second acoustic reading
+88aa57b3227bd711c2fa13441d58c18d72837cb2	2026-12-29T04:21:16+01:00	Bound first-action timing on published speech and cancellation clocks
+6c635dcd2150cb220bfcdc41d2408c9048b182b5	2026-12-29T04:21:26+01:00	Recompute a fixed visit sequence after a verified selection updates its own caption
+4eb437057f475df0ae317ba1714252b51409c78e	2026-12-29T04:23:17+01:00	Record the paired visit recovery and limits of short motion forecasts
+2315db87331a0145541d82e3c272a8c086d33304	2026-12-29T04:30:46+01:00	Measure fresh INT8 pairs after speculative first-clause planning
+742aaa029bc55abdc3b895f8856cb12dc059e0f7	2026-12-29T04:32:11+01:00	Freeze a coverage-based joint binding study with explicit missing operands
+3ba9d3a0d7ca7212372e946d25804bc882925f0d	2026-12-29T04:35:22+01:00	Measure cancellable first-clause planning on recorded streaming deadlines
+7d6908cd5c5f08de014ee6dd4aad886230aa7808	2026-12-29T04:37:55+01:00	Identify installed 0.2.29 and the exact offline upgrade medium
+fbbc52e9443c0ad34507e795b564052924486250	2026-12-29T04:38:50+01:00	Prepare isolated Ryzen AI motion graph placement and timing study
+e8af964e9e86cce244ebd3b3da578537b7ee5cbc	2026-12-29T04:39:57+01:00	Disclose the unchanged Drift deck for 0.2.29 frozen at 6c635dc
+18d59f89648b06edee6746bd4e07f1dbcb947427	2026-12-29T04:46:06+01:00	Keep a measured commit reserve for the Ryzen AI experiment
+31a1ea4fec8b9af6759fa3b4fbfe8273a304fc71	2026-12-29T04:46:07+01:00	Record installed launch and interrupted shutdown on 0.2.29
+aa548034b02863fa531f06795b1786d14cbe2f58	2026-12-29T04:47:18+01:00	Reject incomplete and unsafe multi-control E5 assignments
+cdc445480bb1e0b48403f73d63298931333a15ce	2026-12-29T04:49:00+01:00	Archive first Drift trial and incomplete visits on installed 0.2.29
+690855657df26d1b49c060d9cc01a8d5517e6797	2026-12-29T04:49:23+01:00	Record unresolved source errors after supervised title alignment
+6d84127f94824d4f63c940bac1b2009b66cd60f3	2026-12-29T04:49:42+01:00	Record failed installed Drift acceptance and preserve the original verdict
+e33d0d1ce9fb12c174cacc001fad9f27d1d24149	2026-12-29T04:50:44+01:00	Freeze D1-2B full-strip text decisions on paced ASR publications
+0cdc46b9e3e30ee1328652c6fc66eb19095c9d35	2026-12-29T04:51:04+01:00	Require corroborating the requested passage and travel after a visit
+5da5b3905eab0ddbc71ea7f574639598077afc18	2026-12-29T04:54:07+01:00	Measure initial request computation against real ASR revision deadlines
+be3ccca65187f21e3689bee34889dd6b96fd56a1	2026-12-29T04:54:46+01:00	Prove a single evidence result and recheck revised visits after synchronized caption changes
+ee35b13f7930754297cb0ac0e6dbf9c13354f88f	2026-12-29T04:54:50+01:00	Trace disclosed Drift visits and revalidation on installed 0.2.29
+902e451444e9c39ae229d357d2cb59c7ce77cf13	2026-12-29T04:55:18+01:00	Confirm complete scoped overlay delivery before retaining answer context
+66e240046c284bbe5fd790ea56561dbf758efef5	2026-12-29T04:57:50+01:00	Verify scoped answer delivery on development Drift replays
+16020a70570e5e4b92978623b5f02d4f6e823d91	2026-12-29T04:59:21+01:00	Freeze concurrent synthetic capture and revocable movement preparation
+4dbb48c8740395366535c4d84d05835cc5fc9fa7	2026-12-29T04:59:53+01:00	Measure explicit attention masks and allow the cold AMD compiler to finish
+8e8bed6dc48dc5572479c3c3350dad1dd1b8ca74	2026-12-29T05:01:28+01:00	Gate a right-masked 32-token Course graph on unpadded FP32 evidence
+7174136c25c67f7e166566097076f56db5fa5335	2026-12-29T05:02:20+01:00	Separate delivery of the final answer from evidence and diagnose two rejected visits
+3e368b027d59f9a9a50d4c68e48625336fdc143a	2026-12-29T05:03:54+01:00	Reject XDNA D1 text tab decisions on real ASR publications
+3a133a0eba1c0431f2036ff8a8c20a49629c6fb3	2026-12-29T05:07:05+01:00	Seal a fresh independent 48-turn motion challenge
+3a96745939b2e2eca8f6474729b5b36aac08820a	2026-12-29T05:10:53+01:00	Bind the second sealed motion bank to frozen concurrent inference
+e5c7432b1742bdb01f2487b30c56869284086d25	2026-12-29T05:10:54+01:00	Record post-visit reproduction and isolate outstanding shadow and NPU checks
+2c76007f2e820acca897b1d219f8adfc365983ab	2026-12-29T05:12:17+01:00	Disclose the exact reserved Compass requests and correction map
+449115fc0755a4277a7ac71a9c0ae0bfa611216c	2026-12-29T05:12:37+01:00	Recheck full visit requests before carrying speech refinements across a retitle
+9fc0971c697b7cda4648a75863af292d5a4c39e5	2026-12-29T05:13:31+01:00	Separate concurrent first-clause timing from whole-request authorization
+269170f4a5baf57a27e8292e81c75df326c0b7e2	2026-12-29T05:16:37+01:00	Trace passive questions and paired browsing roles without reusing gesture history
+ed9f54799ef2247993586c0a6d5df8dc8ada895c	2026-12-29T05:17:02+01:00	Record observed completion and delayed residuals for development visits
+7280cd116c8a93312406f373d69aaa4dfb4d8eaf	2026-12-29T05:18:38+01:00	Preserve compiler timeout and verify variable-length CPU reference for XDNA
+85a2f769c7db1e342228641ffcda68804ebd60f6	2026-12-29T05:20:12+01:00	Reserve a blind installed trial of paired evidence, delivery and changed interfaces
+31b1280a7b904bd5deb9409845ccdd84a991eacd	2026-12-29T05:20:24+01:00	Freeze signed E4B prefix residency and cleanup comparison for disputed visits
+9445df18e8dfbb369c1dbc9b1ab2a458c66b2bde	2026-12-29T05:20:29+01:00	Reserve independent Russian passive question and source evaluation
+779bf760dcb56cf126ee22074383039c07fe72dc	2026-12-29T05:20:31+01:00	Freeze source-aware speech-only comparison for passive browser answers
+4d3f1bc487e1faf09b28da5ee8351776b7dcb22d	2026-12-29T05:21:22+01:00	Reject first-clause admission on a live independent correction
+58d09321c877688dc7be0716ca3088751523e1b6	2026-12-29T05:23:43+01:00	Update delivery state with failed Compass and current-page diagnosis
+54dae2ad04ea1bb1aa4ef8aef356f3cf8d2cc50d	2026-12-29T05:26:02+01:00	Require current document answers to survive punctuation loss and both readings
+eae3425e18697a9d534c73d7c1d0dfbaf1b41875	2026-12-29T05:27:13+01:00	Document passive admission miss and six failed disclosed browser requests
+f7c2a18814c032b6727bd569fc516063f7ff8605	2026-12-29T05:28:54+01:00	Separate a cautioned factual inquiry from permission to move the page
+c54e0e0b8a42394e06315c2aa3f307a6962b686b	2026-12-29T05:29:59+01:00	Decouple who asks a question from where the answer must come from
+f4f559b5fde5c05db4868bd0bb0bdd8a200efabb	2026-12-29T05:30:57+01:00	Reserve independent active-window scope evaluation
+e37c24ae3b43770984c05253a254d7a3206a63a4	2026-12-29T05:32:22+01:00	Veto top-level window changes unless both readings independently request them
+be5c5797d42a8d2d652fbdb3d1b6b0d2fb62b35f	2026-12-29T05:32:56+01:00	Disclose frozen window-state scope utterances with exact LF bytes
+509e4575fbd7d46cbe4aa96508d6c16390fce00b	2026-12-29T05:35:48+01:00	Account for the compiler link map helper in a bounded private job
+8602d04365d6aa3bfa2a7ad837428946633b045c	2026-12-29T05:36:23+01:00	Disclose frozen Russian passive question and source cases with LF endings
+8c68a284d58bc684c8e80c3e89dd8ea130d580f4	2026-12-29T05:39:02+01:00	Measure false window scope proposals separately from the joint decision path
+c01808b5cc05c9607d3a7fb35b2af013a5b829ad	2026-12-29T05:39:14+01:00	Verify one reviewed inline disclosure against the live UIA branch
+db36bf6bd42ee538534b7153fed69559f5e1d6bd	2026-12-29T05:39:27+01:00	Distinguish preliminary placement from a failed compiler helper
+7a1734138e2f21d53fc4e6e293477d5c350f83b8	2026-12-29T05:39:37+01:00	Ground reviewed tree operations and bind the next choice to its disclosed parent
+e06d494df15dda6002d7e85454e202500cfae9e3	2026-12-29T05:40:17+01:00	Track current safety and runtime work before the next installed trial
+36cf1377b277db0ef632c556923e5e8405148e20	2026-12-29T05:43:59+01:00	Validate VAIML partition identities and measure the pinned graph with a PID counter
+6ea5439ecbb513ce232be18eebcb25310bbb656c	2026-12-29T05:44:11+01:00	Load the private pywin32 dependency for the PDH observer
+1d6d66667968f075ec74ebce820bc9fbd3b22ec5	2026-12-29T05:46:02+01:00	Compare signed worker cleanup of proven clean slots across interrupted gestures
+6e3d6fd6c79b2dadf5c9ad661a7952915d30214f	2026-12-29T05:46:06+01:00	Record XDNA encoder placement, counter activity and changed token decisions
+71da2683f6a8d74efaebb2672047e356f4dfbf3b	2026-12-29T05:48:56+01:00	Load the private pywin32 runtime before creating the isolated tree control
+d3d6675c1aa168ec11c7c20f11bf1585de255fae	2026-12-29T05:51:28+01:00	Repin sources after control changes with identical browser workload digest
+f89eff092e46de7d11cf7523516d7e4fca250bc9	2026-12-29T05:51:29+01:00	Test native hidden passage refusals before UIA and visible answer ancestry
+3d9eb48ae4788a3aeb476a59f7702b29c94548bc	2026-12-29T05:51:36+01:00	Verify the native tree baseline and isolate fixture failures
+2ea5f4975b25f150db9f8170b3263dc30b5b1b37	2026-12-29T05:51:53+01:00	Record failed window effect and held source ownership checks
+97db93bc15d67055f531a533d638ba6a266cf275	2026-12-29T05:53:43+01:00	Reserve an independent text check for foreground window targets
+c55b97e0261b6c0039b93e79ac04984ed5e85040	2026-12-29T05:54:11+01:00	Reject collapse over focused, selected or unverified raw descendants
+112d1828f7d9a2f304a7b39ffb3257fc046df22e	2026-12-29T05:54:52+01:00	Measure catalog prefill contention and cancellation against the next signed plan
+5270db043d38d65b4314a2c4bec2d171376759d5	2026-12-29T05:55:02+01:00	Bind resizing to the single originating window and reject unbound disclosure tails
+ad99ced5a3ca07699f7e645d9b560251a4369b40	2026-12-29T05:57:29+01:00	Update the active delivery log with independent failures and device evidence
+5a378b3b336e15e2b834b4fde1bcf1cdcc465f2f	2026-12-29T05:57:41+01:00	Pin the inert first-window decision trial and audit text-free receipts
+dc91850268e843e69ff4e6934c6bf72eda35fabc	2026-12-29T05:59:00+01:00	Apply full current-page evidence checks to merged requests and track punctuation revisions
+5d7d6718dc35285670571c06762ed8209b9607df	2026-12-29T06:00:32+01:00	Reject changed visit goals and test reuse within the existing scope reservation
+61290c074550e0e3406cd48ac4012b6ccb9aa47e	2026-12-29T06:01:29+01:00	Measure catalog scheduling through the full choice instead of the first token
+596af781f0f8c8d0b790399768faf8c5e7d9c0c8	2026-12-29T06:01:30+01:00	Corroborate popup ownership before native disclosure and diagnose blocked reviews
+e996e1e268f853f148f6a4fc162337dfcd270410	2026-12-29T06:01:46+01:00	Block activation on unreadable profiles and require exposed intermediate answers
+28f9ff611d4b1f3124e8164f8873ba42cf2dc225	2026-12-29T06:02:09+01:00	Show the last verified effect when a subsequent operation fails
+484215d50e009415f1b21e66be598dfb7da33bfd	2026-12-29T06:04:03+01:00	Bound serial speech decisions against published clocks with exact prompt prefill
+9f36ad860f9e64b8d2e3e45e2bb54a7d1c5a4b76	2026-12-29T06:04:08+01:00	Record aggregate fixture ownership checks without exposing native handles
+002d6f6908ee9f6323ead2c6be23d1fac666bf89	2026-12-29T06:05:07+01:00	Test recovery from a locked settings store with an already held activation key
+0037fa2ea501740832a8912cace244a95875c7ee	2026-12-29T06:05:46+01:00	Report reset cost and next attribution across signed Vulkan interruptions
+5ab6e4e66866dc73ea57cf7bc993cd1e5ad2ef26	2026-12-29T06:07:35+01:00	Expose the first decoder separator mismatch and require exact reset coverage
+12f53982911cf01c7e2b965f5fcb9ce60892d4a9	2026-12-29T06:09:01+01:00	Compare decoder punctuation on the same whitespace-normalized utterance
+e91664b51c657927f7e730dba6ffeb92d6fddc4d	2026-12-29T06:10:19+01:00	Reject automatic window attribution after five out-of-scope first effects
+89a9d068c14535f8624cddda9a843b5d770c9241	2026-12-29T06:10:57+01:00	Test paid scope reuse on twelve disclosed Gale and Ripple workloads
+0513fefef9592dbdc26246c007e632485f9001ea	2026-12-29T06:12:42+01:00	Reject scope displacement on repeated cycle and reset costs
+e390456a2c8a1c122c00c6e93cc89ed1a3b44e80	2026-12-29T06:14:13+01:00	Require explicit current-window review and recheck the original frame through dispatch
+03987e7e8ba3ce3077ff6420b6fe87a90564158f	2026-12-29T06:14:49+01:00	Pin window state reviews to the foreground frame and UIA provider
+bfcf72ab441fbd9add966153d8f7596192ff6265	2026-12-29T06:15:07+01:00	Pin hidden disabled owner chains across reviewed UIA disclosure
+753c676aa0ed1066f2588f2485dd490f8e8d24ee	2026-12-29T06:16:51+01:00	Constrain zero-limit warmups to a verified empty stop stream
+c786adab487b025a6615c02f7954b77c9ef96ef7	2026-12-29T06:18:29+01:00	Keep full CPU retirement after the counterbalanced reactivation trial
+e02e7301969868782cd6ac333df52a2dc72e5476	2026-12-29T06:21:26+01:00	Record recipient failures and real scripted Win32 state changes
+6554445f95eddde72557168d0707d88550e79824	2026-12-29T06:22:48+01:00	Wake the Win32 fixture on messages and verify installed disclosure paths
+1d74ead3440405978e1f2cbde188d2fdd228d643	2026-12-29T06:23:22+01:00	Recheck placement and monitor across reviewed sizing and foreground restoration
+2a30cc20d8c0a3848b1fc7602aad2809c14ba48e	2026-12-29T06:23:33+01:00	Retire every touched Vulkan context while keeping untouched public prompts on the same live worker
+d2df5c8532b8c357634db871b567f2884416adeb	2026-12-29T06:23:34+01:00	Exercise reviewed size changes with installed imports and pin inert monitor metadata
+95ae3a1f49fa57dbac7907b69d7bb5fbd57b3a45	2026-12-29T06:24:18+01:00	Reconcile exact prompt timings with revision-specific action votes
+e8c85940d77c9098dd16ea4a04a7c9a29f0f75d7	2026-12-29T06:24:45+01:00	Exercise real public reset and expected focus transition with inert process and monitor identities
+4e05bd8ebbb9bcbb61a96ce8c8b6fe9d72eb521f	2026-12-29T06:27:08+01:00	Arm native confirmation only inside the exposed foreground display
+7561682117f0e78ce4a814e90fea1bbe394433f3	2026-12-29T06:27:10+01:00	Verify foreground readiness from both sides of the isolated Win32 fixture
+685d5d4e604ef92e13cb1ae9e353d27c244d0a5e	2026-12-29T06:29:01+01:00	Prepare 0.2.30 and add an isolated Qt review trial with no system input
+5eef99ac280f75f4ae75cbf519f691da2d0d83b5	2026-12-29T06:33:19+01:00	Reject a thread-local activation on an isolated non-input test desktop
+3e0b321119f690c56258c8a817b6cbf41a1af46f	2026-12-29T06:34:05+01:00	Record the frozen package and separate genuine foreground failures from task results
+856256253b221774348d06882d3c9a74815be906	2026-12-29T06:36:09+01:00	Distinguish a child UIA focus request from foreground acquisition
+fbd69453b675bf63f0798f625215237cc1948c94	2026-12-29T06:36:10+01:00	Bound exact next-reading checks by adjacent acoustic publication gaps
+7941d840cb334125dec743ae1a9b4fb762ecf911	2026-12-29T06:36:25+01:00	Trace native Qt task failures across five published desktop trials
+b8c42970e1612fec72301a050635ef9a842b4f43	2026-12-29T06:39:45+01:00	Reserve independent Russian checkbox intentions before evaluation
+1dd59d915cb26d30a412a542989ee3058303434c	2026-12-29T06:40:19+01:00	Record verified 0.2.30 per-user upgrade and frozen installation identity
+889c5effbb5bae72be3734c74103024f178a3ec5	2026-12-29T06:45:06+01:00	Compare speech-grounded checkbox states with the installed planner in isolation
+8443624aa0159b002ec860ae9a4a50591f2ce692	2026-12-29T06:45:47+01:00	Observe a reviewed button's explicitly associated hidden list without granting input
+d9b06eb66363311e01aa9e979b3a51e7c8a82414	2026-12-29T06:48:31+01:00	Track installed startup, shutdown and memory pressure in 0.2.30
+14539d62d9f696f9cd26312f28a6d152d51c6c95	2026-12-29T06:50:20+01:00	Verify the final selection and focus on a reviewed linked list
+c952809062e58b4ac2137a03c00f4db73e3ed945	2026-12-29T06:53:12+01:00	Bind a reviewed invocation and a separate choice to one verified linked list
+f82b2223e7561ea19c038d5d06b2762c4cf9a2cb	2026-12-29T06:53:57+01:00	Keep the observation token across linked list polls on the UIA apartment
+60d9c5df9bd09d01caa65c4264e8bdd548cb4cdb	2026-12-29T06:54:53+01:00	Separate installed idle and setup evidence from scored desktop acceptance
+e00c6b733ab2aab2fb845c824237526d43a2939a	2026-12-29T06:55:36+01:00	Bound the effects worker job and retain aggregate startup failure evidence
+2cfb009bf893c62f67587c26d54435e237c945dd	2026-12-29T06:55:56+01:00	Measure installed speech and plan publications against the disclosed Cirrus bank without desktop actions
+6f8bb4a2db1bd6430fb335ccdc4a7e47bae0d2c3	2026-12-29T06:56:37+01:00	Reject Qt focus helpers and mixed provider frameworks in reviewed list chains
+dfd2576a1b1a4f8f638991d1fafaed8a58445ebb	2026-12-29T06:59:29+01:00	Record complete Windows removal and clean reinstall of 0.2.30
+800af07443d7ca22bba7a0535d98fbf750ca4c63	2026-12-29T07:08:44+01:00	Recount early and sealed proposal failures in the installed Cirrus replay
+c19a8d05bdd4cc7a8275cf82754282bda7261812	2026-12-29T07:08:58+01:00	Reject span and reverse-label grounding on both ASR and reference requests
+d9f5b30bd9dbf1b58135fb9ffbba740a38f73db1	2026-12-29T07:09:08+01:00	Measure exact current-page evidence choices at a hard dispatch refusal on installed 0.2.30
+8c1080a81b75b5a63cde6995ebc1f93ae20304e6	2026-12-29T07:09:32+01:00	Invalidate stale speech evidence at publication and rebind exact final requests
+4d7e160c263e1ec9a726f5f6666b94122ccb7f44	2026-12-29T07:10:08+01:00	Track correction invalidation, list provider limits and clean installation behavior
+6133b8fba4819e257e035107c8cd4bdbf9edfc33	2026-12-29T07:10:42+01:00	Update delivery status after the installed speech and grounding comparisons
+4e77de1678796f2e7b6a34efc842e65fdbf43116	2026-12-29T07:14:38+01:00	Measure evidence up to refused dispatch and freeze a paragraph deletion comparison
+0d00ea0552ea23f6e3dfd435975ff923d7e00693	2026-12-29T07:15:03+01:00	Measure the desktop GigaAM middle stack and specify fixed streaming I/O before device work
+2a788d4257f9fbf280507042068ca6560f23a0b3	2026-12-29T07:15:38+01:00	Reserve a synthetic holdout for reading one visible paragraph
+2aa0a93d3ff6027133416bc9dae99f6efacfda3b	2026-12-29T07:17:15+01:00	Record lossless storage and verified replay of four superseded installer kits
+371a9aa32ef559cb38f746a2914522b4e1d061ad	2026-12-29T07:25:00+01:00	Export and replay fixed FP32 GigaAM states behind the CPU gate
+511ffef482fa4808fa7b6eb38e7000f8dcd46fa7	2026-12-29T07:28:31+01:00	Measure static GigaAM graph placement, state propagation and process-specific XDNA compute
+c2e6823e623d426322e256b4785d75026aa9e906	2026-12-29T07:30:05+01:00	Recheck linked list providers after form scans and time out late selection receipts
+c6a5a3883b39cd258749afa04e1d62bbbd7aba17	2026-12-29T07:30:06+01:00	Reject extractive reader after two false answers on the reserved text bank
+e81925ea5cb47c19e263e8e0d2d41300eeae3089	2026-12-29T07:30:11+01:00	Release the reserved paragraph scenes and audit both false selections
+8241e7d71ba3001da06ea647565a9ac99f99f639	2026-12-29T07:30:43+01:00	Record fixed GigaAM CPU ONNX parity and measured cost
+19791c9f0ff7d71335b315484ff6f93b640cd82b	2026-12-29T07:31:49+01:00	Record failed text transfer and pending on-device comparison after the selection fixes
+8b64ab44b18c6c61a8b8cdd51047243c20a664f1	2026-12-29T07:34:45+01:00	Separate the speech obligation from presence of answer evidence in a text-only comparison
+54a1bdc876f475d337b2e71c278524664ca03828	2026-12-29T07:34:48+01:00	Measure chunk-local attention geometry and frozen projection reuse in INT8 speech
+e5e93ccbd6b8db0a24f3b68d32edcfbb16439025	2026-12-29T07:36:08+01:00	Freeze CPU span extraction and null checks on released paragraph scenes
+45669d8a755de74b9da99daaa042524104c4b283	2026-12-29T07:38:06+01:00	Isolate the CPU study module from the original Estuary renderer
+e8368d2d103c3947b2f96f55e82a5a89826e3043	2026-12-29T07:39:45+01:00	Isolate the streaming GigaAM middle stack behind a checked frame callback
+8d2678b427b1a2cc6c71df4a5783042836026b87	2026-12-29T07:41:02+01:00	Record the failed span evidence screen and independent recount
+500358f122c47f8c239211161f0a9cd29ef1c18c	2026-12-29T07:41:21+01:00	Verify XDNA placement and freeze a paired transcript comparison across the actual encoder boundary
+f8d5fa282517175fef26ccc8a0acc399bf1a05c8	2026-12-29T07:42:20+01:00	Probe real WPF list disclosure and reviewed selection in an owned fixture
+6198ea4fad4c9b823e060deb60bb5ff2bf845788	2026-12-29T07:44:01+01:00	Record XDNA measurement and unsuccessful foreground and extractive prechecks
+2741469456c412efd36333c3abc46d07dab894c5	2026-12-29T07:46:19+01:00	Recount paired INT8 speech timings and audit first-text and release tails
+e9f72b2e6454b686771be0e0c71bdb6bff3c6b34	2026-12-29T07:46:36+01:00	Keep linked disclosure unavailable without a verified provider integration
+5ea83981d920c74fbd24ae02bd92099b9f1bc6fe	2026-12-29T07:52:21+01:00	Recount hybrid GigaAM transcript drift and measured worker costs
+28f6ca66de6285bb06dd42e7a52d7cd12bf54fc3	2026-12-29T07:53:05+01:00	Reuse one attention geometry per CPU speech chunk without retaining conversation state
+d4e3dcd1a7ec3aa44ed49147e1165ef0a8573ad5	2026-12-29T07:59:03+01:00	Prepare desktop 0.2.31 with revision checks and the verified streaming CPU path
+f425d01b9d94187a20608d4be92efd87a81c345e	2026-12-29T07:59:45+01:00	Reject dual speech projections that admit ten requests for other outcomes
+de22b8884f295d7b70f18db1210c13c25af2a6e9	2026-12-29T07:59:52+01:00	Freeze paired Cirrus speech and semantic timing diagnostics for installed 0.2.31
+d2ea9efed16d467a8369679399d6c1bb2b3930c3	2026-12-29T08:05:10+01:00	Compare a multilingual mobile model with both speech vetoes on fixed Russian requests
+4cf067c6ba29c82627b3a197adad94d69918795a	2026-12-29T08:05:57+01:00	Bound first actions across every usable Compass reading and isolate veto timings
+08cad7124549bddfea54e50c78278f138a725989	2026-12-29T08:07:40+01:00	Pin Compass guard timing to verified 0.2.31 payload
+4e21fe06889b4cbefe57297ae83814a3bc08464b	2026-12-29T08:10:43+01:00	Record the 0.2.31 installation inventory and retained desktop choices
+b320b96f63db7bf5e6a10920af46b6b66a3b1b58	2026-12-29T08:15:16+01:00	Document the failed foreground precheck and both installed 0.2.31 launches
+8cbe39563e88f59447bf601c8141eb058b80a413	2026-12-29T08:16:03+01:00	Keep the same six physical contexts for the language comparison after a fit failure
+d61eeb979168ddb7fec00e260f13eb6cd333e0cb	2026-12-29T08:16:31+01:00	Freeze cold Vulkan demand priming ABBA with signed reply and retirement checks
+301017730a34885bd9bbe9387e41c0c3d52185ac	2026-12-29T08:19:13+01:00	Audit paired Cirrus readiness and exact revision lifetimes on 0.2.31
+94e9919be12fc10eaeae5e140c4c3044aef264ca	2026-12-29T08:19:30+01:00	Reject the smaller multilingual preset on incorrect proposals and latency
+dfc23ade718c2695ed2b9a7949ac68674b60b3be	2026-12-29T08:23:28+01:00	Reserve independent synthetic speech and function labels for Strata
+2fb26cbec2a7b32ad5abcd5fea583d5a169637d4	2026-12-29T08:24:51+01:00	Recount cold demand priming and expose first-reading latency after readiness
+8cd1a297cf2d47a2c77e05db04704bf486847b13	2026-12-29T08:26:21+01:00	Prime the first three contexts on speech-triggered Vulkan wake and retain full erasure
+08e1d72344fd04798643349b6cb6452cf5cc0634	2026-12-29T08:28:32+01:00	Freeze installed Strata listener and draft-only diagnostic before synthesis
+f91fec7437ebd08cdff76ae978af769610099eaa	2026-12-29T08:32:36+01:00	Track installed proposal timings and wake validation in progress
+7b1b8bfe91272507f4dd8c4b4eacc82c97cd6f46	2026-12-29T08:33:26+01:00	Measure a first reading across four real resident wakes with standby speech retained
+caac26229bfbbd7b4a2e87936f5e6e62eea2bd96	2026-12-29T08:36:07+01:00	Measure all 836 pairs of live speech checks against published revision clocks
+401367e83cc86b1a3aa1eb685da1718d1b7e8b26	2026-12-29T08:37:50+01:00	Keep full preparation when a speech worker is replaced before wake
+0dd389bfec31515a020f7931588daeaee8332e30	2026-12-29T08:38:29+01:00	Disclose Strata and report correction failures in installed 0.2.31 drafts
+dcb1ccc73a01109235901d6a5a6931b21aef414b	2026-12-29T08:39:21+01:00	Test first PCM arrivals while the real language process wakes after idle
+c5bd2f38cc18c12a37d4a525388a82e809b788b0	2026-12-29T08:40:58+01:00	Recount first question timing across resident wakes and delimit recovery coverage
+f6d3e8a2083ab3bddebb86765df96470ef84bd4b	2026-12-29T08:42:58+01:00	Record the speech-first wake and retirement evidence after recovery changes
+b93e8ed1936a1677b3a34a54cb2ca0a7239de38a	2026-12-29T08:45:18+01:00	Keep speech-triggered prime changes exclusive to the active Vulkan backend
+cc0ff61a3e13b5b1c816e8d698ee77f87e723202	2026-12-29T08:45:21+01:00	Reserve a balanced Russian speech revision holdout
+77ab8bd36127e61d27c7e0a867a6d30e3115538e	2026-12-29T08:45:56+01:00	Measure which spoken obligations survive an edit with two local encoders
+9e624b1a1d3243ec5b9fd9f893edaf25a3c895dc	2026-12-29T08:46:36+01:00	Add 48 hand-authored groups of spoken revisions in everyday settings
+a74be6fc3fbcf6147bd0eb33acf4d2b7604b5b36	2026-12-29T08:46:40+01:00	Record independent Strata errors and the verified scope of wake changes
+05da5e32a0be4163981c193389c5dd6ae9c1a49b	2026-12-29T08:46:58+01:00	Add 240 annotated requests and revisions for editors and maps
+ea1b29236b6b9a8ebc4f562f747863d83d726b79	2026-12-29T08:47:37+01:00	Unseal the reserved Russian revision cases after freezing the evaluation
+1c6784ce0a1724e9b34d7697a4901339a4ebbb00	2026-12-29T08:48:11+01:00	Verify resident prefill recovery after interruption of an owned speech worker
+a434abfd3c66b1340424286d30260d3a8260dc06	2026-12-29T08:48:29+01:00	Remove the diagnostic import directory before loading PyTorch
+eb1ae0f91e6ec8d92c5f718a3e473dfa822f8850	2026-12-29T08:53:16+01:00	Keep the traced process name distinct from the lifecycle event
+e83e1138dcb8243a7c6c31e409bb302edc19747e	2026-12-29T08:54:48+01:00	Recount speech revision failures and separate confidence from span errors
+111a905c86c44d6e518ed136e7ba8aeeef3fb59f	2026-12-29T08:58:13+01:00	Compare screen tokenizer and vector parity in isolated runtimes
+547859d13a05372b927261d448f7d4f59d307f8b	2026-12-29T08:59:24+01:00	Map vocabulary tensors from the install and share only identical Unigram cores
+964a2125a6b8c9f938bd8cc725c1d42901380f5d	2026-12-29T08:59:25+01:00	Bind wake replays to the installed interpreter and its verified model inventory
+dd25bf125d4629dcc544433951b9984f93414a79	2026-12-29T09:00:12+01:00	Package speech-ready Vulkan wake and file-backed lookup tables as 0.2.32
+4b97474fae621e072a0c0415b1419cbc11713782	2026-12-29T09:04:05+01:00	Evaluate live and withdrawn obligations with interval supervision and no word templates
+40d4aaed419f08b7f405963d50fe9a05412122d6	2026-12-29T09:04:21+01:00	Reserve independent desktop clauses for a blinded transfer test
+2fb90de844190aa721b5000142113c17add6ee11	2026-12-29T09:04:55+01:00	Record the two guarded memory stops and paired recovery with mapped weights
+e5a8ad74019e4a4d526666432b88b85875a274fd	2026-12-29T09:05:29+01:00	Leave the recovery evidence and exact acceptance checks with the frozen source
+e27e442496b25b8404518de00584595a9c8b7c19	2026-12-29T09:05:55+01:00	Add 48 independent app task groups for revision clause training
+e737732e7c64d9f24632d24087c63aa708d56426	2026-12-29T09:06:00+01:00	Add 48 independent clause groups with balanced correction order
+324f590087a35c2c865d7afc7675de6576941b0d	2026-12-29T09:06:50+01:00	Unseal the reserved desktop clause transfer sample
+9fcf5b54988f739b824f1f0ffc49a72bde6a3df0	2026-12-29T09:08:27+01:00	Preserve pinned UTF-8 bytes of the synthetic clause datasets across checkouts
+9af861a84c0039a2c2ebe6dff02ba8d930ce52fc	2026-12-29T09:09:40+01:00	Align gaps across standalone separators before training either encoder
+8f0a21d603b339b0d9b9de5ba2ee9ea080229c1c	2026-12-29T09:11:16+01:00	Record the 0.2.32 per-user upgrade, exact installation and test reservations
+3854a781b3aea0b72bdf1dc49a72a8b247a6a75b	2026-12-29T09:17:21+01:00	Separate installed memory and wake gains from the failed foreground preparation
+a68f37da4b6db5bf2ad74a1dcb7082139c778049	2026-12-29T09:20:58+01:00	Reserve Folio passage fixtures and lock the pre-dispatch criterion
+412075061e16d9bdc2a9a3d8540b8d1fa49f2dbc	2026-12-29T09:23:13+01:00	Verify complete removal and clean installation of the external vocabularies
+8e32870e4e4747c67d41e0b78ba2ae7fa8a8b490	2026-12-29T09:23:40+01:00	Instrument an isolated installed Folio PCM decision trial with mandatory denial and replay audit
+b053ec4cb81542f9b5f487ef29562ac8ab0f25c6	2026-12-29T09:23:51+01:00	Recount complete goals, abstentions and partial visits across five installed trials
+3b7cec15058b0107bb16100ad361661a554d51c4	2026-12-29T09:26:27+01:00	Recount clause marginals and document interval and veto failures
+7f7092cff465a8dd9b9c07007c0d7dcfa0dad9ab	2026-12-29T09:28:29+01:00	Recount the twelve installed Folio readings and separate pre-retrieval refusals
+e4a4a21b5990987131cabb5b12808e1719a22b45	2026-12-29T09:30:02+01:00	Check offline speech and intent in the installed GUI binary without claiming foreground
+50b345b20abb5966c72343a76825b883558aea3b	2026-12-29T09:30:38+01:00	Summarize clean-install evidence and unrecovered corrections and page requests
+d927c9dd9bf544a72cffea6a9f865d556808ff85	2026-12-29T09:35:32+01:00	Record proposal freshness before scoring reported speech and audit both offline guards on rejection
+ede786e6c250e8edb72d7797f3182fce723bce73	2026-12-29T09:39:36+01:00	Keep the failed semantic criterion even for withheld internal proposals
+59236b97462f7f85f8415b7e90036009c74b6a8d	2026-12-29T09:40:05+01:00	Retain compatible old speech witnesses privately and publish only current plans
+2a654339b258fdb1c0c8c961b54dff3fa624bf12	2026-12-29T09:41:13+01:00	Reproduce stale draft stores and wakes while preserving current corroboration
+d686acb9485e01077a74772030eaf66642351b95	2026-12-29T09:41:14+01:00	Package revision-bound proposal publication as 0.2.33
+ce8f66bb46340ef675e1cd8d9b44cba973430d3d	2026-12-29T09:46:29+01:00	Record post-reinstall failures and distinguish producer errors from obsolete publication
+5bbbcbb26b623daca48426736c9175e39cea7bad	2026-12-29T09:48:54+01:00	Pair Folio PCM against installed 0.2.33 and distinguish rejected offers from draft stores
+3801716f18d55c68a4a82019c3dd1d320f1ef75d	2026-12-29T09:51:47+01:00	Annotate one unassigned action per reported training utterance
+cc4731da6e4b6316202ee3d68d4f3ecef781db21	2026-12-29T09:52:46+01:00	Reserve a blinded test of request status in conversational context
+c069a4db6b7107400feb1aa1693712a189833979	2026-12-29T09:54:53+01:00	Freeze paired candidate contrast and transfer to actual partial speech proposals
+98ac005db0bb7edee38da9f8ace8bcae0207c06b	2026-12-29T09:55:40+01:00	Unseal the reserved request status evaluation after the method freeze
+fc09808c537e59cdc31116f3f28a5ae0b3cc17d8	2026-12-29T09:56:21+01:00	Restore standard profiler import after loading the diagnostic process observer
+9fdb38e25521ccf7c74f378abd574e5ea5921827	2026-12-29T09:56:38+01:00	Record 0.2.33 install and failure to suppress a mistaken internal speech proposal
+eb9b3027ddb73ca43c20c8436680ab6ec51c9e8c	2026-12-29T09:58:15+01:00	Point readers to the current signed worker and unaccepted installed product
+fad479357ca02e28ae8f037f7f3d60bca977613a	2026-12-29T09:58:44+01:00	Document Folio replay on installed 0.2.33 and isolate the revision gate effect
+5b30a92e06b8df82ef2302b8145aaaa2ecbe3cd3	2026-12-29T10:00:33+01:00	Reject paired speech verifier on false holds and a retained withdrawal
+11cc62a8b99fe3cb73c1b9497abfa8abebe91a31	2026-12-29T10:02:04+01:00	Separate delivery blockers from component gains and record the paired replay
+cbbb310e81709de9c9ccde380033726e96908ac3	2026-12-29T10:06:12+01:00	Confirm current package removal and reinstallation and preserve the failed post-install checks
+f7568ad2ea55371350837572b4c85485f14bd4ea	2026-12-29T10:09:45+01:00	Close the installation audit with the unmet product criteria and verified media archive
+59b898ceb9e27474a75d01630f82082de868ed2e	2026-12-29T10:13:52+01:00	Freeze exact-choice decoding comparison before changing speech and page checks
+39b9d88dfd11f58c471bb63caa154f3d4d8a868b	2026-12-29T12:57:23+01:00	Pin answer frames to the original foreground display through delivery
+5f4186261f9bd88a47b68d94315c750c72304db2	2026-12-29T12:59:27+01:00	Dismiss answers on delivered accessibility name changes throughout the source window
+b0e53be0631717885a1de9db7a1d19ed536b82ad	2026-12-29T13:01:21+01:00	Reserve a blind Folio transfer study with competing paragraphs and corrections
+44133c7d46c972291ca73d049b90e94b9e356581	2026-12-29T13:02:31+01:00	Freeze paired Folio diagnostics for installed 0.2.34
+557d6c27969894914d920464b269cb05f0377008	2026-12-29T13:03:34+01:00	Measure demand-loaded per-layer rows under a smaller child memory cap
